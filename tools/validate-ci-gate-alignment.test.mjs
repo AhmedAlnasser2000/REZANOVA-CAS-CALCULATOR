@@ -14,6 +14,7 @@ import {
   CODEX_AGENT_WORKFLOW_COMMAND,
   GUARDED_UNIT_CI_COMMAND,
   NODE_VERSION_POLICY,
+  PACKAGE_AGE_EXCLUSIONS,
   PACKAGE_COMMAND,
   RELEASE_NAME_POLICY,
   RELEASE_TAG_POLICY,
@@ -23,6 +24,7 @@ import {
   UNIT_CI_COMMAND,
   validateCiGateAlignment,
   validateRepoCiGateAlignment,
+  WEEKLY_AUDIT_COMMANDS,
 } from './ci-gate-alignment-core.mjs';
 
 function fixture(overrides = {}) {
@@ -48,8 +50,9 @@ function fixture(overrides = {}) {
       '  ci-linux:',
       staticSteps,
       `      - uses: ${CHECKOUT_ACTION_REF}`,
-        '        with:',
+      '        with:',
       '          fetch-depth: 0',
+      '          persist-credentials: false',
       `      - uses: ${SETUP_NODE_ACTION_REF}`,
       '        with:',
       '          node-version-file: package.json',
@@ -71,6 +74,8 @@ function fixture(overrides = {}) {
       'jobs:',
       '  linux-preview:',
       `      - uses: ${CHECKOUT_ACTION_REF}`,
+      '        with:',
+      '          persist-credentials: false',
       `      - uses: ${SETUP_NODE_ACTION_REF}`,
       '        with:',
       '          node-version-file: package.json',
@@ -91,9 +96,13 @@ function fixture(overrides = {}) {
       'jobs:',
       '  workspace-freshness:',
       `      - uses: ${CHECKOUT_ACTION_REF}`,
+      '        with:',
+      '          persist-credentials: false',
       `      - uses: ${SETUP_NODE_ACTION_REF}`,
       '        with:',
       '          node-version-file: package.json',
+      '  dependency-audit:',
+      ...WEEKLY_AUDIT_COMMANDS.map((command) => `      - run: ${command}`),
     ].join('\n'),
     dependabotConfig: [
       'version: 2',
@@ -102,7 +111,30 @@ function fixture(overrides = {}) {
       '    directory: /',
       '    schedule:',
       '      interval: weekly',
+      '    cooldown:',
+      '      default-days: 7',
+      '  - package-ecosystem: npm',
+      '    directories:',
+      '      - /',
+      '      - /website',
+      '    schedule:',
+      '      interval: weekly',
+      '    cooldown:',
+      '      default-days: 7',
+      '  - package-ecosystem: cargo',
+      '    directories:',
+      '      - /crates',
+      '      - /src-tauri',
+      '    schedule:',
+      '      interval: weekly',
+      '    cooldown:',
+      '      default-days: 7',
     ].join('\n'),
+    npmrc: [
+      'min-release-age=7',
+      ...PACKAGE_AGE_EXCLUSIONS.map((name) => `min-release-age-exclude[]=${name}`),
+    ].join('\n'),
+    websiteNpmrc: 'min-release-age=7\n',
     packageJson: JSON.stringify(packageManifest),
     packageLock: JSON.stringify({
       name: packageManifest.name,
@@ -334,6 +366,68 @@ describe('CI gate alignment validation', () => {
     assert.throws(
       () => validateCiGateAlignment(staleLock),
       /versions must both equal 0.3.0/u,
+    );
+  });
+
+  it('rejects a removed supply-chain lock (OFFLINE1 spec §12)', () => {
+    const keepsToken = fixture();
+    keepsToken.weeklyWorkflow = keepsToken.weeklyWorkflow.replace(
+      '          persist-credentials: false',
+      '          persist-credentials: true',
+    );
+    assert.throws(
+      () => validateCiGateAlignment(keepsToken),
+      /Weekly anti-regression workflow checkout must set persist-credentials: false/u,
+    );
+
+    const bareCheckout = fixture();
+    bareCheckout.releaseWorkflow = bareCheckout.releaseWorkflow.replace(
+      "        with:\n          persist-credentials: false\n",
+      '',
+    );
+    assert.throws(
+      () => validateCiGateAlignment(bareCheckout),
+      /Linux release workflow checkout must set persist-credentials: false/u,
+    );
+
+    const noCargo = fixture();
+    noCargo.dependabotConfig = noCargo.dependabotConfig.replace(
+      'package-ecosystem: cargo',
+      'package-ecosystem: pip',
+    );
+    assert.throws(() => validateCiGateAlignment(noCargo), /missing package-ecosystem: cargo/u);
+
+    const shortWait = fixture();
+    shortWait.dependabotConfig = shortWait.dependabotConfig.replace(
+      /(package-ecosystem: npm[\s\S]*?default-days: )7/u,
+      '$11',
+    );
+    assert.throws(() => validateCiGateAlignment(shortWait), /npm must wait 7 days/u);
+
+    const noAge = fixture({ websiteNpmrc: '# nothing\n' });
+    assert.throws(
+      () => validateCiGateAlignment(noAge),
+      /website\/\.npmrc must set min-release-age=7/u,
+    );
+
+    const shorterAge = fixture({ npmrc: 'min-release-age=70\n' });
+    assert.throws(() => validateCiGateAlignment(shorterAge), /\.npmrc must set min-release-age=7/u);
+
+    const wideExclusion = fixture();
+    wideExclusion.npmrc += '\nmin-release-age-exclude[]=*\n';
+    assert.throws(
+      () => validateCiGateAlignment(wideExclusion),
+      /excludes \* from the package-age rule/u,
+    );
+
+    const noAudit = fixture();
+    noAudit.weeklyWorkflow = noAudit.weeklyWorkflow.replace(
+      'run: cargo audit --file src-tauri/Cargo.lock',
+      'run: true',
+    );
+    assert.throws(
+      () => validateCiGateAlignment(noAudit),
+      /must include run: cargo audit --file src-tauri\/Cargo\.lock/u,
     );
   });
 

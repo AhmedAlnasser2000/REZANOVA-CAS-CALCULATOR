@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillTemplate, planFiles, simdProbeFrom, stem, versionOf } from './service-worker-plan.mjs';
+import { createHash } from 'node:crypto';
+import { fillTemplate, hashesOf, planFiles, simdProbeFrom, stem, versionOf } from './service-worker-plan.mjs';
 
 const BUILT = [
   'index.html',
@@ -67,10 +68,31 @@ test('the SIMD probe is read from the loader, and the template takes every place
   const probe = simdProbeFrom(readFileSync('src/lib/wasm-engine/module.ts', 'utf8'));
   assert.deepEqual(probe.slice(0, 4), [0, 97, 115, 109], 'a WebAssembly module');
   const template = readFileSync('tools/service-worker.template.js', 'utf8');
-  const sw = fillTemplate(template, { version: '0123456789abcdef', plan: planFiles(BUILT), probe });
+  const plan = planFiles(BUILT);
+  const hashes = hashesOf([...plan.common, ...plan.plain, ...plan.simd].map(url => [url, Buffer.from(url)]));
+  const sw = fillTemplate(template, { version: '0123456789abcdef', plan, probe, hashes });
   assert.doesNotMatch(sw, /__[A-Z_]+__/u);
   assert.match(sw, /const VERSION = "0123456789abcdef";/u);
-  assert.throws(() => fillTemplate('no placeholders', { version: 'x', plan: planFiles(BUILT), probe }), /no __VERSION__/u);
+  assert.throws(() => fillTemplate('no placeholders', { version: 'x', plan, probe, hashes }), /no __VERSION__/u);
+});
+
+test('every cached file has its SHA-256 in the worker, and the worker checks it before caching (spec §12)', () => {
+  const entries = [['/b.js', Buffer.from('two')], ['/', Buffer.from('page')]];
+  const hashes = hashesOf(entries);
+  assert.deepEqual(Object.keys(hashes), ['/', '/b.js'], 'sorted, so the worker file is the same for the same build');
+  assert.equal(hashes['/'], createHash('sha256').update('page').digest('base64'));
+  assert.notEqual(hashesOf([['/', Buffer.from('page ')]])['/'], hashes['/']);
+
+  // A file with no hash stops the build, so the worker can never hold an unchecked file.
+  const template = readFileSync('tools/service-worker.template.js', 'utf8');
+  const probe = simdProbeFrom(readFileSync('src/lib/wasm-engine/module.ts', 'utf8'));
+  const plan = planFiles(BUILT);
+  assert.throws(() => fillTemplate(template, { version: 'x', plan, probe, hashes: {} }), /no hash for/u);
+  assert.throws(() => fillTemplate(template, { version: 'x', plan, probe }), /no hash for/u);
+
+  // The check runs on every download, before anything is stored.
+  assert.match(template, /await verify\(url, response\);\s+return \[url, await storable\(response\)\];/u);
+  assert.match(template, /crypto\.subtle\.digest\('SHA-256'/u);
 });
 
 test('the worker never activates itself: skipWaiting only answers the page\'s message', () => {

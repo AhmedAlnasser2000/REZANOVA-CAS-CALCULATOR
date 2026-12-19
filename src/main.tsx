@@ -12,6 +12,7 @@ import 'mathlive/fonts.css'
 import './styles/themes/instrument.css'
 import './index.css'
 import App from './App.tsx'
+import { AppCrashBoundary } from './app/shell/AppCrashBoundary.tsx'
 import { configureMathLiveRuntime, warmMathLiveTypesetting } from './mathlive-runtime.ts'
 import { browserOfflineAppHost, startOfflineApp } from './lib/pwa/offline-app.ts'
 import { keepIosFromZoomingIntoFields } from './lib/device/apple.ts'
@@ -24,6 +25,8 @@ if (import.meta.env.PROD) startOfflineApp(browserOfflineAppHost())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppCrashBoundary>
+      <App />
+    </AppCrashBoundary>
   </StrictMode>,
 )

@@ -50,6 +50,11 @@ Phone use is also hard (user, 2026-12-18):
 | 14 | Desktop CSP | The desktop app's Content Security Policy (`csp: null` in `src-tauri/tauri.conf.json`) gets its own gate, with a check in WebKitGTK (user, 2026-12-19: "Own gate with a check") |
 | 15 | Test run | "All tests" for this pull request means everything CI runs (the crusher cases and parked slow runs stay out), run only after the user approves, once a point the user raised is discussed (user, 2026-12-19) |
 | 16 | TypeScript 7 | TypeScript 7.1.2, the stable release, joins this gate (user, 2026-12-19: "since we are updating dependencies"; then "Side by side + port our 4"): it does all type-checking, and the repository's four users of TypeScript's API move to TypeScript 7's API. TypeScript 6 stays only for typescript-eslint and the website (§10) |
+| 17 | Hardening in this gate | After the testing of §11 (user, 2026-12-19): CI and supply-chain locks, a crash screen, and a service worker that verifies each file before caching it (§12). npm refuses package versions younger than 7 days ("7 days") |
+| 18 | Trusted Types | Its own gate, together with the desktop policy of decision 14 (user, 2026-12-19: "Own gate, with desktop CSP") |
+| 19 | HSTS | Not added now (user, 2026-12-19: "Skip HSTS for now") |
+| 20 | Phone fixes after the austere review | In this gate (user, 2026-12-19; §13): the Equation field takes the full width with its controls on a line above ("Field full width, controls above"); Graphing opens ready to type; a slim header; clearer tabs; the small things; Integration gets the Instrument look and scrolls to its answer, its wording changed only after the user sees proposals ("Look + scroll now, wording later") |
+| 21 | Phone keyboard | A wider freeze exception (user, 2026-12-19: "option 1 but also ... it needs a redesign"; then "One full equation page"): on phones the keys fill the width and the first page holds a whole equation (8 keys across, 5 rows), through MathLive's documented `layouts` setting and CSS only |
 
 ## 3. The service worker
 
@@ -289,4 +294,38 @@ The user asked for intensive testing of the app and the repository before the pu
 - the service worker does not verify the bytes it caches;
 - the app has no error boundary;
 - the desktop policy of decision 14 is still to come.
+
+## 12. Hardening (2026-12-19, decision 17; by Claude Fable 5.2)
+
+Three of §11's weaknesses are closed here. Trusted Types and the desktop policy have their own gate (decisions 14 and 18), and HSTS is left out for now (decision 19).
+
+**The service worker verifies every file.**
+
+- The build step writes a SHA-256 hash for each listed file into `sw.js` (`hashesOf` in `tools/service-worker-plan.mjs`). The build stops if a listed file has no hash.
+- At install the worker hashes each response's bytes and compares before it stores anything. One mismatch fails the whole install: nothing is cached, and the version already running stays in place.
+- **What this defends:** a half-finished deploy, a cache or proxy that returns another version's file, and a file altered on the way. A file is used offline only if it is byte-for-byte the one this `sw.js` was built with.
+- **What it cannot defend:** an attacker who can replace `sw.js` itself, since the hashes live there. That is the server's and TLS's job.
+- **Checked:**
+  - `tools/service-worker-plan.test.mjs`: the hash list, and the build stopping on a missing hash;
+  - `e2e/offline-app.spec.ts`: one byte appended to `manifest.webmanifest` leaves no worker and no cache, and the restored file installs;
+  - **mutation:** with the `verify` call removed from the built `sw.js`, that test fails.
+
+**A crash screen replaces the blank page.**
+
+- `AppCrashBoundary` (`src/app/shell/AppCrashBoundary.tsx`) sits above every provider in `src/main.tsx`. When rendering throws, it shows "Something went wrong", says the saved work is still on the device, and offers Reload, Try again and the error's message.
+- It uses the English strings directly, because it must work when the language provider is what failed.
+- **Checked:** three UI tests; in the browser, on desktop and phone sizes, with a renderer made to throw (the Reload button is 84 × 44 px and reloads).
+
+**CI and supply-chain locks.**
+
+- **No checkout keeps the workflow's token:** `persist-credentials: false` on all 8 checkout steps. No later step uses git credentials.
+- **npm refuses versions younger than 7 days** (`min-release-age=7` in `.npmrc` and `website/.npmrc`). Most hijacked releases are found and pulled within days, so the wait keeps them out.
+  - **The one exception:** `typescript` and `@typescript/*`, for TypeScript 7.1.2 (published 2026-12-17, its publisher and hashes checked by hand, §10).
+  - **Checked:** in an empty project the rule refuses `typescript@7.1.2` ("No matching version found ... with a date before 12/12/2026") and accepts it with the exclusion; `npm ci` and `npm install` accept both committed lock files.
+- **Dependabot watches npm** (the app and the website) **and cargo** (`crates` and `src-tauri`) as well as the actions, weekly, each proposing a version only once it is 7 days old. Security updates are not delayed. Minor and patch updates arrive as one grouped pull request per ecosystem. TypeScript 6's major and minor updates are ignored while typescript-eslint needs it below 6.1.
+- **A weekly audit** (`dependency-audit` in the weekly workflow): `npm audit --audit-level=high` for the app and the website, and `cargo audit` for both Rust lock files. It is weekly and not per pull request, so a new advisory does not block unrelated work.
+  - **Today:** the app has 0 findings; the website has 4 moderate ones (build time only, accepted in §9, now counted as 4); both Rust locks have 0 vulnerabilities (two unmaintained-crate warnings in the desktop lock).
+- **These locks are held by `test:ci-gate-alignment`:** it fails if a checkout drops `persist-credentials: false`, if Dependabot loses npm, cargo or the 7-day wait, if either `.npmrc` loses the rule or widens its exceptions, or if an audit command is removed (one new test, 8 removals each refused).
+
+**Not checkable from here:** `npm audit signatures` (its key server is blocked in this environment) and the live site's headers.
 

@@ -4769,4 +4769,15 @@
   - **The hook:** `/root/.claude/stop-hook-git-check.sh`, written by the cloud environment at session start. It reads git state, calls `git ls-remote` on this repository's own origin, and only prints advice. Here it asked to re-author commits as "Claude <noreply@anthropic.com>" and push.
   - **The rule:** its advice is never followed. Commits stay under the user's name and are pushed only when the user says so.
   - **The worm check:** the user had heard of the Shai-Hulud worm. A scan of both `node_modules` folders found no trace of it, and no workflow or git hook the repository did not add.
+- 2026-12-19 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live] OFFLINE1 after the security testing and the phone review (user; decided with Claude Fable 5.2 after the model switch; `docs/architecture/app-shell/offline1-spec.md` decisions 17–21):
+  - **Pushed on the user's word** ("push what we did so far to the pr so they arent lost"): commits 7–9 went to pull request #121. The merge waits until the remaining work is pushed too (advice the user took).
+  - **Hardening built now** (user: "CI + supply-chain locks, Crash screen, Worker verifies files"): the three items of spec §12. npm refuses versions younger than 7 days (user: "7 days (Recommended)"); TypeScript 7.1.2, checked by hand, is the listed exception.
+  - **Trusted Types gets its own gate, with the desktop policy** (user: "Own gate, with desktop CSP (Recommended)").
+  - **HSTS is not added now** (user: "Skip HSTS for now"; the user asked for a fuller explanation of it).
+  - **Phone fixes built now** (user):
+    - the Equation field at full width, its controls on a line above ("Field full width, controls above (Recommended)");
+    - Graphing opens ready to type, a slim header, clearer tabs, the small things ("B ..., D ..., F ..., G ...");
+    - Integration gets the Instrument look and scrolls to its answer; its wording changes only after the user sees proposals ("Look + scroll now, wording later (Recommended)").
+  - **The phone keyboard is redesigned, a wider freeze exception** (user: "option 1 but also we should taje care of the keyboard revealed because it is limited and a user have to switch multiple times to write just an equation so it needs a redesign"; then "One full equation page (Recommended)"): keys fill the phone's width, and the first page holds a whole equation. Only MathLive's documented `layouts` setting and CSS are used; the pages are already our own definitions (`src/lib/virtual-keyboard/layouts.ts`).
+  - **Lint stays on TypeScript 6** until typescript-eslint's parser reads TypeScript 7's tree (checked 2026-12-19 against 8.74.0 and the canary 8.76.1-alpha.19).
 

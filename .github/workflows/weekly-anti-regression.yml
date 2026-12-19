@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -57,6 +59,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install the pinned Rust toolchain
         working-directory: crates
@@ -67,3 +71,39 @@ jobs:
         env:
           REZANOVA_BENCHMARK_WEEKLY: '1'
         run: cargo test --profile vectors -p rezanova-equation --test benchmark -- --ignored
+
+  # OFFLINE1 spec §12: known advisories against the committed lock files. It runs
+  # weekly, not per pull request, so a new advisory never blocks unrelated work.
+  dependency-audit:
+    name: dependency-audit
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: package.json
+
+      - name: Audit the app's npm packages
+        run: npm audit --audit-level=high
+
+      - name: Audit the website's npm packages
+        if: always()
+        working-directory: website
+        run: npm audit --audit-level=high
+
+      - name: Install cargo-audit
+        if: always()
+        run: cargo install cargo-audit --locked --version 0.23.0
+
+      - name: Audit the Rust core's packages
+        if: always()
+        run: cargo audit --file crates/Cargo.lock
+
+      - name: Audit the desktop app's Rust packages
+        if: always()
+        run: cargo audit --file src-tauri/Cargo.lock

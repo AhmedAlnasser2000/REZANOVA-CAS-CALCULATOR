@@ -31,6 +31,14 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:desktop-rust',
 ];
 
+// OFFLINE1 spec §12: the only names allowed past the 7-day package-age rule (TypeScript 7 and its binaries).
+export const PACKAGE_AGE_EXCLUSIONS = ['typescript', '@typescript/*'];
+export const WEEKLY_AUDIT_COMMANDS = [
+  'npm audit --audit-level=high',
+  'cargo audit --file crates/Cargo.lock',
+  'cargo audit --file src-tauri/Cargo.lock',
+];
+
 export const CANARY_COMMAND = 'npm run test:canaries:browser';
 // The Rust equation engine's loader against the real module, in Node and Chromium (W0C-1 PORT1): it needs the
 // e2e job's browser and wasm32 toolchain.
@@ -171,6 +179,18 @@ function assertPinnedNodeWorkflow(workflow, label) {
       throw new Error(`${label} setup-node must use reviewed SHA ${SETUP_NODE_ACTION_REF}`);
     }
   }
+  // OFFLINE1 spec §12: no checkout leaves the workflow's token in `.git/config` for later steps to read.
+  const lines = workflow.split('\n');
+  lines.forEach((line, index) => {
+    if (!/\buses:\s*actions\/checkout@/u.test(line)) return;
+    const step = [];
+    for (let next = index + 1; next < lines.length && !/^\s*-\s/u.test(lines[next]); next += 1) {
+      step.push(lines[next]);
+    }
+    if (!step.some((entry) => /^\s*persist-credentials:\s*false\s*$/u.test(entry))) {
+      throw new Error(`${label} checkout must set persist-credentials: false`);
+    }
+  });
   if (/^\s*node-version:\s*/mu.test(workflow)) {
     throw new Error(`${label} must not define a workflow-local node-version`);
   }
@@ -230,6 +250,46 @@ function assertDependabotActionsMaintenance(dependabotConfig) {
   );
   assertIncludes(dependabotConfig, 'directory: /', 'Dependabot configuration');
   assertIncludes(dependabotConfig, 'interval: weekly', 'Dependabot configuration');
+  // OFFLINE1 spec §12: npm and cargo are watched too, each with the 7-day wait.
+  for (const ecosystem of ['github-actions', 'npm', 'cargo']) {
+    const block = dependabotBlock(dependabotConfig, ecosystem);
+    if (!/^\s*cooldown:\s*\n\s*default-days:\s*7\s*$/mu.test(block)) {
+      throw new Error(`Dependabot configuration: ${ecosystem} must wait 7 days (cooldown default-days: 7)`);
+    }
+  }
+  for (const directory of ['- /', '- /website', '- /crates', '- /src-tauri']) {
+    assertIncludes(dependabotConfig, directory, 'Dependabot configuration');
+  }
+}
+
+function dependabotBlock(dependabotConfig, ecosystem) {
+  const blocks = dependabotConfig.split(/^\s*-\s*package-ecosystem:\s*/mu).slice(1);
+  const block = blocks.find((entry) => entry.split('\n', 1)[0].trim() === ecosystem);
+  if (block === undefined) {
+    throw new Error(`Dependabot configuration is missing package-ecosystem: ${ecosystem}`);
+  }
+  return block;
+}
+
+// OFFLINE1 spec §12: npm resolves no version younger than 7 days, in the app and in the website.
+function assertPackageAgeRule(npmrc, label) {
+  if (!/^min-release-age=7$/mu.test(npmrc)) {
+    throw new Error(`${label} must set min-release-age=7`);
+  }
+  const exclusions = matchingLines(npmrc, /^min-release-age-exclude\[\]=/u).map((line) =>
+    line.slice(line.indexOf('=') + 1).trim(),
+  );
+  for (const exclusion of exclusions) {
+    if (!PACKAGE_AGE_EXCLUSIONS.includes(exclusion)) {
+      throw new Error(`${label} excludes ${exclusion} from the package-age rule; only ${PACKAGE_AGE_EXCLUSIONS.join(', ')} are listed`);
+    }
+  }
+}
+
+function assertWeeklyAudit(weeklyWorkflow) {
+  for (const command of WEEKLY_AUDIT_COMMANDS) {
+    assertIncludes(weeklyWorkflow, `run: ${command}`, 'Weekly anti-regression workflow');
+  }
 }
 
 function assertReleaseWorkflowPolicy(releaseWorkflow) {
@@ -270,6 +330,8 @@ export function validateCiGateAlignment({
   packageJson,
   packageLock,
   playwrightConfig,
+  npmrc,
+  websiteNpmrc,
 }) {
   const ciLinuxJob = workflowJob(ciWorkflow, 'ci-linux', 'e2e-linux', 'CI workflow');
   assertCiTriggers(ciWorkflow);
@@ -297,6 +359,9 @@ export function validateCiGateAlignment({
   assertPinnedNodeWorkflow(releaseWorkflow, 'Linux release workflow');
   assertPinnedNodeWorkflow(weeklyWorkflow, 'Weekly anti-regression workflow');
   assertDependabotActionsMaintenance(dependabotConfig);
+  assertPackageAgeRule(npmrc, '.npmrc');
+  assertPackageAgeRule(websiteNpmrc, 'website/.npmrc');
+  assertWeeklyAudit(weeklyWorkflow);
   assertReleaseWorkflowPolicy(releaseWorkflow);
 
   return {
@@ -323,5 +388,7 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     packageJson: readFileSync(path.join(rootDir, 'package.json'), 'utf8'),
     packageLock: readFileSync(path.join(rootDir, 'package-lock.json'), 'utf8'),
     playwrightConfig: readFileSync(path.join(rootDir, 'playwright.config.ts'), 'utf8'),
+    npmrc: readFileSync(path.join(rootDir, '.npmrc'), 'utf8'),
+    websiteNpmrc: readFileSync(path.join(rootDir, 'website/.npmrc'), 'utf8'),
   });
 }

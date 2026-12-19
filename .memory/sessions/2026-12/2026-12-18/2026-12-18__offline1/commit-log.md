@@ -56,4 +56,16 @@
     - **Checks:** `tsc -b` (TypeScript 7), ESLint on the changed files, both test files, the build.
     - **Not run:** the full CI set, which waits for the user's approval.
     - **Test scripts** stayed in the session scratchpad (`sec2/`, `phone2/`).
+11. Hardening (spec decision 17, §12), committed locally and not pushed (user):
+    - **Worker verifies files:** `tools/service-worker-plan.mjs` (`hashesOf`; the template refuses a file without a hash), `tools/service-worker.template.js` (`verify` before anything is stored), `tools/build-service-worker.mjs`. Tests: the plan's unit tests, and a third end-to-end test that alters one byte. Mutation: without `verify`, that test fails.
+    - **Crash screen:** `src/app/shell/AppCrashBoundary.tsx` with 3 UI tests, `src/styles/app/crash.css`, the `crash` strings, mounted in `src/main.tsx`. Seen in the browser at desktop and phone sizes with a renderer made to throw; the source was restored and rebuilt.
+    - **Locks:**
+      - `persist-credentials: false` on all 8 checkouts;
+      - `.npmrc` and `website/.npmrc` with `min-release-age=7` (TypeScript 7 excluded in the app's);
+      - `.github/dependabot.yml` with npm and cargo, each waiting 7 days;
+      - a weekly `dependency-audit` job.
+    - **`tools/ci-gate-alignment-core.mjs`** holds the locks; its test file has 17 tests.
+    - **Decisions 17–21** recorded in the spec's table and `.memory/decisions.md`.
+    - **Checks:** lint, `tsc -b`, `test:ci-gate-alignment`, `test:file-sizes`, `test:license-headers`, `test:colour-literals`, `test:app-identity`, `test:offline-app`, `test:memory-protocol`, the crash-screen UI tests, the build, `e2e/offline-app.spec.ts` (3).
+    - **Not run:** the full CI set, which waits for the user's approval.
 

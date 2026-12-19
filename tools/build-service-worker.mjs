@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fillTemplate, planFiles, simdProbeFrom, versionOf } from './service-worker-plan.mjs';
+import { fillTemplate, hashesOf, planFiles, simdProbeFrom, versionOf } from './service-worker-plan.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = process.argv[2] ? join(process.cwd(), process.argv[2]) : join(root, 'dist');
@@ -29,7 +29,7 @@ if (!plan.common.includes('/') || !plan.common.includes('/manifest.webmanifest')
 const pathOf = url => join(dist, url === '/' ? 'index.html' : url.slice(1));
 const entries = [...plan.common, ...plan.plain, ...plan.simd].map(url => [url, readFileSync(pathOf(url))]);
 const version = versionOf(entries, template);
-writeFileSync(join(dist, 'sw.js'), fillTemplate(template, { version, plan, probe }));
+writeFileSync(join(dist, 'sw.js'), fillTemplate(template, { version, plan, probe, hashes: hashesOf(entries) }));
 
 const bytes = urls => urls.reduce((sum, url) => sum + statSync(pathOf(url)).size, 0);
 const mb = n => (n / 1e6).toFixed(1);

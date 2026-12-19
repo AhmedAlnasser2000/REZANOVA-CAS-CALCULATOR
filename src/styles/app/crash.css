@@ -1,0 +1,75 @@
+/* The screen shown in place of the app when it stops on an error (OFFLINE1 spec §12). Theme tokens only. */
+
+.app-crash {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--surface-page);
+  color: var(--ink-primary);
+}
+
+.app-crash-card {
+  width: min(460px, 100%);
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  padding: 22px;
+  background: var(--surface-popover);
+  box-shadow: var(--shadow-dialog);
+}
+
+.app-crash-card h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.app-crash-card p {
+  margin: 10px 0 0;
+  color: var(--ink-muted);
+}
+
+.app-crash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.app-crash-actions button {
+  min-height: 44px;
+  border: 1px solid var(--border-4);
+  border-radius: 9px;
+  padding: 0 18px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-crash-actions .app-crash-primary {
+  border-color: transparent;
+  background: var(--btn-primary-bg);
+  box-shadow: var(--btn-primary-shadow);
+  color: var(--btn-primary-fg);
+  font-weight: 600;
+}
+
+.app-crash-card details {
+  margin-top: 16px;
+  color: var(--ink-muted);
+}
+
+.app-crash-card summary {
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.app-crash-card pre {
+  overflow: auto;
+  max-height: 160px;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}

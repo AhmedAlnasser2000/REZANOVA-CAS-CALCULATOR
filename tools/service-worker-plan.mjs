@@ -51,6 +51,16 @@ export function versionOf(entries, template) {
   return hash.digest('hex').slice(0, 16);
 }
 
+/**
+ * Each cached file's SHA-256, in base64, by URL. The worker checks every download against it before caching
+ * (OFFLINE1 spec §12), so a corrupted, altered or other-version file is never stored.
+ */
+export function hashesOf(entries) {
+  return Object.fromEntries([...entries]
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([url, bytes]) => [url, createHash('sha256').update(bytes).digest('base64')]));
+}
+
 /** The SIMD probe's bytes, read from the loader's own source so the worker and the loader always agree. */
 export function simdProbeFrom(moduleSource) {
   const match = /SIMD_PROBE[^=]*=\s*new Uint8Array\(\[([0-9,\s]+)\]\)/u.exec(moduleSource);
@@ -59,9 +69,13 @@ export function simdProbeFrom(moduleSource) {
 }
 
 /** Fills the worker template's placeholders. */
-export function fillTemplate(template, { version, plan, probe }) {
+export function fillTemplate(template, { version, plan, probe, hashes }) {
+  const listed = [...plan.common, ...plan.plain, ...plan.simd];
+  const missing = listed.filter(url => typeof hashes?.[url] !== 'string');
+  if (missing.length > 0) throw new Error(`no hash for ${missing.slice(0, 3).join(', ')}`);
   const values = {
     __VERSION__: JSON.stringify(version),
+    __HASHES__: JSON.stringify(hashes),
     __COMMON__: JSON.stringify(plan.common),
     __PLAIN__: JSON.stringify(plan.plain),
     __SIMD__: JSON.stringify(plan.simd),

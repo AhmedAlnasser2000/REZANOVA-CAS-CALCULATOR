@@ -37,6 +37,13 @@ export const englishShell = {
     otherTabsActiveWorkCloseMessage: (count) =>
       `${count} other tab${count === 1 ? ' has' : 's have'} active work. Cancel jobs before closing?`,
   },
+  crash: {
+    title: 'Something went wrong',
+    body: 'REZANOVA stopped on an error. Your saved work is still on this device.',
+    reload: 'Reload',
+    tryAgain: 'Try again',
+    details: 'What happened',
+  },
   offline: {
     updateReady: 'A new version of REZANOVA is ready.',
     reload: 'Reload',

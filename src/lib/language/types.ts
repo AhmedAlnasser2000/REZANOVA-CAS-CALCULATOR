@@ -55,6 +55,14 @@ export type ShellLanguageCatalog = {
     closeOtherTabsAround: LanguageStringFactory<[title: string]>;
     otherTabsActiveWorkCloseMessage: LanguageStringFactory<[count: number]>;
   };
+  /** The screen shown in place of the app when it stops on an error (OFFLINE1 spec §12). */
+  crash: {
+    title: string;
+    body: string;
+    reload: string;
+    tryAgain: string;
+    details: string;
+  };
   /** OFFLINE1: the offline web app's notice, Safari's install steps and Settings' status rows. */
   offline: {
     updateReady: string;

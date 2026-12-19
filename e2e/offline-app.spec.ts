@@ -101,3 +101,33 @@ test('a new version waits for Reload, and Reload starts it', async ({ page }, te
     writeFileSync(SW_PATH, original);
   }
 });
+
+test('a file whose bytes are not this version\'s stops the install, and nothing is cached (spec §12)', async ({ page }) => {
+  const manifestPath = new URL('../dist/manifest.webmanifest', import.meta.url);
+  const original = readFileSync(manifestPath, 'utf8');
+  const version = /const VERSION = "([0-9a-f]+)";/.exec(readFileSync(SW_PATH, 'utf8'))?.[1];
+  expect(version).toBeTruthy();
+  const state = () => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return {
+      controlled: navigator.serviceWorker.controller !== null,
+      active: Boolean(registration?.active),
+      caches: (await caches.keys()).filter((name) => name.startsWith('rezanova-') && name !== 'rezanova-meta'),
+    };
+  });
+  try {
+    // One served file differs by a single space from the build the worker was made for.
+    writeFileSync(manifestPath, `${original} `);
+    await page.goto('/');
+    await page.waitForTimeout(8_000);
+    expect(await state()).toEqual({ controlled: false, active: false, caches: [] });
+  } finally {
+    writeFileSync(manifestPath, original);
+  }
+
+  // With the right bytes back, the same worker installs.
+  await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((all) => Promise.all(all.map((r) => r.unregister()))));
+  await visitOnce(page);
+  expect(await state()).toEqual({ controlled: true, active: true, caches: [`rezanova-${version}`] });
+});
+

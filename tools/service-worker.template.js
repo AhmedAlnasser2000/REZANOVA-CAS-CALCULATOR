@@ -11,6 +11,8 @@ const COMMON = __COMMON__;
 const PLAIN = __PLAIN__;
 const SIMD = __SIMD__;
 const SIMD_PROBE = new Uint8Array(__SIMD_PROBE__);
+// Each file's SHA-256 (base64), by URL: what this version's files must be (spec §12).
+const HASHES = __HASHES__;
 const PREFIX = 'rezanova-';
 const CACHE = PREFIX + VERSION;
 
@@ -31,7 +33,18 @@ async function storable(response) {
   return new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
-// Install: every file or none. One failure deletes this version's cache, so the previous version stays in use.
+/** Throws unless the response's bytes are this version's: a corrupted, altered or other-version file is never cached. */
+async function verify(url, response) {
+  const expected = HASHES[url];
+  if (typeof expected !== 'string') throw new Error(`${url}: not one of this version's files`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer()));
+  let binary = '';
+  for (const byte of digest) binary += String.fromCharCode(byte);
+  if (btoa(binary) !== expected) throw new Error(`${url}: its bytes are not this version's`);
+}
+
+// Install: every file or none, and each one verified. One failure deletes this version's cache, so the previous
+// version stays in use.
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const files = filesForThisBrowser();
@@ -40,6 +53,7 @@ self.addEventListener('install', event => {
       const responses = await Promise.all(files.map(async url => {
         const response = await fetch(url, { cache: 'reload', credentials: 'same-origin' });
         if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+        await verify(url, response);
         return [url, await storable(response)];
       }));
       await Promise.all(responses.map(([url, response]) => cache.put(url, response)));
