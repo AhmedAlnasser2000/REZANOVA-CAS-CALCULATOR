@@ -1,6 +1,6 @@
 # DEAD-CODE-REMOVAL1: the app's zombie code removed, and kept from coming back
 
-**Status (2026-12-20):** G0 (the map) and G1 (dead files and names) built on `claude/dead-code-removal1` from main
+**Status (2026-12-20):** G0 (the map), G1 (dead files and names) and G2 (test-only leftovers) built on `claude/dead-code-removal1` from main
 `613476ee5`; G2–G6 follow. A removal across workspaces, so it follows OLD-CODE-REMOVAL's rule: the map first, nothing
 deleted without the owner's go. Dossier: `.memory/sessions/2026-12/2026-12-20/2026-12-20__dead-code-removal1/` (the
 full map is its `g0-map.md`).
@@ -60,9 +60,29 @@ review of it.
   license-header validators; the sweep shows no dead name left but the kept toolbar. Only two provenance comments in
   `rezanova-display` still name the deleted printer, as the file it was ported from.
 
-### G2–G6 (planned)
+### G2: test-only leftovers (built)
 
-G2 the test-only leftovers with their tests; G3 the export clutter (outside Graphing); G4 the packages; G5 the
+- **Removed:** the 25 leftovers still in place after G1 (the 11 profiles went with their file): the old calculator's
+  request types (4), the old Equation's complex root readback (2), its canonical diagnostics reader, the removed
+  shell's mode check, the first Guide's back and move helpers, a never-wired editor spacing trim, unused timer
+  labels (2), the clipboard audit (2), OoE listings and controls the app never calls (8), a compartment lookup and the
+  page singleton table; then what only they used (5 imports, 2 local helpers, 6 types in two waves).
+- **Their tests:** 12 cases that tested only removed code and the clipboard audit's test file deleted; in mixed cases
+  only the removed lines went. Two live behaviours kept their tests by moving to live calls: the event buffer's
+  eviction now records one event past the default limit (300) instead of lowering it, and the coordinator's
+  cancellation test cancels its own job by ID (`requestOoeJobCancellation`) instead of the latest job of a capability.
+- **Found on the way:** the page singleton table only duplicated what `workspace-instances.ts` enforces through
+  `SingletonAppPageWorkspaceKind`; the table was never read, the enforcement stays. The OoE plan and host listings
+  wrapped Tauri commands (`ooe_list_builtin_plans`, `ooe_list_builtin_hosts`) that the desktop side keeps; the
+  desktop app's Rust is outside this sweep.
+- **In all:** 34 files, 712 lines removed and 26 added.
+- **Checked:** `tsc -b`; ESLint on the changed files; the unit tests (83 files, 653) and UI tests (43 files, 277 and
+  4 skipped) related to the changed files; the OoE, surface-protocol, compartments and file-size validators; the
+  sweep shows no dead name left but the kept toolbar.
+
+### G3–G6 (planned)
+
+G3 the export clutter (outside Graphing); G4 the packages; G5 the
 permanent check; G6 the records, the full verification once and the pull request.
 
 ## Attribution

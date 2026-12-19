@@ -6,9 +6,7 @@ import { ACTIVE_CAPABILITIES } from '../virtual-keyboard/capabilities'
 import {
   clampGuideIndex,
   getGuideListEntries,
-  getGuideParentRoute,
   getGuideRouteMeta,
-  moveGuideIndex,
 } from './navigation'
 
 describe('guide navigation', () => {
@@ -39,21 +37,8 @@ describe('guide navigation', () => {
     ]))
   })
 
-  it('supports one-level back behavior', () => {
-    expect(getGuideParentRoute({ screen: 'home' })).toBeNull()
-    expect(getGuideParentRoute({ screen: 'symbolLookup', query: '' })).toEqual({ screen: 'home' })
-    expect(
-      getGuideParentRoute({ screen: 'article', articleId: 'algebra-new-equation' }),
-    ).toEqual({
-      screen: 'domain',
-      domainId: 'algebra',
-    })
-  })
-
-  it('clamps and moves guide selection indices', () => {
+  it('clamps guide selection indices', () => {
     expect(clampGuideIndex(-4, 6)).toBe(0)
     expect(clampGuideIndex(99, 6)).toBe(5)
-    expect(moveGuideIndex(0, -1, 6)).toBe(0)
-    expect(moveGuideIndex(2, 2, 6)).toBe(4)
   })
 })

@@ -193,17 +193,6 @@ export function requestOoeJobCancellation(
   return cloneRecord(activeRecord);
 }
 
-export function requestLatestOoeCapabilityCancellation(
-  capabilityId: string,
-  options?: RequestOoeJobCancellationOptions,
-): OoeActiveJobRecord | null {
-  const latest = Array.from(activeJobs.values())
-    .filter((record) => record.capabilityId === capabilityId)
-    .sort((left, right) => right.sequence - left.sequence)[0];
-
-  return latest ? requestOoeJobCancellation(latest.registryId, options) : null;
-}
-
 export function completeOoeJob(
   record: OoeActiveJobRecord,
   metadata: CompleteOoeJobMetadata,
@@ -280,11 +269,6 @@ export function listActiveOoeJobs(): OoeActiveJobRecord[] {
 
 export function listRecentOoeJobs(): OoeActiveJobRecord[] {
   return recentJobs.map(cloneRecord);
-}
-
-export function clearRecentOoeJobs(options?: { recentJobLimit?: number }) {
-  recentJobs.length = 0;
-  recentJobLimit = options?.recentJobLimit ?? DEFAULT_OOE_RECENT_JOB_LIMIT;
 }
 
 export function clearOoeJobRegistry(options?: { recentJobLimit?: number }) {

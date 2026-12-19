@@ -309,17 +309,6 @@ async function invokeOoeCommand<T>(
   return ready(schema.parse(payload));
 }
 
-export async function listBuiltinOoePlanDescriptors(): Promise<
-  OoeBridgeResult<OoeBuiltinPlanDescriptor[]>
-> {
-  return invokeOoeCommand(
-    'ooe_list_builtin_plans',
-    undefined,
-    z.array(ooeBuiltinPlanDescriptorSchema),
-    [],
-  );
-}
-
 export async function getBuiltinOoePlan(
   planId: string,
 ): Promise<OoeBridgeResult<OoePlan | null>> {
@@ -328,17 +317,6 @@ export async function getBuiltinOoePlan(
     { planId },
     ooePlanSchema.nullable(),
     null,
-  );
-}
-
-export async function listBuiltinOoeHostDescriptors(): Promise<
-  OoeBridgeResult<OoeBuiltinHostDescriptor[]>
-> {
-  return invokeOoeCommand(
-    'ooe_list_builtin_hosts',
-    undefined,
-    z.array(ooeBuiltinHostDescriptorSchema),
-    [],
   );
 }
 

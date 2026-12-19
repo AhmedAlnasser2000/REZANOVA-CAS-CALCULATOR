@@ -4,14 +4,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   clearOoeJobRegistry,
-  clearRecentOoeJobs,
   completeOoeJob,
   failOoeJob,
   isOoeJobCancellationRequested,
   listActiveOoeJobs,
   listRecentOoeJobs,
   markOoeJobCancelled,
-  requestLatestOoeCapabilityCancellation,
   requestOoeJobCancellation,
   startOoeJob,
   subscribeToOoeActiveJobChanges,
@@ -121,34 +119,6 @@ describe('active OOE job registry', () => {
     expect(recent.map((record) => record.sequence)).toEqual([3, 2]);
   });
 
-  it('clears recent jobs without cancelling active jobs', () => {
-    const completedContext = context({ latex: 'completed' });
-    const completedStarted = startOoeJob({
-      job: completedContext.job,
-      routeLabel: 'expression.evaluate',
-    });
-    completeOoeJob(completedStarted, {
-      commitAssessment: completedContext.commitAssessment,
-      traceEvents: [],
-    });
-
-    const activeContext = context({ latex: 'active' });
-    const activeStarted = startOoeJob({
-      job: activeContext.job,
-      routeLabel: 'expression.evaluate',
-    });
-
-    clearRecentOoeJobs();
-
-    expect(listRecentOoeJobs()).toEqual([]);
-    expect(listActiveOoeJobs()).toMatchObject([
-      {
-        registryId: activeStarted.registryId,
-        status: 'started',
-      },
-    ]);
-  });
-
   it('records stale dropped and skipped jobs from commit assessments', () => {
     const staleContext = context({ latex: 'x' }, 'input.expression.evaluate.stale');
     const staleStarted = startOoeJob({
@@ -232,39 +202,6 @@ describe('active OOE job registry', () => {
         },
       },
     ]);
-  });
-
-  it('requests cancellation for the latest active job in a capability', () => {
-    const firstContext = context({ latex: '1+1' });
-    const secondContext = context({ latex: '2+2' });
-    const firstStarted = startOoeJob({
-      job: firstContext.job,
-      routeLabel: 'expression.evaluate',
-    });
-    const secondStarted = startOoeJob({
-      job: secondContext.job,
-      routeLabel: 'expression.evaluate',
-    });
-
-    const requested = requestLatestOoeCapabilityCancellation('expression.evaluate', {
-      requestedBy: 'test',
-    });
-
-    expect(requested).toMatchObject({
-      registryId: secondStarted.registryId,
-      status: 'cancelRequested',
-    });
-    expect(listActiveOoeJobs()).toMatchObject([
-      {
-        registryId: firstStarted.registryId,
-        status: 'started',
-      },
-      {
-        registryId: secondStarted.registryId,
-        status: 'cancelRequested',
-      },
-    ]);
-    expect(requestLatestOoeCapabilityCancellation('equation.solve')).toBeNull();
   });
 
   it('queries cancellation requests for active and recent records', () => {

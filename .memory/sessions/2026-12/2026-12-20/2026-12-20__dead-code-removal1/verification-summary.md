@@ -20,5 +20,10 @@
   update), `test:compartments-boundaries`, `test:result-contract`, `test:mathjson-coverage`, `test:file-sizes`,
   `test:license-headers` pass. The sweep after G1: no unreachable file, no dead name but the kept toolbar.
 
+- **G2:** `tsc -b` passes; ESLint on the changed files is clean; `vitest related` on the 33 changed source files:
+  unit 83 files, 653 tests, UI 43 files, 277 passed and 4 skipped; `test:ooe-boundaries`, `test:surface-protocol`,
+  `test:compartments-boundaries`, `test:file-sizes` pass. The sweep after G2: no unreachable file, no dead name but the
+  kept toolbar.
+
 ## Not checked yet
 - The full static gate list, the production build, the golden tests and Playwright: once, on the final code (G6).

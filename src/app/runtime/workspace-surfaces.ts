@@ -5,7 +5,6 @@ import {
   GRAPHING_PAGE_WORKSPACE_KIND,
   NEW_EQUATION_PAGE_WORKSPACE_KIND,
   NEW_INTEGRATION_PAGE_WORKSPACE_KIND,
-  type SingletonAppPageWorkspaceKind,
   type AppPageWorkspaceKind,
 } from './app-page-workspaces';
 import type { WorkspaceKind } from './workspace-instances';
@@ -27,11 +26,6 @@ export type WorkspaceSurfaceDescriptor = {
   tabActionPolicy: WorkspaceTabActionPolicy;
 };
 
-export type SingletonPageSurfacePolicy = {
-  pageKind: SingletonAppPageWorkspaceKind;
-  singleton: true;
-};
-
 export const APP_PAGE_TAB_ACTION_POLICY: WorkspaceTabActionPolicy = {
   canClose: true,
   canCloseOthers: true,
@@ -46,21 +40,6 @@ export const COMPUTING_PAGE_TAB_ACTION_POLICY: WorkspaceTabActionPolicy = {
   canRename: true,
   canStopJobs: true,
 };
-
-export const SINGLETON_PAGE_SURFACE_POLICIES: readonly SingletonPageSurfacePolicy[] = [
-  {
-    pageKind: 'settings',
-    singleton: true,
-  },
-  {
-    pageKind: 'history',
-    singleton: true,
-  },
-  {
-    pageKind: 'guide-page',
-    singleton: true,
-  },
-];
 
 export function resolveWorkspaceSurfaceDescriptor(
   workspaceKind: WorkspaceKind,

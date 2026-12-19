@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildOoeRuntimeShellEvidence,
-  runtimeShellEvidenceLines,
 } from './runtime-shell-contract';
 
 describe('OOE runtime shell contract', () => {
@@ -58,10 +57,6 @@ describe('OOE runtime shell contract', () => {
         historyLaunchOrder: 42,
       },
     });
-    expect(runtimeShellEvidenceLines(evidence)).toContain(
-      'Fallback: table-worker-runtime -> table-runtime (worker-unavailable)',
-    );
-    expect(runtimeShellEvidenceLines(evidence)).toContain('Launch ticket: ticket-1 order 42');
   });
 
   it('normalizes hard-stop cancellation evidence', () => {

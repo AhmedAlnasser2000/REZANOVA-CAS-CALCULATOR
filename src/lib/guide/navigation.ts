@@ -89,31 +89,12 @@ export function getGuideRouteMeta(
   }
 }
 
-export function getGuideParentRoute(route: GuideRoute): GuideRoute | null {
-  switch (route.screen) {
-    case 'home':
-      return null;
-    case 'domain':
-    case 'symbolLookup':
-    case 'search':
-      return { screen: 'home' };
-    case 'article': {
-      const article = getGuideArticle(route.articleId);
-      return article ? { screen: 'domain', domainId: article.domainId } : { screen: 'home' };
-    }
-  }
-}
-
 export function clampGuideIndex(index: number, count: number) {
   if (count <= 0) {
     return 0;
   }
 
   return Math.min(Math.max(index, 0), count - 1);
-}
-
-export function moveGuideIndex(index: number, delta: number, count: number) {
-  return clampGuideIndex(index + delta, count);
 }
 
 function homeEntryToRoute(entry: GuideHomeEntry): GuideRoute {

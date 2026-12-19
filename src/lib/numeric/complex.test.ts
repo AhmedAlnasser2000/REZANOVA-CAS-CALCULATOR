@@ -6,7 +6,6 @@ import {
   areComplexClose,
   complex,
   complexAdd,
-  complexAllRootsReadback,
   complexArg,
   complexBranchesToApproxText,
   complexBranchesToLatex,
@@ -17,7 +16,6 @@ import {
   complexNthRoots,
   complexPowInteger,
   complexPrincipalNthRoot,
-  complexPrincipalRootReadback,
   complexSqrt,
   complexSub,
   complexToApproxText,
@@ -95,21 +93,9 @@ describe('complex utilities', () => {
     expect(complexNthRoots(complex(0, 0), 4)).toEqual([{ re: 0, im: 0 }]);
   });
 
-  it('formats complex branch and root readback without implying equation solving', () => {
+  it('formats complex branches without implying equation solving', () => {
     const branches = [complex(1, 0), complex(0, 1), complex(-1, 0), complex(0, -1)];
     expect(complexBranchesToLatex(branches)).toBe('\\left\\{1, i, -1, -i\\right\\}');
     expect(complexBranchesToApproxText(branches)).toBe('{ 1, i, -1, -i }');
-
-    const principal = complexPrincipalRootReadback(complex(-4, 0), 2);
-    expect(principal).toMatchObject({
-      kind: 'principal-root',
-      degree: 2,
-      latex: '2i',
-      text: '2i',
-    });
-
-    const all = complexAllRootsReadback(complex(1, 0), 4);
-    expect(all.kind).toBe('all-branches');
-    expect(all.latex).toBe('\\left\\{1, i, -1, -i\\right\\}');
   });
 });

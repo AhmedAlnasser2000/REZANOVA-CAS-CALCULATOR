@@ -321,16 +321,3 @@ export function buildOoeJobCommitContextForJob(
 export function isOoeCommitAllowed(assessment: OoeCommitAssessment): boolean {
   return assessment.legality === 'commitAllowed';
 }
-
-export function assessOoeCommitWithoutJob(
-  commitPolicy: OoeCommitPolicy,
-): OoeCommitAssessment {
-  return buildAssessment(
-    null,
-    null,
-    commitPolicy,
-    'notApplicable',
-    'notApplicable',
-    'draft',
-  );
-}

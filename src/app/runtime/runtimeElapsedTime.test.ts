@@ -3,8 +3,6 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  formatPendingRuntimeStatusLabel,
-  formatReadyRuntimeElapsedLabel,
   formatRuntimeElapsedFinal,
   formatRuntimeElapsedRunning,
   runtimeElapsedMs,
@@ -23,12 +21,6 @@ describe('runtime elapsed time formatting', () => {
     expect(formatRuntimeElapsedFinal(4)).toBe('0.01s');
     expect(formatRuntimeElapsedFinal(40)).toBe('0.04s');
     expect(formatRuntimeElapsedFinal(1234)).toBe('1.23s');
-  });
-
-  it('formats status labels with calm running time and precise ready time', () => {
-    expect(formatPendingRuntimeStatusLabel('computing', 1400)).toBe('Computing · 1s');
-    expect(formatPendingRuntimeStatusLabel('stopping', 2400)).toBe('Stopping · 2s');
-    expect(formatReadyRuntimeElapsedLabel(75)).toBe('Ready · 0.07s');
   });
 
   it('computes non-negative elapsed milliseconds', () => {

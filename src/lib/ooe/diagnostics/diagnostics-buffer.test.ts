@@ -6,7 +6,6 @@ import {
   clearOoeDiagnostics,
   getLatestOoeDiagnostics,
   listOoeDiagnostics,
-  readEquationCanonicalDiagnostics,
   recordOoeDiagnostics,
   summarizeCanonicalRuntimeOutcome,
 } from './diagnostics-buffer';
@@ -177,35 +176,6 @@ describe('OOE diagnostics buffer', () => {
       summaryText: undefined,
       errorSummary: undefined,
       unsafeReadbackMarkers: undefined,
-    });
-  });
-
-  it('projects Equation provenance through the diagnostics-owned canonical seam', () => {
-    const canonicalResult = canonicalDocumentFixture({
-      outcomeKind: 'success',
-      title: 'Equation',
-      primary: { kind: 'math', value: fixtureMath('x=1') },
-      warnings: [],
-      details: [{
-        title: 'Isolation steps',
-        lines: [[{ kind: 'text', text: 'Generated equation: ' }, { kind: 'math', math: fixtureMath('x=1') }]],
-      }],
-      metadata: {
-        answerDomain: 'real',
-        solutionKind: 'exact-symbolic',
-      },
-    });
-
-    expect(readEquationCanonicalDiagnostics({
-      kind: 'success',
-      canonicalResult,
-    })).toEqual({
-      answerDomain: 'real',
-      solutionKind: 'exact-symbolic',
-      primaryLatexLength: 3,
-      error: undefined,
-      detailSectionTitles: ['Isolation steps'],
-      generatedRewriteOrIsolationDetails: ['Generated equation: x=1'],
     });
   });
 

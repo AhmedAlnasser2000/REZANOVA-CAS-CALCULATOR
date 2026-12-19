@@ -431,12 +431,6 @@ function matchesMapping(fact: string, mapping: CompartmentOoeFactMapping | undef
   );
 }
 
-export function getCompartmentManifestEntry(
-  compartmentId: CompartmentId,
-): typeof COMPARTMENT_MANIFEST[number] | undefined {
-  return COMPARTMENT_MANIFEST.find((entry) => entry.id === compartmentId);
-}
-
 export function listOoeBackedCompartmentOptions(): OoeBackedCompartmentMetadata[] {
   return COMPARTMENT_MANIFEST
     .filter((entry): entry is Extract<typeof COMPARTMENT_MANIFEST[number], {

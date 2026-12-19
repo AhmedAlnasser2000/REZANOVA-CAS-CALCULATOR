@@ -10,16 +10,6 @@ export type ComplexValue = {
 
 export const DEFAULT_EPSILON = 1e-10;
 
-export type ComplexRootReadbackKind = 'principal-root' | 'all-branches';
-
-export type ComplexRootReadback = {
-  kind: ComplexRootReadbackKind;
-  degree: number;
-  roots: readonly ComplexValue[];
-  latex: string;
-  text: string;
-};
-
 function normalizeScalar(value: number, epsilon = DEFAULT_EPSILON) {
   return Math.abs(value) < epsilon ? 0 : value;
 }
@@ -234,34 +224,4 @@ export function complexBranchesToLatex(values: readonly ComplexValue[], digits =
 
 export function complexBranchesToApproxText(values: readonly ComplexValue[], digits = 6) {
   return `{ ${values.map((value) => complexToApproxText(value, digits)).join(', ')} }`;
-}
-
-export function complexPrincipalRootReadback(
-  value: ComplexValue,
-  degree: number,
-  digits = 6,
-): ComplexRootReadback {
-  const root = complexPrincipalNthRoot(value, degree);
-  return {
-    kind: 'principal-root',
-    degree,
-    roots: [root],
-    latex: complexToLatex(root, digits),
-    text: complexToApproxText(root, digits),
-  };
-}
-
-export function complexAllRootsReadback(
-  value: ComplexValue,
-  degree: number,
-  digits = 6,
-): ComplexRootReadback {
-  const roots = complexNthRoots(value, degree);
-  return {
-    kind: 'all-branches',
-    degree,
-    roots,
-    latex: complexBranchesToLatex(roots, digits),
-    text: complexBranchesToApproxText(roots, digits),
-  };
 }

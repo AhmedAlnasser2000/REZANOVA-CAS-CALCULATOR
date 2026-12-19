@@ -905,7 +905,3 @@ export function canonicalizeMathInput(
     changes,
   };
 }
-
-export function trimHarmlessTrailingMathSpacing(latex: string) {
-  return normalizeHarmlessMathSpacing(latex);
-}
