@@ -4,8 +4,8 @@
 import type { WorkspaceInstance } from './workspace-instances';
 import { GRAPHING_PAGE_WORKSPACE_KIND } from './app-page-workspaces';
 
-export type GraphWorkspaceModuleLoadState = 'idle' | 'loading' | 'loaded' | 'failed';
-export type GraphWorkspaceRuntimeModule = typeof import('../graphing/runtime-module');
+type GraphWorkspaceModuleLoadState = 'idle' | 'loading' | 'loaded' | 'failed';
+type GraphWorkspaceRuntimeModule = typeof import('../graphing/runtime-module');
 
 let modulePromise: Promise<GraphWorkspaceRuntimeModule> | null = null;
 let moduleLoadState: GraphWorkspaceModuleLoadState = 'idle';

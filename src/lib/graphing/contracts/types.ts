@@ -467,12 +467,6 @@ export type GraphSurfaceLayoutV1 = {
   bothStackSplit?: number;
 };
 
-export type GraphRevisionSetV1 = {
-  document: number;
-  viewport: number;
-  parameter: number;
-};
-
 export type GraphRevisionSetV2 = {
   mathematics: number;
   viewport: number;

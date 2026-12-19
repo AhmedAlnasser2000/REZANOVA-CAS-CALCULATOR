@@ -8,7 +8,7 @@ export const INTEGRATION_DRAFT_KEY = 'rezanova.new-integration.drafts.v2';
 const OLDER_DRAFT_KEYS = ['rezanova.new-integration.drafts.v1'];
 export type FormulaView = 'compact' | 'full';
 export function readFormulaView(v: unknown): FormulaView {return v && typeof v === 'object' && 'formulaView' in v && v.formulaView === 'full' ? 'full' : 'compact';}
-export type SavedIntegrationDraft = {title: string; draft: IntegrationDraft; formulaView?: FormulaView};
+type SavedIntegrationDraft = {title: string; draft: IntegrationDraft; formulaView?: FormulaView};
 export function readIntegrationDraft(v: unknown): IntegrationDraft {
   if (v && typeof v === 'object') {
     const a = v as Record<string, unknown>;

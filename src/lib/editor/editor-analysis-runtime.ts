@@ -9,9 +9,9 @@ import {
 } from './editor-analysis-ooe';
 
 export const EDITOR_ANALYSIS_DEBOUNCE_MS = 180;
-export const EDITOR_ANALYSIS_MAX_LATEX_LENGTH = 5000;
+const EDITOR_ANALYSIS_MAX_LATEX_LENGTH = 5000;
 
-export type EditorAnalysisStatus =
+type EditorAnalysisStatus =
   | 'idle'
   | 'analyzing'
   | 'ready'
@@ -35,7 +35,7 @@ type TimerApi = {
   clearTimeout: (timer: TimerId) => void;
 };
 
-export type EditorAnalysisRuntimeOptions<T> = {
+type EditorAnalysisRuntimeOptions<T> = {
   source: string;
   initialValue: T;
   analyze: (source: string) => T;
@@ -45,7 +45,7 @@ export type EditorAnalysisRuntimeOptions<T> = {
   ooe?: EditorAnalysisOoeConfig;
 };
 
-export type EditorAnalysisRuntimeListener<T> = (
+type EditorAnalysisRuntimeListener<T> = (
   snapshot: EditorAnalysisSnapshot<T>,
 ) => void;
 

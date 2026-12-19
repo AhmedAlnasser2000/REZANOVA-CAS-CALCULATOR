@@ -13,15 +13,15 @@ export type LanguageMetadata = {
   direction: LanguageDirection;
 };
 
-export type LanguageStringFactory<Args extends readonly unknown[]> = (...args: Args) => string;
+type LanguageStringFactory<Args extends readonly unknown[]> = (...args: Args) => string;
 
-export type CommonLanguageCatalog = {
+type CommonLanguageCatalog = {
   actions: {
     cancel: string;
   };
 };
 
-export type ShellLanguageCatalog = {
+type ShellLanguageCatalog = {
   workspaceTabs: {
     workspaceTabs: string;
     openWorkspaces: string;
@@ -84,7 +84,7 @@ export type ShellLanguageCatalog = {
   };
 };
 
-export type SettingsLanguageCatalog = {
+type SettingsLanguageCatalog = {
   title: string;
   description: string;
   fields: {
@@ -165,7 +165,7 @@ export type SettingsLanguageCatalog = {
   };
 };
 
-export type HistoryLanguageCatalog = {
+type HistoryLanguageCatalog = {
   title: string;
   empty: string;
   actions: {

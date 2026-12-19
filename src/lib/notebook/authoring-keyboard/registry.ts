@@ -10,7 +10,7 @@ export type NotebookKeyboardTabId =
   | 'discrete'
   | 'structures';
 
-export type NotebookKeyboardSupport =
+type NotebookKeyboardSupport =
   | 'authoring-runnable'
   | 'document-only'
   | 'hidden';

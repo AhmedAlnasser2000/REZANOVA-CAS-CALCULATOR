@@ -3,9 +3,9 @@
 
 import { isFiniteNumber, isNodeArray } from './guards';
 
-export type FactorMap = Map<string, { node: unknown; exponent: number }>;
+type FactorMap = Map<string, { node: unknown; exponent: number }>;
 
-export function termKey(node: unknown) {
+function termKey(node: unknown) {
   return JSON.stringify(node);
 }
 
@@ -37,7 +37,7 @@ export function flattenMultiply(node: unknown): unknown[] {
   return [node];
 }
 
-export function mergeFactor(map: FactorMap, node: unknown, exponent = 1) {
+function mergeFactor(map: FactorMap, node: unknown, exponent = 1) {
   const key = termKey(node);
   const current = map.get(key);
   map.set(key, {
@@ -46,7 +46,7 @@ export function mergeFactor(map: FactorMap, node: unknown, exponent = 1) {
   });
 }
 
-export function decomposeProduct(node: unknown): { coefficient: number; factors: FactorMap } | null {
+function decomposeProduct(node: unknown): { coefficient: number; factors: FactorMap } | null {
   if (typeof node === 'number') {
     return { coefficient: node, factors: new Map() };
   }
@@ -105,7 +105,7 @@ export function decomposeProduct(node: unknown): { coefficient: number; factors:
   return { coefficient: 1, factors };
 }
 
-export function buildFactorNode(factors: FactorMap) {
+function buildFactorNode(factors: FactorMap) {
   const nodes: unknown[] = [];
   for (const { node, exponent } of factors.values()) {
     nodes.push(exponent === 1 ? node : ['Power', node, exponent]);
@@ -122,7 +122,7 @@ export function buildFactorNode(factors: FactorMap) {
   return ['Multiply', ...nodes];
 }
 
-export function buildTermNode(coefficient: number, factors: FactorMap): unknown {
+function buildTermNode(coefficient: number, factors: FactorMap): unknown {
   const nodes: unknown[] = [];
   const factorNode = buildFactorNode(factors);
 
@@ -157,16 +157,4 @@ export function compactRepeatedProductFactors(node: unknown): unknown {
 
   const rebuilt = buildTermNode(decomposed.coefficient, decomposed.factors);
   return termKey(rebuilt) === termKey(node) ? node : rebuilt;
-}
-
-export function addTerms(terms: unknown[]) {
-  if (terms.length === 0) {
-    return 0;
-  }
-
-  if (terms.length === 1) {
-    return terms[0];
-  }
-
-  return ['Add', ...terms];
 }

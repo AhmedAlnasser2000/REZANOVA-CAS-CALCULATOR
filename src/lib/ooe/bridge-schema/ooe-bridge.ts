@@ -6,13 +6,13 @@ import { z } from 'zod';
 
 export const OOE_DESKTOP_UNAVAILABLE_REASON = 'desktop-runtime-unavailable' as const;
 
-export type OoeBridgeResult<T> =
+type OoeBridgeResult<T> =
   | { kind: 'ready'; data: T }
   | { kind: 'unavailable'; reason: typeof OOE_DESKTOP_UNAVAILABLE_REASON; data: T };
 
-export const ooeIdSchema = z.string();
+const ooeIdSchema = z.string();
 
-export const ooeTaskClassSchema = z.enum([
+const ooeTaskClassSchema = z.enum([
   'immediate',
   'deferred',
   'explicit',
@@ -21,7 +21,7 @@ export const ooeTaskClassSchema = z.enum([
   'background',
 ]);
 
-export const ooePriorityClassSchema = z.enum([
+const ooePriorityClassSchema = z.enum([
   'userBlocking',
   'userVisible',
   'normal',
@@ -29,26 +29,26 @@ export const ooePriorityClassSchema = z.enum([
   'idle',
 ]);
 
-export const ooeCancellationPolicySchema = z.enum([
+const ooeCancellationPolicySchema = z.enum([
   'notCancellable',
   'staleDrop',
   'cooperative',
   'hardStop',
 ]);
 
-export const ooeCommitPolicySchema = z.enum([
+const ooeCommitPolicySchema = z.enum([
   'commitLatestOnly',
   'commitIfCurrent',
   'alwaysCommit',
 ]);
 
-export const ooeThreadSafetySchema = z.enum([
+const ooeThreadSafetySchema = z.enum([
   'mainThreadOnly',
   'workerSafe',
   'rustThreadSafe',
 ]);
 
-export const ooeResultStabilitySchema = z.enum([
+const ooeResultStabilitySchema = z.enum([
   'draft',
   'provisional',
   'stable',
@@ -56,7 +56,7 @@ export const ooeResultStabilitySchema = z.enum([
   'failed',
 ]);
 
-export const ooeTraceStatusSchema = z.enum([
+const ooeTraceStatusSchema = z.enum([
   'planned',
   'started',
   'completed',
@@ -67,21 +67,21 @@ export const ooeTraceStatusSchema = z.enum([
   'provisionalReady',
 ]);
 
-export const ooeCommitDecisionSchema = z.enum([
+const ooeCommitDecisionSchema = z.enum([
   'committed',
   'skipped',
   'staleDropped',
   'notApplicable',
 ]);
 
-export const ooeCommitLegalitySchema = z.enum([
+const ooeCommitLegalitySchema = z.enum([
   'commitAllowed',
   'staleDrop',
   'skipped',
   'notApplicable',
 ]);
 
-export const ooeBuiltinPlanCategorySchema = z.enum([
+const ooeBuiltinPlanCategorySchema = z.enum([
   'calculus',
   'calculate',
   'expression',
@@ -95,41 +95,41 @@ export const ooeBuiltinPlanCategorySchema = z.enum([
   'trigonometry',
 ]);
 
-export const ooeSolverModeSchema = z.enum([
+const ooeSolverModeSchema = z.enum([
   'classic',
   'progressive',
 ]);
 
-export const ooeChunkingPolicySchema = z.enum([
+const ooeChunkingPolicySchema = z.enum([
   'none',
   'chunked',
 ]);
 
-export const ooeCheckpointPolicySchema = z.enum([
+const ooeCheckpointPolicySchema = z.enum([
   'none',
   'idempotentLedger',
 ]);
 
-export const ooeStreamingPolicySchema = z.enum([
+const ooeStreamingPolicySchema = z.enum([
   'finalOnly',
   'committedArtifacts',
 ]);
 
-export const ooeMaterializationPolicySchema = z.enum([
+const ooeMaterializationPolicySchema = z.enum([
   'full',
   'searchFirst',
 ]);
 
-export const ooeComputeTopologySchema = z.enum([
+const ooeComputeTopologySchema = z.enum([
   'local',
   'singleExternal',
 ]);
 
-export const ooeResourcePolicySchema = z.enum([
+const ooeResourcePolicySchema = z.enum([
   'normal',
 ]);
 
-export const ooeHostKindSchema = z.enum([
+const ooeHostKindSchema = z.enum([
   'mainThreadTypeScript',
   'webWorker',
   'iframe',
@@ -137,14 +137,14 @@ export const ooeHostKindSchema = z.enum([
   'progressiveRunner',
 ]);
 
-export const ooeHostBudgetPolicySchema = z.enum([
+const ooeHostBudgetPolicySchema = z.enum([
   'unbudgeted',
   'debounced',
   'cooperative',
   'isolated',
 ]);
 
-export const ooeNodeSchema = z.object({
+const ooeNodeSchema = z.object({
   id: ooeIdSchema,
   capabilityId: ooeIdSchema,
   hostId: ooeIdSchema,
@@ -235,7 +235,7 @@ export const ooeBuiltinHostDescriptorSchema = z.object({
   description: z.string(),
 });
 
-export const ooeValidationErrorSchema = z.discriminatedUnion('kind', [
+const ooeValidationErrorSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('emptyPlanId') }),
   z.object({ kind: z.literal('emptyNodeId'), index: z.number().int().nonnegative() }),
   z.object({ kind: z.literal('emptyCapabilityId'), nodeId: z.string() }),
@@ -264,26 +264,11 @@ export const ooeValidationReportSchema = z.object({
   ok: z.boolean(),
   errors: z.array(ooeValidationErrorSchema),
 });
-
-export type OoeTaskClass = z.infer<typeof ooeTaskClassSchema>;
-export type OoePriorityClass = z.infer<typeof ooePriorityClassSchema>;
-export type OoeCancellationPolicy = z.infer<typeof ooeCancellationPolicySchema>;
 export type OoeCommitPolicy = z.infer<typeof ooeCommitPolicySchema>;
-export type OoeThreadSafety = z.infer<typeof ooeThreadSafetySchema>;
 export type OoeResultStability = z.infer<typeof ooeResultStabilitySchema>;
 export type OoeTraceStatus = z.infer<typeof ooeTraceStatusSchema>;
 export type OoeCommitDecision = z.infer<typeof ooeCommitDecisionSchema>;
 export type OoeCommitLegality = z.infer<typeof ooeCommitLegalitySchema>;
-export type OoeBuiltinPlanCategory = z.infer<typeof ooeBuiltinPlanCategorySchema>;
-export type OoeSolverMode = z.infer<typeof ooeSolverModeSchema>;
-export type OoeChunkingPolicy = z.infer<typeof ooeChunkingPolicySchema>;
-export type OoeCheckpointPolicy = z.infer<typeof ooeCheckpointPolicySchema>;
-export type OoeStreamingPolicy = z.infer<typeof ooeStreamingPolicySchema>;
-export type OoeMaterializationPolicy = z.infer<typeof ooeMaterializationPolicySchema>;
-export type OoeComputeTopology = z.infer<typeof ooeComputeTopologySchema>;
-export type OoeResourcePolicy = z.infer<typeof ooeResourcePolicySchema>;
-export type OoeHostKind = z.infer<typeof ooeHostKindSchema>;
-export type OoeHostBudgetPolicy = z.infer<typeof ooeHostBudgetPolicySchema>;
 export type OoeNode = z.infer<typeof ooeNodeSchema>;
 export type OoePlan = z.infer<typeof ooePlanSchema>;
 export type OoeJobIdentity = z.infer<typeof ooeJobIdentitySchema>;
@@ -324,17 +309,6 @@ async function invokeOoeCommand<T>(
   return ready(schema.parse(payload));
 }
 
-export async function listBuiltinOoePlanDescriptors(): Promise<
-  OoeBridgeResult<OoeBuiltinPlanDescriptor[]>
-> {
-  return invokeOoeCommand(
-    'ooe_list_builtin_plans',
-    undefined,
-    z.array(ooeBuiltinPlanDescriptorSchema),
-    [],
-  );
-}
-
 export async function getBuiltinOoePlan(
   planId: string,
 ): Promise<OoeBridgeResult<OoePlan | null>> {
@@ -343,17 +317,6 @@ export async function getBuiltinOoePlan(
     { planId },
     ooePlanSchema.nullable(),
     null,
-  );
-}
-
-export async function listBuiltinOoeHostDescriptors(): Promise<
-  OoeBridgeResult<OoeBuiltinHostDescriptor[]>
-> {
-  return invokeOoeCommand(
-    'ooe_list_builtin_hosts',
-    undefined,
-    z.array(ooeBuiltinHostDescriptorSchema),
-    [],
   );
 }
 

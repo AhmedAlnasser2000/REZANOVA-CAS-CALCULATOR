@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-export type DisplayRenderProfilePhase =
+type DisplayRenderProfilePhase =
   | 'math-static-convert'
   | 'math-static-visible';
 
-export type DisplayRenderProfileSample = {
+type DisplayRenderProfileSample = {
   phase: DisplayRenderProfilePhase;
   durationMs?: number;
   latexLength: number;

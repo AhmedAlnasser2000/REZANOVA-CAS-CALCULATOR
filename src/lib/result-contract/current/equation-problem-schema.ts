@@ -11,9 +11,9 @@ export const EQUATION_PROBLEM_CONTRACT = 'rezanova-equation/problem';
 export const EQUATION_PROBLEM_VERSION = 1;
 /** The rows' text, every field together, in UTF-8 bytes: the page's own cap (`MAX_EQUATION_SOURCE_BYTES`). */
 export const EQUATION_PROBLEM_MAX_SOURCE_BYTES = 64 * 1024;
-export const EQUATION_PROBLEM_MAX_ROWS = 1_000;
-export const EQUATION_PROBLEM_MAX_SYMBOLS = 2_000;
-export const EQUATION_PROBLEM_MAX_NOTES = 2_000;
+const EQUATION_PROBLEM_MAX_ROWS = 1_000;
+const EQUATION_PROBLEM_MAX_SYMBOLS = 2_000;
+const EQUATION_PROBLEM_MAX_NOTES = 2_000;
 
 /** A solver name, as Solve for holds it. */
 const SOLVER_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;

@@ -14,7 +14,7 @@ import { trustedScriptUrl } from '../security/trusted-types';
  */
 
 /** What "Install as app" does here: the browser's own prompt, Safari's steps, or nothing (unavailable or installed). */
-export type InstallAction = 'prompt' | 'safari-steps' | null;
+type InstallAction = 'prompt' | 'safari-steps' | null;
 
 export interface OfflineAppState {
   /** The service worker runs here (a production web build outside Tauri, in a browser that has service workers). */
@@ -73,7 +73,7 @@ export function isTauriHost(target: OfflineAppHost['window']): boolean {
 }
 
 /** Running installed: a standalone window, or a home-screen app on iOS. */
-export function isStandalone(target: OfflineAppHost): boolean {
+function isStandalone(target: OfflineAppHost): boolean {
   return target.window.matchMedia('(display-mode: standalone)').matches || target.navigator.standalone === true;
 }
 

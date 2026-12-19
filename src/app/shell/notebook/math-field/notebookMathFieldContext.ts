@@ -8,7 +8,7 @@ export type NotebookMathFieldRole = 'inline' | 'display';
 
 export type NotebookMathCancellationVariant = 'diagonal' | 'reverse-diagonal' | 'cross';
 
-export type NotebookMathFontSizeResult = {
+type NotebookMathFontSizeResult = {
   applied: number;
   requested: number;
 };

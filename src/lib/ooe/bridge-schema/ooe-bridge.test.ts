@@ -7,8 +7,6 @@ import {
   getBuiltinOoeHost,
   getBuiltinOoePlan,
   isOoeBridgeAvailable,
-  listBuiltinOoeHostDescriptors,
-  listBuiltinOoePlanDescriptors,
   ooeBuiltinHostDescriptorSchema,
   ooeBuiltinPlanDescriptorSchema,
   ooePlanSchema,
@@ -252,20 +250,10 @@ describe('OOE TypeScript bridge commands', () => {
   it('reports unavailable with safe data outside Tauri', async () => {
     expect(isOoeBridgeAvailable()).toBe(false);
 
-    await expect(listBuiltinOoePlanDescriptors()).resolves.toEqual({
-      kind: 'unavailable',
-      reason: 'desktop-runtime-unavailable',
-      data: [],
-    });
     await expect(getBuiltinOoePlan('plan.equation.solve')).resolves.toEqual({
       kind: 'unavailable',
       reason: 'desktop-runtime-unavailable',
       data: null,
-    });
-    await expect(listBuiltinOoeHostDescriptors()).resolves.toEqual({
-      kind: 'unavailable',
-      reason: 'desktop-runtime-unavailable',
-      data: [],
     });
     await expect(getBuiltinOoeHost('equation-worker-runtime')).resolves.toEqual({
       kind: 'unavailable',
@@ -282,49 +270,33 @@ describe('OOE TypeScript bridge commands', () => {
   it('invokes exact RS3 command names when Tauri is available', async () => {
     enableDesktopRuntime();
     vi.mocked(invoke)
-      .mockResolvedValueOnce([descriptor])
       .mockResolvedValueOnce(plan)
-      .mockResolvedValueOnce([hostDescriptor])
       .mockResolvedValueOnce(hostDescriptor)
       .mockResolvedValueOnce({ ok: true, errors: [] });
 
-    await listBuiltinOoePlanDescriptors();
     await getBuiltinOoePlan('plan.equation.solve');
-    await listBuiltinOoeHostDescriptors();
     await getBuiltinOoeHost('equation-worker-runtime');
     await validateOoePlan(plan);
 
-    expect(invoke).toHaveBeenNthCalledWith(1, 'ooe_list_builtin_plans', undefined);
-    expect(invoke).toHaveBeenNthCalledWith(2, 'ooe_get_builtin_plan', {
+    expect(invoke).toHaveBeenNthCalledWith(1, 'ooe_get_builtin_plan', {
       planId: 'plan.equation.solve',
     });
-    expect(invoke).toHaveBeenNthCalledWith(3, 'ooe_list_builtin_hosts', undefined);
-    expect(invoke).toHaveBeenNthCalledWith(4, 'ooe_get_builtin_host', {
+    expect(invoke).toHaveBeenNthCalledWith(2, 'ooe_get_builtin_host', {
       hostId: 'equation-worker-runtime',
     });
-    expect(invoke).toHaveBeenNthCalledWith(5, 'ooe_validate_plan', { plan });
+    expect(invoke).toHaveBeenNthCalledWith(3, 'ooe_validate_plan', { plan });
   });
 
   it('parses mocked ready responses', async () => {
     enableDesktopRuntime();
     vi.mocked(invoke)
-      .mockResolvedValueOnce([descriptor])
       .mockResolvedValueOnce(plan)
-      .mockResolvedValueOnce([hostDescriptor])
       .mockResolvedValueOnce(hostDescriptor)
       .mockResolvedValueOnce({ ok: true, errors: [] });
 
-    await expect(listBuiltinOoePlanDescriptors()).resolves.toEqual({
-      kind: 'ready',
-      data: [descriptor],
-    });
     await expect(getBuiltinOoePlan('plan.equation.solve')).resolves.toEqual({
       kind: 'ready',
       data: plan,
-    });
-    await expect(listBuiltinOoeHostDescriptors()).resolves.toEqual({
-      kind: 'ready',
-      data: [hostDescriptor],
     });
     await expect(getBuiltinOoeHost('equation-worker-runtime')).resolves.toEqual({
       kind: 'ready',

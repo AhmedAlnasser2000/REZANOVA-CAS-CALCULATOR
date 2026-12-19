@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
-
 type MathJsonRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): MathJsonRecord | null {
@@ -66,8 +64,4 @@ export function graphFunctionCall(
     return { name: operator, arguments: operands };
   }
   return null;
-}
-
-export function cloneGraphMathJson(value: unknown): SerializableMathJson {
-  return JSON.parse(JSON.stringify(value)) as SerializableMathJson;
 }

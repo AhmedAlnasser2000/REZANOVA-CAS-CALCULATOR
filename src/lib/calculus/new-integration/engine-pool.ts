@@ -28,8 +28,3 @@ function integrationPool(): EnginePool {
 
 /** The app's engine: `rint_solve` on the pool's ready worker; Stop terminates it. */
 export const appIntegrationEngine: IntegrationEngine = (input, signal, onPreview) => integrationPool().run('solve', input, signal, onPreview);
-
-/** Loads the engine ahead of the first run (when the workspace opens). */
-export function warmIntegrationEngine(): void {
-  try { integrationPool().warm(); } catch { /* no workers here: the run reports it */ }
-}

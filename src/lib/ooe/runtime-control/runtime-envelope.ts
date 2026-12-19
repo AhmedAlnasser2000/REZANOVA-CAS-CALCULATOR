@@ -124,7 +124,7 @@ export async function prepareOoePlanPreflight<TDefinition extends OoePilotDefini
   }
 }
 
-export function buildOoePreflightTraceEvent(
+function buildOoePreflightTraceEvent(
   definition: OoePilotDefinition,
   status: OoePilotStatus,
   message: string,

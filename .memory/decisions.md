@@ -4900,3 +4900,10 @@
   - **Scope first:** "WebAssembly workers only" (about 0.5 GB each; a native worker's unoptimized build is 3–11 GB against GitHub's 10 GB per repository).
   - **Saves:** "Yes, PR runs save too", so the final pull request could measure cold against warm.
   - **Then measured:** a checkout's new file times make Cargo rebuild all 13 crates (67 s against 66 s from scratch); content-based freshness is nightly-only and the toolchain is pinned to stable; resetting file times could reuse another commit's build. The owner: "Drop G4". G5 and G6 keep their numbers.
+
+- 2026-12-20 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] DEAD-CODE-REMOVAL1 planned and its map approved (owner decisions; spec `docs/architecture/app-shell/dead-code-removal1-spec.md` §1).
+  - **Who and when:** "Me, after #140": one milestone before Integration's 9A.
+  - **What goes:** "Dead files and names", "Export clutter", "Unused packages", "Test-only features" (leftovers only: "Keep staged, remove leftovers").
+  - **Kept:** the Notebook picture toolbar ("Keep it for Notebook"); staged test-only code; the on-purpose code.
+  - **The permanent check:** "Yes, add the check", failing on "Dead only".
+  - **G0's answers:** the printer-migration validator's stale entries "Clean them too", then "Trim to what still works"; Notebook's dead names "Remove its dead names"; Graphing's clutter "Leave Graphing's clutter"; the test-only list approved after "Show me the full list first" ("YES APPROVED"), each gate committed once verified, pushing asked.

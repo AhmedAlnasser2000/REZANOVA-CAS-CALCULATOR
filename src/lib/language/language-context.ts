@@ -17,14 +17,14 @@ import {
   type LanguageMetadata,
 } from './types';
 
-export type LanguageContextValue = {
+type LanguageContextValue = {
   code: LanguageCode;
   metadata: LanguageMetadata;
   direction: LanguageDirection;
   strings: LanguageCatalog;
 };
 
-export type LanguageProviderProps = {
+type LanguageProviderProps = {
   languageCode?: unknown;
   children: ReactNode;
 };
@@ -43,7 +43,7 @@ function createLanguageContextValue(languageCode: unknown): LanguageContextValue
 
 const defaultLanguageContextValue = createLanguageContextValue(DEFAULT_LANGUAGE_CODE);
 
-export const languageContext = createContext<LanguageContextValue>(defaultLanguageContextValue);
+const languageContext = createContext<LanguageContextValue>(defaultLanguageContextValue);
 
 export function LanguageProvider({
   languageCode = DEFAULT_LANGUAGE_CODE,

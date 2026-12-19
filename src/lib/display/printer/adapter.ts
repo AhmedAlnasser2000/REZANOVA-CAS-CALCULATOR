@@ -3,7 +3,7 @@
 
 import type { PrintedMath, PrinterRequest } from './printer';
 
-export type CanonicalPrinterAdapter<TInput, TContext = undefined> = {
+type CanonicalPrinterAdapter<TInput, TContext = undefined> = {
   id: string;
   print: (
     input: TInput,

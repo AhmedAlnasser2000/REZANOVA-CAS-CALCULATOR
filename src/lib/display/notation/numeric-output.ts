@@ -10,7 +10,7 @@ const DEFAULT_SCIENTIFIC_STYLE: ScientificNotationStyle = 'times10';
 const AUTO_LARGE_THRESHOLD = 1e6;
 const AUTO_SMALL_THRESHOLD = 1e-4;
 
-export type NumericOutputSettings = Pick<
+type NumericOutputSettings = Pick<
   Settings,
   'approxDigits' | 'numericNotationMode' | 'scientificNotationStyle'
 >;
@@ -61,28 +61,6 @@ function formatScientific(value: number, digits: number, style: ScientificNotati
   return `${mantissaText} × 10^${exponent}`;
 }
 
-export function roundedApproxNumberValue(
-  value: number,
-  overrides?: Partial<NumericOutputSettings>,
-) {
-  if (!Number.isFinite(value)) return undefined;
-  const settings = resolveNumericOutputSettings(overrides);
-  const normalized = normalizeZero(value);
-  if (normalized === 0) return 0;
-
-  if (shouldUseScientific(normalized, settings.numericNotationMode)) {
-    const exponent = Math.floor(Math.log10(Math.abs(normalized)));
-    const mantissa = normalized / (10 ** exponent);
-    return Number(mantissa.toFixed(settings.approxDigits)) * (10 ** exponent);
-  }
-
-  const fractionalDigits = Math.abs(normalized) >= 1
-    ? settings.approxDigits
-    : Math.max(0, Math.ceil(-Math.log10(Math.abs(normalized))) - 1)
-      + settings.approxDigits;
-  return Number(normalized.toFixed(fractionalDigits));
-}
-
 function resolveNumericOutputSettings(
   overrides?: Partial<NumericOutputSettings>,
 ): NumericOutputSettings {
@@ -127,10 +105,6 @@ export function clampApproxDigits(value: number) {
 
 export function setNumericOutputSettings(settings: NumericOutputSettings) {
   currentNumericOutputSettings = resolveNumericOutputSettings(settings);
-}
-
-export function getNumericOutputSettings() {
-  return currentNumericOutputSettings;
 }
 
 export function formatApproxNumber(

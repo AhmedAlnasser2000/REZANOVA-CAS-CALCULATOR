@@ -29,7 +29,6 @@ import type {
   GraphRenderPolicy,
   GraphRendererCapabilities,
   GraphRevisionSetV2,
-  GraphSampleRequestV5,
   GraphSampleRequestV6,
   GraphSourceV1,
   GraphStopReason,
@@ -349,9 +348,6 @@ const samplingItemSchema = z.discriminatedUnion('kind', [
 const samplingItemV4Schema = samplingItemSchema.refine((item) => (
   item.kind !== 'relation' || item.relation.kind !== 'real-surface'
 ), { message: 'Real surfaces require Graph sample request V5.' });
-const samplingItemV5Schema = samplingItemSchema.refine((item) => (
-  item.kind !== 'relation' || !['complex-mapping', 'complex-trajectory', 'complex-locus', 'complex-roots'].includes(item.relation.kind)
-), { message: 'Complex mappings require Graph sample request V6.' });
 
 const viewportSchema: z.ZodType<GraphViewportV1> = z.strictObject({
   coordinateSystem: z.enum(['cartesian', 'polar', 'argand']),
@@ -606,11 +602,6 @@ const sampleRequestSchema = z.strictObject({
     zoomRatio: finiteSchema.positive().max(100),
   }),
 });
-
-const sampleRequestV5Schema = sampleRequestSchema.extend({
-  version: z.literal(5),
-  items: z.array(samplingItemV5Schema).max(GRAPH_DOCUMENT_MAX_ITEMS),
-}) as unknown as z.ZodType<GraphSampleRequestV5>;
 const sampleRequestV6Schema = sampleRequestSchema.extend({
   version: z.literal(6),
   items: z.array(samplingItemSchema).max(GRAPH_DOCUMENT_MAX_ITEMS),
@@ -737,24 +728,5 @@ export const validateGraphRenderPolicy = (input: unknown) =>
   validateJsonContract(input, 'Graph render policy', renderPolicySchema, standardLimits);
 export const validateGraphSampleRequest = (input: unknown) =>
   validateJsonContract(input, 'Graph sample request', sampleRequestV6Schema, standardLimits);
-export const validateGraphSampleRequestV5 = (input: unknown) =>
-  validateJsonContract(input, 'Graph V5 sample request', sampleRequestV5Schema, standardLimits);
-
-export const graphContractSchemas = {
-  condition: conditionSchema,
-  document: documentV4Schema,
-  expression: expressionSchema,
-  parameter: parameterSchema,
-  piecewise: piecewiseSchema,
-  relation: relationSchema,
-  renderPolicy: renderPolicySchema,
-  rendererCapabilities: rendererCapabilitiesSchema,
-  revisions: revisionsSchema,
-  sampleRequest: sampleRequestV6Schema,
-  source: sourceSchema,
-  stopReason: stopReasonSchema,
-  surface: surfaceV6Schema,
-  viewport: viewportSchema,
-};
 
 export type { SampledSceneSnapshotV2 };

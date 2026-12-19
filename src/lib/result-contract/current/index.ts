@@ -4,12 +4,12 @@
 import type { CanonicalResultDocument, CanonicalResultDraft, CanonicalResultPrimary } from '../../../types/calculator/canonical-result-current';
 import type { CanonicalResultValidationFailure, CanonicalResultValidationLimits } from '../limits';
 import { collectMathValues } from './math';
-import { validateCanonicalAnswer, validateCanonicalResultDocument } from './validation';
+import { validateCanonicalResultDocument } from './validation';
 
-export type { CanonicalResultDocument, CanonicalResultDraft, CanonicalResultPrimary };
+export type { CanonicalResultDocument };
 export * from './validation';
 
-export class CanonicalResultAuthorityError extends Error {
+class CanonicalResultAuthorityError extends Error {
   readonly failure: CanonicalResultValidationFailure;
   constructor(failure: CanonicalResultValidationFailure) {
     super(`Canonical result rejected: ${failure.message}`);
@@ -29,17 +29,11 @@ export function buildCanonicalResultDocument<const D extends CanonicalResultDraf
   return requireCanonicalResultAuthority({ ...draft, version: 7 }, limits) as CanonicalResultDocument & Pick<D, 'primary'>;
 }
 
-export function requireCanonicalAnswer<K extends CanonicalResultPrimary['kind']>(input: unknown, kind: K, limits?: CanonicalResultValidationLimits) {
-  const checked = validateCanonicalAnswer(input, kind, limits);
-  if (!checked.ok) throw new CanonicalResultAuthorityError(checked.failure);
-  return checked.validated.value;
-}
-
 export function collectCanonicalResultMathValues(input: unknown, limits?: CanonicalResultValidationLimits) {
   return collectMathValues(requireCanonicalResultAuthority(input, limits));
 }
 
-export type CanonicalAnswerHandlers<T> = {
+type CanonicalAnswerHandlers<T> = {
   [K in CanonicalResultPrimary['kind']]?: (answer: Extract<CanonicalResultPrimary, { kind: K }>, document: CanonicalResultDocument) => T;
 } & {
   withoutPrimary?: (document: CanonicalResultDocument) => T;

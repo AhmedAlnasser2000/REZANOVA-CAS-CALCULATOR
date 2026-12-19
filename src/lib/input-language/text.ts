@@ -7,7 +7,7 @@
 // are one token), maths starts at the token `\(` and ends at the token `\)`. The Rust side is
 // `crates/rezanova-input/src/text.rs`; its tests check every text the binder writes. Kept free of imports: the bridge
 // uses it too.
-export interface TextPart { readonly kind: 'prose' | 'math'; readonly text: string }
+interface TextPart { readonly kind: 'prose' | 'math'; readonly text: string }
 
 /** A binder text as prose and maths, in order. A text that leaves maths open keeps the rest as prose. */
 export function splitBinderText(text: string): TextPart[] {

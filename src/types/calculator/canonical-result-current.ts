@@ -44,7 +44,7 @@ export interface CanonicalResultDocument {
 export type CanonicalResultDraft = Omit<CanonicalResultDocument, 'version'>;
 
 /** Kind refinement for an owned consumer; it is not another document version. */
-export type CanonicalAnswerDocument<K extends CanonicalResultPrimary['kind']> =
+type CanonicalAnswerDocument<K extends CanonicalResultPrimary['kind']> =
   Omit<CanonicalResultDocument, 'primary'> & { primary: Extract<CanonicalResultPrimary, { kind: K }> };
 
 export type CanonicalEquationDocument = CanonicalAnswerDocument<'equation-outcome'>;

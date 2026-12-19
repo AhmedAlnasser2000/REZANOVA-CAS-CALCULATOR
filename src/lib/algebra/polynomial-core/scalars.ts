@@ -47,10 +47,6 @@ export function exactScalarEquals(left: ExactScalar, right: ExactScalar) {
     && normalizedLeft.denominator === normalizedRight.denominator;
 }
 
-export function exactScalarIsZero(value: ExactScalar) {
-  return normalizeExactScalar(value).numerator === 0;
-}
-
 export function addExactScalars(left: ExactScalar, right: ExactScalar): ExactScalar {
   return normalizeExactScalar({
     numerator: left.numerator * right.denominator + right.numerator * left.denominator,

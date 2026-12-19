@@ -14,8 +14,6 @@ import type {
   WorkspaceInstanceRuntimeContext,
 } from '../../../types/calculator/workspace-instance-types';
 
-export type { OoeJobIdentity } from '../bridge-schema/ooe-bridge';
-
 export type OoeJobIdentityDefinition = {
   planId: string;
   capabilityId: string;
@@ -24,8 +22,8 @@ export type OoeJobIdentityDefinition = {
   phaseId?: string | null;
 };
 
-export type OoeActiveInputRevisionResolver = (job: OoeJobIdentity) => string | null;
-export type OoeWorkspaceInstanceOpenResolver = (
+type OoeActiveInputRevisionResolver = (job: OoeJobIdentity) => string | null;
+type OoeWorkspaceInstanceOpenResolver = (
   workspaceInstanceId: WorkspaceInstanceId,
   job: OoeJobIdentity,
 ) => boolean;
@@ -119,7 +117,7 @@ export function canonicalizeOoeJobSnapshot(snapshot: unknown): string {
   return JSON.stringify(normalizeSnapshotValue(snapshot, new Set()));
 }
 
-export function hashOoeJobSnapshot(snapshot: unknown): string {
+function hashOoeJobSnapshot(snapshot: unknown): string {
   const canonical = canonicalizeOoeJobSnapshot(snapshot);
   let hash = 0x811c9dc5;
   for (let index = 0; index < canonical.length; index += 1) {
@@ -136,7 +134,7 @@ export function buildOoeInputRevisionId(
   return `input.${capabilityId}.${hashOoeJobSnapshot(snapshot)}`;
 }
 
-export function buildOoeJobId(
+function buildOoeJobId(
   capabilityId: string,
   snapshot: unknown,
 ): string {
@@ -320,17 +318,4 @@ export function buildOoeJobCommitContextForJob(
 
 export function isOoeCommitAllowed(assessment: OoeCommitAssessment): boolean {
   return assessment.legality === 'commitAllowed';
-}
-
-export function assessOoeCommitWithoutJob(
-  commitPolicy: OoeCommitPolicy,
-): OoeCommitAssessment {
-  return buildAssessment(
-    null,
-    null,
-    commitPolicy,
-    'notApplicable',
-    'notApplicable',
-    'draft',
-  );
 }

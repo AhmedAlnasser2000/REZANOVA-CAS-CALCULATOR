@@ -146,31 +146,11 @@ export function listOoeEvents(): OoeEventEnvelope[] {
   return events.map(cloneEvent);
 }
 
-export function getLatestOoeEvent(
-  predicate?: (event: OoeEventEnvelope) => boolean,
-): OoeEventEnvelope | undefined {
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const event = events[index];
-    if (!predicate || predicate(cloneEvent(event))) {
-      return cloneEvent(event);
-    }
-  }
-  return undefined;
-}
-
 export function clearOoeEvents(options: ClearOoeEventsOptions = {}) {
   events.splice(0, events.length);
   if (options.resetSequence !== false) {
     nextSequence = 1;
   }
-}
-
-export function configureOoeEventLimit(limit: number) {
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new RangeError('OOE event limit must be a positive integer');
-  }
-  eventLimit = limit;
-  trimEventsToLimit();
 }
 
 export function resetOoeEventOutboxForTests() {

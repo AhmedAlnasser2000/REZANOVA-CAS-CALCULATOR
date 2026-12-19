@@ -21,9 +21,3 @@ export type RuntimeExecutionBudget = {
   equation: EquationExecutionBudget;
   expression: ExpressionExecutionBudget;
 };
-
-export type RuntimeExecutionProfile = {
-  id: RuntimeProfileId;
-  label: string;
-  budget: RuntimeExecutionBudget;
-};

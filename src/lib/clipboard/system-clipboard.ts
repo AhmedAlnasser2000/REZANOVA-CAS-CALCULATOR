@@ -19,11 +19,11 @@ import {
   type TauriClipboardPort,
 } from './tauri-adapter';
 
-export function isTauriClipboardHost() {
+function isTauriClipboardHost() {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
-export type SystemClipboardDependencies = {
+type SystemClipboardDependencies = {
   host?: 'browser' | 'tauri';
   browser?: BrowserClipboardEnvironment;
   tauri?: TauriClipboardPort;

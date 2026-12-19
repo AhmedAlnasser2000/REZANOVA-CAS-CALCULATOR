@@ -52,38 +52,6 @@ export function buildOoeTraceEvent(input: BuildOoeTraceEventInput): OoeTraceEven
   };
 }
 
-type BuildOoeStageAttemptTraceEventInput = {
-  planId: string;
-  nodeId: string;
-  capabilityId: string;
-  hostId: string;
-  phaseId: string;
-  stageId: string;
-  depth?: number;
-  returnedOutcome: boolean;
-  job?: OoeJobIdentity | null;
-};
-
-export function buildOoeStageAttemptTraceEvent(
-  input: BuildOoeStageAttemptTraceEventInput,
-): OoeTraceEvent {
-  return buildOoeTraceEvent({
-    planId: input.planId,
-    nodeId: input.nodeId,
-    capabilityId: input.capabilityId,
-    hostId: input.hostId,
-    phaseId: input.phaseId,
-    stageId: input.stageId,
-    ...jobTraceFields(input.job),
-    status: input.returnedOutcome ? 'provisionalReady' : 'completed',
-    resultStability: input.returnedOutcome ? 'provisional' : 'draft',
-    commitDecision: 'notApplicable',
-    message: input.returnedOutcome
-      ? `Guarded stage ${input.stageId} returned an outcome at depth ${input.depth ?? 0}.`
-      : `Guarded stage ${input.stageId} passed without an outcome at depth ${input.depth ?? 0}.`,
-  });
-}
-
 export function buildOoeFinalOutcomeTraceEvent(input: {
   planId: string;
   nodeId: string;
