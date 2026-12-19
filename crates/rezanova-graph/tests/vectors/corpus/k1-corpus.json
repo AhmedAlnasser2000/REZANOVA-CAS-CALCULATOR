@@ -7,7 +7,7 @@
   "evaluated": 521,
   "refusals": 102,
   "results": 21112,
-  "testFiles": 71,
+  "testFiles": 72,
   "skipped": {
    "MathJSON literal that is not plain data": 14,
    "MathJSON literal with a capitalised name as a symbol": 3,

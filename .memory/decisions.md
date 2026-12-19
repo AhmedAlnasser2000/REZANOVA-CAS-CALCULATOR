@@ -4897,3 +4897,7 @@
   - **The complex status line:** Codex's sentence, "The graph could not determine the branch cuts. A cut may still be present.", and "holomorphic on its domain" where the geometry is determined. Not chosen: a shorter status.
   - **Integration's internal condition labels:** recorded for an Integration pass. Not chosen: fix now.
   - **The editorial pilots (investigation-style articles):** left to GUIDE9, as planned. Not chosen: one pilot after GUIDE7; three pilots.
+- 2026-12-19 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-5 | verified_by_agent_family: opus-5.5 | attribution_basis: live] GUIDE7 sign-off (owner's words).
+  - **Chapters:** all twelve signed off on a partial read: "i didnt read fully but from what i saw it is good. lets finish guide 7 to start planning and decideing for GUIDE8". GUIDE7 is done when the pull request's CI passes.
+  - **Two calls raised and left standing** (the owner did not overturn them): the indent buttons' tooltip has no Explain beside it; on the web, Notebook's File view shows a note that portable packages need the desktop app.
+

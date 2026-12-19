@@ -83,8 +83,11 @@ interface AuditItem {
   gap?: string;
 }
 
+/** GUIDE7 checked every row's controls on screen (census) and in the source (scan), and ran every example in Chromium. */
+const guide7Checks = 'guide7 census, scan and examples';
+
 function reviewed(controls: string, instructions: string, recovery: string, evidence: string, ...examples: string[]): AuditItem {
-  return { status:'complete', controls, instructions, recovery, examples, evidence };
+  return { status:'complete', controls, instructions, recovery, examples, evidence: `${evidence}, ${guide7Checks}` };
 }
 
 function partial(controls: string, instructions: string, recovery: string, evidence: string, gap: string, ...examples: string[]): AuditItem {
