@@ -68,6 +68,7 @@ updates:
     directories:
       - /crates
       - /src-tauri
+      - /fuzz
     schedule:
       interval: weekly
     cooldown:

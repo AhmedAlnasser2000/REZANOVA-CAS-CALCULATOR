@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-// TRUSTED-TYPES1 (docs/architecture/app-shell/trusted-types1-spec.md §4.5, §4.7): what the workflows must do
-// so that a release can be checked by the person who downloads it, and so that a tampered package or an unsafe
-// workflow is noticed. Part of `npm run test:ci-gate-alignment` (tools/ci-gate-alignment-core.mjs calls this).
+// TRUSTED-TYPES1 (docs/architecture/app-shell/trusted-types1-spec.md §4.5, §4.6, §4.7): what the workflows must
+// do so that a release can be checked by the person who downloads it, so that a tampered package or an unsafe
+// workflow is noticed, and so that the reader and the engine keep being fuzzed. Part of
+// `npm run test:ci-gate-alignment` (tools/ci-gate-alignment-core.mjs calls this).
+import { toolchainChannel } from './fuzz-replay.mjs';
 
 /** Run after the bundles are built, in this order: the two bills of materials, then the checksums of everything. */
 export const RELEASE_EVIDENCE_COMMANDS = [
@@ -17,6 +19,11 @@ export const SIGNATURE_AUDIT_COMMAND = 'npm audit signatures';
 /** zizmor on our workflows, from the hash-pinned file; `--online` adds the checks that ask GitHub. */
 export const WORKFLOW_LINT_COMMAND = 'bash tools/run-zizmor.sh';
 export const WORKFLOW_LINT_ONLINE_COMMAND = 'bash tools/run-zizmor.sh --online';
+
+/** Fuzzing (spec §4.6): the saved inputs replayed on pull requests, a random half hour per target weekly. */
+export const CARGO_FUZZ_INSTALL_COMMAND = 'cargo install cargo-fuzz --version 0.13.2 --locked';
+export const FUZZ_REPLAY_COMMAND = 'node tools/fuzz-replay.mjs --sample 8';
+export const FUZZ_WEEKLY_COMMAND = 'node tools/fuzz-replay.mjs --fuzz 1800 --sample 8';
 
 const ZIZMOR_PIN = /^zizmor==\d+\.\d+\.\d+( --hash=sha256:[0-9a-f]{64})+$/u;
 
@@ -34,7 +41,50 @@ function job(workflow, name) {
   return next < 0 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
 }
 
-export function assertSupplyChain({ ciWorkflow, releaseWorkflow, weeklyWorkflow, zizmorRequirements, packageCommand }) {
+/** The fuzzing rules: the two jobs, and the fuzz crate's place outside the core. */
+function assertFuzzing({ ciWorkflow, weeklyWorkflow, fuzzManifest, fuzzToolchain, coreManifest, dependabotConfig }) {
+  const pinnedInstall = /^cargo install cargo-fuzz --version \d+\.\d+\.\d+ --locked$/u;
+  if (!pinnedInstall.test(CARGO_FUZZ_INSTALL_COMMAND)) throw new Error('CARGO_FUZZ_INSTALL_COMMAND must pin one exact version');
+  for (const [label, workflow, name, command] of [
+    ['CI', ciWorkflow, 'fuzz-replay', FUZZ_REPLAY_COMMAND],
+    ['Weekly anti-regression', weeklyWorkflow, 'fuzz-weekly', FUZZ_WEEKLY_COMMAND],
+  ]) {
+    const found = job(workflow, name);
+    if (found === null) throw new Error(`${label} workflow must have a ${name} job`);
+    if (commandIndex(found, CARGO_FUZZ_INSTALL_COMMAND) < 0) {
+      throw new Error(`${label} ${name} job must install cargo-fuzz with cargo install cargo-fuzz --version ${CARGO_FUZZ_INSTALL_COMMAND.split(' ')[4]} --locked`);
+    }
+    if (commandIndex(found, command) < 0) throw new Error(`${label} ${name} job must run ${command}`);
+  }
+  const weekly = job(weeklyWorkflow, 'fuzz-weekly');
+  for (const kept of ['fuzz/corpus', 'fuzz/artifacts']) {
+    if (!weekly.split('\n').some((line) => line.trim() === kept)) throw new Error('Weekly fuzz-weekly job must upload fuzz/corpus and fuzz/artifacts');
+  }
+
+  if (/fuzz/u.test(/^members = \[[^\]]*\]/mu.exec(coreManifest)?.[0] ?? '')) {
+    throw new Error("the core's workspace must not include the fuzz crate (crates/Cargo.toml)");
+  }
+  if (!/^\[workspace\][ \t]*$/mu.test(fuzzManifest)) throw new Error('fuzz/Cargo.toml must be its own workspace (an empty [workspace] table)');
+  const dependencies = (/^\[dependencies\]\n([\s\S]*?)(?=^\[)/mu.exec(fuzzManifest)?.[1] ?? '').split('\n').filter((line) => /^[A-Za-z0-9_-]+\s*=/u.test(line));
+  for (const line of dependencies) {
+    const name = line.split('=')[0].trim();
+    if (name === 'libfuzzer-sys') {
+      if (!/^libfuzzer-sys = "=\d+\.\d+\.\d+"$/u.test(line.trim())) throw new Error('fuzz/Cargo.toml must pin libfuzzer-sys to one exact version ("=x.y.z")');
+    } else if (!/\{\s*path = "\.\.\/crates\/[a-z0-9-]+"\s*\}$/u.test(line.trim())) {
+      throw new Error(`the only outside library of fuzz/Cargo.toml may be libfuzzer-sys; ${name} is not one of our own crates by path`);
+    }
+  }
+  if (!dependencies.some((line) => line.startsWith('libfuzzer-sys'))) throw new Error('fuzz/Cargo.toml must pin libfuzzer-sys to one exact version ("=x.y.z")');
+  toolchainChannel(fuzzToolchain);
+  const cargoBlock = /package-ecosystem: cargo\n([\s\S]*?)(?=\n  - package-ecosystem|$)/u.exec(dependabotConfig)?.[1] ?? '';
+  if (!cargoBlock.split('\n').some((line) => line.trim() === '- /fuzz')) throw new Error('Dependabot must watch /fuzz for cargo updates');
+}
+
+export function assertSupplyChain({
+  ciWorkflow, releaseWorkflow, weeklyWorkflow, zizmorRequirements, packageCommand, fuzzManifest, fuzzToolchain, coreManifest, dependabotConfig,
+}) {
+  assertFuzzing({ ciWorkflow, weeklyWorkflow, fuzzManifest, fuzzToolchain, coreManifest, dependabotConfig });
+
   // --- the release
   const built = commandIndex(releaseWorkflow, packageCommand);
   let last = built;
@@ -88,7 +138,10 @@ export function assertSupplyChain({ ciWorkflow, releaseWorkflow, weeklyWorkflow,
 export function supplyChainFixture(packageCommand) {
   return {
     packageCommand,
-    ciWorkflow: ['jobs:', '  workflow-lint:', `      - run: ${WORKFLOW_LINT_COMMAND}`, '  ci-linux:', '      - run: true', ''].join('\n'),
+    ciWorkflow: [
+      'jobs:', '  workflow-lint:', `      - run: ${WORKFLOW_LINT_COMMAND}`, '  ci-linux:', '      - run: true',
+      '  fuzz-replay:', `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`, `      - run: ${FUZZ_REPLAY_COMMAND}`, '',
+    ].join('\n'),
     releaseWorkflow: [
       'permissions:',
       '  contents: read',
@@ -122,8 +175,20 @@ export function supplyChainFixture(packageCommand) {
       '        working-directory: website',
       `        run: ${SIGNATURE_AUDIT_COMMAND}`,
       `      - run: ${WORKFLOW_LINT_ONLINE_COMMAND}`,
+      '  fuzz-weekly:',
+      `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`,
+      `      - run: ${FUZZ_WEEKLY_COMMAND}`,
+      '      - uses: actions/upload-artifact@x',
+      '        with:',
+      '          path: |',
+      '            fuzz/corpus',
+      '            fuzz/artifacts',
       '',
     ].join('\n'),
     zizmorRequirements: `# pinned\nzizmor==1.33.1 --hash=sha256:${'a'.repeat(64)}\n`,
+    fuzzManifest: '[package]\nname = "rezanova-fuzz"\n\n[dependencies]\nlibfuzzer-sys = "=0.4.13"\nrezanova-input = { path = "../crates/rezanova-input" }\n\n[workspace]\n',
+    fuzzToolchain: '[toolchain]\nchannel = "nightly-2026-12-10"\n',
+    coreManifest: '[workspace]\nresolver = "3"\nmembers = ["rezanova-input"]\n',
+    dependabotConfig: 'updates:\n  - package-ecosystem: cargo\n    directories:\n      - /crates\n      - /src-tauri\n      - /fuzz\n    schedule:\n      interval: weekly\n',
   };
 }

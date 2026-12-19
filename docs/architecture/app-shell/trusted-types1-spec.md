@@ -12,6 +12,16 @@ Date: 2026-12-19. Status: **design approved by the user (2026-12-19, "Approve th
 - recorded_by_agent_family: fable-5.2
 - attribution_basis: live
 
+## 0. What "security" means here (user, 2026-12-19)
+
+- **Security means keeping attackers' code and tampered builds out, and keeping the app available. It does not mean limiting what people do with the app or its source.**
+- **Every measure names the attack it stops.** A measure that also blocks a legitimate use needs the user's decision and a planned way to allow that use.
+- **Measures in this gate that touch a legitimate use,** each decided by the user:
+  - embedding the full app is blocked (`frame-ancestors 'none'`); the EMBED gate opens a dedicated `/embed` page for chosen sites (decision 4);
+  - code may not add its own property to `Object.prototype` (decision 7); an integrated app runs in its own frame or through an interface;
+  - a `<style>` element or a script from another address is refused; an integration's address is added to the policy when it is needed.
+- **Follows from it:** the source stays Apache-2.0 with nothing in the repository limiting reuse; desktop installers are not code-signed, which is a separate later decision.
+
 ## 1. Why
 
 OFFLINE1 gave the web app a strict Content-Security-Policy, and its testing found the app sound. Two gaps were left for their own gate (OFFLINE1 decisions 14 and 18):
@@ -53,7 +63,7 @@ The user also asked what other advanced measures are missing. Four are taken int
 
 - **Why not named policies only:** MathLive's 14 plain writes cannot be routed without patching MathLive, which the freeze forbids (AGENTS.md).
 - **Styles:** 493 inline style attributes (React, MathLive), which stay allowed. Only Notebook creates `<style>` elements (8 times).
-- **The repository's main branch:** its ruleset requires a pull request, a review and four CI checks, but the owner role may bypass all of it "always". Pull request #121 was merged that way before its CI had finished.
+- **The repository's main branch:** its ruleset requires a pull request, a review and four CI checks, and the owner role may bypass all of it. **This stays as it is, by the user's decision** (2026-12-19: "dont change this, i am the one who merges freely whenver i wants"). It is recorded here as a fact of the repository, not as a gap to close.
 
 ## 4. Design
 
@@ -169,6 +179,39 @@ Random-input testing of the input reader (`rezanova-input`) and the engine's ent
 - **On pull requests** that change the reader's or the engine's crates: the saved corpus is replayed, with no randomness.
 - **Limits per input:** a time limit and a memory limit, so a hang or runaway memory is reported as a finding and does not stall the job.
 
+**Built (2026-12-19):**
+
+- **The crate** is `fuzz/`: its own workspace, lock file, target folder and compiler (`nightly-2026-12-10`). One outside library is named (`libfuzzer-sys` 0.4.13, exact), with the 9 packages it needs itself, all pinned with checksums in `fuzz/Cargo.lock`. The core's lock file and rules are untouched; `npm run test:ci-gate-alignment` holds the crate outside the core.
+- **Three targets:**
+
+  | Target | What receives the random bytes | What must hold |
+  |---|---|---|
+  | `input_parse` | the reader, `parse_math`, on any UTF-8 text | no crash, hang or memory fault |
+  | `input_bind` | the binder's boundary, `bind_bytes`, on any bytes | the same, and the status is one of the three known ones with UTF-8 output |
+  | `equation_solve` | the engine's boundary, `solve_bytes`, on a request | the same, with UTF-8 output |
+
+- **Limits (measured, not guessed):**
+  - per input, 10 seconds and 2 GB; past either is a finding;
+  - inside `equation_solve` the request's own limits are replaced by work 200,000 and allocation 100,000,000. The instrumented build is about 24 times slower than an ordinary one: a recorded request that takes 0.85 s natively took 20 s at work 20,000,000. This tests that the engine stops at its limit; it does not shorten what the app allows;
+  - the memory checker's set-aside of freed memory is 64 MB (its default 256 MB put the process at 1.2 GB after 717 inputs, while the engine itself stays at 15 MB over the same inputs in an ordinary build).
+- **Seeds come from the repository's own data**, written on every run by `tools/fuzz-replay.mjs` and not committed: the 1,540 rows of the Equation corpus plus `x^{999999999}=1` for the reader and the binder, and the recorded Equation requests for the engine.
+- **Four folders** (a change from the design's single "corpus"): `fuzz/seeds/` (written each run), `fuzz/findings/` (committed: fixed findings and inputs a review chose to keep; replayed on every run), `fuzz/corpus/` (what a run discovers: thousands of files, uploaded by the weekly job, not committed), `fuzz/artifacts/` (a finding; fails the run).
+- **The jobs:**
+  - **pull requests** (`fuzz-replay` in `ci.yml`): when the change touches `crates/`, `fuzz/`, the replay tool or the corpus file, every seed and kept input runs once, with every 8th recorded request for the engine. Otherwise the job passes without building.
+  - **weekly** (`fuzz-weekly`): 30 minutes of random inputs per target, then the corpus and any finding are uploaded.
+- **A finding** is made as small as it will go, kept in `fuzz/findings/`, and gets an ordinary test in the crate that owned the fault, on the pinned stable compiler.
+
+**Results in this gate:**
+
+| Target | Replay | First random run (10 minutes) | Findings |
+|---|---|---|---|
+| `input_parse` | 1,541 inputs, under 1 s | 5,636,950 inputs (9,379 a second) | none |
+| `input_bind` | 1,547 inputs, 1 s | 1,494,726 inputs (2,487 a second) | none |
+| `equation_solve` | 717 inputs, about 60 s | 178,817 inputs (297 a second) | none |
+
+- **`x^{999999999}=1` is not a finding.** The engine stops at its work limit: 66 ms at work 1,000,000, 5.5 s at 100,000,000 (ordinary build). At the page's default limit of 20,000,000,000 that is about 17 minutes by proportion (not run). The limit works; what a sensible default is, as a time bound, belongs to the Equation track and is not changed here.
+- **Provable only on GitHub:** both jobs. The fuzzing build takes 3 min 37 s here; the first runs there will show the jobs' real times.
+
 ### 4.7 CI supply-chain extras
 
 In the weekly `dependency-audit` job:
@@ -207,7 +250,7 @@ In the weekly `dependency-audit` job:
 - **HSTS** (OFFLINE1 decision 19).
 - **A reporting endpoint** for policy violations: it needs a collector, and sends data from users' browsers.
 - **Tauri's isolation pattern** for commands: a larger change; reconsidered if the desktop app gains commands that touch more than its own storage.
-- **For the owner, in GitHub's settings** (not something a pull request can change): in the `MAIN` ruleset, the owner role's bypass is set to "always". Changing it to "for pull requests only", or moving the four required checks into a second ruleset without a bypass, would stop unverified code reaching main even from the owner's account or a stolen token.
+- **The `MAIN` ruleset is not changed** (user, 2026-12-19): the owner merges when he chooses, and no later gate should propose otherwise.
 
 ## 7. Commits (branch `claude/trusted-types1`)
 

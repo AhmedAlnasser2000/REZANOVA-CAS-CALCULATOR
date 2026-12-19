@@ -384,6 +384,9 @@ export function validateCiGateAlignment({
   nodeToolchain,
   nodeVersionFile,
   zizmorRequirements,
+  fuzzManifest,
+  fuzzToolchain,
+  coreManifest,
 }) {
   const ciLinuxJob = workflowJob(ciWorkflow, 'ci-linux', 'e2e-linux', 'CI workflow');
   assertCiTriggers(ciWorkflow);
@@ -418,7 +421,10 @@ export function validateCiGateAlignment({
   assertWeeklyAudit(weeklyWorkflow);
   assertReleaseWorkflowPolicy(releaseWorkflow);
   // TRUSTED-TYPES1 spec §4.5, §4.7: release evidence, registry signatures, the workflow checker.
-  assertSupplyChain({ ciWorkflow, releaseWorkflow, weeklyWorkflow, zizmorRequirements, packageCommand: PACKAGE_COMMAND });
+  assertSupplyChain({
+    ciWorkflow, releaseWorkflow, weeklyWorkflow, zizmorRequirements, packageCommand: PACKAGE_COMMAND,
+    fuzzManifest, fuzzToolchain, coreManifest, dependabotConfig,
+  });
 
   return {
     staticGateCount: STATIC_GATE_COMMANDS.length,
@@ -449,5 +455,8 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     nodeToolchain: readFileSync(path.join(rootDir, 'tools/node-toolchain.json'), 'utf8'),
     nodeVersionFile: readFileSync(path.join(rootDir, '.node-version'), 'utf8'),
     zizmorRequirements: readFileSync(path.join(rootDir, 'tools/zizmor-requirements.txt'), 'utf8'),
+    fuzzManifest: readFileSync(path.join(rootDir, 'fuzz/Cargo.toml'), 'utf8'),
+    fuzzToolchain: readFileSync(path.join(rootDir, 'fuzz/rust-toolchain.toml'), 'utf8'),
+    coreManifest: readFileSync(path.join(rootDir, 'crates/Cargo.toml'), 'utf8'),
   });
 }

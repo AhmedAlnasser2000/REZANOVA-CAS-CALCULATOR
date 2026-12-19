@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
+  CARGO_FUZZ_INSTALL_COMMAND,
+  FUZZ_REPLAY_COMMAND,
+  FUZZ_WEEKLY_COMMAND,
   RELEASE_EVIDENCE_COMMANDS,
   RELEASE_EVIDENCE_GLOB,
   SIGNATURE_AUDIT_COMMAND,
@@ -31,6 +34,10 @@ test('the fixture, and the repository itself, pass', () => {
     weeklyWorkflow: read('.github/workflows/weekly-anti-regression.yml'),
     zizmorRequirements: read('tools/zizmor-requirements.txt'),
     packageCommand: PACKAGE_COMMAND,
+    fuzzManifest: read('fuzz/Cargo.toml'),
+    fuzzToolchain: read('fuzz/rust-toolchain.toml'),
+    coreManifest: read('crates/Cargo.toml'),
+    dependabotConfig: read('.github/dependabot.yml'),
   });
 });
 
@@ -83,4 +90,28 @@ test('the workflow checker is pinned to one version and to the hashes of its fil
   ]) {
     assert.throws(() => check((input) => ({ ...input, zizmorRequirements: bad })), /tools\/zizmor-requirements\.txt must pin zizmor to one exact version with SHA-256 hashes, and nothing else/u, bad);
   }
+});
+
+test('a pull request replays the saved fuzz inputs, in a job of its own, with a pinned cargo-fuzz', () => {
+  assert.throws(() => check(without('ciWorkflow', '  fuzz-replay:\n')), /CI workflow must have a fuzz-replay job/u);
+  assert.throws(() => check(without('ciWorkflow', `      - run: ${FUZZ_REPLAY_COMMAND}\n`)), /CI fuzz-replay job must run node tools\/fuzz-replay\.mjs --sample 8/u);
+  assert.throws(() => check((input) => ({ ...input, ciWorkflow: input.ciWorkflow.replace(`      - run: ${CARGO_FUZZ_INSTALL_COMMAND}\n      - run: ${FUZZ_REPLAY_COMMAND}`, `      - run: cargo install cargo-fuzz\n      - run: ${FUZZ_REPLAY_COMMAND}`) })), /CI fuzz-replay job must install cargo-fuzz with cargo install cargo-fuzz --version \d+\.\d+\.\d+ --locked/u);
+});
+
+test('the weekly job fuzzes each target for half an hour and keeps what it finds', () => {
+  assert.throws(() => check(without('weeklyWorkflow', '  fuzz-weekly:\n')), /Weekly anti-regression workflow must have a fuzz-weekly job/u);
+  assert.throws(() => check(without('weeklyWorkflow', `      - run: ${FUZZ_WEEKLY_COMMAND}\n`)), /fuzz-weekly job must run node tools\/fuzz-replay\.mjs --fuzz 1800 --sample 8/u);
+  assert.throws(() => check(without('weeklyWorkflow', '            fuzz/artifacts\n')), /fuzz-weekly job must upload fuzz\/corpus and fuzz\/artifacts/u);
+});
+
+test('the fuzz crate stays outside the core, with one outside library pinned exactly and one dated nightly', () => {
+  assert.throws(() => check((input) => ({ ...input, coreManifest: input.coreManifest.replace('members = ["rezanova-input"]', 'members = ["rezanova-input", "../fuzz"]') })), /the core's workspace must not include the fuzz crate/u);
+  assert.throws(() => check(without('fuzzManifest', '[workspace]\n')), /fuzz\/Cargo\.toml must be its own workspace/u);
+  assert.throws(() => check((input) => ({ ...input, fuzzManifest: input.fuzzManifest.replace('libfuzzer-sys = "=0.4.13"', 'libfuzzer-sys = "0.4"') })), /must pin libfuzzer-sys to one exact version/u);
+  assert.throws(() => check((input) => ({ ...input, fuzzManifest: input.fuzzManifest.replace('[workspace]', 'serde = "1"\n[workspace]') })), /the only outside library of fuzz\/Cargo\.toml may be libfuzzer-sys/u);
+  assert.throws(() => check((input) => ({ ...input, fuzzToolchain: '[toolchain]\nchannel = "nightly"\n' })), /one dated nightly/u);
+});
+
+test('Dependabot watches the fuzz crate too', () => {
+  assert.throws(() => check(without('dependabotConfig', '      - /fuzz\n')), /Dependabot must watch \/fuzz for cargo updates/u);
 });
