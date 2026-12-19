@@ -198,9 +198,10 @@ export const equationArticles: GuideArticle[] = [
     id: 'answer', domainId: 'algebra', title: 'What has been verified?',
     summary: 'Read the status first, then the assumptions, solution cases and conditions. Wait for the verification step to finish.',
     sections: [
-      section('status', 'Preview, verification and withdrawal',
+      { ...section('status', 'Preview, verification and withdrawal',
         '“Not checked yet” means an answer is being tested. “Not checked” can follow Stop, an edit or a resource limit. A failed verification withdraws the answer. Never cite a preview as a checked result.',
         'Open Verified exactly to inspect the checks actually performed. Read Conditions used for restrictions such as a nonzero denominator. No solutions means the conditions rule out every candidate. An incomplete run leaves the question open.'),
+        messages: ['Verification failed — this answer was withdrawn.'] },
       section('display', 'Exact, Decimal and Both',
         'Exact keeps symbolic expressions. Decimal requests numerical digits and Both lets you compare. Keep definitions and error bounds with unfamiliar roots. Copy text for prose or LaTeX for a math field. Check any warning attached to a copied preview.'),
       section('outdated', 'Which problem does this answer belong to?',

@@ -19,3 +19,8 @@ Task 1: complete (commits ffdd15f..e44697a, tests: npm run -s test:memory-protoc
 - note: Task 1's commit was amended to carry the ledger; its real head is 455f1444 (the line above names the pre-amend e44697a). Later tasks commit the ledger in a following commit, not by amending.
 - Task 2: Ruling: Integration's fragments are taken from the Copy LaTeX text (readIntegrationPresentation(document).copy()), the same text the button copies — the browser check reads the same text — none.
 - Task 2: note: the probe found rational's answer is a root sum whose logs are log(x ± i), matching the Guide's text (roots i and −i); no fault.
+Task 2: complete (commits 455f144..cf9cd5b, tests: npx vitest run src/lib/guide → exit 0 —    Duration  1.85s (tests 62%, import 27%, transform 10%, worker 1%) (log: task-2-tests.log))
+- Task 3: Ruling: the Explain styles live in guide.css (where the Guide's chip styles were consolidated in G2), not shell.css as the plan said — guide.css is loaded app-wide through App.css — none.
+- Task 3: Ruling: the Explain link gets its own class (GuideLink gains an optional className, default 'guide-chip') instead of overriding the chip — overriding broke stylelint's specificity order rule — none; every other GuideLink keeps 'guide-chip'.
+- Task 3: Ruling: GuideExplain draws nothing when no Guide opener is in context (not even its wrapper) — an empty span would add a gap beside messages drawn outside the Guide's provider — none.
+- Task 3: note: route lookup folds case, dashes (— – −), spacing and NFKC before matching; the longest routed text in the scope wins.

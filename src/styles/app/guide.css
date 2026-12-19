@@ -101,6 +101,31 @@
   cursor: not-allowed;
 }
 
+/* Explain beside a message: a small text link that wraps with the message instead of widening it. */
+.guide-explain {
+  display: inline-block;
+  margin-inline-start: 6px;
+  vertical-align: baseline;
+}
+
+.guide-explain-link {
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--accent-ink-bright);
+  font: inherit;
+  font-size: 0.85em;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.guide-explain-link:hover {
+  background: var(--btn-control-bg-hover);
+}
+
+
 .editor-card {
   border-radius: 20px;
   background: var(--surface-tint-1);
