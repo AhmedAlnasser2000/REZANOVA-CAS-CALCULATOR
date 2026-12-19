@@ -134,9 +134,9 @@
   }
 }
 
-/* Phones: MathLive's own controls (the freeze's OFFLINE1 exception, AGENTS.md; documented ::parts only). The keyboard
-   opens only from its icon (src/lib/device/phone.ts), the icon is a 40 px target, the menu icon is hidden, and a long input
-   scrolls sideways under a finger. */
+/* Phones: MathLive's own controls (the freeze's OFFLINE1 exception, AGENTS.md; documented ::parts only). Touching a
+   field opens the keyboard (src/lib/virtual-keyboard/phone-keyboard-open.ts), its icon is a 40 px target, the menu icon
+   is hidden, and a long input scrolls sideways under a finger (phone-field-swipe.ts keeps a sweep from selecting). */
 @media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
   math-field::part(menu-toggle) {
     display: none;
@@ -156,8 +156,11 @@
     scrollbar-width: none;
   }
 
+  /* MathLive turns touches away from an unfocused field's inside (pointer-events: none), which left the browser
+     nothing to scroll under a sweep and made the keyboard icon deaf to a first tap (PHONE-KEYBOARD-FIX). */
   math-field::part(container) {
     touch-action: pan-x pan-y;
+    pointer-events: auto;
   }
 }
 

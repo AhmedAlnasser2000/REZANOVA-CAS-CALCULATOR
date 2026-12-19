@@ -89,3 +89,12 @@
     - **Corrected on the way:** a stale phone-layout assertion in `e2e/new-equation.spec.ts`.
     - **Not checkable here:** a real iPhone.
 
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **A sweep across a phone field only scrolls it; a long press selects** (spec §14, decision 29).
+    - **Report:** the user's iPhone, after confirming the keyboard fixes.
+    - **Code:** `src/lib/virtual-keyboard/phone-field-swipe.ts` (new), `MathEditor.tsx` (wiring), `src/styles/app/phone.css` (an unfocused field takes touches).
+    - **Tests:** `phone-field-swipe.ui.test.tsx` (8), one new test in `e2e/phone-keyboard.spec.ts` (8 in all). Eleven mutations, each failing a test.
+    - **Also recorded:** the user's definition of security (decisions).
+    - **Not checkable here:** a real iPhone.
+

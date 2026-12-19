@@ -62,6 +62,7 @@ Phone use is also hard (user, 2026-12-18):
 | 26 | Opening the phone keyboard | Touching a field opens it (user, 2026-12-19, found on an iPhone 15 Pro in Chrome: "the keyboard doesnt show up when touching a field ... we must fix such inputiing bugs"). This replaces decision 9's icon-only rule; §14 |
 | 27 | Closing the phone keyboard | A tap elsewhere, Enter, or the keyboard icon; scrolling the page does not close it (user, 2026-12-19: "Tap outside, Enter or icon") |
 | 28 | Confirming on the iPhone | A test branch first, with a temporary on-screen log shown only with `#kbd-debug` in the address, removed before the merge (user, 2026-12-19: "Push a test branch first"; "Yes, removed before merge") |
+| 29 | A sweep across a field | It only scrolls the field; selecting takes a long press, then a drag (user, 2026-12-19, after the iPhone confirmed decisions 26–27: "the input is highlighted and scrolled while being highlighted which is annyoing and awkward, what should happen for selecting is when a long press and then scrolling while just sweeping normally just scroll horizontally") |
 
 ## 3. The service worker
 
@@ -439,6 +440,19 @@ The rules rest on what the user touched, not on which element the browser says i
 - **Pages:** they are set only when they differ from the ones the keyboard has.
 
 Only documented MathLive API is used: `show`, `hide`, `visible`, `boundingRect` and `virtual-keyboard-toggle` on the keyboard, and a field's `focus`, `hasFocus` and focus events. MathLive's policy stays `manual`. Tablets and the desktop are unchanged.
+
+### A sweep only scrolls (decision 29; `src/lib/virtual-keyboard/phone-field-swipe.ts`)
+
+The user confirmed on the iPhone that decisions 26–27 work, and reported one more thing: sweeping a long input highlighted it while it scrolled.
+
+- **Cause:** MathLive extends a selection on every finger movement it hears, and it hears the first ones before the browser's own scrolling takes the touch over. Reproduced in Chromium's phone emulation: a sweep left three characters selected.
+- **The rule:** the movements of a touch are stopped on their way down to MathLive's content until the finger has rested 450 ms. A sweep that became a scroll puts the caret or selection back where it was, because MathLive moves the caret to the finger as the touch begins.
+- **After a long press** the movements pass, so MathLive selects under the finger, and the page is kept from scrolling.
+- **Holding the page still needed one more step.** MathLive redraws its content as a touch begins, which takes the element under the finger out of the page. A touch keeps reporting to the element it began on, so the rest of that touch is heard only by listening on that element.
+- **An unfocused field did not scroll under a sweep at all.** MathLive turns touches away from an unfocused field's inside, so the browser had nothing to scroll. On phones the documented `container` part now takes touches (`src/styles/app/phone.css`). The keyboard icon of an unfocused field then answers the first tap by MathLive's own handler.
+- **Checks:** 8 UI tests, 1 end-to-end test with real touch drags (sweep, sweep back, long press then drag), 11 mutations, each failing a test. The end-to-end test passes under the iOS focus rule as well.
+- **Known:** a sweep on a field other than the one being typed in still makes that field the one the keys type into (MathLive focuses a field as a touch begins).
+- **Not checkable here:** a real iPhone.
 
 ### The temporary log (decision 28)
 

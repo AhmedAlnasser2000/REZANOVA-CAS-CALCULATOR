@@ -33,6 +33,7 @@ import { isPhone, mathKeyboardPolicy } from '../lib/device/phone';
 import { phoneKeyboardLayouts, type PhoneExtra } from '../lib/virtual-keyboard/phone-layout';
 import { installPhoneKeyboardTip } from '../lib/virtual-keyboard/phone-keyboard-tip';
 import { attachPhoneKeyboard, setPhoneKeyboardTrace } from '../lib/virtual-keyboard/phone-keyboard-open';
+import { attachPhoneSwipe } from '../lib/virtual-keyboard/phone-field-swipe';
 // TEMPORARY (test build only): the #kbd-debug on-screen log; this import and its one call go before merging.
 import { installPhoneKeyboardDebug } from '../lib/virtual-keyboard/phone-keyboard-debug';
 
@@ -320,6 +321,8 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       // Keys typed right after a click, Shift+Enter or a slot opening reach this field, not the page or the field before.
       const giveBackFocus = takeFocusAtOnce(field);
       // On a phone, touching the field opens the keyboard and the keys stay with it (PHONE-KEYBOARD-FIX).
+      // A sweep across the field only scrolls it; a long press selects. Wired before the keyboard's own listeners.
+      const detachPhoneSwipe = attachPhoneSwipe(field);
       const detachPhoneKeyboard = attachPhoneKeyboard(field);
       installPhoneKeyboardDebug(setPhoneKeyboardTrace);
       field.addEventListener('input', handleInput);
@@ -332,6 +335,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       return () => {
         giveBackFocus();
         detachPhoneKeyboard();
+        detachPhoneSwipe();
         field.removeEventListener('input', handleInput);
         field.removeEventListener('focus', handleFocus);
         field.removeEventListener('blur', handleBlur);

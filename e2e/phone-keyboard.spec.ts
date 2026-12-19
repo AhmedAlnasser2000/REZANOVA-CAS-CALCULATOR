@@ -237,3 +237,53 @@ test('a field at the bottom of the screen ends up above the keys when it is touc
   const keysTop = await page.evaluate(() => window.innerHeight - (window as unknown as { mathVirtualKeyboard: { boundingRect: DOMRect } }).mathVirtualKeyboard.boundingRect.height);
   await expect.poll(async () => { const box = (await last.boundingBox())!; return box.y + box.height; }).toBeLessThanOrEqual(keysTop);
 });
+
+// A sweep across a long input only scrolls it; selecting takes a long press first (user, 2026-12-19, on the iPhone:
+// "the input is highlighted and scrolled while being highlighted").
+test('a sweep across a long input scrolls it without selecting, and a long press then a drag selects', async ({ page, context }) => {
+  await page.goto('/');
+  const field = page.getByTestId('new-equation-row-1');
+  await field.evaluate((el) => {
+    (el as HTMLElement & { setValue(value: string): void }).setValue('x^2+3x+5+7y+9z+11a+13b+15c+17d+19e+21f+23g=1234567890');
+    el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  });
+  type Probe = HTMLElement & { selectionIsCollapsed: boolean; position: number };
+  const read = () => field.evaluate((el) => ({
+    scrolled: Math.round(el.shadowRoot!.querySelector('[part=content]')!.scrollLeft),
+    collapsed: (el as Probe).selectionIsCollapsed,
+    caret: (el as Probe).position,
+  }));
+  const touch = await context.newCDPSession(page);
+  const box = (await field.boundingBox())!;
+  const y = box.y + box.height / 2;
+  /** A finger put down at `from`, rested for `rest` ms, then moved to `to` and lifted. */
+  const drag = async (from: number, to: number, rest: number) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + from, y, id: 1 }] });
+    await page.waitForTimeout(rest);
+    for (let step = 1; step <= 12; step += 1) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + from + ((to - from) * step) / 12, y, id: 1 }] });
+      await page.waitForTimeout(25);
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(400);
+  };
+
+  const start = await read();
+  expect(start).toMatchObject({ scrolled: 0, collapsed: true });
+  // A field that was never touched scrolls under a sweep, nothing is selected, and the caret stays where it was.
+  await drag(220, 40, 0);
+  const swept = await read();
+  expect(swept.scrolled).toBeGreaterThan(100);
+  expect(swept).toMatchObject({ collapsed: true, caret: start.caret });
+  expect(await keyboardVisible(page)).toBe(false);
+  // And back.
+  await drag(60, 240, 0);
+  expect((await read()).scrolled).toBeLessThan(swept.scrolled - 100);
+  expect((await read()).collapsed).toBe(true);
+  // A long press, then a drag: the field stays still and what the finger crossed is selected.
+  const rested = await read();
+  await drag(220, 40, 700);
+  const selected = await read();
+  expect(selected.collapsed).toBe(false);
+  expect(Math.abs(selected.scrolled - rested.scrolled)).toBeLessThan(20);
+});
