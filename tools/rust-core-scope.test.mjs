@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALWAYS_SCRIPTS, EXTERNAL_INPUTS, classifyStep, crateGraph, crateTouches, parseArgs, scopeStep, withDependents } from './rust-core-scope.mjs';
+import { ALWAYS_SCRIPTS, EXTERNAL_INPUTS, classifyStep, crateGraph, crateTouches, parseArgs, planRun, scopeStep, withDependents } from './rust-core-scope.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const graph = crateGraph(root);
@@ -31,7 +31,7 @@ test('changed files map to crates, workspace files to every crate, other files t
   const t = (files) => crateTouches(graph, files);
   assert.deepEqual([...t(['crates/rezanova-integration/src/pell.rs']).crates], ['rezanova-integration']);
   assert.equal(t(['crates/rezanova-integration/src/pell.rs']).all, false);
-  for (const file of ['crates/Cargo.lock', 'crates/Cargo.toml', 'crates/rust-toolchain.toml', 'tools/run-rust-core.mjs', 'tools/rust-core-scope.mjs']) {
+  for (const file of ['crates/Cargo.lock', 'crates/Cargo.toml', 'crates/rust-toolchain.toml', 'tools/run-rust-core.mjs', 'tools/rust-core-steps.mjs', 'tools/rust-core-scope.mjs']) {
     assert.equal(t([file]).all, true, file);
   }
   for (const file of ['crates/README.md', 'docs/architecture/calculus/integration-port4-spec.md', 'src/App.tsx', '.memory/decisions.md']) {
@@ -58,10 +58,23 @@ test('steps are narrowed to the scope, skipped outside it, and unknown ones alwa
   assert.equal(scopeStep(step(['test', '--workspace']), new Set()), null);
 });
 
+test('a workspace step leaves out its --exclude crates, and test-binary arguments after -- are kept', () => {
+  const step = (args) => ['name', 'cargo', args, '/crates'];
+  const both = ['--exclude', 'rezanova-integration', '--exclude', 'rezanova-integration-wasm'];
+  assert.deepEqual(classifyStep(step(['test', '--workspace', ...both])).excluded, ['rezanova-integration', 'rezanova-integration-wasm']);
+  // Only the excluded crates in scope: nothing is left, so the step is skipped.
+  assert.equal(scopeStep(step(['test', '--workspace', ...both]), new Set(['rezanova-integration', 'rezanova-integration-wasm'])), null);
+  // Other crates stay, each with its own -p, and no --exclude survives (cargo accepts it only with --workspace).
+  assert.deepEqual(scopeStep(step(['test', '--workspace', ...both]), new Set(['rezanova-integration', 'rezanova-bigint', 'rezanova-graph']))[2], ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-graph']);
+  assert.deepEqual(scopeStep(step(['clippy', '--workspace', '--exclude', 'rezanova-spike', '--', '-D', 'warnings', '--exclude']), new Set(['rezanova-spike', 'rezanova-input']))[2], ['clippy', '-p', 'rezanova-input', '--', '-D', 'warnings', '--exclude']);
+  assert.deepEqual(classifyStep(step(['clippy', '--workspace', '--', '-D', 'warnings'])).excluded, []);
+});
+
 test('options', () => {
-  assert.deepEqual(parseArgs([]), { all: false, print: false, base: null });
-  assert.deepEqual(parseArgs(['--all', '--print-scope', '--base', 'abc']), { all: true, print: true, base: 'abc' });
+  assert.deepEqual(parseArgs([]), { all: false, print: false, base: null, part: null });
+  assert.deepEqual(parseArgs(['--all', '--print-scope', '--base', 'abc', '--part', 'wasm-simd']), { all: true, print: true, base: 'abc', part: 'wasm-simd' });
   assert.throws(() => parseArgs(['--everything']));
+  assert.throws(() => parseArgs(['--part']));
 });
 
 /** Every `.rs` file of a crate, with the crate's package name. */
@@ -94,8 +107,19 @@ test('guard: every file outside crates/ that a crate reads is listed in EXTERNAL
   assert.deepEqual(missing, []);
 });
 
+test('--part keeps one worker\'s steps, its scope tests only on their worker, and refuses an unknown worker', () => {
+  const step = (name) => [name, 'rustc', ['--version'], '/crates'];
+  const parts = ['a', 'b'];
+  const partOf = (name) => ({ 'scope tests': 'a', one: 'a', two: 'b', three: 'b' })[name];
+  const plan = (argv) => planRun({ rootDir: root, steps: [step('one'), step('two'), step('three')], argv, scopeTestStep: step('scope tests'), parts, partOf });
+  assert.deepEqual(plan(['--all']).run.map((s) => s[0]), ['scope tests', 'one', 'two', 'three']);
+  assert.deepEqual(plan(['--all', '--part', 'a']).run.map((s) => s[0]), ['scope tests', 'one']);
+  assert.deepEqual(plan(['--all', '--part', 'b']).run.map((s) => s[0]), ['two', 'three']);
+  assert.throws(() => plan(['--all', '--part', 'c']), /--part takes a, b/u);
+});
+
 test('guard: every script the runner calls is classified', () => {
-  const runner = readFileSync(path.join(root, 'tools/run-rust-core.mjs'), 'utf8');
+  const runner = readFileSync(path.join(root, 'tools/rust-core-steps.mjs'), 'utf8');
   const scripts = [...new Set([...runner.matchAll(/'(tools\/[A-Za-z0-9_./-]+\.mjs)'/gu)].map((m) => m[1]))];
   const unclassified = scripts.filter((s) => !ALWAYS_SCRIPTS.includes(s) && !EXTERNAL_INPUTS[s]);
   assert.deepEqual(unclassified, []);
