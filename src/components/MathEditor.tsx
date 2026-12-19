@@ -26,7 +26,7 @@ import {
 } from './math-editor-keyflow';
 import { buildInlineShortcutOverrides } from './math-editor-shortcuts';
 import { useEditorAnalysisControl } from '../lib/editor/editor-analysis-control';
-import { readMathClipboardEvent } from '../lib/clipboard';
+import { readMathClipboard, readMathClipboardEvent } from '../lib/clipboard';
 import { mathFieldPlaceholder } from './math-field-placeholder';
 import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
 import { isPhone, mathKeyboardPolicy } from '../lib/device/phone';
@@ -323,19 +323,19 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       };
 
       // The phone edit bar's Paste (OFFLINE1 decision 30). MathLive's own paste command inserts clipboard text as it
-      // is, `$$ … $$` marks included, wherever the browser has no scripted paste; so the text is read here and goes
-      // the way a pasted text goes.
+      // is, `$$ … $$` marks included, wherever the browser has no scripted paste; so the clipboard is read through the
+      // app's clipboard library and the text goes the way a pasted text goes.
       const pasteFromClipboard = () => {
-        if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
-          field.executeCommand('pasteFromClipboard');
-          return;
-        }
-        void navigator.clipboard.readText()
-          .then(async (text) => {
-            const plain = withoutMathDelimiters(text);
-            if (plain) field.insert(await readPastedText(plain));
-          })
-          .catch(() => { /* the browser or the user refused the clipboard */ });
+        void readMathClipboard().then(async (read) => {
+          // Refused by the browser or the user, or nothing to paste.
+          if (!read.ok) return;
+          if (read.source !== 'text') {
+            field.insert(read.canonicalLatex);
+            return;
+          }
+          const plain = withoutMathDelimiters(read.canonicalLatex);
+          if (plain) field.insert(await readPastedText(plain));
+        });
       };
 
       // Keys typed right after a click, Shift+Enter or a slot opening reach this field, not the page or the field before.
