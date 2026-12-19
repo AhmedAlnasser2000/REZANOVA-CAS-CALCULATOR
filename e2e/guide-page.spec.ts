@@ -82,7 +82,7 @@ test('first Integration launch restores existing drafts before adding the exampl
   ])));
   await guide(page);
   await find(page,'Reverse the power rule','Enter an indefinite integral');
-  await page.getByText('Open in New Tab').click();
+  await page.locator('[data-section="power"]').getByText('Open in New Tab').click();
   const tabs = page.locator('.workspace-tab[data-workspace-kind="new-integration"]');
   await expect(tabs).toHaveCount(2);
   await expect(page.getByTestId('new-integration-editor')).toBeVisible();
@@ -103,7 +103,7 @@ test.describe('installed Guide', () => {
     await guide(page);
     await find(page,'From two crossings','Draw a graph and vary a parameter');
     await expect(page.locator('.guide-figure svg')).toBeVisible();
-    await page.getByText('Open in New Tab').click();
+    await page.locator('[data-section="parabola"]').getByText('Open in New Tab').click();
     await expect(page.getByTestId('graph-page')).toBeVisible();
     await expect(page.getByRole('slider',{name:'a slider'})).toHaveValue('2');
   });

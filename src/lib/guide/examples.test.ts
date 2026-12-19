@@ -62,7 +62,7 @@ for (const article of GUIDE_ARTICLES) for (const example of article.examples) {
         itemId: 'g.'+index, sourceLatex, sourceRevision:1,index,
       }));
       expect(items.some(item => item.kind === 'invalid-relation-draft')).toBe(false);
-      expect(items.at(-1)?.kind).toBe('relation');
+      expect(items.at(-1)?.kind).toBe(example.id === 'points' ? 'point-set' : example.id === 'jump' ? 'piecewise' : 'relation');
     }
   });
 }
@@ -74,4 +74,29 @@ it('keeps the declaration roles and guards in the clipboard instructions', async
   expect(copy('ordered')).toBe('param a,b>0 where a<b\nx^2-(a+b)x+ab=0');
   expect(copy('defined')).toBe('let k=3\nvar x>0\nx^2=k^2');
   expect(copy('physical')).toBe('constant q meaning elementary-charge\nx=2q');
+});
+
+
+it('samples the published real Graphing examples without missing or stopped geometry', async () => {
+  const { runGraphSampleRequest } = await import('../graphing/sampling/request');
+  const { graphSessionWithExample } = await import('../../app/graphing/graph-examples');
+  const { createGraphWorkspaceSessionState } = await import('../../app/graphing/graph-workspace-session');
+  const { classifiedGraphItems, graphParameterEnvironment } = await import('../../app/graphing/graph-controller-support');
+  for (const article of GUIDE_ARTICLES) for (const e of article.examples) {
+    const t=e.target;
+    if(t.kind !== 'graph' || t.view === 'complex' || t.dimension === '3d') continue;
+    let index=0;
+    const state=graphSessionWithExample(createGraphWorkspaceSessionState('guide-test','Example'), {
+      id:e.id,title:e.title,description:e.explanation,category:'curves',latex:t.rows,viewport:t.viewport,
+    },'replace',()=>`guide-test.item.${++index}`);
+    const result=await runGraphSampleRequest({
+      version:6,requestId:e.id,workspaceInstanceId:'guide-test',documentId:state.document.documentId,
+      revisions:{scene:1,mathematics:1,viewport:1,parameter:1},items:classifiedGraphItems(state.document),
+      parameterEnvironment:graphParameterEnvironment(state.document),viewport:state.surface.viewport,
+      cssSize:{width:900,height:600},overlays:{unitCircle:false},quality:'settled',
+      priority:{dependentItemIds:[]},movement:{panVelocityX:0,panVelocityY:0,zoomRatio:1},
+    });
+    expect(result.result.status,e.id).toBe('complete');
+    expect(result.result.stopReasons,e.id).toEqual([]);
+  }
 });
