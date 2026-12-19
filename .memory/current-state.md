@@ -48,11 +48,12 @@ TRUSTED-TYPES1 (2026-12-19; [agent: claude | model: claude-fable-5-2 | agent_fam
 - **Trusted Types enforced**, web and desktop: named policies `rezanova-html`, `rezanova-script-url`, `rezanova-inert` and a guarded `default` (`src/lib/security/`). New code uses `trustedHtml`, `parseInert`, `trustedScriptUrl` (with `?worker&url`) and `adoptSheet`; the rules are in `AGENTS.md`.
 - **`Object.prototype` is frozen** by our own safe freeze (Tauri's own setting stops the app).
 - **Style lock:** no `<style>` element is made by script.
-- **Releases** carry `SHA256SUMS` and two bills of materials; the signed attestation is not built.
+- **Releases** carry `SHA256SUMS`, two bills of materials and a signed build attestation (`gh attestation verify`, in `SECURITY.md`); proven only by a release run.
 - **CI:** `npm run test:security-policy` (browser, policy enforced), `workflow-lint` (zizmor), `fuzz-replay`; weekly: signatures, zizmor online, `fuzz-weekly`.
 - **Fuzzing:** `node tools/fuzz-replay.mjs` (needs nightly-2026-12-10 and cargo-fuzz 0.13.2); first run found nothing.
 - **Owed by the user:** the five-minute desktop check (`.memory/sessions/2026-12/2026-12-19/2026-12-19__trusted-types1/desktop-check.md`).
-- **Next:** the 13 GitHub alerts (10 code scanning, 3 Dependabot), which the user asked to discuss after this build; then W3.
+- **The 13 GitHub alerts** (10 code scanning, 3 Dependabot) are fixed in the same branch (spec §10); #17 is a false positive the user dismisses in GitHub. They close when the branch reaches `main`.
+- **Next:** the pull request for the branch (the user said: after the alert fixes); then W3.
 
 - Development pause (2026-10-16; [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]): development was paused after the Equation, Graphing and Integration rebuilds so the user can catch up on studies; on 2026-12-02 the user made it active until 2026-12-13 (README updated; the website still says paused). The showcase website lives in `website/` (no domain yet, preview mode); its examples come from `tools/website-examples.ts`.
 

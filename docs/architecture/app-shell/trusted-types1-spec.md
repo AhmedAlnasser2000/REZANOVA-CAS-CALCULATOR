@@ -165,7 +165,7 @@ The release job alone gets the two extra permissions it needs. `SECURITY.md` gai
 - **Permissions:** the workflow itself holds `contents: read`; only the release job holds `contents: write`.
 - **No cache in a release build** (`package-manager-cache: false`): zizmor reported that a poisoned cache could end up in the shipped files.
 - **Kept honest by** `tools/ci-supply-chain-core.mjs`, part of `npm run test:ci-gate-alignment`.
-- **Not yet built: the build attestation.** The repository rule is to pin every action by commit, and the commit of `actions/attest-build-provenance` could not be read from this session (it may read only this repository). It needs that commit from the user, or permission to read that repository. Until then `SECURITY.md` says plainly that checksums do not prove who built a file.
+- **The build attestation** (built later the same day, after the user allowed the action's repository to be read: "Let me read that repo"): `actions/attest-build-provenance` v4.2.2, pinned by its commit `4d101475…`, signs a statement that this workflow run built the files `SHA256SUMS` lists (`subject-checksums`). The release job gains `id-token: write` (to sign as this run) and `attestations: write` (to store the statement), each with its reason, and the alignment check allows it exactly those and `contents: write`. `SECURITY.md` gives the `gh attestation verify` command. Since version 4 the action is a thin wrapper around `actions/attest`, which it pins by commit itself.
 - **Provable only by a release run:** the whole release workflow. No release was made in this gate.
 
 ### 4.6 Fuzzing the Rust reader
@@ -317,8 +317,26 @@ In the weekly `dependency-audit` job:
 
 **Open:**
 
-- **The signed build attestation** (§4.5) is not built: its action's commit could not be read from the build session.
+- **The signed build attestation** (§4.5) is built, and only a release run can prove it.
 - **`softprops/action-gh-release`** could be replaced by the runner's own `gh release` at the next change to the release workflow.
 - **The page's default work limit as a time bound** (`x^{999999999}=1`, §4.6): an Equation-track question.
 - **`npm run test:bundle-size` fails on main already** (eager JavaScript over its 2,200 kB cap since before this gate; not in CI). This gate adds 3.11 kB to it.
+
+## 10. The 13 open GitHub alerts (user, 2026-12-19: "Fix all in this branch")
+
+The user asked for the repository's open alerts (10 from code scanning, 3 from Dependabot) to be dealt with in this branch.
+
+| Alert | Where | What it is | Done |
+|---|---|---|---|
+| #5, #10 | Graphing's complex evaluators (`complex-plan.ts`, `complex-interval.ts`) | A function was looked up by an operator name in a plain object, which also finds what every object inherits (`constructor`, `toString`) and would call it | The tables are Maps; such a name is an operator the evaluator does not cover |
+| #6 to #9 | Graphing's condition solver (`condition-intervals.ts`) | The same, for a comparison operator read from a stored document | A Map; an unknown operator leaves the condition unresolved |
+| #4 | Notebook's library session | Without `randomUUID`, a document's identity came from `Math.random` | `src/lib/notebook/random-token.ts`: `randomUUID`, or 16 bytes of `getRandomValues`. The export job's identity uses it too |
+| #20 | The phone keyboard's key labels (`plainLabel`) | Markup taken out in one pass; a scanner cannot see that one pass is enough here | Repeated until nothing changes. No behaviour changed: the labels are our own constants |
+| #1 | The math clipboard reader (`envelope.ts`) | Pasted HTML parsed with `DOMParser` | Already replaced in this gate by `parseInert` (§4.1): a template in a document with no window, where nothing runs or loads |
+| #17 | A Rust test helper (`crates/rezanova-graph/tests/support/small.rs`) | "Cleartext logging": an assertion message prints a small test number | A false positive, left as it is. For the user to dismiss in GitHub |
+| Dependabot ×3 | `css-what` 7.0.0 in the website's lock file, through `svgo`, from Astro | Three advisories about untrusted CSS selectors; the website only optimises our own SVG files at build time | `overrides` pins `css-what` 8.1.0 (the fixed release) in `website/package.json`. `npm audit` reports 0; the site's check, 5 tests and build pass; svgo's selector plugins were run by hand on a sample |
+
+- **Not flagged, left as they are:** two Notebook node identities (`selection.ts`, `NotebookRichCanvas.tsx`) still take a short suffix from `Math.random`. They name nodes inside one document, not documents, and other code reads their format.
+- **To expect:** the scanner may raise a new alert on `parseInert`'s own template write. That write is the inert parse itself; it would be a false positive.
+- **Provable only on GitHub:** that the alerts close. Code scanning closes its alerts when the fixed code reaches `main`; Dependabot when the lock file does.
 

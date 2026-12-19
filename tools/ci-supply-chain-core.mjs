@@ -14,6 +14,14 @@ export const RELEASE_EVIDENCE_COMMANDS = [
   'node tools/release-checksums.mjs release-evidence/SHA256SUMS --bundles src-tauri/target/release/bundle release-evidence/sbom-npm.cdx.json release-evidence/sbom-rust.cdx.json',
 ];
 export const RELEASE_EVIDENCE_GLOB = 'release-evidence/*';
+/**
+ * Signs a statement that this workflow run, at this commit, built the files SHA256SUMS lists. Pinned by commit like
+ * every action; the commit is the v4.2.2 tag's, read from the action's repository (2026-12-19).
+ */
+export const ATTEST_ACTION_REF = 'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2';
+const ATTEST_SUBJECT = 'subject-checksums: release-evidence/SHA256SUMS';
+/** What the release job may hold, and nothing else. Each line carries its reason in the workflow. */
+const RELEASE_JOB_PERMISSIONS = ['contents', 'id-token', 'attestations'];
 /** Registry signatures and provenance of every installed package. */
 export const SIGNATURE_AUDIT_COMMAND = 'npm audit signatures';
 /** zizmor on our workflows, from the hash-pinned file; `--online` adds the checks that ask GitHub. */
@@ -101,8 +109,32 @@ export function assertSupplyChain({
     throw new Error('Linux release workflow: the workflow-level permissions must be contents: read, and nothing else');
   }
   const releaseJob = job(releaseWorkflow, 'linux-preview') ?? '';
-  if (!/^    permissions:\n      contents: write #[^\n]+\n/mu.test(releaseJob)) {
-    throw new Error('Linux release workflow: the linux-preview job must hold contents: write itself, with a comment saying why');
+  const held = (/^    permissions:\n((?: {6}[a-z-]+: [^\n]+\n)*)/mu.exec(releaseJob)?.[1] ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
+  for (const name of RELEASE_JOB_PERMISSIONS) {
+    if (!held.some((line) => line.startsWith(`${name}: write # `) && line.length > `${name}: write # `.length)) {
+      throw new Error(`Linux release workflow: the linux-preview job must hold ${name}: write itself, with a comment saying why`);
+    }
+  }
+  if (held.length !== RELEASE_JOB_PERMISSIONS.length) {
+    throw new Error(`Linux release workflow: the linux-preview job must hold exactly ${RELEASE_JOB_PERMISSIONS.join(', ')}`);
+  }
+
+  // --- the build attestation
+  const attest = releaseWorkflow.indexOf(`uses: ${ATTEST_ACTION_REF}`);
+  if (attest < 0) {
+    throw new Error(`Linux release workflow must attest the release files with ${ATTEST_ACTION_REF}`);
+  }
+  const nextStep = releaseWorkflow.indexOf('\n      - ', attest);
+  const attestStep = releaseWorkflow.slice(attest, nextStep < 0 ? undefined : nextStep);
+  if (!attestStep.split('\n').some((line) => line.trim() === ATTEST_SUBJECT)) {
+    throw new Error(`Linux release workflow: the attestation must cover what SHA256SUMS lists (${ATTEST_SUBJECT})`);
+  }
+  if (attest < last) {
+    throw new Error('Linux release workflow must attest the release files after SHA256SUMS is written');
+  }
+  const released = releaseWorkflow.search(/uses:\s*softprops\/action-gh-release@/u);
+  if (released >= 0 && attest > released) {
+    throw new Error('Linux release workflow must attest the release files before the release is created');
   }
   if (/^\s*cache(?:-dependency-path)?:/mu.test(releaseWorkflow) || /\buses:\s*actions\/cache@/u.test(releaseWorkflow)) {
     throw new Error('Linux release workflow must not restore a cache: a poisoned cache would end up in the shipped files');
@@ -149,6 +181,8 @@ export function supplyChainFixture(packageCommand) {
       '  linux-preview:',
       '    permissions:',
       '      contents: write # creates the draft release and uploads its files',
+      '      id-token: write # signs the build attestation as this workflow run',
+      '      attestations: write # stores the build attestation',
       '    steps:',
       '      - uses: actions/setup-node@x',
       '        with:',
@@ -157,6 +191,9 @@ export function supplyChainFixture(packageCommand) {
       '      - run: |',
       '          mkdir -p release-evidence',
       ...RELEASE_EVIDENCE_COMMANDS.map((command) => `          ${command}`),
+      `      - uses: ${ATTEST_ACTION_REF}`,
+      '        with:',
+      `          ${ATTEST_SUBJECT}`,
       '      - uses: actions/upload-artifact@x',
       '        with:',
       '          path: |',

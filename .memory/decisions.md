@@ -4849,3 +4849,9 @@
   - **Not built:** the signed build attestation (its action's commit could not be read from the session).
   - **For the user, not decided here:** whether Equation's default work limit should be a tighter time bound (`x^{999999999}=1` would run about 17 minutes by proportion); replacing the third-party release action with `gh release`.
 
+- 2026-12-19 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live] TRUSTED-TYPES1, three user decisions after the build (dialog answers).
+  - **The 13 open GitHub alerts:** "Fix all in this branch (Recommended)". Fixed in `claude/trusted-types1` (spec §10): eight code fixes and the website's `css-what` pin. One alert was already fixed by the gate; one is a false positive for the user to dismiss in GitHub (#17, a Rust test helper).
+  - **The pull request:** "After the alert fixes (Recommended)". One pull request for the branch once the fixes are in.
+  - **The build attestation:** "Let me read that repo". `actions/attest-build-provenance` was read, and v4.2.2 is pinned by commit in the release workflow. Not chosen: leaving it for later; the user pasting the commit.
+  - **Mine, for the user to overturn:** the wrapper action is used although its README now points new users to `actions/attest` (the wrapper is what the design named and what the user allowed to be read; it pins `actions/attest` by commit itself).
+

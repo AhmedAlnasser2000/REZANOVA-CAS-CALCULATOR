@@ -32,9 +32,10 @@ export type GraphSolvedCondition = {
 };
 
 type Predicate = (g: number) => boolean;
-const PREDICATES: Record<string, Predicate> = {
+/** By operator, in a Map: a lookup in a plain object would also find what every object inherits (`constructor`, `toString`). */
+const PREDICATES = new Map<string, Predicate>(Object.entries({
   '<': (g) => g < 0, '<=': (g) => g <= 0, '=': (g) => g === 0, '>=': (g) => g >= 0, '>': (g) => g > 0, '!=': (g) => g !== 0,
-};
+}));
 const DEFAULT_STEPS = 400;
 
 export function graphConditionIntervalContains(interval: GraphConditionInterval, value: number) {
@@ -139,7 +140,9 @@ function difference(left: GraphExpressionIR, right: GraphExpressionIR): GraphExp
 /** Where `left operator right` holds in [minimum, maximum]. */
 function solveComparison(left: GraphExpressionIR, operator: string, right: GraphExpressionIR, context: Context): GraphSolvedCondition {
   const port = defaultPtxSolverPort();
-  const predicate = PREDICATES[operator]!;
+  const predicate = PREDICATES.get(operator);
+  // A stored document is data: an operator this file does not know leaves the condition unresolved.
+  if (!predicate) return { intervals: [], exact: false, unresolved: 1 };
   const expression = difference(left, right);
   const g = port.realFunction(expression, context.symbol, context.environment);
   if (!g) return { intervals: [], exact: false, unresolved: 1 };

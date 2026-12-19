@@ -6,6 +6,7 @@ import {
   type NotebookStoredRecordV1,
 } from '../persistence/contracts';
 import type { NotebookAssetPort } from '../persistence/port';
+import { randomToken } from '../random-token';
 import {
   buildNotebookPublicationProjection,
 } from './projection';
@@ -44,9 +45,7 @@ function defaultLowPrioritySchedule() {
 }
 
 function jobId() {
-  return typeof globalThis.crypto?.randomUUID === 'function'
-    ? `notebook.export.${globalThis.crypto.randomUUID()}`
-    : `notebook.export.${Date.now()}.${Math.random().toString(36).slice(2, 10)}`;
+  return `notebook.export.${randomToken()}`;
 }
 
 /**

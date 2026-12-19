@@ -30,6 +30,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write # creates the draft release and uploads its files
+      id-token: write # signs the build attestation as this workflow run
+      attestations: write # stores the build attestation
     env:
       RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
       RELEASE_NAME: ${{ github.event_name == 'push' && format('REZANOVA CAS {0}', github.ref_name) || inputs.release_name }}
@@ -192,6 +194,13 @@ jobs:
           npm sbom --sbom-format cyclonedx --omit dev > release-evidence/sbom-npm.cdx.json
           node tools/rust-sbom.mjs src-tauri/Cargo.toml crates/Cargo.toml > release-evidence/sbom-rust.cdx.json
           node tools/release-checksums.mjs release-evidence/SHA256SUMS --bundles src-tauri/target/release/bundle release-evidence/sbom-npm.cdx.json release-evidence/sbom-rust.cdx.json
+
+      # A signed statement, kept by GitHub, that this run of this workflow at this commit built the files
+      # SHA256SUMS lists. `gh attestation verify <file> --repo <this repository>` checks a download against it.
+      - name: Attest where the release files were built (TRUSTED-TYPES1)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: release-evidence/SHA256SUMS
 
       - name: Upload Linux preview artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -101,4 +101,18 @@ describe('First-match piecewise partition', () => {
     expect(result.evidence.branchApplicability.map((entry) => entry.status))
       .toEqual(['applicable-global', 'shadowed', 'offscreen', 'impossible-global']);
   });
+
+  it('leaves a comparison with an unknown operator unresolved, and never calls an inherited name', () => {
+    const x: GraphExpressionIR = { mathJson: 'x', freeSymbols: ['x'] };
+    const one: GraphExpressionIR = { mathJson: 1, freeSymbols: [] };
+    for (const operator of ['constructor', 'toString', 'valueOf', '__proto__', 'near']) {
+      // A stored document is data: its operator may be any text, whatever the type says.
+      const stored = { kind: 'comparison', left: x, operator, right: one } as unknown as GraphConditionIR;
+      const result = solveGraphConditionIntervals({ condition: stored, symbol: 'x', environment: {}, minimum: -10, maximum: 10 });
+      expect(result, operator).toEqual({ intervals: [], exact: false, unresolved: 1 });
+      const constant = { kind: 'comparison', left: one, operator, right: one } as unknown as GraphConditionIR;
+      expect(solveGraphConditionIntervals({ condition: constant, symbol: 'x', environment: {}, minimum: -10, maximum: 10 }), operator)
+        .toEqual({ intervals: [], exact: false, unresolved: 1 });
+    }
+  });
 });

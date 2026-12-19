@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
+  ATTEST_ACTION_REF,
   CARGO_FUZZ_INSTALL_COMMAND,
   FUZZ_REPLAY_COMMAND,
   FUZZ_WEEKLY_COMMAND,
@@ -56,6 +57,29 @@ test('a release writes both bills of materials and SHA256SUMS, after the bundles
 
 test('the evidence files are uploaded with the workflow run and attached to the release', () => {
   assert.throws(() => check((input) => ({ ...input, releaseWorkflow: input.releaseWorkflow.replace(`            ${RELEASE_EVIDENCE_GLOB}\n`, '') })), /must attach release-evidence\/\* to the workflow artifact and to the release/u);
+});
+
+test('a release is attested: the pinned action signs what SHA256SUMS lists, after it is written and before the release is made', () => {
+  assert.match(ATTEST_ACTION_REF, /^actions\/attest-build-provenance@[0-9a-f]{40} # v\d+\.\d+\.\d+$/u);
+  assert.throws(() => check(without('releaseWorkflow', `      - uses: ${ATTEST_ACTION_REF}\n`)), /must attest the release files with actions\/attest-build-provenance/u);
+  assert.throws(() => check((input) => ({ ...input, releaseWorkflow: input.releaseWorkflow.replace(ATTEST_ACTION_REF, 'actions/attest-build-provenance@v4') })), /must attest the release files/u, 'a tag is not a pin');
+  assert.throws(() => check((input) => ({ ...input, releaseWorkflow: input.releaseWorkflow.replace('          subject-checksums: release-evidence/SHA256SUMS\n', '          subject-path: src-tauri/target/release/bundle/**\n') })), /subject-checksums: release-evidence\/SHA256SUMS/u);
+  const late = (input) => {
+    const step = `      - uses: ${ATTEST_ACTION_REF}\n        with:\n          subject-checksums: release-evidence/SHA256SUMS\n`;
+    return { ...input, releaseWorkflow: `${input.releaseWorkflow.replace(step, '')}${step}` };
+  };
+  assert.throws(() => check(late), /before the release is created/u);
+  const early = (input) => {
+    const step = `      - uses: ${ATTEST_ACTION_REF}\n        with:\n          subject-checksums: release-evidence/SHA256SUMS\n`;
+    return { ...input, releaseWorkflow: input.releaseWorkflow.replace(step, '').replace(`      - run: ${PACKAGE_COMMAND}\n`, `${step}      - run: ${PACKAGE_COMMAND}\n`) };
+  };
+  assert.throws(() => check(early), /after SHA256SUMS is written/u);
+});
+
+test('the release job holds the two permissions an attestation needs, each with its reason, and no others', () => {
+  assert.throws(() => check(without('releaseWorkflow', '      id-token: write # signs the build attestation as this workflow run\n')), /id-token: write/u);
+  assert.throws(() => check(without('releaseWorkflow', '      attestations: write # stores the build attestation\n')), /attestations: write/u);
+  assert.throws(() => check((input) => ({ ...input, releaseWorkflow: input.releaseWorkflow.replace('      attestations: write # stores the build attestation\n', '      attestations: write # stores the build attestation\n      packages: write # none\n') })), /exactly/u);
 });
 
 test('only the release job may write to the repository, and it says why', () => {

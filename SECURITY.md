@@ -70,7 +70,15 @@ Download `SHA256SUMS` into the folder that holds the installer, then run:
 sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-Each file you downloaded must be reported as `OK`. This catches a damaged or swapped file. It does not prove who built the file, since the checksums come from the same page. A signed build attestation, which does prove that, is planned for the release workflow.
+Each file you downloaded must be reported as `OK`. This catches a damaged or swapped file. It does not prove who built the file, since the checksums come from the same page.
+
+**Who built it.** Releases built from 2026-12-19 on also have a signed build attestation, kept by GitHub: a statement that this repository's release workflow, at a named commit, built that exact file. With the [GitHub CLI](https://cli.github.com/) installed, check a download against it:
+
+```bash
+gh attestation verify REZANOVA-file.AppImage --repo AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR
+```
+
+Use the name of the file you downloaded. The command fails for a file that no workflow of this repository built. Releases made before that date have checksums only.
 
 ## Preview Software Notice
 

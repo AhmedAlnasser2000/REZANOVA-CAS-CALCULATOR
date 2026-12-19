@@ -122,4 +122,14 @@ describe('the phone keyboard (OFFLINE1 decisions 21–25)', () => {
     expect(shared.map((page) => typeof page === 'object' ? page.label : page)).toEqual(['123', 'f(x)', 'abc']);
     expect(phoneKeyboardLayouts(undefined)).toBe(shared);
   });
+
+  it('a key label read as text holds no markup, however the markup is nested, and keeps a lone < or >', () => {
+    expect(plainLabel({ label: '<span class="a">x</span><span class="rz-more" aria-hidden="true">y</span>' })).toBe('x');
+    for (const nested of ['<scr<b>ipt>x', '<<i>b>x', '<<span class="rz-more">y</span>b>x', '<a<b<c>>>x']) {
+      expect(plainLabel({ label: nested }), nested).not.toMatch(/<[^>]*>/u);
+    }
+    expect(plainLabel({ label: '<' })).toBe('<');
+    expect(plainLabel({ label: '>' })).toBe('>');
+    expect(plainLabel('\\le')).toBe('\\le');
+  });
 });

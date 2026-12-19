@@ -86,3 +86,10 @@ Task 8: complete (commits 0cc2fbf..f47ce95, tests: npm run test:ci-gate-alignmen
 - Task 9: DEFERRED MINOR: `npm run test:bundle-size` fails on main already (over its 2,200 kB cap; not in CI).
 - Task 9: DEFERRED MINOR: the release action could be replaced by `gh release`; the attestation step needs its action's commit.
 Task 9: complete (commits 7fc1d87..36e19e7, tests: npm run test:security-policy-source → exit 0 — ℹ duration_ms 148.808537 (log: task-9-tests.log))
+- After Task 9: USER DECISIONS (dialog): fix all 13 alerts in this branch; open the pull request after the alert fixes; "Let me read that repo" for the attestation action.
+- After Task 9: Ruling: the lookups became Maps (not `Object.hasOwn` guards) — one change removes the whole class of inherited names, and the scanner recognises it — none.
+- After Task 9: Ruling: an unknown comparison operator leaves a condition unresolved (it used to be a crash or, for an inherited name, "holds everywhere") — the solver's existing answer for what it cannot decide — none.
+- After Task 9: Ruling: the export job's identity also uses `randomToken` (same fallback, not flagged); two node identities inside documents keep their format — other code reads it — DEFERRED MINOR.
+- After Task 9: Ruling: alert #17 (Rust test helper) is not changed — a false positive; changing correct core test code for a scanner is not right — for the user to dismiss in GitHub.
+- After Task 9: Ruling: the attestation uses `actions/attest-build-provenance` v4.2.2 (the action the design named and the user allowed), though its README points new users to `actions/attest` — DEFERRED MINOR: move to `actions/attest` at a later workflow change.
+- After Task 9: Ruling: the attestation's subjects are the lines of SHA256SUMS (`subject-checksums`), so the bills of materials are attested too — none.

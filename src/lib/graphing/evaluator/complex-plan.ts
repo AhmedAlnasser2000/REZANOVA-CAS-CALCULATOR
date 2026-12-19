@@ -68,7 +68,8 @@ function divide(numerator: ComplexValue | null, denominator: ComplexValue | null
   return Number.isFinite(re) && Number.isFinite(im) ? complex(re, im) : null;
 }
 
-const UNARY: Record<string, (value: ComplexValue) => ComplexValue | null> = {
+/** By name, in a Map: a lookup in a plain object would also find what every object inherits (`constructor`, `toString`). */
+const UNARY = new Map<string, (value: ComplexValue) => ComplexValue | null>(Object.entries({
   Negate: complexNeg,
   Exp: exp,
   Ln: log,
@@ -87,7 +88,7 @@ const UNARY: Record<string, (value: ComplexValue) => ComplexValue | null> = {
   ImaginaryPart: (value) => complex(value.im),
   Abs: (value) => complex(complexAbs(value)),
   Arg: (value) => complex(complexArg(value)),
-};
+}));
 
 function numberOf(node: unknown): number | null {
   if (typeof node === 'number') return node;
@@ -159,7 +160,7 @@ function compileNode(node: unknown, parameters: Readonly<Record<string, number>>
     return operands.length === 1 ? (z) => { const value = a!(z); return value ? log(value) : null; }
       : (z) => { const value = a!(z); const base = b!(z); return value && base ? divide(log(value), log(base)) : null; };
   }
-  const unary = UNARY[head];
+  const unary = UNARY.get(head);
   if (unary && operands.length === 1) return (z) => { const value = a!(z); return value ? unary(value) : null; };
   return `operator:${head}`;
 }
