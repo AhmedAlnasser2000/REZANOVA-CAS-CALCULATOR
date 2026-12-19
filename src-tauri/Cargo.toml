@@ -25,7 +25,7 @@ tauri = { version = "2.13.0", features = [] }
 tauri-plugin-log = "2.10.2"
 tauri-plugin-clipboard-manager = "2.5.0"
 tauri-plugin-dialog = "2.9.0"
-quick-xml = "0.41.0"
+quick-xml = "0.42.0"
 sha2 = "0.10.9"
 uuid = { version = "1.21.0", features = ["v4"] }
 zip = { version = "9.9.0", default-features = false }
