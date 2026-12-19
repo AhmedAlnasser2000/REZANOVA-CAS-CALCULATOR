@@ -1,0 +1,72 @@
+/*
+ * What the Notebook's editor (ProseMirror, through Tiptap) asks of the page it runs in: how its text wraps, where
+ * its helper elements sit, and the cursor it draws in a gap between blocks.
+ *
+ * Tiptap would otherwise put these rules in the page itself through a <style> element, which the app's security
+ * policy refuses (`style-src-elem 'self'`, TRUSTED-TYPES1 spec §4.3). Both editors are created with Tiptap's
+ * documented `injectCSS: false`, and the rules live here, in a stylesheet file of our own. They follow Tiptap's
+ * and ProseMirror's own base rules (MIT); the gap cursor takes the text colour instead of black, which did not
+ * show on the dark page.
+ */
+.ProseMirror {
+  position: relative;
+  overflow-wrap: break-word;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0;
+}
+
+.ProseMirror [contenteditable="false"] {
+  white-space: normal;
+}
+
+.ProseMirror [contenteditable="false"] [contenteditable="true"] {
+  white-space: pre-wrap;
+}
+
+.ProseMirror pre {
+  white-space: pre-wrap;
+}
+
+img.ProseMirror-separator {
+  display: inline !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+}
+
+.ProseMirror-gapcursor {
+  position: absolute;
+  display: none;
+  margin: 0;
+  pointer-events: none;
+}
+
+.ProseMirror-gapcursor::after {
+  position: absolute;
+  top: -2px;
+  display: block;
+  width: 20px;
+  border-top: 1px solid currentColor;
+  animation: notebook-gapcursor-blink 1.1s steps(2, start) infinite;
+  content: "";
+}
+
+@keyframes notebook-gapcursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.ProseMirror-hideselection * {
+  caret-color: transparent;
+}
+
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}

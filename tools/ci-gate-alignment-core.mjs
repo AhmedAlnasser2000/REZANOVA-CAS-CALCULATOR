@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { readToolchain } from './install-node.mjs';
+import { assertSupplyChain } from './ci-supply-chain-core.mjs';
 
 export const STATIC_GATE_COMMANDS = [
   'npm run test:memory-protocol',
@@ -14,6 +15,8 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:mathjson-coverage',
   'npm run test:clipboard-contract',
   'npm run test:app-identity',
+  // TRUSTED-TYPES1: the web header is what tools/security-policy.mjs writes.
+  'npm run test:security-policy-source',
   // OFFLINE1: the service worker's file rules and template.
   'npm run test:offline-app',
   'npm run test:surface-protocol',
@@ -41,6 +44,8 @@ export const WEEKLY_AUDIT_COMMANDS = [
 ];
 
 export const CANARY_COMMAND = 'npm run test:canaries:browser';
+// TRUSTED-TYPES1 spec §4.4: the built app with its real policy enforced in Chromium, and the saved page offline.
+export const SECURITY_POLICY_COMMAND = 'npm run test:security-policy';
 // The Rust equation engine's loader against the real module, in Node and Chromium (W0C-1 PORT1): it needs the
 // e2e job's browser and wasm32 toolchain.
 export const EQUATION_ENGINE_COMMAND = 'npm run test:equation-engine';
@@ -94,6 +99,22 @@ function assertCiCanaryJob(ciWorkflow) {
   }
   if (/\be2e-linux:\s*[\s\S]*?\bneeds:\s*ci-linux\b/u.test(ciWorkflow)) {
     throw new Error('CI e2e-linux job must run independently from ci-linux');
+  }
+  if (securityPolicyIndex(ciWorkflow) < canaryIndex) {
+    throw new Error(`CI e2e-linux job must run ${SECURITY_POLICY_COMMAND} after ${CANARY_COMMAND}`);
+  }
+}
+
+/** Where the step is, or -1. The whole line is matched: `test:security-policy-source` is another command. */
+function securityPolicyIndex(workflow) {
+  return workflow.search(new RegExp(`run: ${SECURITY_POLICY_COMMAND}[ \\t]*$`, 'mu'));
+}
+
+function assertSecurityPolicyBefore(workflow, beforeCommand, label) {
+  const policyIndex = securityPolicyIndex(workflow);
+  const boundaryIndex = workflow.indexOf(`run: ${beforeCommand}`);
+  if (policyIndex < 0 || boundaryIndex < 0 || policyIndex >= boundaryIndex) {
+    throw new Error(`${label} must run ${SECURITY_POLICY_COMMAND} before ${beforeCommand}`);
   }
 }
 
@@ -362,6 +383,10 @@ export function validateCiGateAlignment({
   websiteNpmrc,
   nodeToolchain,
   nodeVersionFile,
+  zizmorRequirements,
+  fuzzManifest,
+  fuzzToolchain,
+  coreManifest,
 }) {
   const ciLinuxJob = workflowJob(ciWorkflow, 'ci-linux', 'e2e-linux', 'CI workflow');
   assertCiTriggers(ciWorkflow);
@@ -380,6 +405,7 @@ export function validateCiGateAlignment({
     'Linux release workflow',
   );
   assertCanaryOrdering(releaseWorkflow, PACKAGE_COMMAND, 'Linux release workflow');
+  assertSecurityPolicyBefore(releaseWorkflow, PACKAGE_COMMAND, 'Linux release workflow');
   assertNoPlaywrightRetries(playwrightConfig, [
     ['CI workflow', ciWorkflow],
     ['Linux release workflow', releaseWorkflow],
@@ -394,6 +420,11 @@ export function validateCiGateAlignment({
   assertPackageAgeRule(websiteNpmrc, 'website/.npmrc');
   assertWeeklyAudit(weeklyWorkflow);
   assertReleaseWorkflowPolicy(releaseWorkflow);
+  // TRUSTED-TYPES1 spec §4.5, §4.7: release evidence, registry signatures, the workflow checker.
+  assertSupplyChain({
+    ciWorkflow, releaseWorkflow, weeklyWorkflow, zizmorRequirements, packageCommand: PACKAGE_COMMAND,
+    fuzzManifest, fuzzToolchain, coreManifest, dependabotConfig,
+  });
 
   return {
     staticGateCount: STATIC_GATE_COMMANDS.length,
@@ -423,5 +454,9 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     websiteNpmrc: readFileSync(path.join(rootDir, 'website/.npmrc'), 'utf8'),
     nodeToolchain: readFileSync(path.join(rootDir, 'tools/node-toolchain.json'), 'utf8'),
     nodeVersionFile: readFileSync(path.join(rootDir, '.node-version'), 'utf8'),
+    zizmorRequirements: readFileSync(path.join(rootDir, 'tools/zizmor-requirements.txt'), 'utf8'),
+    fuzzManifest: readFileSync(path.join(rootDir, 'fuzz/Cargo.toml'), 'utf8'),
+    fuzzToolchain: readFileSync(path.join(rootDir, 'fuzz/rust-toolchain.toml'), 'utf8'),
+    coreManifest: readFileSync(path.join(rootDir, 'crates/Cargo.toml'), 'utf8'),
   });
 }

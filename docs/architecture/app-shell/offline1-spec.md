@@ -1,6 +1,6 @@
 # OFFLINE1 — The Web App Works Offline and Installs Like an App
 
-Date: 2026-12-18. Status: **in progress** (an app-shell gate taken before W3; user decision 2026-12-18).
+Date: 2026-12-18. Status: **merged 2026-12-19 (#121)** (an app-shell gate taken before W3; user decision 2026-12-18). Its two deferred items, Trusted Types and the desktop app's policy, are the next gate ([TRUSTED-TYPES1](trusted-types1-spec.md)).
 
 ## Attribution
 

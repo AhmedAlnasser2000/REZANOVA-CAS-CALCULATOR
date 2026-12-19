@@ -1,0 +1,5 @@
+# The fuzzing jobs' compiler: one dated nightly (cargo-fuzz needs nightly for its sanitizers). Used in this folder
+# only; the core and the desktop app stay on their pinned stable compilers. Raising it is a deliberate change.
+[toolchain]
+channel = "nightly-2026-12-10"
+profile = "minimal"

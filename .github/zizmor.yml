@@ -1,0 +1,9 @@
+# What zizmor (tools/run-zizmor.sh) reports about our workflows and we accept, each with its reason
+# (TRUSTED-TYPES1 spec §4.7). Anything not listed here fails the check.
+rules:
+  superfluous-actions:
+    ignore:
+      # zizmor notes that the runner's own `gh release` could replace softprops/action-gh-release. Accepted for
+      # now: the action is pinned by commit, and changing how a release is published can only be proven by a
+      # release run. A later release-workflow change should take it up.
+      - release-linux.yml

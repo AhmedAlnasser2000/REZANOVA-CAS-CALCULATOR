@@ -20,6 +20,9 @@ import type {
   GraphSamplingWorkerOutboundMessage,
 } from './worker-contract';
 import { GraphSamplingRuntimeCache } from '../sampling/runtime-cache';
+import { trustedScriptUrl } from '../../security/trusted-types';
+// The worker's built address, started through the `rezanova-script-url` policy (TRUSTED-TYPES1 spec §4.1).
+import graphSamplingWorkerUrl from './graph-sampling.worker.ts?worker&url';
 
 export const GRAPH_SAMPLE_WORKER_HOST_ID = 'graph-sampling-worker-runtime' as const;
 export const GRAPH_SAMPLE_FALLBACK_HOST_ID = 'graph-sampling-runtime' as const;
@@ -72,7 +75,7 @@ type ActiveRun = {
 };
 
 function defaultWorker(): GraphSamplingWorkerLike {
-  return new Worker(new URL('./graph-sampling.worker.ts', import.meta.url), {
+  return new Worker(trustedScriptUrl(graphSamplingWorkerUrl), {
     type: 'module',
     name: GRAPH_SAMPLE_WORKER_HOST_ID,
   }) as GraphSamplingWorkerLike;

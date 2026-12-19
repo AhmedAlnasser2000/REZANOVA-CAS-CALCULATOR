@@ -10,6 +10,9 @@ import { compileEngine } from '../../wasm-engine/module';
 import { EnginePool, type WorkerLike } from '../../wasm-engine/pool';
 import { INTEGRATION_CALLABLE, INTEGRATION_EXPORT_PREFIX, INTEGRATION_MEMORY_MAXIMUM_BYTES } from '../../wasm-engine/integration';
 import type { IntegrationEngine } from './engine';
+import { trustedScriptUrl } from '../../security/trusted-types';
+// The worker's built address, started through the `rezanova-script-url` policy (TRUSTED-TYPES1 spec §4.1).
+import engineWorkerUrl from '../../wasm-engine/engine.worker.ts?worker&url';
 
 let pool: EnginePool | undefined;
 
@@ -17,7 +20,7 @@ function integrationPool(): EnginePool {
   if (typeof Worker === 'undefined') throw new Error('Worker execution is unavailable.');
   pool ??= new EnginePool({
     engine: () => compileEngine({plain: plainUrl, simd: simdUrl}),
-    createWorker: () => new Worker(new URL('../../wasm-engine/engine.worker.ts', import.meta.url), {type: 'module'}) as unknown as WorkerLike,
+    createWorker: () => new Worker(trustedScriptUrl(engineWorkerUrl), {type: 'module'}) as unknown as WorkerLike,
     maximumBytes: INTEGRATION_MEMORY_MAXIMUM_BYTES, prefix: INTEGRATION_EXPORT_PREFIX, callable: INTEGRATION_CALLABLE,
   });
   return pool;

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createComplexNumericEvaluator } from '../../symbolic-engine/equation/numeric/complex-sampling';
 import { complex } from '../../numeric/complex';
 import { adaptGraphExpressionMathJson, parseGraphLatexToStructuralMathJson } from '../parser/mathjson';
+import { compileGraphComplexIntervalPlan } from './complex-interval';
 import { compileGraphComplexPlan } from './complex-plan';
 
 function canonical(latex: string) {
@@ -49,5 +50,19 @@ describe('fast complex plan', () => {
   it('reports operators it does not cover so callers can fall back', () => {
     expect(compileGraphComplexPlan(['Arcsin', 'z'])).toEqual({ ok: false, reason: 'operator:Arcsin' });
     expect(compileGraphComplexPlan(['Add', 'z', 'q'])).toEqual({ ok: false, reason: 'symbol:q' });
+  });
+
+  it('treats a name every object inherits as an operator it does not cover, never as a function to call', () => {
+    // A lookup in a plain object finds `constructor`, `toString` and the rest on every object.
+    for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+      expect(compileGraphComplexPlan([name, 'z']), name).toEqual({ ok: false, reason: `operator:${name}` });
+    }
+  });
+
+  it('the interval plan does the same: an inherited name is an operation it does not cover', () => {
+    const plan = (head: string) => compileGraphComplexIntervalPlan([head, 'z']);
+    expect(plan('Sin')).not.toBeNull();
+    expect(plan('Arcsin')).toBeNull();
+    for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) expect(plan(name), name).toBeNull();
   });
 });

@@ -132,6 +132,9 @@ jobs:
       - name: Validate app identity
         run: npm run test:app-identity
 
+      - name: Validate the security policy's single source
+        run: npm run test:security-policy-source
+
       - name: Validate the offline app's service worker rules
         run: npm run test:offline-app
 
@@ -227,6 +230,9 @@ jobs:
       - name: Run workspace canaries
         run: npm run test:canaries:browser
 
+      - name: Run the built app under its enforced security policy, online and offline (TRUSTED-TYPES1)
+        run: npm run test:security-policy
+
       - name: Run focused browser smoke
         run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-page.spec.ts --project=chromium
 
@@ -268,3 +274,63 @@ jobs:
       - name: Test website output
         run: npm test
         working-directory: website
+
+  # TRUSTED-TYPES1 spec §4.7: our workflows are checked for unsafe patterns on every pull request (seconds).
+  workflow-lint:
+    name: workflow-lint
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the workflows for unsafe patterns (zizmor, pinned by hash)
+        run: bash tools/run-zizmor.sh
+
+  # TRUSTED-TYPES1 spec §4.6: the saved fuzz inputs are replayed, with nothing random, when the reader, the engine
+  # or the fuzz targets change. Otherwise the job ends at once.
+  fuzz-replay:
+    name: fuzz-replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether the reader, the engine or the fuzz targets changed
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # An unknown base (a first push) counts as changed.
+          if ! changed="$(git diff --name-only "$BASE" HEAD -- crates fuzz tools/fuzz-replay.mjs tools/equation-parity/corpus.json 2>/dev/null)" || [ -n "$changed" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the fuzz targets read has changed; skipping the replay."
+          fi
+
+      - name: Setup Node
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      - name: Install the fuzzing jobs' dated nightly compiler (fuzz/rust-toolchain.toml)
+        if: steps.changed.outputs.run == 'true'
+        working-directory: fuzz
+        run: rustup toolchain install
+
+      - name: Install cargo-fuzz (one exact version)
+        if: steps.changed.outputs.run == 'true'
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
+
+      - name: Replay the saved fuzz inputs (10 seconds and 2 GB per input)
+        if: steps.changed.outputs.run == 'true'
+        run: node tools/fuzz-replay.mjs --sample 8

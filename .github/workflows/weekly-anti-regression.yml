@@ -96,6 +96,32 @@ jobs:
         working-directory: website
         run: npm audit --audit-level=high
 
+      # TRUSTED-TYPES1 spec §4.7: every installed package carries the registry's signature, and its provenance
+      # where it has one. This needs the packages installed; their own scripts are not run.
+      - name: Install the app's npm packages (no scripts)
+        if: always()
+        run: npm ci --ignore-scripts
+
+      - name: Check registry signatures of the app's npm packages
+        if: always()
+        run: npm audit signatures
+
+      - name: Install the website's npm packages (no scripts)
+        if: always()
+        working-directory: website
+        run: npm ci --ignore-scripts
+
+      - name: Check registry signatures of the website's npm packages
+        if: always()
+        working-directory: website
+        run: npm audit signatures
+
+      - name: Check the workflows for unsafe patterns, including what GitHub knows of the actions we pin
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/run-zizmor.sh --online
+
       - name: Install cargo-audit
         if: always()
         run: cargo install cargo-audit --locked --version 0.23.0
@@ -107,3 +133,41 @@ jobs:
       - name: Audit the desktop app's Rust packages
         if: always()
         run: cargo audit --file src-tauri/Cargo.lock
+
+  # TRUSTED-TYPES1 spec §4.6: a random run of half an hour on each fuzz target. A crash, a hang past 10 seconds or
+  # memory past 2 GB fails the job; what was found, and the new inputs worth keeping, are uploaded either way.
+  fuzz-weekly:
+    name: fuzz-weekly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      - name: Install the fuzzing jobs' dated nightly compiler (fuzz/rust-toolchain.toml)
+        working-directory: fuzz
+        run: rustup toolchain install
+
+      - name: Install cargo-fuzz (one exact version)
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
+
+      - name: Fuzz each target for half an hour
+        run: node tools/fuzz-replay.mjs --fuzz 1800 --sample 8
+
+      - name: Upload the inputs found and anything that failed
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-weekly-${{ github.run_id }}
+          if-no-files-found: ignore
+          path: |
+            fuzz/corpus
+            fuzz/artifacts

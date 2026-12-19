@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+// zod's `new Function` probe is off wherever these schemas load (TRUSTED-TYPES1 spec §4.1).
+import '../security/zod-jitless';
 import { z } from 'zod';
 import { normalizeUiScale, UI_SCALE_STEPS, type UiScale } from './ui-scale';
 import type {

@@ -78,8 +78,15 @@ const switchTo = (label: string, layer: string, width?: Width): Key => ({
 const space = (width: Width): Key => ({ label: 'space', insert: '\\quad', class: 'action small', width });
 
 /** A key's label as text: without its corner mark and without markup. */
-export const plainLabel = (key: Key): string => (typeof key === 'string' ? key : (key.label ?? key.latex ?? ''))
-  .replace(/<span class="rz-more"[^>]*>[^<]*<\/span>/gu, '').replace(/<[^>]*>/gu, '');
+export function plainLabel(key: Key): string {
+  let text = typeof key === 'string' ? key : (key.label ?? key.latex ?? '');
+  // Repeated until nothing changes, so that taking one piece of markup out can never leave another behind.
+  for (let before = ''; before !== text;) {
+    before = text;
+    text = text.replace(/<span class="rz-more"[^>]*>[^<]*<\/span>/gu, '').replace(/<[^>]*>/gu, '');
+  }
+  return text;
+}
 
 /** The corner mark of a key that hides more: its first hidden symbol (decision 25). */
 export function withCornerMark(key: PhoneKeycap): PhoneKeycap {

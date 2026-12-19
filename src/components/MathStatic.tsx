@@ -10,6 +10,7 @@ import {
 import { renderCachedMathStaticMarkup } from '../lib/display/math-static-markup-cache';
 import { useMathNotation } from '../lib/display/math-notation-context';
 import { useEditorAnalysis } from '../lib/editor/use-editor-analysis';
+import { trustedHtml } from '../lib/security/trusted-types';
 import {
   hasInternalSymbolicErrorLatex,
   INTERNAL_SYMBOLIC_ERROR_LATEX,
@@ -203,7 +204,7 @@ function renderMathStatic(render: MathStaticRender, className: string | undefine
       data-raw-latex={render.rawLatex}
       data-notation-mode="rendered"
       className={className}
-      dangerouslySetInnerHTML={{ __html: render.markup }}
+      dangerouslySetInnerHTML={{ __html: trustedHtml(render.markup) }}
     />
   );
 }
