@@ -40,13 +40,12 @@ test('every step belongs to exactly one worker, and the four shares together are
   assert.deepEqual(shares.flat().sort(), [...names].sort());
 });
 
-test('each WebAssembly check runs on the worker that builds its module, and digit sizes stay apart', () => {
+test('each WebAssembly check runs on the worker that builds its module', () => {
   for (const [name, , args, , env] of steps) {
     const text = [name, ...args, env?.CARGO_TARGET_DIR ?? '', env?.RUSTFLAGS ?? ''].join(' ');
     const simd = /simd128|[/\\]target[/\\](simd|harness-simd)[/\\]/u.test(text);
     const wasm = /wasm32-unknown-unknown|\.wasm\b/u.test(text);
     if (wasm) assert.equal(partOf(name), simd ? 'wasm-simd' : 'wasm-plain', name);
-    else if (args.includes('rezanova-bigint/limb32') || args.includes('limb32')) assert.ok(['native-32', 'wasm-simd'].includes(partOf(name)), name);
   }
 });
 

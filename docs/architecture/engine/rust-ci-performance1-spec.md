@@ -130,7 +130,30 @@ The inventory above, saved with the stage times in the scratch folder.
   `--exclude` passed through to cargo; `--part` ignored (10 of 10).
 - **The static validators** (`npm run test:gate`) run once on the final code.
 
-### G6: acceptance (planned, in the pull request's CI)
+### G6: acceptance (in the pull request's CI, #140)
+
+**Run 1** (run 50535994226, commit `4c6493a52`, every job a success): the run was created at 20:28:58 and its first
+job started 2 s later; `rust-core` passed at 20:56:04, **27 min 04 s from the first job's start, against 2 h 51 min
+27 s on #136 main**. All 47 named steps appear once across the workers' logs (the runner's 46 and the Rust 1.88
+test), each worker ending "Rust core checks passed (worker …)".
+
+| Worker | Time | Largest steps |
+|---|---:|---|
+| `native-64` | 15.4 min | Integration optimized 7.98 min; Equation vectors 3.59; other crates unoptimized 2.41 |
+| `native-32` | 21.3 min | Integration optimized 12.18 min; Equation vectors 4.92; other crates unoptimized 3.32 |
+| `wasm-plain` | 23.8 min | Integration parity 9.17 min; Graphing optimized (64-bit) 4.83; Equation parity 4.03 |
+| `wasm-simd` | 26.8 min | Integration parity 9.30 min; Graphing optimized (32-bit) 7.62; Equation parity 3.89 |
+| `rust-core` | 12 s | |
+
+Integration's native tests took 20.2 min on CI for both digit sizes, against 104 min unoptimized. The Rust jobs' minutes
+sum to 87.5, against 171.5 for #136's single job.
+
+**The move after run 1** (owner's standing permission, decision 11): Graphing's optimized 32-bit tests, 7.62 min on
+`wasm-simd`, move to `native-64`, which finished 11 min earlier; expected about 23–24 min for each of the three
+longer workers. The gate test no longer ties 32-bit native steps to a worker (that was a layout, not a rule); it
+still ties every WebAssembly check to the worker that builds its module.
+
+#### Planned checks
 
 Every named step found once across the four workers' logs with the same results; reported: the slowest worker, the
 time from the first job's start to `rust-core`'s status (queue delay apart), the sum of every job's minutes, against

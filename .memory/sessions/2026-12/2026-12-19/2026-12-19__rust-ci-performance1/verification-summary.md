@@ -60,5 +60,12 @@
   lint` passes. The chain's last two steps (the desktop app's `cargo check` and Rust tests) read nothing this branch
   changes and were not run.
 
+- **G6 run 1** (#140, run 50535994226, commit `4c6493a52`): every job a success; the four workers 15.4, 21.3, 23.8 and
+  26.8 min, `rust-core` 12 s; 27 min 04 s from the first job's start to `rust-core`'s status (2 s queue). Each
+  worker's log timed step by step (scratch `.task_tmp/rust-ci-performance1/g6/`): 47 distinct named steps, none
+  repeated, each worker ending with its pass line.
+- **The move:** Graphing's optimized 32-bit tests to `native-64`; the 21 tool tests pass, `--all` unchanged, the four
+  shares (14, 5, 14, 13) equal it; ESLint clean.
+
 ## Not checked yet
-- The whole `--all` run, the four workers on GitHub and CI's own times: the final pull request's CI (G6).
+- Run 2, after the move, and the variance between the two runs.

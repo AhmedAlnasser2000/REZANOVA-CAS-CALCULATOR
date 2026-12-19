@@ -38,8 +38,9 @@ const INTEGRATION_CRATES = ['rezanova-integration', 'rezanova-integration-wasm']
 const INTEGRATION_TESTS = ['test', '--profile', 'vectors', ...INTEGRATION_CRATES.flatMap((c) => ['-p', c])];
 
 /**
- * CI's four workers (owner, 2026-12-19): the native builds at each digit size, and the two WebAssembly builds, which
- * also take Graphing's optimized native tests to even out the times (spec §4, G3).
+ * CI's four workers (owner, 2026-12-19): the native builds at each digit size and the two WebAssembly builds, balanced
+ * on CI's measured times (spec §4, G3 and G6): Graphing's optimized native tests run on `wasm-plain` (64-bit digits)
+ * and, since PR #140's first run (wasm-simd 26.8 min, native-64 15.4), on `native-64` (32-bit digits).
  */
 export const PARTS = ['native-64', 'native-32', 'wasm-plain', 'wasm-simd'];
 const [N64, N32, WP, WS] = PARTS;
@@ -81,7 +82,7 @@ export const steps = [
   ...on(N64, ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates]),
   ...on(N32, ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates]),
   ...on(WP, ["Graphing's kernel, large generated sets, optimized (64-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--', '--include-ignored'], crates]),
-  ...on(WS, ["Graphing's kernel, large generated sets, optimized (32-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--features', 'rezanova-bigint/limb32', '--', '--include-ignored'], crates]),
+  ...on(N64, ["Graphing's kernel, large generated sets, optimized (32-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--features', 'rezanova-bigint/limb32', '--', '--include-ignored'], crates]),
   ...on(
     WP,
     ['WebAssembly build', 'cargo', WASM_BUILD, crates],
