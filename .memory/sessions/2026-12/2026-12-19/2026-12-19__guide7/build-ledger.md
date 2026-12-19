@@ -16,3 +16,6 @@ Pre-flight (shared interfaces):
 - T7 -> T8: controls.ts (GUIDE_CONTROLS, CensusPage, CensusRole) and control-names.ts (normaliseControlName); T8 adds CONTROLS_ELSEWHERE and CONTROL_SCAN_EXCEPTIONS to controls.ts. No conflict.
 - T6, T7 -> T9: spec file names e2e/guide7-examples.spec.ts, e2e/guide7-routes.spec.ts, e2e/guide7-census.spec.ts. No conflict.
 Task 1: complete (commits ffdd15f..e44697a, tests: npm run -s test:memory-protocol → exit 0 — journal coverage passed (1 day(s) with commits on this branch, each with an entry) (log: task-1-tests.log))
+- note: Task 1's commit was amended to carry the ledger; its real head is 455f1444 (the line above names the pre-amend e44697a). Later tasks commit the ledger in a following commit, not by amending.
+- Task 2: Ruling: Integration's fragments are taken from the Copy LaTeX text (readIntegrationPresentation(document).copy()), the same text the button copies — the browser check reads the same text — none.
+- Task 2: note: the probe found rational's answer is a root sum whose logs are log(x ± i), matching the Guide's text (roots i and −i); no fault.

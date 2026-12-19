@@ -62,7 +62,7 @@ export const appArticles: GuideArticle[] = [
     ], examples: [
       example('fraction','Put the sum under the bar',{kind:'equation',rows:['\\frac{1}{x+1}=0.5']},
         'Treat 0.5 as one half.', ['Exclude x = −1.', 'Multiply by 2(x + 1) to obtain 2 = x + 1.'],
-        'The solution is x = 1. Substitution gives 1/2.'),
+        'The solution is x = 1. Substitution gives 1/2.', ['x = 1']),
     ], relatedArticleIds: ['keyboard', 'declarations', 'equation-families', 'integrate'],
   },
   {
