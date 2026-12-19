@@ -68,4 +68,11 @@
     - **Decisions 17–21** recorded in the spec's table and `.memory/decisions.md`.
     - **Checks:** lint, `tsc -b`, `test:ci-gate-alignment`, `test:file-sizes`, `test:license-headers`, `test:colour-literals`, `test:app-identity`, `test:offline-app`, `test:memory-protocol`, the crash-screen UI tests, the build, `e2e/offline-app.spec.ts` (3).
     - **Not run:** the full CI set, which waits for the user's approval.
+12. Phone fixes and the phone keyboard (spec decisions 20–25, §13), committed locally and not pushed (user):
+    - **Keyboard:** `src/lib/virtual-keyboard/phone-layout.ts` (the `123`, `f(x)` and `abc` pages, the per-workspace extras, corner marks), `phone-keyboard-tip.ts` (the first-time tip), `MathEditor.tsx` (the phone pages on focus, `phoneExtras`, Enter on phones), sizes in `src/styles/app/phone.css`. Equation and Graphing pass their tested extras.
+    - **Layout:** `new-equation.css` (row, header, targets), `new-integration.css` (the Instrument look), `useRevealOnPhone.ts`, `useGraphWorkbenchLayout.tsx` and `GraphWorkspacePage.tsx` (an empty graph ready to type), `WorkspaceTabs.tsx` (the Menu icon), `renderers/svg/renderer.ts` (edge axis numbers).
+    - **Tests:** `phone-layout.test.ts` (6), `MathEditor.phone.ui.test.tsx` (4), `phone-keyboard-tip.ui.test.tsx` (3), `useRevealOnPhone.ui.test.tsx` (4), `e2e/phone-keyboard.spec.ts` (4). Seven mutations, each failing its test.
+    - **Records:** AGENTS.md's freeze exception, four pain-log entries, decisions 22–25.
+    - **Evidence scripts** stayed in the session scratchpad (`phone3/`, `phone4/`).
+    - **Not run:** the full CI set, which waits for the user's approval.
 

@@ -1117,6 +1117,22 @@
   padding-right: min(50%, 420px);
 }
 
+/* On a phone with its list closed, the empty graph's prompt is a button that opens the list (OFFLINE1 decision 20, B):
+   a clear target over the prompt's two lines; the rest of the graph still pans. */
+.graph-empty-open {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: min(86%, 320px);
+  height: 84px;
+  transform: translate(-50%, -50%);
+  border: 1px dashed var(--border-3);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
 .graph-viewport-empty span {
   color: #b9cac0;
   font-size: 0.94rem;

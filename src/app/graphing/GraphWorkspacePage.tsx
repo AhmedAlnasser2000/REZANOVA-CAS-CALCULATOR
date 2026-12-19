@@ -179,7 +179,7 @@ export default function GraphWorkspacePage({
     workspaceContext,
   });
   const {
-    bothDivider, panelClassName, panelRef, panelStyle, railCollapsed, railResizer, sizeClass, toggleRail, workbenchClassName,
+    bothDivider, panelClassName, panelRef, panelStyle, promptOpensRail, railCollapsed, railResizer, sizeClass, toggleRail, workbenchClassName,
     workbenchRef, workbenchStyle,
   } = useGraphWorkbenchLayout(controller);
   const { equalAxes, reportSize: reportPaneSize, setEqualAxes } = useGraphEqualAxes({
@@ -508,6 +508,8 @@ export default function GraphWorkspacePage({
 
         <section className={`graph-viewport-panel is-${controller.session.surface.viewPolicy.mode}${panelClassName}`} aria-label="Graph viewport"
           ref={panelRef} style={panelStyle}>
+          {promptOpensRail ? <button type="button" className="graph-empty-open" aria-label="Open the expression list"
+            data-testid="graph-empty-open" onClick={toggleRail} /> : null}
           {controller.session.surface.viewPolicy.mode !== 'complex' ? <GraphViewportHost
             document={controller.session.document} gpuRendering={gpuRendering}
             grid={controller.session.surface.grid}

@@ -204,7 +204,12 @@
 - **MathLive is frozen** (user decision, 2026-12-05) until our native editor replaces it (gates E0–E3 in the Equation Phase 2 roadmap, after W5 and SLOWRUNS1; moved there by the user on 2026-12-10):
   - no new features built on it, no new access to its internals, no Shadow DOM styling workarounds;
   - only fixes for crashes or regressions that block testing;
-  - one exception (OFFLINE1, user decision 2026-12-18): on phones (a coarse primary pointer with the screen's shorter side at most 640 px, `src/lib/device/phone.ts`), MathLive's keyboard opens only from its keyboard icon, that icon is smaller, the menu icon is hidden, and a long input scrolls by swipe. This uses only the keyboard policy and documented `::part`s (`docs/architecture/app-shell/offline1-spec.md` §6);
+  - one exception (OFFLINE1, user decisions 2026-12-18 and 2026-12-19), on phones only (a coarse primary pointer with the screen's shorter side at most 640 px, `src/lib/device/phone.ts`):
+    - MathLive's keyboard opens only from its keyboard icon, that icon is a 40 px target, the menu icon is hidden, and a long input scrolls by swipe (`docs/architecture/app-shell/offline1-spec.md` §6);
+    - the keyboard fills the width and has our own pages: `123` (a whole equation), `f(x)` (the field's functions and operators), `abc` and Greek, with more behind a long press, a corner mark on keys that hide more, and a first-time tip (spec §13; `src/lib/virtual-keyboard/phone-layout.ts`, `phone-keyboard-tip.ts`);
+    - its Enter key submits and closes it.
+
+    This uses only what MathLive documents: the keyboard policy, `::part`s, the `layouts` setting (layers, keycap labels, variants, widths, shortcuts, `switchKeyboardLayer`), the public `--keycap-*` variables, the `beforeinput` event of type `insertLineBreak`, and `geometrychange`, `visible` and `boundingRect`. The desktop keyboard is unchanged;
   - the workarounds already in place stay until the cutover, because removing them brings their bugs back;
   - new code uses MathLive only through `MathEditor` (`src/lib/mathlive-freeze.test.ts` lists today's importers; the list only shrinks);
   - every MathLive pain met along the way goes into `docs/architecture/input/editor-pain-log.md`, with its cause (MathLive or our code). The log becomes part of E0's acceptance cases.

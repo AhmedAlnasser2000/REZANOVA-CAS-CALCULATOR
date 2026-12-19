@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { GripVertical, MoreVertical, Trash2 } from 'lucide-react';
 import { MathEditor } from '../../components/MathEditor';
+import { GRAPH_PHONE_EXTRAS } from '../../lib/virtual-keyboard/phone-layout';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import {
   defaultGraphItemPresentation,
@@ -181,12 +182,12 @@ export function GraphPiecewiseEditor({
             {swatch(branch.branchId, name)}
             <MathEditor className="graph-piecewise-field" dataTestId={`graph-piecewise-draft-value-${branch.branchId}`}
               onChange={(value) => onChange(branch.branchId, 'valueLatex', value)} onSubmit={onCommit} placeholder="value"
-              shortcutProfile="graphing" value={branch.valueLatex} />
+              phoneExtras={GRAPH_PHONE_EXTRAS} shortcutProfile="graphing" value={branch.valueLatex} />
             <span className="graph-piecewise-if">if</span>
             <MathEditor className="graph-piecewise-field is-condition" dataTestId={`graph-piecewise-draft-condition-${branch.branchId}`}
               onChange={(value) => onChange(branch.branchId, 'conditionLatex', value)} onSubmit={onCommit}
               placeholderLatex={index === 0 ? `${symbol} < 0` : String.raw`${symbol}\geq 0`}
-              shortcutProfile="graphing" value={branch.conditionLatex} />
+              phoneExtras={GRAPH_PHONE_EXTRAS} shortcutProfile="graphing" value={branch.conditionLatex} />
             <GraphEditorMenu label={`${name} options`} trigger={<MoreVertical aria-hidden="true" size={14} />}>
               {(close) => <>
                 <button disabled={index === 0} onClick={() => { close(); onMutate({ action: 'up', branchId: branch.branchId }); }} role="menuitem" type="button">Move up</button>
@@ -206,7 +207,7 @@ export function GraphPiecewiseEditor({
           {swatch(GRAPH_PIECEWISE_OTHERWISE_KEY, 'Otherwise')}
           <MathEditor className="graph-piecewise-field" dataTestId="graph-piecewise-draft-otherwise"
             onChange={(value) => onChange(GRAPH_PIECEWISE_DRAFT_OTHERWISE, 'valueLatex', value)} onSubmit={onCommit}
-            placeholder="otherwise… (optional)" shortcutProfile="graphing" value={otherwiseLatex} />
+            placeholder="otherwise… (optional)" phoneExtras={GRAPH_PHONE_EXTRAS} shortcutProfile="graphing" value={otherwiseLatex} />
           <span className="graph-piecewise-if">otherwise</span>
           {otherwiseLatex.trim() ? <button aria-label="Remove otherwise" className="graph-piecewise-menu-button"
             onClick={() => onMutate({ action: 'otherwise-off' })} type="button"><Trash2 aria-hidden="true" size={13} /></button>

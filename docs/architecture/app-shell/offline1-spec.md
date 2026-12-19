@@ -55,6 +55,10 @@ Phone use is also hard (user, 2026-12-18):
 | 19 | HSTS | Not added now (user, 2026-12-19: "Skip HSTS for now") |
 | 20 | Phone fixes after the austere review | In this gate (user, 2026-12-19; §13): the Equation field takes the full width with its controls on a line above ("Field full width, controls above"); Graphing opens ready to type; a slim header; clearer tabs; the small things; Integration gets the Instrument look and scrolls to its answer, its wording changed only after the user sees proposals ("Look + scroll now, wording later") |
 | 21 | Phone keyboard | A wider freeze exception (user, 2026-12-19: "option 1 but also ... it needs a redesign"; then "One full equation page"): on phones the keys fill the width and the first page holds a whole equation (8 keys across, 5 rows), through MathLive's documented `layouts` setting and CSS only |
+| 22 | Functions and operators on the phone keyboard | One `f(x)` page beside `123`, 8 keys across, built from the keys of the workspace the field is in; the tabs become `123`, `f(x)`, `abc`, `αβγ` (user, 2026-12-19: "dont forget that we need to include functoons and other operators in the keyboard"; then "One f(x) page") |
+| 23 | More functions | Behind a long press on sin, cos, tan and ln, each tested first; a workspace gets only the names it reads (user, 2026-12-19: "option 1", Add more by long-press) |
+| 24 | More symbols | Behind a long press on the key each belongs with, tested the same way (user, 2026-12-19: "what about relations and other symbols?"; then "Add by long-press") |
+| 25 | Showing that a key hides more | Its first hidden symbol, small, in its corner, and a first-time line above the keys that goes for good after the first long press (user, 2026-12-19: "how can we let users know that a long press hides other options?"; then "Corner symbol + first-time tip") |
 
 ## 3. The service worker
 
@@ -328,4 +332,72 @@ Three of §11's weaknesses are closed here. Trusted Types and the desktop policy
 - **These locks are held by `test:ci-gate-alignment`:** it fails if a checkout drops `persist-credentials: false`, if Dependabot loses npm, cargo or the 7-day wait, if either `.npmrc` loses the rule or widens its exceptions, or if an audit command is removed (one new test, 8 removals each refused).
 
 **Not checkable from here:** `npm audit signatures` (its key server is blocked in this environment) and the live site's headers.
+
+## 13. Phone fixes and the phone keyboard (2026-12-19, decisions 20–25; by Claude Fable 5.2)
+
+The austere review found the phone experience usable but not good. These are the fixes the user chose. Notebook keeps its own pass.
+
+**Layout (decision 20).**
+
+- **A, the Equation row:** the field takes the row's full width, with its number, kind key and remove button on a line above. The field's share of a 375 px screen went from about 42% to 82% (309 px).
+- **B, Graphing:** an empty graph opens with its expression list showing, ready to type. With the list closed, the empty graph's prompt is a button that opens it.
+- **D, the header:** on phones the Equation and Integration pages drop their own title, subtitle and "New tab" button. The tab names the page and the strip's + opens a tab. The first field moved from about 230 px down to 117 px.
+- **E, Integration:** the Instrument look of the Equation page (panels, the maths on LCD fields, recessed controls, Integrate as the one bright control), at every width. On a phone the answer is brought into view once per run. Its wording is unchanged; proposals go to the user first.
+- **F, the tabs:** a tab that is not open keeps its whole name (the strip scrolls), the open tab is as wide as its name needs, and the app's Menu button has three lines, so it is not mistaken for the open tab's "…" beside it (at every width).
+- **G, small things:** every control is 40 px or more in both directions on touch screens, no label is under 12 px on phones (outside Notebook), and an axis number at the graph's left or right edge is drawn inside it. The Equation hint on touch screens is now "Tap the keyboard icon in a row for the maths keys" (it named `/param`, which a phone has no key for).
+
+**The keyboard (decisions 21–25).** On a phone it is MathLive's on-screen keyboard with our own pages, the only way to type maths there (§6).
+
+- **It fills the width:** 8 keys across at 375 px are 43 × 44 px each (41 px at 360), and the letters page has 10 across.
+- **`123`** holds a whole equation, with no page switch for `x² − 5x + 6 = 0`:
+
+  ```
+  x  y  (  )  =  <  >  ⌫
+  7  8  9  ÷  a/b xⁿ x² √
+  4  5  6  ×  π  e  |x| ,
+  1  2  3  −  ←  →  [ Enter ]
+  0  .  Ans +  [ space ] ∞  abc
+  ```
+
+- **`f(x)`** holds the functions and operators of the workspace the field is in, in place of seven small tabs. On Equation:
+
+  ```
+  sin  cos  tan  log₁₀ logₐ ln   d/dx d/dx|
+  ∫    ∫ab  lim  ∑    ∏    !    nCr  nPr
+  ≠    ≤    ≥    ⁿ√   xₙ   x³   ( )ⁿ x⁻¹
+  [ ]  { }  ∧    ∨    ¬    ∀    ∃
+  123  ←    →    ⌫    [ Enter ]
+  ```
+
+  It is built from the field's own pages, so each workspace keeps its keys (Equation's log₁₀ and logic symbols). Integration and Graphing bring no pages of their own and get a shared set.
+- **`abc`** has every letter, Shift for capitals, and a space key. A keyword and a space starts a declaration row, as from a real keyboard.
+- **`αβγ`** is the field's Greek page.
+- **A long press** (hold, slide, lift; MathLive's variants panel) reaches what a key hides:
+  - x → a b c n t; y → z; = → ≠; < → ≤; > → ≥; √ → ⁿ√;
+  - sin → sin⁻¹, sinh, csc; cos → cos⁻¹, cosh, sec; tan → tan⁻¹, tanh, cot; ln → eˣ;
+  - × → ·; e → i; π → °;
+  - on Graphing, a ⌊x⌋ key → ⌈x⌉, min, max, sgn.
+- **A workspace gets only the names it reads**, each tested on the real page (2026-12-19):
+
+  | Workspace | Added | Left off, and why |
+  |---|---|---|
+  | Equation | inverse, hyperbolic and reciprocal trig; eˣ; ·; i; ° (each solved and verified) | ±, ≈, ≡, ⇒, ⇔, ∈, ∉, ∪, ∩, ⊂, ⊆, ∅, a prime, floor, ceil, min, max, gcd, lcm, sgn: the page answers "not supported by the solver yet" or "not solved yet" |
+  | Graphing | the same trig families; eˣ; ·; floor, ceil, min, max, sgn (each drawn) | gcd, lcm, ±, °, i: "not supported by the current real-function plotter" |
+  | Integration | none | it integrates rational and exponential expressions only |
+
+  ≈ was in the first design of decision 21 behind `=`; Equation does not solve it, so it is left off.
+- **A key that hides more** shows its first hidden symbol in its corner. The first time the keyboard opens, a line above the keys says "Hold a key with a corner symbol for more"; it goes for good after the first long press.
+- **Enter** on the keyboard submits (Solve, Integrate) and closes the keyboard, so the answer is in view.
+- **A phone on its side** gets shorter keys (36 px).
+
+**How it is built.** Only what MathLive documents: the `layouts` setting (layers with ids, keycap labels, variants, widths, shortcuts, the `switchKeyboardLayer` command), the public `--keycap-*` variables, the `beforeinput` event of type `insertLineBreak`, and `geometrychange`, `visible` and `boundingRect`. A layer `container` is not used, because MathLive makes the keyboard's background transparent for one. The desktop keyboard is unchanged. AGENTS.md names the exception.
+
+**Checked.**
+
+- **Unit:** `phone-layout.test.ts` (6): the pages' rows, the hidden keys per workspace, no row wider than the screen for any mode's pages, nothing on `f(x)` that `123` has.
+- **UI:** Enter on phones and not on the desktop, one submit for a real Enter key, the phone pages on focus (4); the tip (3); the answer reveal (4).
+- **End to end** (`e2e/phone-keyboard.spec.ts`, 4): a whole equation typed, solved and verified from the first page; hold-and-slide to ≠ and to sin⁻¹, and the tip gone after a reload; `param` and a space into a declaration row; an empty graph ready to type and Integration's answer in view.
+- **Measured at 375 and 360 px** on every page but Notebook: no control under 40 px, no label under 12 px, nothing past the screen's edge.
+- **Mutations:** seven deliberate breaks, each failing its test (Enter not limited to phones, a double submit, the keyboard left open, a reveal every time, the tip learning from any key, extras ignored, the first page repeated on `f(x)`).
+- **Not checkable here:** a real phone, and iPhone Safari (its emulation is blocked in this environment). The user's check on a real phone is the acceptance.
 

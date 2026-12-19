@@ -71,9 +71,13 @@
 /* Phone width (equation-page-look.md §3): a declaration's field stays beside its key, and a constant row's meaning slot
    takes its own line. */
 @media (max-width: 600px) {
-  .ne-row {grid-template-columns: 1.1rem auto minmax(0, 1fr) auto; gap: 4px;}
-  /* The key drops its arrow to leave room for the maths; it stays a select for the keyboard and screen readers. */
-  .new-equation-page .ne-kind {padding: 4px 5px; appearance: none; font-size: .68rem; letter-spacing: 0;}
+  /* OFFLINE1 decision 20 (A): the field takes the row's full width; its number, kind key and remove button share a
+     line above it. Beside the field they left it about 42% of a phone's width. */
+  .ne-row {grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'number kind . remove' 'field field field field'; align-items: center; gap: 4px 8px;}
+  .ne-row-number {grid-area: number; padding-top: 0; min-width: 1.1rem;}
+  .new-equation-page .ne-kind {grid-area: kind; align-self: center; margin-top: 0;}
+  .ne-row-field {grid-area: field;}
+  .new-equation-page .ne-row .ne-remove {grid-area: remove; margin-top: 0;}
   .ne-row-line {flex-wrap: wrap;}
   .ne-row[data-kind='constant'] .ne-row-main {flex: 1 1 8rem;}
   .ne-meaning-slot {flex: 1 1 100%;}
@@ -158,9 +162,18 @@
   .new-equation-page > .ne-side {position: sticky; top: 0; grid-row: 2 / span 20; grid-column: 2;}
 }
 
-/* OFFLINE1 phone pass: on a touch screen a row's key and remove button are finger-sized. */
+/* OFFLINE1 phone pass: on a touch screen every control is finger-sized, 40 px or more (decision 20, G). */
 @media (pointer: coarse) {
   .new-equation-page .ne-kind {min-height: 40px;}
-  .new-equation-page .ne-row .ne-remove {min-width: 40px; min-height: 40px; margin-top: 6px;}
+  .new-equation-page .ne-row .ne-remove {min-width: 40px; min-height: 40px;}
   .new-equation-page .ne-limits-panel summary {padding-block: 10px;}
+  .new-equation-page .ne-actions button, .new-equation-page .ne-examples summary, .new-equation-page .ne-answer-head button {min-height: 40px;}
+  .new-equation-page .ne-examples summary {display: flex; align-items: center; box-sizing: border-box;}
+  .new-equation-page .ne-slot-add, .new-equation-page .ne-slot-remove {min-height: 40px; min-width: 40px;}
+  .new-equation-page .ne-side .ne-link {padding-block: 10px;}
+}
+/* Phones (decision 20, D): the tab already names the page, and the strip's + opens a new tab, so the page's own
+   header gives its 230 px back to the rows. */
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
+  .new-equation-page > header {display: none;}
 }

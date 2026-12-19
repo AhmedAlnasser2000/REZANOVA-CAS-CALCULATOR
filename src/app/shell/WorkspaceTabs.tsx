@@ -17,6 +17,7 @@ import {
   NotebookTabs,
   History,
   LineChart,
+  Menu,
   MoreHorizontal,
   Plus,
   Settings,
@@ -452,7 +453,8 @@ export function WorkspaceTabs({
             setCreateMenuOpen((currentValue) => !currentValue);
           }}
         >
-          <MoreHorizontal aria-hidden="true" size={17} />
+          {/* The app's Menu: three lines, so it is not mistaken for the open tab's own "…" beside it (OFFLINE1 decision 20, F). */}
+          <Menu aria-hidden="true" size={18} />
         </button>
       </div>
 
