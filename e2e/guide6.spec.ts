@@ -86,15 +86,18 @@ test('Settings and History open their own Guide sections', async ({ page }) => {
   await expect(page.locator('.guide-panel-header h2')).toHaveText('Adjust appearance and defaults');
   await expect(page.locator('[data-section="general"]')).toBeVisible();
 
-  await page.locator('.workspace-tab[data-workspace-kind="settings-page"] [role="tab"]').first().click();
+  await page.locator('.workspace-tab[data-workspace-kind="settings"] [role="tab"]').first().click();
   await settings.getByTestId('settings-category-notebook').click();
   await settings.getByRole('button', { name: 'Open in Guide' }).click();
   await expect(page.locator('.guide-panel-header h2')).toHaveText('Notebook preferences');
 
   await openPageFromTabMenu(page, 'Open History Page');
   const history = page.getByTestId('history-page');
+  const historyGuide = history.locator('.history-page-hero').getByRole('button', { name: 'Guide', exact: true });
+  // History reads its store first ("Loading History..."); the picture is taken once its header is drawn.
+  await expect(historyGuide).toBeVisible();
   await attach(page, 'history-header-with-guide-link');
-  await history.locator('.history-page-hero').getByRole('button', { name: 'Guide', exact: true }).click();
+  await historyGuide.click();
   await expect(page.locator('.guide-panel-header h2')).toHaveText('Where did my result go?');
 });
 
@@ -117,7 +120,7 @@ test('the Settings page shows what the Guide says about each category', async ({
   await attach(page, 'settings-math');
   await active.getByRole('button', { name: 'Prefer Roots', exact: true }).click();
   await expect(preview).toContainText('Previewing a flattened radical form when it is safe.');
-  await active.getByRole('switch', { name: 'Flatten Nested Roots When Safe' }).click();
+  await active.getByRole('switch', { name: 'Flatten Nested Roots When Safe' }).locator('xpath=..').click();
   await expect(preview).toContainText('Previewing a nested-radical form without flattening.');
   await attach(page, 'settings-math-nested-roots');
 
@@ -165,7 +168,9 @@ test('the Notebook ribbon, File dialog and library match the Guide', async ({ pa
   for (const group of ['Font', 'Paragraph', 'Styles', 'Edit']) await expect(toolbar.getByRole('region', { name: group })).toBeVisible();
   for (const name of ['Bold', 'Italic', 'Strikethrough', 'Underline', 'Bullet list', 'Numbered list', 'Align left',
     'Justify', 'Line and paragraph spacing', 'Undo', 'Redo']) {
-    await expect(toolbar.getByRole('button', { name, exact: true }).first(), name).toBeVisible();
+    // A button whose state the app adds to its name ("Line and paragraph spacing: Default") still starts with it.
+    const label = new RegExp(`^${name}(?::|$)`, 'u');
+    await expect(toolbar.getByRole('button', { name: label }).first(), name).toBeVisible();
   }
   await expect(toolbar.getByRole('button', { name: /^Find/u })).toHaveCount(0);
   await attach(page, 'notebook-home');
