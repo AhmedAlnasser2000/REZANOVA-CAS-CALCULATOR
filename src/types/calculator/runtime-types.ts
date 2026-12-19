@@ -93,13 +93,12 @@ export type LessonSpec = {
   pitfalls: string[];
 };
 
-/** Guide's domains: Algebra, which holds New Equation's article, is the only one left (OLD-CODE-REMOVAL). */
-export type GuideDomainId = 'algebra';
+export type GuideDomainId = 'algebra' | 'start' | 'input' | 'graphs' | 'integrals' | 'notebook' | 'app' | 'help' | 'functions' | 'logic' | 'geometry' | 'calculus';
 
 export type GuideRoute =
   | { screen: 'home' }
   | { screen: 'domain'; domainId: GuideDomainId }
-  | { screen: 'article'; articleId: string }
+  | { screen: 'article'; articleId: string; section?: string }
   | { screen: 'symbolLookup'; query: string }
   | { screen: 'search'; query: string };
 
@@ -114,12 +113,15 @@ export type GuideArticleId = string;
 export type GuideSymbolId = string;
 
 export type GuideExample = {
+  target:
+    | { kind: 'equation'; rows: string[]; unknowns?: string[]; domain?: 'real' | 'complex' }
+    | { kind: 'integration'; source: string }
+    | { kind: 'graph'; rows: string[]; view?: 'real' | 'complex' | 'both'; dimension?: '2d' | '3d'; viewport?: { xMin: number; xMax: number; yMin: number; yMax: number } };
   id: string;
   title: string;
   explanation: string;
   steps: string[];
   expected: string;
-  copyLatex?: string;
 };
 
 export type GuideArticle = {
@@ -127,16 +129,9 @@ export type GuideArticle = {
   domainId: GuideDomainId;
   title: string;
   summary: string;
-  whatItIs: string[];
-  whatItMeans?: string[];
-  howToUse: string[];
-  concepts: string[];
-  whereToFindIt: string[];
-  symbols: GuideSymbolId[];
+  sections: { id: string; title: string; paragraphs: string[]; keywords?: string[]; messages?: string[]; diagram?: 'axis' | 'interval' | 'slope' }[];
   examples: GuideExample[];
-  pitfalls: string[];
-  exactVsNumeric?: string[];
-  relatedArticleIds?: GuideArticleId[];
+  relatedArticleIds: GuideArticleId[];
 };
 
 export type GuideSymbolRef = {

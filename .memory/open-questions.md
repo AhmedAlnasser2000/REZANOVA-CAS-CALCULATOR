@@ -229,3 +229,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
       - a finite part only partly on a piece keeps all its points;
       - values are not simplified (z⁻¹·z², for W5);
       - radical values and conditions are untidy.
+
+- 2026-12-14 [agent: codex | model: gpt-6-astra | agent_family: astra | primary_agent: codex | primary_agent_model: gpt-6-astra | primary_agent_family: astra | recorded_by_agent: codex | recorded_by_agent_model: gpt-6-astra | recorded_by_agent_family: astra | verified_by_agent: codex | verified_by_agent_model: gpt-6-astra | verified_by_agent_family: astra | attribution_basis: live] GUIDE-POLICY1. What visual style should Guide use? The owner deferred the choice until the Aero infrastructure work finishes and can be reviewed. Guide’s documentation and learning scope is settled.
+
+- 2026-12-19 [agent: codex | model: gpt-6-astra | agent_family: astra | primary_agent: codex | primary_agent_model: gpt-6-astra | primary_agent_family: astra | recorded_by_agent: codex | recorded_by_agent_model: gpt-6-astra | recorded_by_agent_family: astra | verified_by_agent: codex | verified_by_agent_model: gpt-6-astra | verified_by_agent_family: astra | attribution_basis: live] GUIDE-REFERENCE1. How should Guide host an isolated temporary workspace for inline experiments without persisting practice drafts or letting late results escape? Review the job lifecycle before GUIDE8.

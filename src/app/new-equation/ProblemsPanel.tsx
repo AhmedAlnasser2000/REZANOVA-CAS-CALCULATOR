@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 import { forwardRef, useState } from 'react';
 import { hideableRule } from '../../lib/input-language/rules';
+import { GuideLink } from '../shell/GuideLink';
+import { inputHelp } from '../../lib/guide/content/input-rules';
 import { BinderText } from './BinderText';
 import { problemCounts, type ProblemLine } from './panel-model';
 
@@ -52,6 +54,7 @@ export const ProblemsPanel = forwardRef<HTMLHeadingElement, {
           {l.fixes.length > 0 && <p className="ne-problem-fixes">Fix: {l.fixes.map((f, k) => <span key={k}>{k > 0 && ' or '}<BinderText text={f} /></span>)}</p>}
           <div className="ne-problem-actions">
             <button className="ne-link" onClick={() => onGoTo(l)}>Row {l.row + 1}</button>
+            {l.diagnosticId && <GuideLink article="input-help" section={inputHelp.find(g => Object.hasOwn(g.rules, l.diagnosticId!))?.id} label="Explain" />}
             {l.rule && <RuleToggle rule={l.rule} hidden={l.hidden} onHide={hide} onShow={show} />}
           </div>
         </div>

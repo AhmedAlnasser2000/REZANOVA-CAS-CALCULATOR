@@ -81,6 +81,7 @@ export interface ProblemLine {
   readonly message: string;
   readonly row: number;
   readonly field: At['field'];
+  readonly diagnosticId?: string;
   /** The rule, when a user may hide it (warnings and hints). */
   readonly rule?: { readonly id: string; readonly title: string };
   readonly hidden: boolean;
@@ -107,6 +108,7 @@ export function problemsOf(
       key: `d${k}`,
       level: d.level,
       message: d.message,
+      diagnosticId: d.rule,
       row: d.at.row,
       field: d.at.field,
       ...(rule ? { rule: { id: rule.id, title: rule.title } } : {}),

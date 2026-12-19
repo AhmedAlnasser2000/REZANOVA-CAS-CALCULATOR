@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { GuideLink } from '../shell/GuideLink';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import type { MathfieldElement } from 'mathlive';
@@ -148,6 +149,7 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
   return <main className="new-equation-page" data-testid="new-equation-page" onKeyDown={pageKeys}>
     <header>
       <div><h1>Equation</h1><p>Equations, inequalities and systems · exact answers, each verified</p></div>
+      <GuideLink article="algebra-new-equation" />
       <button onClick={runtime.open}>New tab</button>
     </header>
 
@@ -181,10 +183,10 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
     </section>
 
     {bound.failure && <p className="ne-message" role="alert">{bound.failure} <button onClick={() => problemReader.retry()}>Retry</button></p>}
-    {check.orderOverComplex && <p className="ne-message" role="alert">Inequalities need real numbers. <button onClick={() => update({ domain: 'real' })}>Switch to Real</button></p>}
+    {check.orderOverComplex && <p className="ne-message" role="alert">Inequalities need real numbers. <button onClick={() => update({ domain: 'real' })}>Switch to Real</button> <GuideLink article="equation-help" section="real" label="Why Real?" /></p>}
     {/* After a failed binding the rows' own errors explain it; no unknown is "missing" then (PAGE-FIX). */}
     {!blocked && check.missingTargets.length > 0 && <p className="ne-message" role="alert">{check.missingTargets.join(', ')} {check.missingTargets.length > 1 ? 'do' : 'does'} not appear in an equation row.</p>}
-    {!blocked && check.needsTarget && <p className="ne-message" role="status" data-testid="new-equation-choose-unknown">{CHOOSE_UNKNOWN}</p>}
+    {!blocked && check.needsTarget && <p className="ne-message" role="status"><span data-testid="new-equation-choose-unknown">{CHOOSE_UNKNOWN}</span> <GuideLink article="equation-help" section="names" label="Choose a name" /></p>}
 
     <div className="ne-actions ne-run">
       <button className="ne-primary" onClick={solve} disabled={!ready && !bound.reading}>{view.running ? 'Restart' : 'Solve'}</button>
@@ -205,6 +207,7 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
     <aside className="ne-side" aria-label="Names and problems">
       {panelNames && <NamesPanel names={panelNames} explicit={draft.targets !== null}
         onSolveFor={n => setTargets([...targets, n])} onStop={n => setTargets(targets.filter(x => x !== n))} onAutomatic={() => setTargets(null)} />}
+      {lines.length > 0 && <GuideLink article="equation-help" label="Understand problems" />}
       <ProblemsPanel ref={problemsHeading} lines={lines} hiddenRules={hiddenRules} onHiddenRulesChange={onHiddenRulesChange} onGoTo={goTo} />
     </aside>
 

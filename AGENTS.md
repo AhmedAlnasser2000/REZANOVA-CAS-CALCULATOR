@@ -97,6 +97,10 @@
 - A model assignment change requires an explicitly approved model-migration gate that checks the installed Codex model catalog and current official OpenAI documentation, updates the baseline and affected agent files together, validates configuration and workflow, and records user approval and rationale in durable memory.
 - Never silently replace a retired model, automatically select `latest`, or assume future model families or reasoning levels. Model migration must not widen permissions, concurrency, responsibilities, or spawning authority.
 
+## Guide Documentation Policy
+- Every new or changed user-facing mathematical capability must have corresponding in-app Guide documentation before it is considered complete (owner decision, 2026-12-14). Update the relevant articles alongside the capability.
+- Explain the supported input and syntax, mathematical meaning, conditions and restrictions, unsupported cases, how to interpret results, relevant error messages and connections to related features. Include worked examples checked against the actual engine. Follow the visual verification policy below for app-visible examples.
+
 ## Visual Output Verification Policy
 - For any task that changes, validates, benchmarks, or discusses app-visible mathematical output, agents must use Playwright to inspect the real app output visually before calling the gate complete.
 - Unit tests, engine tests, and DOM assertions are necessary but not sufficient for app-visible output gates. They may support the work, but they do not replace Playwright visual verification.

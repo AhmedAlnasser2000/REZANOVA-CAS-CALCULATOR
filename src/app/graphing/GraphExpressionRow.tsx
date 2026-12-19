@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { GuideLink } from '../shell/GuideLink';
 import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, Info, Trash2 } from 'lucide-react';
 import { MathEditor } from '../../components/MathEditor';
@@ -270,6 +271,7 @@ export function GraphExpressionRow({
         <p className="graph-expression-error" role="status">
           <AlertTriangle aria-hidden="true" size={14} />
           <span>{runtimeWarning ?? draftMessage}</span>
+          <GuideLink article="graph-help" label="Graph help" />
         </p>
       ) : null}
       {gapText && !runtimeWarning ? (

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { GuideLink } from '../shell/GuideLink';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator/workspace-instance-types';
@@ -492,6 +493,7 @@ export default function GraphWorkspacePage({
                 <button onClick={() => { setAddItemOpen(false); setExamplesOpen(true); }} role="menuitem" type="button">Examples…</button>
               </div> : null}
             </div>
+            <GuideLink article="graph" />
             {graphDocumentIsEmpty(controller.session.document) ? <button className="graph-examples-open" onClick={() => setExamplesOpen((open) => !open)}
               ref={examplesTriggerRef} type="button">Browse examples</button>
               : <span>Bare x-based expressions plot directly. You do not need to type y =.</span>}

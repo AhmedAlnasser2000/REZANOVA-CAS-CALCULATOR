@@ -2,18 +2,20 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import type {
-  CapabilityId,
   GuideArticle,
   GuideHomeEntry,
 } from '../../../types/calculator';
-import { GUIDE_DOMAIN_CAPABILITY, GUIDE_DOMAINS, getActiveGuideDomains } from '../domains';
+import { GUIDE_DOMAINS, getActiveGuideDomains } from '../domains';
 
-import { defineGuideArticle } from './builders';
-import { NEW_EQUATION_ARTICLE } from './article-new-equation';
+import { equationArticles } from './article-new-equation';
+import { inputArticle } from './input-rules';
+import { appArticles } from './app';
+import { graphArticles } from './graphs';
+import { integrationArticles } from './integrals';
 
-// Guide keeps New Equation's article. OLD-CODE-REMOVAL (2026-12-04) removed the articles of the workspaces that are
-// gone (Basics, Algebra, Discrete, Calculus, Linear Algebra, Trigonometry, Statistics, Geometry) and the Mode Guide.
-export const GUIDE_ARTICLES: GuideArticle[] = [NEW_EQUATION_ARTICLE].map(defineGuideArticle);
+export const GUIDE_ARTICLES: GuideArticle[] = [
+  ...appArticles, inputArticle, ...equationArticles, ...graphArticles, ...integrationArticles,
+];
 
 export function getGuideArticle(articleId: string) {
   return GUIDE_ARTICLES.find((article) => article.id === articleId);
@@ -30,8 +32,8 @@ export function getGuideArticlesForDomain(domainId: GuideArticle['domainId']) {
   return GUIDE_ARTICLES.filter((article) => article.domainId === domainId);
 }
 
-export function getGuideHomeEntries(enabledCapabilities: readonly CapabilityId[]): GuideHomeEntry[] {
-  const activeDomains = getActiveGuideDomains(enabledCapabilities);
+export function getGuideHomeEntries(): GuideHomeEntry[] {
+  const activeDomains = getActiveGuideDomains();
   const domainEntries = activeDomains.map((domain, index) => ({
     id: domain.id,
     hotkey: `${index + 1}`,
@@ -53,9 +55,9 @@ export function getGuideHomeEntries(enabledCapabilities: readonly CapabilityId[]
 export const getActiveGuideHomeEntries = getGuideHomeEntries;
 export { getActiveGuideDomains };
 
-export function getActiveGuideArticles(enabledCapabilities: readonly CapabilityId[]) {
+export function getActiveGuideArticles() {
   const activeDomainIds = new Set(
-    getActiveGuideDomains(enabledCapabilities).map((domain) => domain.id),
+    getActiveGuideDomains().map((domain) => domain.id),
   );
 
   return GUIDE_ARTICLES.filter((article) => activeDomainIds.has(article.domainId));
@@ -65,6 +67,6 @@ export function getDomainTitle(domainId: GuideArticle['domainId']) {
   return GUIDE_DOMAINS.find((domain) => domain.id === domainId)?.title ?? domainId;
 }
 
-export function guideArticleIsActive(article: GuideArticle, enabledCapabilities: readonly CapabilityId[]) {
-  return enabledCapabilities.includes(GUIDE_DOMAIN_CAPABILITY[article.domainId]);
+export function guideArticleIsActive(article: GuideArticle) {
+  return getActiveGuideArticles().includes(article);
 }

@@ -44,7 +44,7 @@ function guidePageProps(): GuideWorkspaceProps {
     onSetCurrentSelectionIndex: vi.fn(),
     onSetGuideQuery: vi.fn(),
     route,
-    routeMeta: getGuideRouteMeta(route, enabledCapabilities),
+    routeMeta: getGuideRouteMeta(route),
     searchQuery: '',
   };
 }

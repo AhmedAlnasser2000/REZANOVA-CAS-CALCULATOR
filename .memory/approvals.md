@@ -169,3 +169,13 @@
   source: chat-2026-12-15-memory-check-green-policy
   canonical_targets: AGENTS.md; .memory/PROTOCOL.md; .githooks/; tools/install-git-hooks.mjs; tools/validate-journal-coverage.mjs; package.json
   notes: "No agent shall let this validator be red without my approval, so it should be a policy"; then "Policy + commit hook" by questionnaire. Exceptions are approved case by case and recorded here.
+
+- approved_at_local: 2026-12-14
+  approver: user
+  decision: Require corresponding Guide documentation before any user-facing mathematical capability is considered complete.
+  recorded_by_agent: codex
+  recorded_by_agent_model: gpt-6-astra
+  recorded_by_agent_family: astra
+  source: chat-2026-12-14-guide-policy1
+  canonical_targets: AGENTS.md; .memory/decisions.md
+  notes: The user endorsed the full coverage rule and chose direction C for Guide. Notebook work is out of scope.

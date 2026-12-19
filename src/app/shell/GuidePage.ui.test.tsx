@@ -31,7 +31,7 @@ function guideProps(route: GuideRoute = { screen: 'home' }): GuideWorkspaceProps
     onSetCurrentSelectionIndex: vi.fn(),
     onSetGuideQuery: vi.fn(),
     route,
-    routeMeta: getGuideRouteMeta(route, enabledCapabilities),
+    routeMeta: getGuideRouteMeta(route),
     searchQuery: route.screen === 'search' || route.screen === 'symbolLookup'
       ? route.query
       : '',
@@ -75,17 +75,17 @@ describe('GuidePage', () => {
     render(<GuidePage guide={homeGuide} />);
 
     expect(screen.getByTestId('guide-route-home')).toHaveAttribute('aria-current', 'page');
-    const firstEntry = screen.getAllByRole('button', { name: /Algebra/ })[0];
+    const firstEntry = screen.getAllByRole('button', { name: /Getting started/ })[0];
 
     fireEvent.focus(firstEntry);
     expect(homeGuide.onSetCurrentSelectionIndex).toHaveBeenCalledWith(0);
   });
 
-  it('shows New Equation\'s article without examples, modes or launches', () => {
+  it('shows New Equation\'s article with a worked example and no retired modes', () => {
     render(<GuidePage guide={guideProps({ screen: 'article', articleId: 'algebra-new-equation' })} />);
 
-    expect(screen.getByTestId('guide-page-main')).toHaveTextContent('What It Is');
-    expect(screen.queryByRole('heading', { name: 'Worked Examples' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('guide-page-main')).toHaveTextContent('Your first solution');
+    expect(screen.getByRole('button', { name: 'Copy Input' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Best Modes' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open in Tool' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('guide-route-modeGuide')).not.toBeInTheDocument();
