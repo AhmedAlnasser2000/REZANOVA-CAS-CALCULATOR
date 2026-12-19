@@ -221,6 +221,17 @@ test('Settings and the Notebook ribbon stay reachable on a touch phone', async (
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await attach(page, 'touch-settings-notebook');
 
+    // Every choice of every category shows its whole label: a row of choices too wide for the phone wraps
+    // instead of clipping (found by this spec's first run: "Moderate" ran into "Wide", "Behind" read "Behin").
+    for (const category of ['general', 'display', 'math', 'runtime', 'notebook', 'equation', 'graphing', 'privacy', 'language']) {
+      await settings.getByTestId(`settings-category-${category}`).click();
+      const clipped = await settings.getByTestId('settings-active-category').evaluate((root) => Array.from(
+        root.querySelectorAll<HTMLElement>('.settings-page-segmented button'),
+        (button) => (button.scrollWidth > button.clientWidth + 1 ? button.textContent?.trim() : null),
+      ).filter(Boolean));
+      expect(clipped, category).toEqual([]);
+    }
+
     await openBlankNotebook(page);
     await expect(page.getByRole('tablist', { name: 'Notebook ribbon tabs' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'File', exact: true })).toBeVisible();
