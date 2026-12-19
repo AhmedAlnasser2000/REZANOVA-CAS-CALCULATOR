@@ -21,11 +21,12 @@ export const appArticles: GuideArticle[] = [
   },
   {
     id: 'keyboard', domainId: 'input', title: 'Type on a phone or keyboard',
-    summary: 'Tap the keyboard icon in a math field on a phone. Hold a marked key to find variants.',
+    summary: 'On a phone, touch a math field to open its keyboard. Hold a marked key for variants. Hold the field to select.',
     sections: [
       section('touch', 'Where are the extra keys?',
-        'Tap in the field to position the cursor. Open the math keyboard with its icon. Start on 123 for digits, fractions, powers and relations. Choose f(x) for functions, abc for letters or αβγ for Greek names. Available keys depend on the workspace.',
-        'Hold a key with a corner symbol for more. Slide to the desired variant. If the tip disappears after the first long press, the extra choices still work. Swipe along a long expression to reach the part outside the field.'),
+        'Touch a math field to place the cursor. The math keyboard opens with it. Tap anywhere outside the field and the keyboard to close it. Where the field shows a keyboard icon, the icon opens and closes it too. Start on 123 for digits, fractions, powers and relations. Choose f(x) for functions, abc for letters or αβγ for Greek names. Available keys depend on the workspace.',
+        'Hold a key with a corner symbol for more. Slide to the desired variant. If the tip disappears after the first long press, the extra choices still work.',
+        'Sweep along a long expression to reach the part outside the field. A sweep only scrolls. To select, hold your finger on the field until a small bar appears above it, then drag. The bar offers Cut, Copy, Paste and Select all. With nothing selected it offers Paste and Select all.'),
       section('desktop', 'Move through a formula',
         'Fill the highlighted slot in a power or fraction. Use arrow keys to move between slots and back to the main line. To type a term after an exponent, move right out of the superscript first. Check the displayed structure after pasting.',
         'In Equation, Enter solves and Shift+Enter inserts another row. The + Add row button is available on touch screens. Other pages have their own controls. Open Settings with Ctrl+, or the tab menu.'),
