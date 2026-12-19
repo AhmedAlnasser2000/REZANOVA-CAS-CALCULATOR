@@ -3,7 +3,7 @@
 
 import type { CapabilityId, GuideSearchResult, GuideSymbolRef } from '../../types/calculator';
 import { getActiveGuideArticles, getActiveGuideDomains } from './content';
-import { exampleRows } from './examples';
+import { copyableGuideExampleLatex, exampleRows } from './examples';
 import { getActiveGuideSymbols } from './symbols';
 
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replaceAll('−', '-')
@@ -21,9 +21,9 @@ export function searchGuide(query: string, capabilities: readonly CapabilityId[]
   const results: GuideSearchResult[] = [];
   for (const article of getActiveGuideArticles()) {
     const section = article.sections.find(s => matches(s.title) || s.messages?.some(matches) || s.keywords?.some(matches))
-      ?? article.sections.find(s => s.paragraphs.some(matches));
+      ?? article.sections.find(s => s.paragraphs.some(matches) || (s.formula && matches(s.formula)));
     const worked = article.examples.find(e =>
-      [e.title, e.explanation, e.expected, ...e.steps, ...exampleRows(e)].some(matches));
+      [e.title, e.explanation, e.expected, ...e.steps, copyableGuideExampleLatex(e), ...exampleRows(e)].some(matches));
     const title = matches(article.title);
     if (!title && !matches(article.summary) && !section && !worked) continue;
     const anchor = title ? undefined : section?.id ?? worked?.id;

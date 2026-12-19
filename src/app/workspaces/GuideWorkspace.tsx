@@ -33,6 +33,11 @@ function WorkedExample({ example, guide }: { example: GuideExample; guide: Guide
     <span className="guide-breadcrumb">Worked example · {workspace}</span>
     <h3>{example.title}</h3>
     <p>{example.explanation}</p>
+    {target.kind === 'equation' && target.declarations?.map((row,i) => <div key={i}>
+      <strong>{row.keyword}</strong> <MathStatic latex={row.main} normalizeDisplay={false} />
+      {'where' in row && row.where && <> where <MathStatic latex={row.where} normalizeDisplay={false} /></>}
+      {'meaning' in row && <> · meaning {row.meaning}</>}
+    </div>)}
     {exampleRows(example).map((latex,index) =>
       <MathStatic key={index} block latex={latex} normalizeDisplay={false} className="guide-math" />)}
     <ol className="guide-bullets">{example.steps.map(step => <li key={step}>{step}</li>)}</ol>
@@ -94,7 +99,13 @@ export function GuideWorkspace(guide: GuideWorkspaceProps) {
         {[...article.sections,...article.examples].map(part => <button className="guide-chip" key={part.id}
           onClick={() => open({screen:'article',articleId:article.id,section:part.id})}>{part.title}</button>)}
       </nav>
-      {article.sections.map(s => <section key={s.id} className="guide-section" data-section={s.id} tabIndex={-1}>
+      {article.sections.map(s => s.depth ? <details key={s.id} className="guide-section" data-section={s.id}
+        tabIndex={-1}>
+        <summary><span className="guide-breadcrumb">{s.depth}</span> · {s.title}</summary>
+        {s.diagram && <GuideDiagram kind={s.diagram} />}
+        {s.formula && <MathStatic block latex={s.formula} normalizeDisplay={false} className="guide-math" />}
+        {s.paragraphs.map(p => <p key={p}>{p}</p>)}
+      </details> : <section key={s.id} className="guide-section" data-section={s.id} tabIndex={-1}>
         <h3 className="guide-section-title">{s.title}</h3>
         {s.paragraphs.map(p => <p key={p}>{p}</p>)}
         {s.messages && <details>

@@ -361,9 +361,6 @@ function NotebookPageContent({
           : 'Local Notebook storage is unavailable';
     return (
       <section className="app-page app-page--notebook" data-testid="notebook-page">
-        <header className="app-page-shell-header app-page-shell-header--notebook" title="Opening Notebook…">
-          Opening Notebook…
-        </header>
         <div
           className={`notebook-library-loading${librarySession.saveStatus === 'failed' ? ' is-failed' : ''}`}
           role={librarySession.saveStatus === 'failed' ? 'alert' : 'status'}
@@ -460,9 +457,6 @@ function NotebookPageContent({
 
   return (
       <section className="app-page app-page--notebook" data-testid="notebook-page">
-        <header className="app-page-shell-header app-page-shell-header--notebook" title={document.title || 'Untitled Notebook'}>
-          <span>{document.title || 'Untitled Notebook'}</span>
-        </header>
         <div
           ref={workbenchRef}
           className={`notebook-page-workbench${uiState.outlineCollapsed ? ' is-outline-collapsed' : ''}${!inspectorIsVisible ? ' is-inspector-collapsed' : ''}`}

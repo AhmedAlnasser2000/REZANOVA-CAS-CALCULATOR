@@ -19,7 +19,7 @@ export const graphArticles: GuideArticle[] = [
         'Enter Value, Min, Max and an optional Step below the slider. Use the arrows for small changes and press Enter to finish a numeric edit. Play can run Back and forth, Repeat from the minimum, stop after Once or continue Indefinitely. Reduced motion disables playback.',
         'Choose a graph theme or Accessible colors. For one item use its color button to adjust width, line style, labels and opacity. Set the region opacity separately to keep overlapping boundaries legible.'),
       section('view', 'Frame the picture',
-        'Pan the view and zoom around the area of interest. Auto-Fit can bring a curve back into view. Equal axes makes one horizontal unit as long as one vertical unit. Choose grid and axis settings in the toolbar. On small screens look under More graph controls.'),
+        'On a touch screen tap a curve to trace, drag to pan and pinch to zoom. With a mouse click to trace, move to sweep, drag to pan and scroll to zoom. Auto-Fit can bring a curve back into view. Equal axes makes one horizontal unit as long as one vertical unit. Choose grid and axis settings in the toolbar. On small screens look under More graph controls.'),
     ],
     examples: [example('parabola', 'From two crossings to one touch', {kind:'graph', rows:['a=2','y=x^2+ax+1'],viewport:{xMin:-5,xMax:5,yMin:-3,yMax:6}},
       'Which value of a makes the graph just touch the axis?', ['Compare a = 3 with a = 2.', 'Move to a = 0 and look for a gap.'],

@@ -14,6 +14,10 @@ import { DEFAULT_INTEGRATION_LIMITS } from '../calculus/new-integration/types';
 import { buildVisibleGraphItem } from '../../app/graphing/graph-document';
 
 const expected: Record<string, string[]> = {
+  coefficient:['a \\ne 0', 'x = \\frac{6}{a}', 'Otherwise', 'No solution'],
+  ordered:['a > 0','b > 0','a - b < 0','x = a','x = b'], defined:['x = 3'], physical:['q > 0','x = 2q'],
+  absolute:['x = -2','x = 4'], logarithm:['x = 2'], growth:['x = \\ln\\left(2\\right)'],
+  witness:['\\text{True}'], fraction:['x = 1'],
   radical: ['x = 2'], exclusion: ['x = 2'], imaginary: ['x = \\sqrt{-1}', 'x = -\\sqrt{-1}'],
   quadratic: ['x = 2', 'x = 3'], assumption: ['Assuming', 'a > 0', '\\sqrt{a}', '-\\sqrt{a}'],
   sine: ['\\frac{\\pi}{6}', '\\frac{5\\pi}{6}', '2\\pi k'], pair: ['3, 2'],
@@ -62,3 +66,12 @@ for (const article of GUIDE_ARTICLES) for (const example of article.examples) {
     }
   });
 }
+
+it('keeps the declaration roles and guards in the clipboard instructions', async () => {
+  const { copyableGuideExampleLatex } = await import('./examples');
+  const examples = GUIDE_ARTICLES.flatMap(a => a.examples);
+  const copy = (id:string) => copyableGuideExampleLatex(examples.find(e => e.id === id));
+  expect(copy('ordered')).toBe('param a,b>0 where a<b\nx^2-(a+b)x+ab=0');
+  expect(copy('defined')).toBe('let k=3\nvar x>0\nx^2=k^2');
+  expect(copy('physical')).toBe('constant q meaning elementary-charge\nx=2q');
+});

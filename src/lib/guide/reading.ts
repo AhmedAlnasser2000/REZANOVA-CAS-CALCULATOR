@@ -4,7 +4,7 @@
 import type { GuideRoute } from '../../types/calculator';
 import { getGuideArticle } from './content';
 
-export interface ReadingPosition { articleId: string; section?: string; offset: number }
+export interface ReadingPosition { articleId: string; section?: string; offset: number; expanded?: string[] }
 export interface ReadingData { bookmarks: string[]; last?: ReadingPosition }
 export const READING_KEY = 'rezanova.guide.reading.v1';
 
@@ -17,7 +17,10 @@ export function readGuideData(): ReadingData {
     if (!valid(last?.articleId)) return { bookmarks };
     const article = getGuideArticle(last.articleId)!;
     const section = [...article.sections, ...article.examples].find(s => s.id === last.section)?.id;
-    return { bookmarks, last: { articleId: last.articleId, section,
+    const expanded = Array.isArray(last.expanded)
+      ? article.sections.filter(s => (s.depth || s.messages) && last.expanded.includes(s.id)).map(s => s.id)
+      : undefined;
+    return { bookmarks, last: { articleId: last.articleId, section, expanded,
       offset: Number.isFinite(last.offset) && last.offset >= 0 && section === last.section ? last.offset : 0 } };
   } catch {
     return { bookmarks: [] };
@@ -32,4 +35,4 @@ export function saveGuideData(data: ReadingData) {
   } catch { return false; }
 }
 
-export type ReadingVisit = { route: GuideRoute; scroll?: number };
+export type ReadingVisit = { route: GuideRoute; scroll?: number; expanded?: string[] };

@@ -28,11 +28,13 @@ test('two paths, search return, symbol commands and diagnostic routes', async ({
   await main.getByRole('button',{name:'Explore Mathematics'}).click();
   await main.locator('button.guide-entry').filter({hasText:'Logic and sets'}).click();
   await main.locator('button.guide-entry').filter({hasText:'Logic and quantifiers'}).click();
-  await expect(main.locator('.guide-example')).toContainText('Open in New Tab');
+  for (const key of ['positive', 'witness']) {
+    await expect(main.locator('[data-section="' + key + '"]')).toContainText('Open in New Tab');
+  }
   await find(page,'A slash fraction followed by more items','Understand an input message');
   await expect(main.locator('[data-section="grouping"]')).toBeFocused();
   const group = main.locator('[data-section="grouping"]');
-  await group.locator('summary').click();
+  await expect(group.locator('details')).toHaveAttribute('open','');
   await expect(group.getByText('A slash fraction followed by more items')).toBeVisible();
   await main.getByText('← Back').click();
   await expect(main.locator('.guide-search-input')).toHaveValue('A slash fraction followed by more items');
@@ -128,4 +130,32 @@ test('the original exclusions remain visible after solving a Guide example', asy
   await expect(answer).toHaveAttribute('data-checked','yes');
   await answer.getByText('Conditions used').click();
   await answer.screenshot({path:info.outputPath('conditions.png')});
+});
+
+test('deep search opens the explanation and restores it after Back and reload', async ({page}) => {
+  await page.setViewportSize({width:360, height:800});
+  await guide(page);
+  await expect(page.locator('.app-page--guide > header')).toHaveCount(0);
+  await find(page,'sign-invariant decomposition','Systems, inequalities and regions');
+  const details = page.locator('details[data-section="projection"]');
+  await expect(details).toHaveAttribute('open','');
+  await expect(details).toBeFocused();
+  await page.getByTestId('guide-route-symbols').click();
+  await page.getByText('← Back').click();
+  await expect(details).toHaveAttribute('open','');
+  await page.reload();
+  await guide(page);
+  await expect(details).toHaveAttribute('open','');
+  await details.locator('summary').click();
+  await expect(details).not.toHaveAttribute('open','');
+});
+
+test('a declaration example carries the guard and its separate where field', async ({page}) => {
+  await guide(page);
+  await find(page,'Two ordered parameters','Declare a name or a constant');
+  await page.locator('[data-section="ordered"]').getByText('Open in New Tab').click();
+  await expect(page.getByLabel('Row 1 kind')).toHaveValue('param');
+  await expect(page.getByLabel('Remove the where of row 1')).toBeVisible();
+  await page.getByRole('button',{name:'Solve',exact:true}).click();
+  await expect(page.getByTestId('new-equation-answer')).toHaveAttribute('data-checked','yes');
 });

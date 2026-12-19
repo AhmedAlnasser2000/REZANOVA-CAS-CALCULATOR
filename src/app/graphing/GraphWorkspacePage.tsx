@@ -367,19 +367,11 @@ export default function GraphWorkspacePage({
     piecewiseFocusItemIdRef.current = null;
   }, [controller.session.authoring?.piecewiseDrafts.length]);
 
+  const hint = graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen());
   return (
     <GraphMotionContext.Provider value={motion}>
     <article className="app-page app-page--graphing graph-page" data-size-class={sizeClass} data-graph-theme={controller.session.surface.appearance.theme}
       data-testid="graph-page">
-      <header className="app-page-shell-header graph-page-header">
-        <span className="graph-brand-mark" aria-hidden="true">
-          <img alt="" src={graphBrandIcon} />
-        </span>
-        <strong>REZANOVA</strong>
-        <span className="graph-header-divider" aria-hidden="true" />
-        <span>Graphing</span>
-      </header>
-
       <main className={workbenchClassName} ref={workbenchRef} style={workbenchStyle}>
         <GraphToolbar controller={controller} equalAxes={equalAxes} gridPanelOpen={gridPanelOpen}
           onToggleRail={toggleRail} railCollapsed={railCollapsed}
@@ -574,7 +566,15 @@ export default function GraphWorkspacePage({
           Marker search stopped at its time limit: some points may be missing
         </span> : null}
         <span className="graph-visible-count">{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
-        <span className="graph-footer-hint">{graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen())}</span>
+        <span className="graph-footer-hint" title={hint}>{hint}</span>
+        <span className="graph-footer-brand">
+          <span className="graph-brand-mark" aria-hidden="true">
+            <img alt="" src={graphBrandIcon} />
+          </span>
+          <strong>REZANOVA</strong>
+          <span className="graph-brand-divider" aria-hidden="true" />
+          <span>Graphing</span>
+        </span>
       </footer>
     </article>
     </GraphMotionContext.Provider>

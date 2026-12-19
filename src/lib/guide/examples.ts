@@ -12,5 +12,11 @@ export function exampleRows({ target }: GuideExample) {
 }
 
 export function copyableGuideExampleLatex(example?: GuideExample) {
-  return example ? exampleRows(example).join('\n') : '';
+  if (!example) return '';
+  const { target } = example;
+  const declarations = target.kind === 'equation' ? target.declarations ?? [] : [];
+  return [...declarations.map(row => [row.keyword, row.main,
+    'where' in row && row.where ? 'where ' + row.where : '',
+    'meaning' in row ? 'meaning ' + row.meaning : '',
+  ].filter(Boolean).join(' ')), ...exampleRows(example)].join('\n');
 }

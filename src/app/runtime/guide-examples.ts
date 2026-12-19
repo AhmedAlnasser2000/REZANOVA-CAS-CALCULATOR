@@ -8,7 +8,7 @@ import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntim
 export function guideEquationDraft(target: Extract<GuideExample['target'], {kind:'equation'}>) {
   return {
     ...blankEquationDraft(),
-    rows: target.rows.map(math => ({ math })),
+    rows: [...(target.declarations ?? []).map(row => ({...row})), ...target.rows.map(math => ({ math }))],
     targets: target.unknowns ? [...target.unknowns] : null,
     domain: target.domain ?? 'real',
   };

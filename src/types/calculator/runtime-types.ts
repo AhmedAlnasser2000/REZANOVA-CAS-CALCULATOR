@@ -114,7 +114,11 @@ export type GuideSymbolId = string;
 
 export type GuideExample = {
   target:
-    | { kind: 'equation'; rows: string[]; unknowns?: string[]; domain?: 'real' | 'complex' }
+    | { kind: 'equation'; rows: string[];
+        declarations?: ({ keyword: 'var' | 'param'; main: string; where?: string }
+          | { keyword: 'constant'; main: string; meaning: string }
+          | { keyword: 'let'; main: string })[];
+        unknowns?: string[]; domain?: 'real' | 'complex' }
     | { kind: 'integration'; source: string }
     | { kind: 'graph'; rows: string[]; view?: 'real' | 'complex' | 'both'; dimension?: '2d' | '3d'; viewport?: { xMin: number; xMax: number; yMin: number; yMax: number } };
   id: string;
@@ -129,7 +133,8 @@ export type GuideArticle = {
   domainId: GuideDomainId;
   title: string;
   summary: string;
-  sections: { id: string; title: string; paragraphs: string[]; keywords?: string[]; messages?: string[]; diagram?: 'axis' | 'interval' | 'slope' }[];
+  sections: { id: string; title: string; paragraphs: string[]; keywords?: string[]; messages?: string[];
+    depth?: 'Why it works' | 'Go deeper'; formula?: string; diagram?: 'axis' | 'interval' | 'slope' | 'distance' }[];
   examples: GuideExample[];
   relatedArticleIds: GuideArticleId[];
 };

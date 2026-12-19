@@ -71,15 +71,9 @@
   letter-spacing: 0;
 }
 
-.app-page-shell-header--notebook {
-  padding-inline: 18px;
-}
-
-.app-page-shell-header--notebook > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.app-page--guide,
+.app-page--notebook {
+  grid-template-rows: minmax(0, 1fr) 40px;
 }
 
 .app-page-shell-footer {

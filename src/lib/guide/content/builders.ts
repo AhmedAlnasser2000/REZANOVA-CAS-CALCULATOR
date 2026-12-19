@@ -11,3 +11,11 @@ export function example(id: string, title: string, target: GuideExample['target'
   steps: string[], expected: string): GuideExample {
   return { id, title, target, explanation, steps, expected };
 }
+
+export function why(id: string, title: string, formula: string, ...paragraphs: string[]) {
+  return { ...section(id, title, ...paragraphs), depth: 'Why it works' as const, formula };
+}
+
+export function deeper(id: string, title: string, ...paragraphs: string[]) {
+  return { ...section(id, title, ...paragraphs), depth: 'Go deeper' as const };
+}

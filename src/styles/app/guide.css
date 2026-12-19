@@ -629,3 +629,18 @@
     height: max(320px, calc(100dvh - 108px));
   }
 }
+
+.guide-section summary {
+  cursor: pointer;
+  line-height: 1.6;
+  font-weight: 600;
+}
+
+.guide-section[open] summary {
+  margin-bottom: 12px;
+}
+
+.guide-section .guide-math {
+  max-width: 100%;
+  overflow-x: auto;
+}

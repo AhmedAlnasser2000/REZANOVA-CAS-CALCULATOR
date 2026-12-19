@@ -48,20 +48,24 @@
   --graph-accent: #ae68f5;
   --graph-accent-ink: #eadcfb;
   --graph-warning: #f2b76f;
-  grid-template-rows: 48px minmax(0, 1fr) 44px;
+  grid-template-rows: minmax(0, 1fr) 44px;
   background: #081315;
 }
 
-.graph-page-header {
-  justify-content: flex-start;
-  gap: 12px;
-  padding-inline: 18px;
-  background: #0b181a;
-  color: var(--page-ink);
+.graph-page-footer .graph-footer-brand {
+  flex: none;
+  gap: 9px;
+  color: var(--graph-ink);
   letter-spacing: 0.02em;
 }
 
-.graph-page-header > span:last-child {
+.graph-page-footer .graph-footer-hint {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.graph-footer-brand > span:last-child {
   color: var(--graph-green);
   font-weight: 600;
 }
@@ -84,7 +88,7 @@
   object-fit: cover;
 }
 
-.graph-header-divider {
+.graph-brand-divider {
   width: 1px;
   height: 19px;
   background: var(--graph-line-strong);
@@ -1630,9 +1634,9 @@ body.is-graph-pane-resizing .graph-viewport-panel > :not(.graph-pane-resizer) { 
 
 .graph-workbench.is-rail-drawer .graph-viewport-panel { grid-column: 1 / -1; }
 
-/* Short windows: a tighter header, toolbar and status bar leave the graph more room. */
+/* Short windows: a tighter toolbar and status bar leave the graph more room. */
 @media (max-height: 720px) {
-  .graph-page { grid-template-rows: 40px minmax(0, 1fr) 36px; }
+  .graph-page { grid-template-rows: minmax(0, 1fr) 36px; }
   .graph-workbench { grid-template-rows: 48px minmax(0, 1fr); gap: 8px; padding: 8px; }
   .graph-toolbar { padding: 4px 8px; }
   .graph-workbench > .graph-pane-resizer { top: 64px; bottom: 8px; left: calc(8px + min(var(--graph-rail-width), 50% - 8px)); width: 8px; }
@@ -1689,7 +1693,6 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
 @media (max-height: 520px) {
   .active-surface--page.active-surface--graphing { height: max(240px, calc(100vh - 154px)); }
   .graph-page { grid-template-rows: minmax(0, 1fr); }
-  .graph-page > .graph-page-header,
   .graph-page > .graph-page-footer { display: none; }
 }
 
@@ -1705,15 +1708,15 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
 }
 
 /*
- * OFFLINE1 phone pass (docs/architecture/app-shell/offline1-spec.md §6). On a phone-sized window (the compact size class, under 600 px): the tab already names the
- * page, so the header gives the graph its height; the toolbar takes two rows, its buttons and then the Real, Complex and
+ * OFFLINE1 phone pass (docs/architecture/app-shell/offline1-spec.md §6). On a phone-sized window (the compact size class, under 600 px): the toolbar takes two rows, its buttons and then the Real, Complex and
  * Both switch across the width; an open expression list takes the top part and the graph the rest, so the curve being
  * typed stays in view above MathLive's keyboard; the status bar keeps one line.
  */
 @media (max-width: 599px) {
   .active-surface--page.active-surface--graphing { height: max(320px, calc(100dvh - 100px)); }
   .graph-page { grid-template-rows: minmax(0, 1fr) 38px; }
-  .graph-page > .graph-page-header { display: none; }
+  .graph-page-footer .graph-footer-brand { gap: 5px; font-size: 0.75rem; }
+  .graph-page-footer .graph-brand-mark { width: 20px; height: 20px; }
   .graph-workbench { grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 8px; }
   .graph-toolbar { flex-wrap: wrap; gap: 6px; padding: 6px; }
   .graph-toolbar-separator { display: none; }

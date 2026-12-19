@@ -61,3 +61,58 @@ it('maps every Rust reading and diagnostic to searchable help', async () => {
       .toContainEqual({screen:'article',articleId:'input-help',section});
   }
 });
+
+it('audits all open pages and exactly the disabled launcher entries', async () => {
+  const { GUIDE_AUDIT, UNAVAILABLE_GUIDE_ITEMS } = await import('./coverage');
+  const { DEFAULT_LAUNCHER_CATEGORIES } = await import('../../types/calculator');
+  const { isLauncherEntryAvailable } = await import('../workspaces/availability');
+  const disabled = DEFAULT_LAUNCHER_CATEGORIES.flatMap(c => c.entries).filter(e => !isLauncherEntryAvailable(e));
+  expect(disabled.map(e => e.label).sort()).toEqual(UNAVAILABLE_GUIDE_ITEMS.map(e => e.controls).sort());
+  expect(Object.keys(GUIDE_AUDIT).sort()).toEqual([...APP_PAGE_WORKSPACE_KINDS].sort());
+  const examples = GUIDE_ARTICLES.flatMap(a => a.examples.map(e => e.id));
+  expect(new Set(examples).size).toEqual(examples.length);
+  const referenced = new Set<string>();
+  for (const item of [...Object.values(GUIDE_AUDIT).flat(), ...UNAVAILABLE_GUIDE_ITEMS]) {
+    expect(item.evidence).toBeTruthy();
+    if (item.status === 'partial' || item.status === 'missing') expect(item.gap).toBeTruthy();
+    if (item.status === 'missing') continue;
+    for (const path of [item.instructions, item.recovery]) {
+      const [id,anchor] = path.split('/');
+      expect(getGuideArticle(id)?.sections.some(s => s.id === anchor), path).toBe(true);
+    }
+    for (const id of item.examples) {
+      expect(examples, item.controls).toContain(id);
+      referenced.add(id);
+    }
+  }
+  expect([...referenced].sort()).toEqual(examples.sort());
+  const welcome = getGuideArticle('welcome')!.sections.find(s => s.id === 'availability')!;
+  for (const entry of disabled) expect(welcome.paragraphs.join(' ')).toContain(entry.label);
+});
+
+it('checks the Equation key catalog and Notebook authoring registries against the manual', async () => {
+  const { LOGIC_SYMBOLS, EQUATION_PHONE_EXTRAS } = await import('../../app/new-equation/symbols');
+  const { NOTEBOOK_STARTER_TEMPLATES } = await import('../notebook/document/templates');
+  const { NOTEBOOK_SEMANTIC_KINDS } = await import('../notebook/document/structured-blocks');
+  const symbols = getActiveGuideSymbols(ACTIVE_CAPABILITIES);
+  for (const key of LOGIC_SYMBOLS) {
+    expect(symbols.find(s => s.label === key.label && key.commands.includes(s.latex))?.articleIds).toContain('logic-rows');
+  }
+  const phone = getGuideArticle('keyboard')!.sections.find(s => s.id === 'phone-functions')!.paragraphs.join(' ');
+  const extras = {'inverse-trig':'inverse', hyperbolic:'hyperbolic', 'reciprocal-trig':'reciprocal', exp:'exp',
+    dot:'multiplication dot', imaginary:'imaginary unit', degree:'degree sign'};
+  expect(Object.keys(extras).sort()).toEqual([...EQUATION_PHONE_EXTRAS].sort());
+  for (const word of Object.values(extras)) expect(phone).toContain(word);
+  const writing = getGuideArticle('write')!.sections.flatMap(s => s.paragraphs).join(' ');
+  for (const {label} of NOTEBOOK_STARTER_TEMPLATES) expect(writing).toContain(label);
+  for (const kind of NOTEBOOK_SEMANTIC_KINDS) expect(writing).toContain(kind);
+});
+
+it('finds the exact expandable section from its title, mathematical source and explanation', () => {
+  for (const article of GUIDE_ARTICLES) for (const part of article.sections.filter(s => s.depth)) {
+    for (const term of [part.title, ...part.paragraphs, ...(part.formula ? [part.formula] : [])]) {
+      const found = searchGuide(term, ACTIVE_CAPABILITIES).find(r => r.kind === 'article' && r.id === article.id);
+      expect(found?.route, term).toEqual({screen:'article',articleId:article.id,section:part.id});
+    }
+  }
+});

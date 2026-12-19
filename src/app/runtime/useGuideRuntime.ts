@@ -47,6 +47,7 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
     ? { route: { screen: 'article', articleId: initial.last.articleId, section: initial.last.section }, scroll: initial.last.offset }
     : { route: { screen: 'home' } });
   const guideRoute = visit.route;
+  const expanded = useRef(initial.last?.expanded);
   const stack = useRef<ReadingVisit[]>([]);
   const scroll = useRef<number | undefined>(initial.last?.section ? undefined : visit.scroll);
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -68,6 +69,7 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
   const record = useCallback((top: number, last?: ReadingPosition) => {
     scroll.current = top;
     if (!last) return;
+    expanded.current = last.expanded;
     saved.current.last = last;
     clearTimeout(pending.current);
     pending.current = setTimeout(flush, 200);
@@ -81,6 +83,7 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
     saved.current.bookmarks = [];
     saved.current.last = undefined;
     setBookmarks([]);
+    expanded.current = undefined;
     stack.current = [];
     scroll.current = 0;
     setVisit({ route: { screen: 'home' } });
@@ -120,7 +123,8 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
       : '';
 
   function openGuideRoute(route: GuideRoute) {
-    stack.current.push({ route: guideRoute, scroll: scroll.current });
+    stack.current.push({ route: guideRoute, scroll: scroll.current, expanded: expanded.current });
+    expanded.current = undefined;
     if (stack.current.length > 100) stack.current.shift();
     scroll.current = undefined;
     setVisit({ route });
@@ -128,6 +132,7 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
 
   function back() {
     const previous: ReadingVisit = stack.current.pop() ?? { route: { screen: 'home' } as const };
+    expanded.current = previous.expanded;
     scroll.current = previous.scroll;
     setVisit(previous);
   }
@@ -178,7 +183,7 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
   }
 
   return {
-    reader: { visit, scroll, back, bookmarks, toggleBookmark, reset, record, sessionOnly },
+    reader: { visit, scroll, expanded, back, bookmarks, toggleBookmark, reset, record, sessionOnly },
     currentGuideSelectionIndex,
     guideArticle,
     guideListEntries,
