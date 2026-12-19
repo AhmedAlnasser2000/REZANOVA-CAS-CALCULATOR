@@ -9,7 +9,7 @@ import type {
   KeyboardKeySpec,
 } from '../../types/calculator';
 
-/** The article a symbol links to by default, by its key's capability: only New Equation's is left (OLD-CODE-REMOVAL). */
+/** The article a symbol links to by default, by its key's capability: individual keys may override the default. */
 const DEFAULT_ARTICLES_BY_CAPABILITY: Partial<Record<CapabilityId, GuideArticleId[]>> = {
   'algebra-core': ['algebra-new-equation'],
 };
@@ -17,7 +17,7 @@ const DEFAULT_ARTICLES_BY_CAPABILITY: Partial<Record<CapabilityId, GuideArticleI
 const SYMBOL_OVERRIDES: Record<string, Partial<GuideSymbolRef>> = {
   'core-ans': {
     id: 'symbol-ans',
-    meaning: 'Reuse the most recent exact result as Ans.',
+    meaning: 'Previous-answer notation. Check the destination before reusing a result.',
     articleIds: [],
   },
   'core-pi': {
@@ -107,7 +107,7 @@ const SYMBOL_OVERRIDES: Record<string, Partial<GuideSymbolRef>> = {
   },
   'disc-factorial': {
     id: 'symbol-factorial',
-    meaning: 'Factorial for non-negative integers in the current milestone.',
+    meaning: 'Factorial for non-negative integers.',
     articleIds: [],
   },
   'comb-ncr': {
@@ -133,7 +133,7 @@ const SYMBOL_OVERRIDES: Record<string, Partial<GuideSymbolRef>> = {
   'calc-integral': {
     id: 'symbol-integral',
     meaning: 'Indefinite integral template.',
-    articleIds: [],
+    articleIds: ['integrate'],
   },
   'calc-definite-integral': {
     id: 'symbol-definite-integral',
@@ -182,7 +182,7 @@ const SYMBOL_OVERRIDES: Record<string, Partial<GuideSymbolRef>> = {
   },
   'fn-log': {
     id: 'symbol-log',
-    meaning: 'Insert a structured base-10 log() function.',
+    meaning: 'Logarithm. In Equation plain log is natural. Use the log₁₀ key for base 10.',
     articleIds: [],
   },
   'fn-ln': {
@@ -368,7 +368,16 @@ function isGuideSupportLevel(
 }
 
 export function getActiveGuideSymbols(enabledCapabilities: readonly CapabilityId[]): GuideSymbolRef[] {
-  const symbols: GuideSymbolRef[] = [];
+  const symbols: GuideSymbolRef[] = [
+    ['∀','forall','For all real values of the bound variable.'],
+    ['∃','exists','There exists at least one real value.'],
+    ['∧','land','Logical and requires both conditions.'],
+    ['∨','lor','Logical or accepts either condition.'],
+    ['¬','neg','Logical negation reverses a condition.'],
+  ].map(([label, command, meaning]) => ({
+    id: 'logic-' + command, label, meaning, latex: '\\' + command, keyboardPageId: 'Equation · Logic',
+    supportLevel: 'insert', articleIds: ['logic-rows'], active: true,
+  }));
 
   for (const page of KEYBOARD_PAGE_SPECS) {
     if (!enabledCapabilities.includes(page.capability)) {
@@ -399,6 +408,9 @@ export function getActiveGuideSymbols(enabledCapabilities: readonly CapabilityId
     }
   }
 
+  for (const symbol of symbols) {
+    if (!symbol.articleIds.length) symbol.articleIds = ['notation'];
+  }
   return symbols
     .filter((symbol) => symbol.active)
     .filter((symbol, index, list) => list.findIndex((candidate) => candidate.id === symbol.id) === index)

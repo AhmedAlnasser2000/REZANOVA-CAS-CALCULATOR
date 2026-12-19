@@ -71,15 +71,9 @@
   letter-spacing: 0;
 }
 
-.app-page-shell-header--notebook {
-  padding-inline: 18px;
-}
-
-.app-page-shell-header--notebook > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.app-page--guide,
+.app-page--notebook {
+  grid-template-rows: minmax(0, 1fr) 40px;
 }
 
 .app-page-shell-footer {
@@ -621,6 +615,25 @@
 .history-page-filter-chips button.is-active {
   background: var(--paint-accent-strong);
   color: var(--accent-ink-glow);
+}
+
+/* GUIDE6 close: on a phone, equal columns cut a long choice ("Moderate" ran into "Wide", "Behind" read "Behin").
+   Each choice takes its label's width instead, and a row too wide for the screen wraps onto a second line. The
+   1 px gap shows the row's own border colour between choices, on both lines. */
+@media (max-width: 640px) {
+  .settings-page-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    background: var(--border-1);
+  }
+
+  .settings-page-segmented button {
+    flex: 1 0 auto;
+    border-right: 0;
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
 }
 
 /* In a browser the UI scale is the browser's own zoom (GRAPHING-UI1). */

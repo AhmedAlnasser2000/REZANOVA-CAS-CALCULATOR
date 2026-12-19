@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { GuideLink } from '../shell/GuideLink';
 import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import type { MathfieldElement } from 'mathlive';
@@ -55,7 +56,7 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
   }
   const beginImport = (action: 'open' | 'verify') => {importAction.current = action; setNotice(''); file.current?.click();};
   return <main className="new-integration-page" data-testid="new-integration-page">
-    <header><div><h1>New Integration</h1><p>Exact rational and exponential integration · editable mathematical expressions</p></div><button onClick={runtime.open}>New tab</button></header>
+    <header><div><h1>New Integration</h1><p>Exact rational and exponential integration · editable mathematical expressions</p></div><GuideLink article="integrate" /><button onClick={runtime.open}>New tab</button></header>
     <section className="ni-editor" aria-label="Integral expression">
       <MathEditor ref={editor} value={draft.source} onChange={changeSource} onSubmit={() => void runtime.run(instance.id)}
         onPasteCanonicalize={text => text} placeholder="Enter an integral with its differential" dataTestId="new-integration-editor" />
@@ -78,7 +79,7 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
       <h2>{preview ? preview.presentation.negative?'Proposed non-elementarity':'Antiderivative' : doc?.title}{preview && <span className="ni-unchecked-badge" data-testid="integration-unchecked">{view.unchecked?'Not checked':'Not checked yet'}</span>}</h2>
       {earlier && <p>Result for an earlier request:</p>}
       {earlier && <MathStatic className="ni-math" latex={shownRequest?.source} block normalizeDisplay={false} />}
-      {!preview && doc?.outcomeKind === 'error' ? <><p role="alert">{doc.error}</p>{view.withdrawn&&<p role="alert">Verification failed — the computed answer was withdrawn.</p>}</> : <>
+      {!preview && doc?.outcomeKind === 'error' ? <><p role="alert">{doc.error}</p><GuideLink article="integration-help" section={view.withdrawn ? "verification" : doc.title === "Execution limit reached" ? "limits" : doc.title === "Unsupported structure" ? "syntax" : undefined} label="Understand this message" />{view.withdrawn&&<p role="alert">Verification failed — the computed answer was withdrawn.</p>}</> : <>
         {preview ? <p role="status">{view.unchecked ? view.unchecked==='cancelled'?'Not checked: verification was stopped.':`Not checked: verification stopped (${view.unchecked}).` : 'Not checked yet. Verification is in progress.'}</p> : null}
         {presentation?.negative ? <p>{presentation.explanation}</p> : <p>{preview?'Formal local complex primitive · not checked.':'Verified · formal local complex primitive.'} Logarithm choices differ locally by constants.</p>}
         {presentation && <div className="ni-formal-answer">

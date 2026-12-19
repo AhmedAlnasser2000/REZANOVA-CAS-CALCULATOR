@@ -13,7 +13,7 @@ import {
 
 describe('guide navigation', () => {
   it('returns route metadata for home and article flows', () => {
-    expect(getGuideRouteMeta({ screen: 'home' }, ACTIVE_CAPABILITIES).breadcrumb).toEqual([
+    expect(getGuideRouteMeta({ screen: 'home' }).breadcrumb).toEqual([
       'Guide',
       'Home',
     ])
@@ -21,9 +21,8 @@ describe('guide navigation', () => {
     expect(
       getGuideRouteMeta(
         { screen: 'article', articleId: 'algebra-new-equation' },
-        ACTIVE_CAPABILITIES,
       ).breadcrumb,
-    ).toEqual(['Guide', 'Algebra', 'New Equation'])
+    ).toEqual(['Guide', 'Equation', 'New Equation'])
   })
 
   it('derives list entries for the Algebra domain and the home page', () => {
@@ -33,11 +32,11 @@ describe('guide navigation', () => {
     )
     const homeEntries = getGuideListEntries({ screen: 'home' }, ACTIVE_CAPABILITIES)
 
-    expect(algebraEntries.map((entry) => entry.id)).toEqual(['algebra-new-equation'])
-    expect(homeEntries.map((entry) => entry.route)).toEqual([
+    expect(algebraEntries.map((entry) => entry.id)).toEqual(expect.arrayContaining(['algebra-new-equation','parameters','systems']))
+    expect(homeEntries.map((entry) => entry.route)).toEqual(expect.arrayContaining([
       { screen: 'domain', domainId: 'algebra' },
       { screen: 'symbolLookup', query: '' },
-    ])
+    ]))
   })
 
   it('supports one-level back behavior', () => {

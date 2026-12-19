@@ -13,6 +13,8 @@ import { useNewPageRuntimes } from './app/runtime/useNewPageRuntimes';
 import { useNativeUiScale } from './app/runtime/useNativeUiScale';
 import { useAppPersistenceRuntime } from './app/runtime/useAppPersistenceRuntime';
 import { useHistoryRuntime } from './app/runtime/useHistoryRuntime';
+import { GuideLinkContext } from './app/shell/guide-link-context';
+import { launchGuideExample } from './app/runtime/guide-examples';
 import { useGuideRuntime } from './app/runtime/useGuideRuntime';
 import { useWorkspaceInstancesRuntime } from './app/runtime/useWorkspaceInstancesRuntime';
 import { useWorkspaceTabsRuntime } from './app/runtime/useWorkspaceTabsRuntime';
@@ -23,7 +25,7 @@ import type { MathClipboardSurface } from './lib/clipboard';
 import { copyCanonicalMathWithDeps } from './app/logic/clipboardPipeline';
 import { copyableGuideExampleLatex } from './lib/guide/examples';
 import { MODE_LABELS } from './lib/navigation/menu';
-import { createKeyboardContext } from './lib/virtual-keyboard/capabilities';
+import { ACTIVE_CAPABILITIES } from './lib/virtual-keyboard/capabilities';
 import {
   DEFAULT_SETTINGS,
   type HistoryEntry,
@@ -36,7 +38,7 @@ import type { NotebookWorkspaceTarget } from './lib/notebook/types';
 /** How long a short notice (a copy, a deletion) stays up. */
 const TRANSIENT_NOTICE_MS = 1800;
 
-const GUIDE_ENABLED_CAPABILITIES = createKeyboardContext('calculate').enabledCapabilities;
+const GUIDE_ENABLED_CAPABILITIES = ACTIVE_CAPABILITIES;
 
 /**
  * The app: a strip of workspace tabs above the active page. Since OLD-CODE-REMOVAL (2026-12-04) every workspace is a
@@ -161,11 +163,18 @@ export default function App() {
             <span>{transientNotice}</span>
           </div>
         ) : null}
+        <GuideLinkContext.Provider value={(articleId, section) => {
+          guideRuntime.openGuideRoute({ screen: 'article', articleId, section });
+          workspaceInstancesRuntime.openAppPageInstance('guide-page');
+        }}>
         <ActiveSurfaceHost
           newIntegrationRuntime={newIntegrationRuntime}
           newEquationRuntime={newEquationRuntime}
           activeInstance={workspaceInstancesRuntime.activeInstance}
           guide={{
+            reader: guideRuntime.reader,
+            onLaunch: example => void launchGuideExample(example, workspaceInstancesRuntime, newIntegrationRuntime.openDraft)
+              .catch(() => notify('Could not open this example. Copy the input and check the workspace.')),
             article: guideRuntime.guideArticle ?? null,
             currentSelectionIndex: guideRuntime.currentGuideSelectionIndex,
             listEntries: guideRuntime.guideListEntries,
@@ -195,6 +204,7 @@ export default function App() {
           settings={settings}
           symbolicDisplayPrefs={symbolicDisplayPrefs}
         />
+        </GuideLinkContext.Provider>
       </div>
       </div>
       </div>

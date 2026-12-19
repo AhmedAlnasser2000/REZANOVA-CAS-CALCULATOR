@@ -310,6 +310,8 @@
 
 /* The page fills the window (W0B-1 1c); the reading column stays a readable width, centred. */
 .guide-page-content {
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 18px;
   width: 100%;
@@ -355,6 +357,7 @@
 }
 
 .guide-page-content .guide-entry {
+  justify-content: space-between;
   min-height: 82px;
   border-radius: 8px;
   border-color: var(--border-1);
@@ -411,7 +414,7 @@
 }
 
 .guide-page-content--menu .guide-list {
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
 }
 
 .guide-section {
@@ -492,4 +495,152 @@
   margin: 0;
   font-family: 'IBM Plex Mono', monospace;
   color: var(--ink-note);
+}
+
+/* Both paths share one scrolling reader, including when the navigation collapses. */
+.guide-page-workbench .guide-page-nav {
+  overflow: auto;
+}
+
+.guide-page-workbench .guide-page-main {
+  min-width: 0;
+  scroll-padding: 12px;
+}
+
+.guide-page-content--article {
+  max-width: 82ch;
+}
+
+
+.guide-entry-text {
+  display: grid;
+  gap: 6px;
+  line-height: 1.45;
+  font-size: 1rem;
+  min-width: 0;
+}
+
+.guide-page-content .guide-entry-text small,
+.guide-figure figcaption {
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+}
+
+.app-page--guide .guide-page-content .guide-chip {
+  min-height: 36px;
+  white-space: normal;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.guide-page-content h2,
+.guide-page-content h3 {
+  margin: 10px 0;
+  line-height: 1.3;
+}
+
+.app-page--guide .guide-page-content p,
+.guide-page-content li {
+  margin: 0;
+  line-height: 1.65;
+}
+
+.guide-page-content .guide-article,
+.app-page--guide .guide-page-content .guide-section {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.guide-math {
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--surface-panel-inset);
+  border-radius: 8px;
+}
+
+.guide-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.guide-figure svg {
+  max-width: 360px;
+  width: 100%;
+  color: var(--ink-primary);
+}
+
+.guide-figure .guide-highlight {
+  stroke: var(--accent);
+}
+
+@media (max-width: 980px) {
+  .app-page--guide .guide-page-workbench {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .app-page--guide .guide-page-nav {
+    display: block;
+    padding: 6px;
+  }
+
+  .app-page--guide .guide-page-title,
+  .app-page--guide .guide-page-context-card {
+    display: none;
+  }
+
+  .app-page--guide .guide-page-route-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .app-page--guide .guide-page-route-actions button {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .app-page--guide .app-page-shell-footer span {
+    white-space: normal;
+  }
+
+  .app-page--guide .guide-page-main {
+    padding: 10px;
+  }
+
+  .guide-page-content .guide-entry {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+}
+
+.guide-jump {
+  margin-top: 16px;
+}
+
+@media (max-width: 840px) {
+  /* The shared mobile shell grows with its content. Guide owns its scroll position. */
+  .app-page.app-page--guide {
+    min-height: 0;
+    height: max(320px, calc(100dvh - 108px));
+  }
+}
+
+.guide-section summary {
+  cursor: pointer;
+  line-height: 1.6;
+  font-weight: 600;
+}
+
+.guide-section[open] summary {
+  margin-bottom: 12px;
+}
+
+.guide-section .guide-math {
+  max-width: 100%;
+  overflow-x: auto;
 }

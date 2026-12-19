@@ -3,29 +3,19 @@
 
 import type { GuideArticle, GuideExample } from '../../../types/calculator';
 
-type GuideExampleDraft = Omit<GuideExample, 'steps'> & { steps?: string[] };
-type GuideArticleDraft = Omit<GuideArticle, 'whatItIs' | 'howToUse' | 'examples'> & {
-  whatItIs?: string[];
-  whatItMeans?: string[];
-  howToUse?: string[];
-  examples: GuideExampleDraft[];
-};
-
-function defineGuideExample(example: GuideExampleDraft): GuideExample {
-  return {
-    steps: example.steps ?? [],
-    ...example,
-  };
+export function section(id: string, title: string, ...paragraphs: string[]): GuideArticle['sections'][number] {
+  return { id, title, paragraphs };
 }
 
-function defineGuideArticle(article: GuideArticleDraft): GuideArticle {
-  return {
-    whatItIs: article.whatItIs ?? [article.summary],
-    howToUse: article.howToUse ?? [],
-    ...article,
-    examples: article.examples.map(defineGuideExample),
-  };
+export function example(id: string, title: string, target: GuideExample['target'], explanation: string,
+  steps: string[], expected: string): GuideExample {
+  return { id, title, target, explanation, steps, expected };
 }
 
-export type { GuideArticleDraft, GuideExampleDraft };
-export { defineGuideArticle, defineGuideExample };
+export function why(id: string, title: string, formula: string, ...paragraphs: string[]) {
+  return { ...section(id, title, ...paragraphs), depth: 'Why it works' as const, formula };
+}
+
+export function deeper(id: string, title: string, ...paragraphs: string[]) {
+  return { ...section(id, title, ...paragraphs), depth: 'Go deeper' as const };
+}

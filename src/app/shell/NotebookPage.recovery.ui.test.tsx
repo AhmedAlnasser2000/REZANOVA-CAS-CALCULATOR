@@ -60,7 +60,7 @@ describe('NotebookPage recovery', () => {
       ...base,
       async load(libraryId) {
         if (libraryId === blockedRecord.libraryId) {
-          throw 'NOTEBOOK_SCHEMA_NEWER: This Notebook requires a newer Calcwiz version.';
+          throw 'NOTEBOOK_SCHEMA_NEWER: This Notebook requires a newer REZANOVA version.';
         }
         return base.load(libraryId);
       },
@@ -79,7 +79,7 @@ describe('NotebookPage recovery', () => {
       />,
     );
 
-    expect(await screen.findByText('Update Calcwiz to open this Notebook')).toBeInTheDocument();
+    expect(await screen.findByText('Update REZANOVA to open this Notebook')).toBeInTheDocument();
     expect(screen.getByText('The original local record has not been rewritten.')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Export raw recovery' }));
     expect(save).toHaveBeenCalledWith(expect.objectContaining({

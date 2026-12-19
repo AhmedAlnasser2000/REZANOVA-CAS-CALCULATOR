@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { MathStatic } from '../../components/MathStatic';
 import { getGuideArticle } from '../../lib/guide/content';
+import { SUBJECT_CHAPTERS, WORKSPACE_CHAPTERS } from '../../lib/guide/domains';
+import { exampleRows } from '../../lib/guide/examples';
 import type { GuideListEntry } from '../../lib/guide/navigation';
-import type { GuideArticle, GuideRoute, GuideRouteMeta } from '../../types/calculator';
+import type { GuideArticle, GuideExample, GuideRoute, GuideRouteMeta } from '../../types/calculator';
+import type { useGuideRuntime } from '../runtime/useGuideRuntime';
+import { GuideDiagram } from './GuideDiagram';
 
 export type GuideWorkspaceProps = {
   route: GuideRoute;
@@ -16,209 +21,101 @@ export type GuideWorkspaceProps = {
   onOpenGuideRoute: (route: GuideRoute) => void;
   onSetCurrentSelectionIndex: (index: number) => void;
   onSetGuideQuery: (query: string) => void;
-  onCopyGuideExample: (example: GuideArticle['examples'][number]) => void;
+  onCopyGuideExample: (example: GuideExample) => void;
+  onLaunch?: (example: GuideExample) => void;
+  reader?: ReturnType<typeof useGuideRuntime>['reader'];
 };
 
-export function GuideWorkspace({
-  route,
-  routeMeta,
-  listEntries,
-  currentSelectionIndex,
-  searchQuery,
-  article,
-  onOpenGuideRoute,
-  onSetCurrentSelectionIndex,
-  onSetGuideQuery,
-  onCopyGuideExample,
-}: GuideWorkspaceProps) {
-  const articleLike = route.screen === 'article';
-  const panelClassName =
-    `guide-page-content ${articleLike ? 'guide-page-content--article' : 'guide-page-content--menu'}`;
+function WorkedExample({ example, guide }: { example: GuideExample; guide: GuideWorkspaceProps }) {
+  const { target } = example;
+  const workspace = target.kind === 'equation' ? 'Equation' : target.kind === 'integration' ? 'New Integration' : 'Graphing';
+  return <section className="guide-section guide-example" data-section={example.id} tabIndex={-1}>
+    <span className="guide-breadcrumb">Worked example · {workspace}</span>
+    <h3>{example.title}</h3>
+    <p>{example.explanation}</p>
+    {target.kind === 'equation' && target.declarations?.map((row,i) => <div key={i}>
+      <strong>{row.keyword}</strong> <MathStatic latex={row.main} normalizeDisplay={false} />
+      {'where' in row && row.where && <> where <MathStatic latex={row.where} normalizeDisplay={false} /></>}
+      {'meaning' in row && <> · meaning {row.meaning}</>}
+    </div>)}
+    {exampleRows(example).map((latex,index) =>
+      <MathStatic key={index} block latex={latex} normalizeDisplay={false} className="guide-math" />)}
+    <ol className="guide-bullets">{example.steps.map(step => <li key={step}>{step}</li>)}</ol>
+    <p>{example.expected}</p>
+    <div className="guide-related-links">
+      <button className="guide-chip" onClick={() => guide.onCopyGuideExample(example)}>Copy Input</button>
+      {guide.onLaunch && <button className="guide-chip is-active" onClick={() => guide.onLaunch?.(example)}>Open in New Tab</button>}
+    </div>
+  </section>;
+}
 
-  return (
-    <section className={panelClassName} data-guide-screen={route.screen}>
-      {routeMeta ? (
-        <div className="equation-panel-header guide-panel-header">
-          <div className="equation-panel-copy">
-            <div className="guide-breadcrumbs">
-              {routeMeta.breadcrumb.map((segment) => (
-                <span key={`${route.screen}-workspace-${segment}`} className="guide-breadcrumb">
-                  {segment}
-                </span>
-              ))}
-            </div>
-            <div className="card-title-row">
-              <strong>{routeMeta.title}</strong>
-              <span className="guide-result-kind">{articleLike ? 'Article' : 'Reference'}</span>
-            </div>
-            <p className="equation-hint">{routeMeta.description}</p>
-          </div>
-        </div>
-      ) : null}
-
-      {(route.screen === 'home'
-        || route.screen === 'domain'
-        || route.screen === 'symbolLookup'
-        || route.screen === 'search') ? (
-          <>
-            {(route.screen === 'search' || route.screen === 'symbolLookup') ? (
-              <label className="guide-search-row guide-search-row-panel">
-                <span>{route.screen === 'symbolLookup' ? 'Filter symbols' : 'Search guide'}</span>
-                <input
-                  className="guide-search-input"
-                  value={searchQuery}
-                  onChange={(event) => onSetGuideQuery(event.target.value)}
-                  placeholder={route.screen === 'symbolLookup' ? 'sum, sigma, nCr, integral...' : 'Search domains, articles and symbols...'}
-                />
-              </label>
-            ) : null}
-            <div className="guide-list" tabIndex={-1}>
-              {listEntries.length === 0 ? (
-                <div className="guide-empty">
-                  <strong>No guide entries found</strong>
-                  <span>No active guide entries match this view yet.</span>
-                </div>
-              ) : listEntries.map((entry, index) => (
-                <button
-                  key={entry.id}
-                  className={`guide-entry ${index === currentSelectionIndex ? 'is-selected' : ''}`}
-                  onClick={() => onOpenGuideRoute(entry.route)}
-                  onFocus={() => onSetCurrentSelectionIndex(index)}
-                  onMouseEnter={() => onSetCurrentSelectionIndex(index)}
-                >
-                  <span className="launcher-entry-hotkey">{entry.hotkey ?? `${index + 1}`}</span>
-                  <span className="launcher-entry-content">
-                    <strong>{entry.title}</strong>
-                    <small>{entry.description}</small>
-                  </span>
-                  {'resultKind' in entry && entry.resultKind ? (
-                    <span className="guide-result-kind">{entry.resultKind}</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : null}
-
-      {route.screen === 'article' && article ? (
-        <div className="guide-article">
-          <section className="editor-card guide-section guide-teaching-panel">
-            <h3 className="guide-section-title">What It Is</h3>
-            <ul className="guide-bullets">
-              {article.whatItIs.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-          {article.whatItMeans?.length ? (
-            <section className="editor-card guide-section guide-meaning-panel">
-              <h3 className="guide-section-title">What It Means</h3>
-              <ul className="guide-bullets">
-                {article.whatItMeans.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          <section className="editor-card guide-section guide-teaching-panel">
-            <h3 className="guide-section-title">How To Use It</h3>
-            <ul className="guide-bullets">
-              {article.howToUse.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-          <section className="editor-card guide-section">
-            <h3 className="guide-section-title">Concepts</h3>
-            <ul className="guide-bullets">
-              {article.concepts.map((concept) => (
-                <li key={concept}>{concept}</li>
-              ))}
-            </ul>
-          </section>
-          <section className="editor-card guide-section">
-            <h3 className="guide-section-title">Where To Find It</h3>
-            <ul className="guide-bullets">
-              {article.whereToFindIt.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-          {article.examples.length > 0 ? (
-          <section className="editor-card guide-section">
-            <h3 className="guide-section-title">Worked Examples</h3>
-            <div className="guide-example-list">
-              {article.examples.map((example, index) => (
-                <article
-                  key={example.id}
-                  className={`guide-example ${index === currentSelectionIndex ? 'is-selected' : ''}`}
-                  onMouseEnter={() => onSetCurrentSelectionIndex(index)}
-                >
-                  <div className="card-title-row">
-                    <strong>{example.title}</strong>
-                    {index === currentSelectionIndex ? (
-                      <span className="guide-result-kind">Selected</span>
-                    ) : null}
-                  </div>
-                  <p>{example.explanation}</p>
-                  <ol className="guide-steps">
-                    {example.steps.map((step) => (
-                      <li key={step} className="guide-step">{step}</li>
-                    ))}
-                  </ol>
-                  <p className="guide-expected">Expected: {example.expected}</p>
-                  <div className="display-card-actions">
-                    <button type="button" onClick={() => onCopyGuideExample(example)}>Copy Expr</button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-          ) : null}
-          <section className="editor-card guide-section">
-            <h3 className="guide-section-title">Common Mistakes</h3>
-            <ul className="guide-bullets">
-              {article.pitfalls.map((pitfall) => (
-                <li key={pitfall}>{pitfall}</li>
-              ))}
-            </ul>
-          </section>
-          {article.exactVsNumeric?.length ? (
-            <section className="editor-card guide-section">
-              <h3 className="guide-section-title">Exact vs Numeric</h3>
-              <ul className="guide-bullets">
-                {article.exactVsNumeric.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {article.relatedArticleIds?.length ? (
-            <section className="editor-card guide-section">
-              <h3 className="guide-section-title">Related Topics</h3>
-              <div className="guide-related-links">
-                {article.relatedArticleIds.map((articleId) => {
-                  const relatedArticle = getGuideArticle(articleId);
-                  if (!relatedArticle) {
-                    return null;
-                  }
-
-                  return (
-                    <button
-                      key={articleId}
-                      className="guide-chip"
-                      onClick={() => onOpenGuideRoute({ screen: 'article', articleId })}
-                    >
-                      {relatedArticle.title}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
-        </div>
-      ) : null}
-
-    </section>
-  );
+export function GuideWorkspace(guide: GuideWorkspaceProps) {
+  const { route, routeMeta, listEntries, article, reader, onOpenGuideRoute: open } = guide;
+  const home = route.screen === 'home';
+  const links = (ids: string[]) => ids.map(id => {
+    const linked = getGuideArticle(id);
+    return linked && <button className="guide-chip" key={id} onClick={() => open({screen:'article',articleId:id})}>{linked.title}</button>;
+  });
+  const entries = (start: number, count: number) => <div className="guide-list">
+    {listEntries.slice(start,start+count).map((entry,i) => <button key={entry.id}
+      className="guide-entry" onClick={() => open(entry.route)}
+      onFocus={() => guide.onSetCurrentSelectionIndex(start+i)}>
+      <span className="guide-entry-text"><strong>{entry.title}</strong><small>{entry.description}</small></span>
+      {'resultKind' in entry && <span className="guide-result-kind">{entry.resultKind}</span>}
+    </button>)}
+  </div>;
+  const marked = article && reader?.bookmarks.includes(article.id);
+  return <section data-guide-screen={route.screen}
+    className={'guide-page-content ' + (article ? 'guide-page-content--article' : 'guide-page-content--menu')}>
+    {routeMeta && <header className="guide-panel-header">
+      <div className="guide-related-links">
+        {!home && reader && <button className="guide-chip" onClick={reader.back}>← Back</button>}
+        <span className="guide-breadcrumb">{routeMeta.breadcrumb.slice(0, article ? -1 : undefined).join(' / ')}</span>
+        {article && reader && <button className="guide-chip" aria-pressed={!!marked}
+          onClick={() => reader.toggleBookmark(article.id)}>{marked ? 'Remove bookmark' : 'Bookmark'}</button>}
+      </div>
+      <h2>{routeMeta.title}</h2>
+      <p>{routeMeta.description}</p>
+      {home && <nav className="guide-related-links guide-jump" aria-label="Reading paths">
+        <button className="guide-chip is-active" onClick={() => document.getElementById('guide-tasks')?.focus()}>Use REZANOVA</button>
+        <button className="guide-chip" onClick={() => document.getElementById('guide-subjects')?.focus()}>Explore Mathematics</button>
+      </nav>}
+    </header>}
+    {home && <>
+      {reader && reader.bookmarks.length > 0 && <section><h3>Bookmarks</h3>
+        <div className="guide-related-links">{links(reader.bookmarks)}</div></section>}
+      <section><h3 id="guide-tasks" tabIndex={-1}>Use REZANOVA</h3>{entries(0, WORKSPACE_CHAPTERS.length)}</section>
+      <section><h3 id="guide-subjects" tabIndex={-1}>Explore Mathematics</h3>{entries(WORKSPACE_CHAPTERS.length,SUBJECT_CHAPTERS.length)}</section>
+    </>}
+    {(route.screen === 'search' || route.screen === 'symbolLookup') && <label className="guide-search-row">
+      <span>{route.screen === 'search' ? 'Search Guide' : 'Filter symbols'}</span>
+      <input type="search" className="guide-search-input" value={guide.searchQuery} onChange={e => guide.onSetGuideQuery(e.target.value)}
+        placeholder={route.screen === 'search' ? 'Try parameters, a message or a formula' : 'Try sigma, ∫ or a command'} />
+    </label>}
+    {!home && !article && (listEntries.length ? entries(0,listEntries.length) :
+      <p role="status">{guide.searchQuery ? 'No match. Try a shorter phrase or a symbol.' : 'Search by topic, symbol, input or message.'}</p>)}
+    {article && <article className="guide-article">
+      <nav aria-label="On this page" className="guide-related-links">
+        {[...article.sections,...article.examples].map(part => <button className="guide-chip" key={part.id}
+          onClick={() => open({screen:'article',articleId:article.id,section:part.id})}>{part.title}</button>)}
+      </nav>
+      {article.sections.map(s => s.depth ? <details key={s.id} className="guide-section" data-section={s.id}
+        tabIndex={-1}>
+        <summary><span className="guide-breadcrumb">{s.depth}</span> · {s.title}</summary>
+        {s.diagram && <GuideDiagram kind={s.diagram} />}
+        {s.formula && <MathStatic block latex={s.formula} normalizeDisplay={false} className="guide-math" />}
+        {s.paragraphs.map(p => <p key={p}>{p}</p>)}
+      </details> : <section key={s.id} className="guide-section" data-section={s.id} tabIndex={-1}>
+        <h3 className="guide-section-title">{s.title}</h3>
+        {s.paragraphs.map(p => <p key={p}>{p}</p>)}
+        {s.messages && <details>
+          <summary>Messages covered here ({s.messages.length})</summary>
+          <ul className="guide-bullets">{s.messages.map(message => <li key={message}>{message}</li>)}</ul>
+        </details>}
+        {s.diagram && <GuideDiagram kind={s.diagram} />}
+      </section>)}
+      {article.examples.map(example => <WorkedExample key={example.id} example={example} guide={guide} />)}
+      <section><h3>Related reading</h3><div className="guide-related-links">{links(article.relatedArticleIds)}</div></section>
+    </article>}
+  </section>;
 }

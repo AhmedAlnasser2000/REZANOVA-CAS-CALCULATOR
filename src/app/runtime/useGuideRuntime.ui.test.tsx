@@ -72,7 +72,7 @@ describe('useGuideRuntime', () => {
     });
 
     expect(hook.result.current.guideArticle?.id).toBe('algebra-new-equation');
-    expect(hook.result.current.selectedGuideExample).toBeUndefined();
+    expect(hook.result.current.selectedGuideExample?.id).toBe('quadratic');
 
     act(() => {
       hook.result.current.setCurrentGuideSelectionIndex(1);
@@ -80,4 +80,29 @@ describe('useGuideRuntime', () => {
 
     expect(hook.result.current.guideSelection.article['algebra-new-equation']).toBe(1);
   });
+});
+
+it('remembers bookmarks and section offsets, keeps search history in session and resets only Guide', () => {
+  localStorage.clear();
+  localStorage.setItem('unrelated', 'safe');
+  const first = renderGuideRuntime().hook;
+  act(() => first.result.current.openGuideRoute({screen:'search', query:'solve'}));
+  act(() => first.result.current.reader.record(124));
+  act(() => first.result.current.openGuideRoute({screen:'article', articleId:'parameters'}));
+  act(() => {
+    first.result.current.reader.record(412,{articleId:'parameters', section:'cases', offset:12});
+    first.result.current.reader.toggleBookmark('parameters');
+    first.result.current.reader.back();
+  });
+  expect(first.result.current.guideSearchQuery).toBe('solve');
+  expect(first.result.current.reader.scroll.current).toBe(124);
+  first.unmount();
+  const second = renderGuideRuntime().hook;
+  expect(second.result.current.reader.visit).toEqual({route:{screen:'article', articleId:'parameters', section:'cases'},scroll:12});
+  expect(second.result.current.reader.bookmarks).toEqual(['parameters']);
+  act(() => second.result.current.reader.reset());
+  expect(second.result.current.guideRoute.screen).toBe('home');
+  expect(second.result.current.reader.bookmarks).toEqual([]);
+  expect(localStorage.getItem('unrelated')).toBe('safe');
+  localStorage.clear();
 });

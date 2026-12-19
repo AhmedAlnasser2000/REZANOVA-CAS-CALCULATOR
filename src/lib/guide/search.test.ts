@@ -23,9 +23,9 @@ describe('guide search', () => {
     expect(results.some((result) => result.title.includes('Σ') || result.description.toLowerCase().includes('sigma'))).toBe(true)
   })
 
-  it('keeps a symbol without an article on the symbol lookup', () => {
+  it('connects integral notation to the supported workspace', () => {
     const integral = searchGuide('integral', ACTIVE_CAPABILITIES).find((result) => result.kind === 'symbol')
 
-    expect(integral?.route.screen).toBe('symbolLookup')
+    expect(integral?.route).toEqual({screen:'article',articleId:'integrate'})
   })
 })

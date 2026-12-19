@@ -125,8 +125,8 @@ describe('NotebookPage', () => {
     expect(screen.getByRole('button', { name: 'Restore block inspector' })).toBeInTheDocument();
     expect(await screen.findAllByText('Saved locally')).not.toHaveLength(0);
     const titleStrip = document.querySelector('.app-page-shell-header--notebook');
-    expect(titleStrip).toHaveTextContent('Limits Notebook');
-    expect(titleStrip).not.toHaveTextContent('REZANOVA CAS');
+    expect(titleStrip).toBeNull();
+    expect(screen.getByRole('heading', {name:'Limits Notebook', level:1})).toBeInTheDocument();
     expect(await screen.findAllByText('0 words')).toHaveLength(2);
     expect(await screen.findByLabelText('Notebook rich document')).toBeInTheDocument();
     expect(document.querySelector('.notebook-rich-scroll-region')).not.toBeNull();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import {
   BookOpen,
   Keyboard,
@@ -74,19 +75,49 @@ function routeDescription(guide: GuideWorkspaceProps) {
 }
 
 export function GuidePage({ guide }: GuidePageProps) {
+  const main = useRef<HTMLElement>(null);
+  const { visit, scroll, expanded, record } = guide.reader ?? {};
+  const capturePosition = useCallback((node: HTMLElement) => {
+    const top = node.scrollTop;
+    const delta = (el: HTMLElement) => el.getBoundingClientRect().top - node.getBoundingClientRect().top;
+    const current = Array.from(node.querySelectorAll<HTMLElement>('[data-section]')).reverse().find(el => delta(el) <= 1);
+    record?.(top, guide.article ? {
+      expanded: Array.from(node.querySelectorAll('details[open]')).flatMap(el =>
+        el.closest<HTMLElement>('[data-section]')?.dataset.section ?? []),
+      articleId: guide.article.id, section: current?.dataset.section, offset: current ? Math.max(0, -delta(current)) : top,
+    } : undefined);
+  }, [record, guide.article]);
+  useLayoutEffect(() => {
+    const node = main.current;
+    if (!node || !visit) return;
+    const route = visit.route;
+    const anchor = route.screen === 'article' ? route.section : undefined;
+    const part = anchor && Array.from(node.querySelectorAll<HTMLElement>('[data-section]')).find(el => el.dataset.section === anchor);
+    for (const disclosure of node.querySelectorAll('details')) {
+      const id = disclosure.closest<HTMLElement>('[data-section]')?.dataset.section;
+      disclosure.open = !!id && (expanded?.current ? expanded.current.includes(id) : id === anchor);
+    }
+    node.scrollTop = scroll?.current ?? (part
+      ? node.scrollTop + part.getBoundingClientRect().top - node.getBoundingClientRect().top + (visit.scroll ?? 0)
+      : 0);
+    if (route.screen === 'search' || route.screen === 'symbolLookup') node.querySelector('input')?.focus({preventScroll:true});
+    else (part || node).focus({preventScroll:true});
+    capturePosition(node);
+    const onToggle = () => capturePosition(node);
+    node.addEventListener('toggle', onToggle, true);
+    return () => node.removeEventListener('toggle', onToggle, true);
+  }, [visit, scroll, expanded, capturePosition]);
   const selectedRouteLabel = routeLabel(guide);
   const selectedRouteDescription = routeDescription(guide);
   const activeRoute = activeGuideNavRoute(guide.route);
 
   return (
     <section className="app-page app-page--guide" data-testid="guide-page">
-      <header className="app-page-shell-header">REZANOVA CAS</header>
       <div className="guide-page-workbench">
         <aside className="guide-page-nav" aria-label="Guide routes">
           <div className="guide-page-title">
-            <span>REFERENCE PAGE</span>
             <h1>Guide</h1>
-            <p>Browse active topics and the symbol reference.</p>
+            <p>Help, syntax and mathematics.</p>
           </div>
           <div className="guide-page-route-actions">
             {GUIDE_NAV_ITEMS.map((item) => {
@@ -109,29 +140,24 @@ export function GuidePage({ guide }: GuidePageProps) {
             })}
           </div>
           <div className="guide-page-context-card">
-            <span>Current route</span>
+            <span>{guide.article ? 'Article' : 'In this view'}</span>
             <strong>{selectedRouteLabel}</strong>
             <p>{selectedRouteDescription}</p>
             <div className="guide-page-route-metadata" aria-label="Guide route details">
               <span>{guide.routeMeta?.breadcrumb.join(' / ') ?? 'Guide'}</span>
-              <span>{guide.listEntries.length} entries</span>
-            </div>
-          </div>
-          <div className="guide-page-brand">
-            <BookOpen aria-hidden="true" size={18} />
-            <div>
-              <strong>REZANOVA</strong>
-              <span>CAS</span>
+              {!guide.article && <span>{guide.listEntries.length} entries</span>}
             </div>
           </div>
         </aside>
-        <main className="guide-page-main" data-testid="guide-page-main">
+        <main ref={main} onScroll={e => capturePosition(e.currentTarget)} tabIndex={-1} className="guide-page-main" data-testid="guide-page-main">
           <GuideWorkspace {...guide} />
         </main>
       </div>
       <footer className="app-page-shell-footer">
-        <span>Ready</span>
-        <span>Workspace: Guide</span>
+        <span role="status">{guide.reader?.sessionOnly ? 'Reading data available this session only' : 'Ready'}</span>
+        {guide.reader && <button className="guide-chip" onClick={() => {
+          if (window.confirm('Clear Guide bookmarks and reading position on this device?')) guide.reader?.reset();
+        }}>Clear reading data</button>}
       </footer>
     </section>
   );

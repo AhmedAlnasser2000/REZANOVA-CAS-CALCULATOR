@@ -74,7 +74,7 @@ test.describe('GRAPHING-UI1 layout', () => {
           expect(layout.footerBottom).toBeLessThanOrEqual(layout.innerHeight);
           expect(layout.scrollHeight).toBeLessThanOrEqual(layout.innerHeight);
         } else {
-          // Very short: the header and status bar make room; past a 240 px minimum the window scrolls vertically only.
+          // Very short: the status bar makes room; past a 240 px minimum the window scrolls vertically only.
           expect(layout.footerHidden).toBe(true);
           expect(layout.panelBottom).toBeLessThanOrEqual(layout.scrollHeight);
         }
@@ -169,7 +169,10 @@ test.describe('GRAPHING-UI1 menus', () => {
     const menu = page.locator('.graph-add-item-menu');
     await button.click();
     await expect(menu).toBeVisible();
-    await page.locator('.graph-page-header').click();
+    await expect(page.locator('.graph-page > header')).toHaveCount(0);
+    const brand = page.locator('.graph-page-footer .graph-footer-brand');
+    await expect(brand).toContainText('Graphing');
+    await brand.click();
     await expect(menu).toHaveCount(0);
     await button.click();
     await page.keyboard.press('Escape');
@@ -309,7 +312,7 @@ test('closes the New Equation Example picker on an outside press and Escape', as
   await expect(picker).toHaveAttribute('open', '');
   // The native toggle event reaches React a moment after the attribute changes.
   await page.waitForTimeout(150);
-  await workspace.locator('.ne-tip').click();
+  await workspace.getByRole('heading', {name:'Equation', exact:true}).click();
   await expect(picker).not.toHaveAttribute('open', '');
   await summary.click();
   await expect(picker).toHaveAttribute('open', '');

@@ -10,7 +10,8 @@ export type NotebookToolTarget = {
 };
 
 export const NOTEBOOK_TOOL_TARGETS: readonly NotebookToolTarget[] = [
-  { id: 'calculate', label: 'Calculate', live: true },
+  // Calculate is being rebuilt (G1 STRIP1): AppMain refuses it with its notice, so it is offered for authoring only.
+  { id: 'calculate', label: 'Calculate', live: false },
   { id: 'equation', label: 'Equation', live: true },
   { id: 'trigonometry', label: 'Trigonometry', live: false },
   { id: 'statistics', label: 'Statistics', live: false },

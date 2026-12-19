@@ -23,14 +23,21 @@ export function useNewIntegrationRuntime(workspaces: ReturnType<typeof useWorksp
       ...(v[id]?.phase==='exporting'&&v[id]?.response?{response:{...v[id].response!,exportUnavailable:'Saved-file preparation was stopped.'}}:{})}}));
   }, []);
   const create = useCallback((draft: IntegrationDraft, title = 'New Integration') => current.current.createNewIntegrationTabs([{title, state: {...draft, formulaView: 'compact'}}])[0], []);
-  const open = useCallback(() => {
+  const openDraft = useCallback((source?: string) => {
     if (!enteredRef.current) {
       enteredRef.current = true; setEntered(true);
       const saved = loadIntegrationDrafts(localStorage);
-      if (saved.length) {current.current.createNewIntegrationTabs(saved.map(v => ({title: v.title, state: {...v.draft, formulaView: v.formulaView ?? 'compact'}}))); return;}
+      if (saved.length) {
+        current.current.createNewIntegrationTabs(saved.map(v => ({
+          title: v.title, state: {...v.draft, formulaView: v.formulaView ?? 'compact'},
+        })));
+        // First opening from Guide must restore the user's work and still create a separate example.
+        if (source === undefined) return;
+      }
     }
-    create(readIntegrationDraft(null));
+    create({...readIntegrationDraft(null), source:source ?? ''});
   }, [create]);
+  const open = useCallback(() => openDraft(), [openDraft]);
   const change = useCallback((id: string, draft: IntegrationDraft) => {
     jobs.current.get(id)?.abort(); jobs.current.delete(id);
     revisions.current.set(id, (revisions.current.get(id) ?? 0) + 1);
@@ -94,6 +101,6 @@ export function useNewIntegrationRuntime(workspaces: ReturnType<typeof useWorksp
     }
   }, [entered, workspaces.workspaceInstances, workspaces.activeInstanceId, setView]);
   useEffect(() => {const running = jobs.current; return () => {for (const job of running.values()) job.abort(); running.clear();};}, []);
-  return {views, open, change, run, stop, setFormulaView};
+  return {views, open, openDraft, change, run, stop, setFormulaView};
 }
 export type NewIntegrationRuntime = ReturnType<typeof useNewIntegrationRuntime>;

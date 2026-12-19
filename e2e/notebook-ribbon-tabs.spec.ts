@@ -55,7 +55,8 @@ test('Notebook ribbon separates Home, Insert, Layout, and File without disturbin
   const workspaceTabsBefore = await workspaceTabs.boundingBox();
   const ribbonTabs = page.getByRole('tablist', { name: 'Notebook ribbon tabs' });
   const toolbar = page.getByLabel('Notebook formatting toolbar');
-  await expect(page.locator('.app-page-shell-header--notebook')).toHaveText('Untitled Notebook');
+  await expect(page.locator('.app-page--notebook > .app-page-shell-header')).toHaveCount(0);
+  await expect(page.getByLabel('Notebook outline').getByRole('heading', {name:'Untitled Notebook', level:1})).toBeVisible();
   await expect(page.getByRole('button', { name: 'File', exact: true })).toBeVisible();
   await expect(ribbonTabs.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   await expect(ribbonTabs.getByRole('tab', { name: 'Insert' })).toHaveAttribute('aria-selected', 'false');

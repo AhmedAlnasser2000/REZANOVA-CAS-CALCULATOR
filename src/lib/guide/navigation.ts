@@ -16,7 +16,7 @@ import {
   getGuideArticlesForDomain,
 } from './content';
 import { getActiveGuideSymbols } from './symbols';
-import { searchGuide } from './search';
+import { searchGuide, symbolMatches } from './search';
 
 export type GuideListEntry =
   | {
@@ -42,18 +42,17 @@ export function symbolRoute(articleIds: readonly string[], query: string): Guide
 
 export function getGuideRouteMeta(
   route: GuideRoute,
-  enabledCapabilities: readonly CapabilityId[],
 ): GuideRouteMeta {
   switch (route.screen) {
     case 'home':
       return {
-        title: 'Guide Home',
+        title: 'What would you like to do?',
         breadcrumb: ['Guide', 'Home'],
-        description: 'Browse active topics and the symbol reference.',
+        description: 'Choose a task or follow a mathematical question.',
         focusTarget: 'menu',
       };
     case 'domain': {
-      const domain = getActiveGuideDomains(enabledCapabilities).find((item) => item.id === route.domainId);
+      const domain = getActiveGuideDomains().find((item) => item.id === route.domainId);
       return {
         title: domain?.title ?? 'Domain',
         breadcrumb: ['Guide', domain?.title ?? 'Domain'],
@@ -63,7 +62,7 @@ export function getGuideRouteMeta(
     }
     case 'article': {
       const article = getGuideArticle(route.articleId);
-      const domain = article ? getActiveGuideDomains(enabledCapabilities).find((item) => item.id === article.domainId) : undefined;
+      const domain = article ? getActiveGuideDomains().find((item) => item.id === article.domainId) : undefined;
       return {
         title: article?.title ?? 'Article',
         breadcrumb: ['Guide', domain?.title ?? 'Article', article?.title ?? 'Article'],
@@ -75,7 +74,7 @@ export function getGuideRouteMeta(
       return {
         title: 'Symbol Lookup',
         breadcrumb: ['Guide', 'Symbol Lookup'],
-        description: 'Search active symbols, operators, keyboard pages, and support levels.',
+        description: 'Search active symbols, operators, keyboard pages and typed commands. A key inserts notation. Check the workspace article for evaluation support.',
         focusTarget: 'search',
       };
     case 'search':
@@ -131,7 +130,7 @@ export function getGuideListEntries(
 ): GuideListEntry[] {
   switch (route.screen) {
     case 'home':
-      return getActiveGuideHomeEntries(enabledCapabilities).map((entry) => ({
+      return getActiveGuideHomeEntries().map((entry) => ({
         id: entry.id,
         hotkey: entry.hotkey,
         title: entry.title,
@@ -140,7 +139,7 @@ export function getGuideListEntries(
       }));
     case 'domain':
       return getGuideArticlesForDomain(route.domainId)
-        .filter((article) => getActiveGuideArticles(enabledCapabilities).some((candidate) => candidate.id === article.id))
+        .filter((article) => getActiveGuideArticles().some((candidate) => candidate.id === article.id))
         .map((article, index) => ({
           id: article.id,
           hotkey: `${index + 1}`,
@@ -150,20 +149,11 @@ export function getGuideListEntries(
         }));
     case 'symbolLookup':
       return getActiveGuideSymbols(enabledCapabilities)
-        .filter((symbol) => {
-          const query = route.query.trim().toLowerCase();
-          if (!query) {
-            return true;
-          }
-
-          return symbol.label.toLowerCase().includes(query)
-            || symbol.meaning.toLowerCase().includes(query)
-            || (symbol.keyboardPageId ?? '').toLowerCase().includes(query);
-        })
+        .filter(symbol => symbolMatches(symbol, route.query))
         .map((symbol) => ({
           id: symbol.id,
           title: symbol.label,
-          description: `${symbol.meaning} • ${symbol.keyboardPageId ?? 'no page'}`,
+          description: `${symbol.meaning} ${symbol.latex} • ${symbol.keyboardPageId ?? 'no page'}`,
           route: symbolRoute(symbol.articleIds, route.query),
           resultKind: 'symbol' as const,
         }));

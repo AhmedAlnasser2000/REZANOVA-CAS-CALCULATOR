@@ -89,7 +89,7 @@ function classifyOpenFailure(error: unknown): NotebookOpenFailure {
   if (message.includes('NOTEBOOK_SCHEMA_NEWER')) {
     return {
       kind: 'newer-schema',
-      message: 'This Notebook was created by a newer Calcwiz version. Update Calcwiz to open it.',
+      message: 'This Notebook was created by a newer REZANOVA version. Update REZANOVA to open it.',
     };
   }
   if (message.includes('NOTEBOOK_SCHEMA_PRE_V6')) {
@@ -106,7 +106,7 @@ function classifyOpenFailure(error: unknown): NotebookOpenFailure {
   }
   return {
     kind: 'storage',
-    message: 'Calcwiz could not access local Notebook storage.',
+    message: 'REZANOVA could not access local Notebook storage.',
   };
 }
 
