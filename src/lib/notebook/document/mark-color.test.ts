@@ -51,6 +51,20 @@ describe('Notebook mark colours (OFFLINE1 security review)', () => {
     for (const value of [undefined, null, 7, {}]) expect(notebookMarkColor(value)).toBeUndefined();
   });
 
+  it('answers at once on values built to make a pattern backtrack (found in security testing)', () => {
+    const started = performance.now();
+    for (const digits of [400, 5_000, 200_000]) {
+      expect(notebookMarkColor(`rgb(${'1'.repeat(digits)}x`)).toBeUndefined();
+      expect(notebookMarkColor(`rgb(${'1 '.repeat(digits)}x`)).toBeUndefined();
+      expect(notebookMarkColor(`${'a'.repeat(digits)}1`)).toBeUndefined();
+      expect(notebookMarkDocxColor(`rgb(${'1'.repeat(digits)}`)).toBeUndefined();
+    }
+    expect(performance.now() - started).toBeLessThan(500);
+    // Adjacent digits are one number, never three.
+    expect(notebookMarkColor('rgb(123)')).toBeUndefined();
+    expect(notebookMarkColor('rgb(1 2)')).toBeUndefined();
+  });
+
   it('gives Word six hex digits, or nothing', () => {
     expect(notebookMarkDocxColor('#c5dda9')).toBe('c5dda9');
     expect(notebookMarkDocxColor('#abc')).toBe('aabbcc');

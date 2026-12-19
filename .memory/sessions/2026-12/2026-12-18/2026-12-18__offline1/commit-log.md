@@ -46,3 +46,14 @@
      - a lock that `npm ci` accepts.
    - **Not run yet:** the full CI set, which waits for the user's approval.
 
+## Commits by Claude Fable 5.2 (after the user's model switch, 2026-12-19; see `handoff-2026-12-19.md`)
+
+10. Security testing's fixes (spec §11), committed locally and not pushed (user):
+    - **The colour check's hang:** `mark-color.ts` requires separators between components and caps length at 64. `mark-color.test.ts` has 6 tests; the new one refuses 200,000-character values within 500 ms.
+    - **The whole-app blank:** `math-static-markup-cache.ts` catches MathLive's refusal and shows the source as escaped text (4 tests). Re-tested in the browser: the forged History entry draws as text, the app stays up, and nothing executed after 120 hovers and clicks.
+    - **`SECURITY.md`** rewritten for REZANOVA CAS, with the repository's current reporting link.
+    - **The handoff note** (`handoff-2026-12-19.md`).
+    - **Checks:** `tsc -b` (TypeScript 7), ESLint on the changed files, both test files, the build.
+    - **Not run:** the full CI set, which waits for the user's approval.
+    - **Test scripts** stayed in the session scratchpad (`sec2/`, `phone2/`).
+

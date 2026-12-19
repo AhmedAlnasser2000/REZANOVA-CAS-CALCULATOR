@@ -12,13 +12,23 @@
  * Anything else is dropped, so the mark keeps its default colour and the document still opens.
  */
 
+// No real colour is longer than this, and the cap bounds the work the patterns below can do on a hostile value.
+const MAX_LENGTH = 64;
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/iu;
-const FUNCTIONAL = /^(?:rgba?|hsla?)\(\s*(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:%|deg|grad|rad|turn)?\s*[,/]?\s*){3,4}\)$/iu;
+// Three numbers and an optional alpha, with a separator required between them, so a value has one reading only.
+// (An earlier pattern let adjacent digits split into components in many ways: 400 digits took it 7 seconds.)
+const NUMBER = String.raw`[+-]?(?:\d{1,10}(?:\.\d{0,10})?|\.\d{1,10})(?:%|deg|grad|rad|turn)?`;
+const BETWEEN = String.raw`(?:\s*,\s*|\s+)`;
+const FUNCTIONAL = new RegExp(
+  String.raw`^(?:rgba?|hsla?)\(\s*${NUMBER}${BETWEEN}${NUMBER}${BETWEEN}${NUMBER}(?:\s*[,/]\s*${NUMBER})?\s*\)$`,
+  'iu',
+);
 const NAMED = /^[a-z]{3,32}$/iu;
 
 export function notebookMarkColor(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
+  if (typeof value !== 'string' || value.length > MAX_LENGTH * 4) return undefined;
   const color = value.trim();
+  if (color.length > MAX_LENGTH) return undefined;
   return HEX.test(color) || FUNCTIONAL.test(color) || NAMED.test(color) ? color : undefined;
 }
 

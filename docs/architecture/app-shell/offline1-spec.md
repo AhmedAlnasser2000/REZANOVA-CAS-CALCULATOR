@@ -245,3 +245,48 @@ Names that changed in TypeScript 7's AST: `EndOfFileToken` is `EndOfFile`; `isTy
 - typescript-eslint keeps TypeScript 6. It moves when its own TypeScript 7 support is stable.
 - The website keeps TypeScript 6.0.3 until Astro's checker accepts TypeScript 7.
 
+## 11. Security testing (2026-12-19, by Claude Fable 5.2 after the user switched models)
+
+The user asked for intensive testing of the app and the repository before the pull request is pushed. Every test ran locally against our own build. Sections 1–10 were written by Claude Opus 5.5 and stand as they are; the handoff is recorded in the dossier (`handoff-2026-12-19.md`).
+
+**Found and fixed:**
+
+1. **The colour check of §9 could be made to hang.** Its pattern let adjacent digits split into components in many ways: a 400-digit value took it 7.4 s, and 800 digits more than two minutes, on the main thread, each time the document opened. The pattern now requires a separator between components and refuses anything over 64 characters. Values of 200,000 characters are refused at once, and the app's palettes and pasted colours still pass. The fault was in a commit that had not been pushed.
+2. **One stored value could blank the whole app.** MathLive refuses a link with a `javascript:` address by throwing. The shared static renderer (`src/lib/display/math-static-markup-cache.ts`) did not catch that, and the app has no error boundary, so one such History entry unmounted everything, tab strip included, whenever History drew it as rendered mathematics. The renderer now shows the source as escaped text. No code ran in either state.
+3. **`SECURITY.md` was out of date** (user): the old name, and a private-reporting link to a repository name no longer in use. It is rewritten, with the web app and its offline worker in scope.
+
+**Tested and found sound:**
+
+- **Stored data.** Everything in `localStorage` was poisoned six ways (HTML and hostile LaTeX appended to or replacing every string, prototype keys on every object, non-JSON), injected before the app's own scripts so the app could not overwrite it. Forged History entries that pass the schema were drawn in both display modes, and 120 elements were hovered and clicked. Nothing executed; no event-handler attribute, `javascript:` link or outside request appeared; no prototype was polluted.
+- **HTML sinks.** Three exist: two take MathLive's markup, one parses the clipboard's HTML inertly and reads one size-capped attribute.
+- **Regular expressions.** All 282 literals in `src` were scanned for a repeated group holding a repeat. The four hits are unambiguous, since each repeat needs a separator its body cannot match. One dynamic pattern (the Equation row's `where` detection) is quadratic, 2.1 s on 32,000 spaces, but runs only on what the user types into their own row.
+- **The engine,** through the real Equation page, with 13 hostile inputs:
+  - deep nesting and a 100,000-digit number are refused by resource limits;
+  - an exponent tower and `(x+1)^100000` are stopped by the memory limit;
+  - unbalanced and odd-Unicode input gets a clear error;
+  - the page never froze (at most 1 s of lag), and a normal problem solved afterwards every time.
+
+  `x^999999999 = 1` was still running at 60 s, in its worker, with Stop available: a limits question for the Equation track.
+- **The repository:**
+  - no secret or key file in 1,901 commits;
+  - every npm package comes from the npm registry with a sha512 hash, and every crate from crates.io;
+  - the Rust core has no outside dependency.
+- **The desktop app:**
+  - its capabilities are minimal;
+  - record ids are hashed before they name files, and asset ids must be SHA-256;
+  - the media server listens on 127.0.0.1 behind a random token;
+  - an export's path comes only from the system's save dialog.
+
+**Measured for the user's decision** (report-only, the whole app exercised):
+- **Trusted Types** would report about 110 writes: MathLive and React writing HTML, the workers and the service worker being started, and zod's probe. Enforcing it needs a policy loaded before every other script.
+- **A style policy without inline styles** is not feasible: React and MathLive set inline styles 493 times.
+
+**Weaknesses noted, not yet changed:**
+- no checkout sets `persist-credentials: false`, so the token stays on disk while `npm ci` runs install scripts;
+- Dependabot watches only the GitHub Actions;
+- npm's `min-release-age` is unset;
+- the headers have no `Strict-Transport-Security`;
+- the service worker does not verify the bytes it caches;
+- the app has no error boundary;
+- the desktop policy of decision 14 is still to come.
+
