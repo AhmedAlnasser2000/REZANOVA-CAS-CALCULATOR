@@ -1,6 +1,6 @@
 # DEAD-CODE-REMOVAL1: the app's zombie code removed, and kept from coming back
 
-**Status (2026-12-20):** G0 (the map), G1 (dead files and names), G2 (test-only leftovers) and G3 (export clutter outside Graphing) built on `claude/dead-code-removal1` from main
+**Status (2026-12-20):** G0 (the map), G1 (dead files and names), G2 (test-only leftovers), G3 (export clutter outside Graphing) and G4 (two unused packages) built on `claude/dead-code-removal1` from main
 `613476ee5`; G2–G6 follow. A removal across workspaces, so it follows OLD-CODE-REMOVAL's rule: the map first, nothing
 deleted without the owner's go. Dossier: `.memory/sessions/2026-12/2026-12-20/2026-12-20__dead-code-removal1/` (the
 full map is its `g0-map.md`).
@@ -102,9 +102,19 @@ review of it.
   MathJSON-coverage and file-size validators; the sweep outside Graphing: nothing dead, no needless export, no unused
   re-export.
 
-### G4–G6 (planned)
+### G4: two unused packages (built)
 
-G4 the packages; G5 the
+- `decimal.js` (a dependency nothing imports) and `@typescript-eslint/eslint-plugin` (a development dependency the lint
+  configuration takes through `typescript-eslint`) leave `package.json` and the lock file's root entries
+  (`npm uninstall --package-lock-only`). Both stay installed as dependencies of Compute Engine and jsdom, and of
+  `typescript-eslint`, at the same versions (`npm ls --package-lock-only`); nothing installed changes. npm also
+  refreshed its own index of the existing install (`node_modules/.package-lock.json`), which still lists both.
+- **Checked:** the lock file's change is exactly the two root entries; `npm run test:ci-gate-alignment` (64) passes;
+  ESLint loads its configuration and passes.
+
+### G5–G6 (planned)
+
+G5 the
 permanent check; G6 the records, the full verification once and the pull request.
 
 ## Attribution

@@ -33,5 +33,9 @@
   `test:printer-migration`, `test:result-contract`, `test:mathjson-coverage`, `test:file-sizes` pass. Main's own CI on
   `613476ee5` (run 50544172757): every job a success, `rust-core` in 28 min 04 s.
 
+- **G4:** `npm uninstall --package-lock-only --ignore-scripts decimal.js @typescript-eslint/eslint-plugin`; the lock
+  diff is the two root entries; `npm ls --package-lock-only` resolves `decimal.js` under Compute Engine and jsdom and the
+  plugin under `typescript-eslint`; `test:ci-gate-alignment` 64 pass; ESLint loads and passes.
+
 ## Not checked yet
 - The full static gate list, the production build, the golden tests and Playwright: once, on the final code (G6).
