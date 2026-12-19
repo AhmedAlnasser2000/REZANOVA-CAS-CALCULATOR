@@ -7,7 +7,7 @@ import { PHONE_MEDIA_QUERY } from '../lib/device/phone';
 import { MathEditor } from './MathEditor';
 
 // OFFLINE1 decisions 21–25: what MathEditor does differently on a phone.
-type Keyboard = { layouts: readonly unknown[]; hide: () => void; visible: boolean; boundingRect: DOMRect };
+type Keyboard = { layouts: readonly unknown[]; show: () => void; hide: () => void; visible: boolean; boundingRect: DOMRect };
 const keyboard = () => window.mathVirtualKeyboard as unknown as Keyboard;
 const originalMatchMedia = window.matchMedia;
 
@@ -75,5 +75,43 @@ describe('MathEditor on a phone', () => {
     render(<MathEditor value="" onChange={() => {}} dataTestId="desktop-field" />);
     fireEvent.focus(screen.getByTestId('desktop-field'));
     expect(keyboard().layouts).toEqual([]);
+  });
+
+  // PHONE-KEYBOARD-FIX: setting the pages makes MathLive build its keyboard again, so they are set only when they change.
+  it('sets the keyboard pages once, not again on every focus', () => {
+    setPhone(true);
+    const board = keyboard();
+    let stored: readonly unknown[] = [];
+    let sets = 0;
+    // MathLive keeps its own frozen copy of the list, with the same items.
+    Object.defineProperty(board, 'layouts', { configurable: true, get: () => stored, set: (next: readonly unknown[]) => { sets += 1; stored = Object.freeze([...next]); } });
+    try {
+      render(<MathEditor value="" onChange={() => {}} dataTestId="field" />);
+      const field = screen.getByTestId('field');
+      fireEvent.focus(field);
+      fireEvent.blur(field);
+      fireEvent.focus(field);
+      expect(sets).toBe(1);
+      expect(labels()).toEqual(['123', 'f(x)', 'abc']);
+    } finally {
+      Object.defineProperty(board, 'layouts', { configurable: true, writable: true, value: [] });
+    }
+  });
+
+  it('opens the keyboard when the field is touched, on a phone only', () => {
+    const show = vi.fn(() => { keyboard().visible = true; });
+    Object.assign(keyboard(), { show });
+    setPhone(false);
+    const { unmount } = render(<MathEditor value="" onChange={() => {}} dataTestId="field" />);
+    fireEvent.pointerDown(screen.getByTestId('field'));
+    fireEvent.pointerUp(screen.getByTestId('field'));
+    expect(show).not.toHaveBeenCalled();
+    unmount();
+
+    setPhone(true);
+    render(<MathEditor value="" onChange={() => {}} dataTestId="field" />);
+    fireEvent.pointerDown(screen.getByTestId('field'));
+    fireEvent.pointerUp(screen.getByTestId('field'));
+    expect(show).toHaveBeenCalledTimes(1);
   });
 });

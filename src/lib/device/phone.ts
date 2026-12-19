@@ -14,7 +14,10 @@ export function isPhone(target: MediaHost | undefined = typeof window === 'undef
   return Boolean(target?.matchMedia?.(PHONE_MEDIA_QUERY).matches);
 }
 
-/** On a phone MathLive's keyboard opens only from its keyboard icon, never by itself on focus (OFFLINE1 decision 9). */
+/**
+ * On a phone MathLive does not open its keyboard by itself on focus: src/lib/virtual-keyboard/phone-keyboard-open.ts
+ * opens it when a field is touched (PHONE-KEYBOARD-FIX, user 2026-12-19, replacing OFFLINE1 decision 9's icon-only rule).
+ */
 export function mathKeyboardPolicy(target?: MediaHost): 'auto' | 'manual' {
   return isPhone(target) ? 'manual' : 'auto';
 }

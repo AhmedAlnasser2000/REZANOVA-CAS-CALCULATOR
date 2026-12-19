@@ -528,13 +528,13 @@ test('New Equation: the look, spaces, full-window pages, focus and high contrast
   await expect.poll(ink).toBe('rgb(255, 255, 255)');
   expect(plainInk).not.toBe('rgb(255, 255, 255)');
 
-  // Phone width: a declaration's field stays beside its key.
+  // Phone width: a declaration's key sits above its field, which has the row's width (OFFLINE1 decision 20, A).
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('combobox', { name: 'Row 1 kind' }).selectOption('param');
   const key = await page.getByRole('combobox', { name: 'Row 1 kind' }).boundingBox();
   const field = await page.getByTestId('new-equation-row-1').boundingBox();
-  expect(key!.x + key!.width).toBeLessThanOrEqual(field!.x);
-  expect(Math.abs(key!.y - field!.y)).toBeLessThan(field!.height);
+  expect(key!.y + key!.height).toBeLessThanOrEqual(field!.y);
+  expect(field!.width).toBeGreaterThan(390 * 0.75);
   await expect(page.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('param');
   await page.screenshot({ path: testInfo.outputPath('phone.png'), fullPage: true });
 });
