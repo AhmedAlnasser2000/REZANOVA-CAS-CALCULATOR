@@ -110,7 +110,7 @@
     "test:app-state-contracts": "vitest run src/lib/app-state src/types/calculator/runtime-contracts.test.ts",
     "test:launch-preflight": "node --test tools/check-tauri-linux-deps.test.mjs tools/fix-linux-watch-limits.test.mjs",
     "test:app-identity": "node --test tools/check-app-identity.test.mjs",
-    "test:security-policy-source": "node --test tools/security-policy.test.mjs && node tools/security-policy.mjs --check",
+    "test:security-policy-source": "node --test tools/security-policy.test.mjs tools/desktop-policy-check.test.mjs && node tools/security-policy.mjs --check",
     "test:offline-app": "node --test tools/service-worker-plan.test.mjs",
     "test:bundle-size": "node tools/report-bundle-size.mjs --check",
     "test:unit": "node tools/build-input-wasm.mjs && node tools/build-integration-wasm.mjs && node tools/build-equation-wasm.mjs && vitest run --maxWorkers=4",

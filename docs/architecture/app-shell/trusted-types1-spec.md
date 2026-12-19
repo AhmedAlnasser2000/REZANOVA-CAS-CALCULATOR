@@ -33,6 +33,7 @@ The user also asked what other advanced measures are missing. Four are taken int
 | 4 | Embedding | **Its own later gate, EMBED:** a dedicated `/embed` page that chosen sites may frame. The full app stays unframeable (`frame-ancestors 'none'`), so nobody can trick clicks on a user's saved History and Notebook. |
 | 5 | The fuzzing tool | **`cargo-fuzz`** (user: "option 1 welcomed"): a separate fuzz crate outside the core's workspace, with a nightly compiler in its CI jobs only. A named exception to the core's "no outside libraries" and pinned-compiler rules: the package is for development only, is not a math library and never ships, and the product still builds only with the pinned compiler. Every finding becomes an ordinary test on the pinned compiler. |
 | 6 | When fuzzing runs | **Weekly deep, replay on pull requests** (user asked "what happens if we make it for every pull request? longwer?"; then "Weekly deep + replay per PR (Recommended)"): weekly, a long random run, about 30 minutes per target. On pull requests that change the reader or the engine, only the saved inputs are replayed, with no randomness, in about a minute, so a pull request fails only when it breaks an input that worked before. |
+| 7 | Freezing built-in objects | **Our own safe freeze, on web and desktop** ("Our own safe freeze (Recommended)", asked during the build): Tauri's `freezePrototype` setting stops the app from starting, so the app freezes `Object.prototype` itself in a way its libraries survive. Tauri's setting stays off. See §4.2. |
 
 **Already decided in OFFLINE1 and unchanged:** HSTS is not added now (decision 19); the desktop policy is checked on WebKitGTK (decision 14).
 
@@ -96,11 +97,22 @@ A fourth, private policy, `rezanova-inert`, only feeds the guard's own inert par
 
 ### 4.2 The desktop app's policy
 
-- `src-tauri/tauri.conf.json` gets the web policy, plus only what Tauri needs: its command channel in `connect-src`, its asset protocol for images, and the local media server (127.0.0.1, behind its token) in `media-src`. Tauri adds the hashes of its own scripts.
-- `freezePrototype` is turned on, so page code cannot rewrite built-in objects.
+- `src-tauri/tauri.conf.json` gets the web policy, plus only what the desktop app needs:
+  - its command channel in `connect-src` (`ipc:` on Linux and macOS, `http://ipc.localhost` on Windows);
+  - Notebook's local media server (127.0.0.1 on a port chosen at start, behind a token in the address) in `media-src`.
+  - **Nothing for Tauri's asset protocol:** it is switched off in the app, so there is nothing to allow (found during the build; the design had listed it).
+- Tauri sends the policy as a response header. It adds hashes only for inline scripts in `index.html`, and there are none, so the policy the app runs under is exactly the one written here.
+- **Built-in objects are frozen by the app itself, on web and desktop** (decision 7; `src/lib/security/freeze-prototype.ts`, called first by `src/lib/security/install.ts`).
+  - **The attack it stops:** prototype pollution. Hostile data that reaches a careless merge plants a property on `Object.prototype`, and every object in the page then seems to have it.
+  - **Why not Tauri's `freezePrototype` setting:** it is a plain `Object.freeze(Object.prototype)`. JavaScript then also refuses `mine.toString = …` on any object that merely inherits `toString`. The number library inside Compute Engine does that at start-up, so the app did not start, in Chromium and in WebKitGTK (measured). `tools/security-policy.mjs --check` now fails if that setting is turned on.
+  - **How ours differs:** each method of `Object.prototype` is first turned into a getter and setter. Reading gives the same function as before; assigning through an object of your own gives that object an ordinary property of its own. Then the object is frozen. Nothing can be added to it, replaced on it or removed from it.
+  - **The legitimate use it blocks:** code that adds its own property to `Object.prototype` (an old polyfill, a plug-in doing so on purpose). None of ours does. A known limit for the EMBED gate and for integrated apps, which run in their own frame or through an interface (the security definition, §1).
+  - **Not covered:** the workers. Each has built-in objects of its own, never touches the page, and Tauri's setting would not have reached them either.
+  - **Cost, measured in Chromium:** about 1 to 3 nanoseconds a call on `hasOwnProperty`, `toString` and `valueOf` (5 million calls: 58, 62 and 58 ms frozen; 54, 57 and 42 ms not).
 - **One source for both policies:** `tools/security-policy.mjs` holds the directives and writes the web header and the desktop setting. `test:ci-gate-alignment` fails if either drifts from it.
-- **Checked on WebKitGTK,** the engine the Linux desktop app runs on (2.52 is installed in the session): every workspace opens, solves and plots, with no policy report. A WebKitGTK older than Trusted Types ignores that part.
-- **What a script cannot see inside the real desktop window** (the command channel, the asset protocol and the media server under the policy) is checked by the user from a five-minute list before the merge.
+- **Checked on WebKitGTK,** the engine the Linux desktop app runs on, with `node tools/desktop-policy-check.mjs` (it serves the built app with the desktop policy and runs seven scenes; Chromium stands in for the Windows app's engine). Result on WebKitGTK 2.52.6 and Chromium 158: Trusted Types is enforced in both, and every scene passes with no policy report and no page error (solve, integrate, plot, Notebook, the three pages, MathLive's keyboard, the hostile probes). A WebKitGTK older than Trusted Types ignores that part. The tool is run by hand: CI has no WebKitGTK.
+- **The real desktop app** (a debug build with the web files embedded) starts under a virtual display, draws the Equation page and stays up (30 seconds, checked by a picture of the window).
+- **What a script cannot see inside the real desktop window** (the command channel and the media server under the policy) is checked by the user from a five-minute list before the merge: `.memory/sessions/2026-12/2026-12-19/2026-12-19__trusted-types1/desktop-check.md`.
 
 ### 4.3 The style lock
 
@@ -161,7 +173,7 @@ In the weekly `dependency-audit` job:
 
 1. This specification, decisions, roadmap and state records.
 2. `tools/security-policy.mjs`; the policies module; zod's setting; our seven call sites; the header. The end-to-end test.
-3. The desktop policy, `freezePrototype`, the WebKitGTK check.
+3. The desktop policy, the app's own freeze of built-in objects, the WebKitGTK check.
 4. The style lock; Notebook's style elements.
 5. Release provenance; the CI extras.
 6. Fuzzing: the fuzz crate, its targets and corpus, the weekly run and the replay on pull requests.

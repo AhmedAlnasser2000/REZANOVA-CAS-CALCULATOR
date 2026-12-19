@@ -11,11 +11,15 @@ import {
   TRUSTED_TYPE_POLICIES,
   WEB_DIRECTIVES,
   checkHeadersFile,
+  checkTauriConfig,
+  desktopDirectives,
   policyText,
   writeHeadersFile,
+  writeTauriConfig,
 } from './security-policy.mjs';
 
 const HEADERS = new URL('../public/_headers', import.meta.url);
+const TAURI_CONFIG = new URL('../src-tauri/tauri.conf.json', import.meta.url);
 // The header as OFFLINE1 shipped it (spec §9): every one of these stays, unchanged.
 const BEFORE = [
   "default-src 'self'",
@@ -83,4 +87,65 @@ test('a header file with one directive edited is caught, and writing repairs onl
 
 test('a header file with no policy line is refused, not silently accepted', () => {
   assert.equal(checkHeadersFile('/*\n  X-Content-Type-Options: nosniff\n').ok, false);
+});
+
+test('the desktop policy is the web policy plus only the command channel and the local media server', () => {
+  const web = new Map(WEB_DIRECTIVES);
+  const desktop = new Map(desktopDirectives());
+  assert.deepEqual([...desktop.keys()], [...web.keys()]);
+  for (const [name, values] of desktop) {
+    if (name === 'connect-src') {
+      // Tauri's command channel: `ipc:` on Linux and macOS, http://ipc.localhost on Windows.
+      assert.deepEqual(values, ["'self'", 'ipc:', 'http://ipc.localhost']);
+    } else if (name === 'media-src') {
+      // Notebook's media server (src-tauri/src/notebook_storage/server.rs): 127.0.0.1 on a port chosen at start.
+      assert.deepEqual(values, ["'self'", 'data:', 'http://127.0.0.1:*']);
+    } else {
+      assert.deepEqual(values, web.get(name), name);
+    }
+  }
+  // The asset protocol is switched off in tauri.conf.json, so nothing is allowed for it.
+  assert.doesNotMatch(policyText(desktopDirectives()), /asset/u);
+});
+
+test('changing the desktop list does not change the web one', () => {
+  desktopDirectives().find(([name]) => name === 'connect-src')[1].push('https://evil.test');
+  assert.deepEqual(new Map(WEB_DIRECTIVES).get('connect-src'), ["'self'"]);
+  assert.deepEqual(new Map(desktopDirectives()).get('connect-src'), ["'self'", 'ipc:', 'http://ipc.localhost']);
+});
+
+test("the committed desktop configuration carries the desktop policy, and leaves Tauri's own freeze off", () => {
+  const text = readFileSync(TAURI_CONFIG, 'utf8');
+  assert.deepEqual(checkTauriConfig(text), { ok: true });
+  const security = JSON.parse(text).app.security;
+  assert.equal(security.csp, policyText(desktopDirectives()));
+  // Tauri's `freezePrototype` is a plain freeze, which stops the app from starting (Compute Engine's number
+  // library overrides `toString` on its own objects). The app freezes the object itself, in a way that allows
+  // that: src/lib/security/freeze-prototype.ts.
+  assert.equal(security.freezePrototype, undefined);
+  // Tauri may only add to the policy (its own script hashes); nothing switches that off.
+  assert.equal(security.dangerousDisableAssetCspModification, undefined);
+  assert.equal(security.assetProtocol, undefined);
+});
+
+test('a desktop configuration that drifts is caught, and writing repairs only the two settings', () => {
+  const committed = readFileSync(TAURI_CONFIG, 'utf8');
+  const config = JSON.parse(committed);
+
+  const noPolicy = structuredClone(config);
+  noPolicy.app.security.csp = null;
+  assert.match(checkTauriConfig(JSON.stringify(noPolicy)).reason, /csp/u);
+
+  const edited = structuredClone(config);
+  edited.app.security.csp = edited.app.security.csp.replace("object-src 'none'", "object-src 'self'");
+  assert.match(checkTauriConfig(JSON.stringify(edited)).reason, /csp/u);
+
+  const plainFreeze = structuredClone(config);
+  plainFreeze.app.security.freezePrototype = true;
+  assert.match(checkTauriConfig(JSON.stringify(plainFreeze)).reason, /freezePrototype/u);
+
+  const file = join(mkdtempSync(join(tmpdir(), 'security-policy-')), 'tauri.conf.json');
+  writeFileSync(file, `${JSON.stringify({ ...config, app: { ...config.app, security: { csp: null, freezePrototype: true } } }, null, 2)}\n`);
+  writeTauriConfig(file);
+  assert.equal(readFileSync(file, 'utf8'), committed);
 });

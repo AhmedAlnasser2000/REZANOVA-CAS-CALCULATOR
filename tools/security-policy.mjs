@@ -2,8 +2,9 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 // TRUSTED-TYPES1 (docs/architecture/app-shell/trusted-types1-spec.md §4): the one place the app's
-// Content-Security-Policy is written down. The web app's response header (public/_headers) is written
-// from here, and `--check` fails when the file differs, so the policy cannot drift by a hand edit.
+// Content-Security-Policy is written down. The web app's response header (public/_headers) and the desktop
+// app's setting (src-tauri/tauri.conf.json) are written from here, and `--check` fails when either differs,
+// so the policy cannot drift by a hand edit.
 //
 // Usage: node tools/security-policy.mjs --write | --check
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -35,6 +36,19 @@ export const WEB_DIRECTIVES = [
   ['trusted-types', TRUSTED_TYPE_POLICIES],
 ];
 
+/**
+ * The desktop app's policy: the web policy plus only what the desktop app itself needs. A fresh copy each call.
+ * - `connect-src`: Tauri's command channel (`ipc:` on Linux and macOS, `http://ipc.localhost` on Windows).
+ * - `media-src`: Notebook's media server (src-tauri/src/notebook_storage/server.rs), on 127.0.0.1 at a port
+ *   chosen at start, behind a token in the address.
+ * Tauri's asset protocol is switched off, so nothing is allowed for it. Tauri sends the policy as a response
+ * header and adds hashes only for inline scripts in index.html, of which there are none.
+ */
+export function desktopDirectives() {
+  const added = { 'connect-src': ['ipc:', 'http://ipc.localhost'], 'media-src': ['http://127.0.0.1:*'] };
+  return WEB_DIRECTIVES.map(([name, values]) => [name, [...values, ...(added[name] ?? [])]]);
+}
+
 export function policyText(directives) {
   return directives.map(([name, values]) => `${name} ${values.join(' ')}`).join('; ');
 }
@@ -58,15 +72,44 @@ export function writeHeadersFile(path) {
   writeFileSync(path, text.replace(POLICY_LINE, (_line, lead) => `${lead}${policyText(WEB_DIRECTIVES)}`));
 }
 
+/**
+ * Whether a `tauri.conf.json` carries exactly the desktop policy and leaves Tauri's `freezePrototype` off.
+ * That setting is a plain `Object.freeze(Object.prototype)`, which stops the app from starting; the app freezes
+ * the object itself, in a way its libraries survive (src/lib/security/freeze-prototype.ts).
+ */
+export function checkTauriConfig(text) {
+  const security = JSON.parse(text).app?.security ?? {};
+  if (security.csp !== policyText(desktopDirectives())) {
+    return { ok: false, reason: 'its app.security.csp differs from tools/security-policy.mjs; run it with --write' };
+  }
+  if (security.freezePrototype !== undefined) {
+    return { ok: false, reason: 'its app.security.freezePrototype is set, and Tauri\'s plain freeze stops the app from starting; run tools/security-policy.mjs --write' };
+  }
+  return { ok: true };
+}
+
+/** Sets the policy and removes `freezePrototype` in a `tauri.conf.json`; every other setting stays as it is. */
+export function writeTauriConfig(path) {
+  const config = JSON.parse(readFileSync(path, 'utf8'));
+  config.app.security = { ...config.app.security, csp: policyText(desktopDirectives()) };
+  delete config.app.security.freezePrototype;
+  writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const headers = fileURLToPath(new URL('../public/_headers', import.meta.url));
+  const tauriConfig = fileURLToPath(new URL('../src-tauri/tauri.conf.json', import.meta.url));
   const mode = process.argv[2];
   if (mode === '--write') {
     writeHeadersFile(headers);
+    writeTauriConfig(tauriConfig);
   } else if (mode === '--check') {
-    const verdict = checkHeadersFile(readFileSync(headers, 'utf8'));
-    if (!verdict.ok) {
-      process.stderr.write(`public/_headers: ${verdict.reason}\n`);
+    for (const [name, verdict] of [
+      ['public/_headers', checkHeadersFile(readFileSync(headers, 'utf8'))],
+      ['src-tauri/tauri.conf.json', checkTauriConfig(readFileSync(tauriConfig, 'utf8'))],
+    ]) {
+      if (verdict.ok) continue;
+      process.stderr.write(`${name}: ${verdict.reason}\n`);
       process.exitCode = 1;
     }
   } else {

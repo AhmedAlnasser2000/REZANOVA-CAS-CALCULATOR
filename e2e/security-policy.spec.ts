@@ -180,6 +180,18 @@ test("hostile strings are refused at the browser's own API", async ({ page }) =>
       sourcePathWorker: attempt(() => new Worker('/src/x.js')),
       dataWorker: attempt(() => new Worker('data:text/javascript,1')),
       otherPolicy: attempt(() => (window as unknown as { trustedTypes: { createPolicy(name: string, rules: object): unknown } }).trustedTypes.createPolicy('other', {})),
+      // Prototype pollution: nothing may be planted on the object every object inherits from...
+      // (Strict code, as the app's modules are: there a refused assignment throws instead of being ignored.)
+      pollution: attempt(() => { 'use strict'; (Object.prototype as Record<string, unknown>).isAdmin = true; }),
+      pollutedObject: ({} as Record<string, unknown>).isAdmin,
+      replaceMethod: attempt(() => { 'use strict'; Object.prototype.toString = () => 'hostile'; }),
+      // ...while an object may still override an inherited method for itself, as Compute Engine's numbers do.
+      ownOverride: attempt(() => {
+        'use strict';
+        const own: { toString?: () => string } = {};
+        own.toString = () => 'mine';
+        if (String(own) !== 'mine') throw new Error('the override was not kept');
+      }),
       imageKept: image !== null,
       imageHandlers: image ? [image.getAttribute('onerror'), image.getAttribute('onload')] : null,
       scriptWritten: document.getElementById('probe-script') !== null,
@@ -195,6 +207,10 @@ test("hostile strings are refused at the browser's own API", async ({ page }) =>
     sourcePathWorker: 'TypeError',
     dataWorker: 'TypeError',
     otherPolicy: 'TypeError',
+    pollution: 'TypeError',
+    pollutedObject: undefined,
+    replaceMethod: 'TypeError',
+    ownOverride: 'ran',
     imageKept: true,
     imageHandlers: [null, null],
     scriptWritten: false,
