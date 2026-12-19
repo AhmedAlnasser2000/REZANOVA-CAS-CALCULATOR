@@ -4881,3 +4881,14 @@
   - **Saving:** "Push after each step" to codex/guide-reference1; a pull request only on the owner's word.
   - **Mine, for the owner to overturn:** Delete Selected keeps ticks on hidden records rather than clearing them, so clearing a filter brings them back; it deletes only what the filter shows. Calculate becomes authoring only rather than changing new math blocks' default destination to Equation, so Open in Tool is unavailable until a block's Workspace is Equation.
 
+
+- 2026-12-19 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-5 | verified_by_agent_family: opus-5.5 | attribution_basis: live] GUIDE7, cross-links and acceptance (owner decisions, dialog answers; the session runs on Claude Opus 5.5 since the owner's switch from Claude Fable 5.2). Design: docs/architecture/guide/guide7-plan.md, approved ("Approve the design"); plan in sessions/2026-12/2026-12-19/2026-12-19__guide7/plan.md ("Build as planned").
+  - **Acceptance:** machine checks, then the owner reads each chapter from screenshots and signs it off. Not chosen: machine checks alone; the owner's read alone.
+  - **New links:** an Explain link beside each routed message where the app shows it, and one Guide entry in Notebook's File menu. Not chosen: message links only; no new links.
+  - **Faults the checks find:** wording, labels and small layout faults are fixed in GUIDE7 with a test; behaviour changes are recorded for the owner. Not chosen: record all; ask about each.
+  - **The control check:** both a screen census (main) and a source scan (safety net). Not chosen: either alone; checking only controls the Guide names.
+  - **Where:** a new branch, claude/guide7, with its own pull request on the owner's word.
+  - **CI:** the checks and every Guide browser spec run on every pull request. Not chosen: weekly; local only.
+  - **The Menu's "Unavailable: being rebuilt" sign:** no Explain inside the Menu (a button in a menu item breaks its keys); the sign's Guide search route stays. Not chosen: an extra Menu item.
+  - **Equation's "Verification failed — this answer was withdrawn.":** its own route to Equation's answer/status section. Not chosen: no Explain for it.
+  - **Mine, for the owner to overturn:** example prose is checked by the owner's read, not by machine; Integration's "Understand this message" link becomes "Explain"; the Notebook entry is labelled "Guide"; digits in control names count as one name.

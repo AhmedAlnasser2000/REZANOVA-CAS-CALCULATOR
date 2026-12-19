@@ -2,7 +2,7 @@
 
 Cross-links and acceptance · 19 December 2026 · written against `main` at `c77c4b2e` (after #139, the Guide reference and GUIDE6) on branch `claude/guide7`
 
-Approved by the owner on 19 December 2026 ("Approve the design"), after he settled the six choices below in dialogs.
+Approved by the owner on 19 December 2026 ("Approve the design"), after the six choices below were settled in dialogs.
 
 ## 1. Why
 
@@ -71,7 +71,7 @@ Not chosen:
 - Each example in the Guide's content gets the answer fragments it must show (a new field, e.g. `shows`). These are the fragments the unit test checks today, moved out of the test, plus fragments for the examples the test checks only by outcome.
 - `examples.test.ts` reads them from the example data. Its separate list goes.
 - A unit check requires every example to have at least one fragment.
-- The reader's text (`expected`) is checked by the owner's read (5.10): his screenshots put each example's text beside the answer the workspace showed. My call: matching LaTeX fragments against English prose by machine would break on wording rather than on wrong answers.
+- The reader's text (`expected`) is checked by the owner's read (5.10): the screenshots put each example's text beside the answer the workspace showed. My call: matching LaTeX fragments against English prose by machine would break on wording rather than on wrong answers.
 
 ### 5.2 Browser check: every example on screen
 
