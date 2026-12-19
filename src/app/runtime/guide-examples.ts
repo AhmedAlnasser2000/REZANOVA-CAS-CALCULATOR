@@ -22,14 +22,7 @@ export async function launchGuideExample(example: GuideExample, tabs: ReturnType
   } else if (target.kind === 'integration') {
     openIntegration(target.source);
   } else {
-    const { createGraphWorkspaceSessionState } = await import('../graphing/graph-workspace-session');
-    const { graphSessionWithExample } = await import('../graphing/graph-examples');
-    tabs.openGraphTab((id, title) => {
-      let i = 0;
-      return graphSessionWithExample(createGraphWorkspaceSessionState(id,title), {
-        id: example.id, title: example.title, description: example.explanation, category:'curves',
-        latex: target.rows, view:target.view, dimension:target.dimension, viewport:target.viewport,
-      }, 'replace', () => id + '.item.' + ++i);
-    });
+    const { guideExampleGraphSession } = await import('../workspaces/guide/live-graph-session');
+    tabs.openGraphTab((id, title) => guideExampleGraphSession(example, id, title));
   }
 }

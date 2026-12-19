@@ -230,6 +230,9 @@ const NEEDS_DATA = 'Needs content or a selection the census does not create.';
 const ON_FAILURE = 'Drawn only when something fails.';
 
 export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
+  ...reached('Guide: the parabola example in Graph → A family of parabolas', 'Shown on the one live example; the census opens another article.', [
+    ['Try it here', 'graph/slider'],
+  ]),
   ...reached('Graphing: Analyze panel', OPENED_BY_A_CONTROL, [
     ['Close Analyze', 'graph-analysis/panel', 'Analyze'], ['Graph-local complex assumption', 'complex/counts', 'assumption'],
     ['Add', 'complex/counts', 'assumption'],

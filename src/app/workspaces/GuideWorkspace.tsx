@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { lazy, Suspense, useRef, useState, type ComponentType } from 'react';
 import { MathStatic } from '../../components/MathStatic';
 import { getGuideArticle } from '../../lib/guide/content';
 import { SUBJECT_CHAPTERS, WORKSPACE_CHAPTERS } from '../../lib/guide/domains';
 import { exampleRows } from '../../lib/guide/examples';
 import type { GuideListEntry } from '../../lib/guide/navigation';
 import type { GuideArticle, GuideExample, GuideRoute, GuideRouteMeta } from '../../types/calculator';
+import type { GraphWorkspaceSessionStateV7 } from '../graphing/graph-workspace-session';
 import type { useGuideRuntime } from '../runtime/useGuideRuntime';
 import { GuideDiagram } from './GuideDiagram';
+import { isGuideLiveExample } from './guide/live-graph-store';
 
 export type GuideWorkspaceProps = {
   route: GuideRoute;
@@ -23,11 +26,33 @@ export type GuideWorkspaceProps = {
   onSetGuideQuery: (query: string) => void;
   onCopyGuideExample: (example: GuideExample) => void;
   onLaunch?: (example: GuideExample) => void;
+  /** Opens a new Graph tab with the session `build` makes for it (a live example's current rows). */
+  onOpenGraphTab?: (build: (instanceId: string, title: string) => GraphWorkspaceSessionStateV7) => void;
   reader?: ReturnType<typeof useGuideRuntime>['reader'];
 };
 
+type GuideLiveExampleProps = {
+  example: GuideExample;
+  onClose: () => void;
+  onOpenGraphTab: NonNullable<GuideWorkspaceProps['onOpenGraphTab']>;
+};
+
+/** When the live graph cannot load (offline before it was cached), the example stays readable and openable. */
+function GuideLiveUnavailable() {
+  return <p className="guide-live-graph-note" role="status">The live graph could not load. Use Open in New Tab.</p>;
+}
+
+// Graphing loads only when a reader presses Try it here (GUIDE8).
+const GuideLiveExample = lazy<ComponentType<GuideLiveExampleProps>>(() => import('./guide/GuideLiveGraph')
+  .then((module) => ({ default: module.GuideLiveExample }))
+  .catch(() => ({ default: GuideLiveUnavailable })));
+
 function WorkedExample({ example, guide }: { example: GuideExample; guide: GuideWorkspaceProps }) {
   const { target } = example;
+  const [live, setLive] = useState(false);
+  const tryRef = useRef<HTMLButtonElement | null>(null);
+  const openGraphTab = guide.onOpenGraphTab;
+  const canTry = isGuideLiveExample(example.id) && openGraphTab !== undefined;
   const workspace = target.kind === 'equation' ? 'Equation' : target.kind === 'integration' ? 'New Integration' : 'Graphing';
   return <section className="guide-section guide-example" data-section={example.id} tabIndex={-1}>
     <span className="guide-breadcrumb">Worked example · {workspace}</span>
@@ -44,8 +69,16 @@ function WorkedExample({ example, guide }: { example: GuideExample; guide: Guide
     <p>{example.expected}</p>
     <div className="guide-related-links">
       <button className="guide-chip" onClick={() => guide.onCopyGuideExample(example)}>Copy Input</button>
-      {guide.onLaunch && <button className="guide-chip is-active" onClick={() => guide.onLaunch?.(example)}>Open in New Tab</button>}
+      {/* While the example is live, its own Open in New Tab carries the reader's current rows instead. */}
+      {guide.onLaunch && !live && <button className="guide-chip is-active" onClick={() => guide.onLaunch?.(example)}>Open in New Tab</button>}
+      {canTry && !live && <button className="guide-chip" onClick={() => setLive(true)} ref={tryRef}>Try it here</button>}
     </div>
+    {live && openGraphTab && <Suspense fallback={<p className="guide-live-graph-note" role="status">Loading the graph…</p>}>
+      <GuideLiveExample example={example} onOpenGraphTab={openGraphTab} onClose={() => {
+        setLive(false);
+        requestAnimationFrame(() => tryRef.current?.focus({ preventScroll: true }));
+      }} />
+    </Suspense>}
   </section>;
 }
 
