@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { lazy, Suspense, useRef, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
 import { MathStatic } from '../../components/MathStatic';
 import { getGuideArticle } from '../../lib/guide/content';
 import { SUBJECT_CHAPTERS, WORKSPACE_CHAPTERS } from '../../lib/guide/domains';
 import { exampleRows } from '../../lib/guide/examples';
+import { GUIDE_PICTURE_ALT, isGuidePictureId, loadGuidePicture } from '../../lib/guide/pictures';
+import type { GuidePictureData } from '../../lib/guide/pictures/types';
 import type { GuideListEntry } from '../../lib/guide/navigation';
 import type { GuideArticle, GuideExample, GuideRoute, GuideRouteMeta } from '../../types/calculator';
 import type { GraphWorkspaceSessionStateV7 } from '../graphing/graph-workspace-session';
 import type { useGuideRuntime } from '../runtime/useGuideRuntime';
 import { GuideDiagram } from './GuideDiagram';
+import { GuidePicture } from './guide/GuidePicture';
 import { isGuideLiveExample } from './guide/live-graph-store';
 
 export type GuideWorkspaceProps = {
@@ -53,6 +56,13 @@ function WorkedExample({ example, guide }: { example: GuideExample; guide: Guide
   const tryRef = useRef<HTMLButtonElement | null>(null);
   const openGraphTab = guide.onOpenGraphTab;
   const canTry = isGuideLiveExample(example.id) && openGraphTab !== undefined;
+  // A drawn picture of the result, made ahead of time (GUIDE8): loading it starts no computation.
+  const [picture, setPicture] = useState<GuidePictureData | null>(null);
+  useEffect(() => {
+    let current = true;
+    if (isGuidePictureId(example.id)) void loadGuidePicture(example.id).then((data) => { if (current) setPicture(data); });
+    return () => { current = false; };
+  }, [example.id]);
   const workspace = target.kind === 'equation' ? 'Equation' : target.kind === 'integration' ? 'New Integration' : 'Graphing';
   return <section className="guide-section guide-example" data-section={example.id} tabIndex={-1}>
     <span className="guide-breadcrumb">Worked example · {workspace}</span>
@@ -67,6 +77,8 @@ function WorkedExample({ example, guide }: { example: GuideExample; guide: Guide
       <MathStatic key={index} block latex={latex} normalizeDisplay={false} className="guide-math" />)}
     <ol className="guide-bullets">{example.steps.map(step => <li key={step}>{step}</li>)}</ol>
     <p>{example.expected}</p>
+    {picture && !live && isGuidePictureId(example.id)
+      && <GuidePicture alt={GUIDE_PICTURE_ALT[example.id]} data={picture} />}
     <div className="guide-related-links">
       <button className="guide-chip" onClick={() => guide.onCopyGuideExample(example)}>Copy Input</button>
       {/* While the example is live, its own Open in New Tab carries the reader's current rows instead. */}

@@ -140,6 +140,15 @@ async function guideStates(page: Page, at: string) {
   const article = GUIDE_ARTICLES.find(a => a.examples.some(e => e.id === 'quadratic'))!;
   await openGuideArticle(page, 'Two ways to make a product zero', article.title);
   await take(page, 'guide', `${at} guide article`);
+  // GUIDE8: the one live example, tried in place.
+  const graph = GUIDE_ARTICLES.find(a => a.examples.some(e => e.id === 'parabola'))!;
+  await openGuideArticle(page, 'From two crossings to one touch', graph.title);
+  await take(page, 'guide', `${at} guide graph article`);
+  await page.locator('[data-section="parabola"]').getByRole('button', { name: 'Try it here' }).click();
+  const live = page.getByTestId('guide-live-graph');
+  await expect(live.getByTestId('guide-live-graph-status')).toContainText('Ready', { timeout: 60_000 });
+  await take(page, 'guide', `${at} guide live example`);
+  await live.getByRole('button', { name: 'Close', exact: true }).click();
 }
 
 async function tabStates(page: Page, at: string) {

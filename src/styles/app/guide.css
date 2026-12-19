@@ -646,6 +646,94 @@
   }
 }
 
+/* GUIDE8: a graph example's result, drawn from stored picture data in the Graph view's own colours. */
+.guide-page-content .guide-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 10px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  background: var(--paint-graph-canvas);
+}
+
+.guide-picture path,
+.guide-picture ellipse,
+.guide-picture line,
+.guide-picture circle {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.guide-picture .guide-picture-grid-major,
+.guide-picture .guide-picture-grid-spoke,
+.guide-picture .guide-picture-grid-circle {
+  stroke: var(--paint-graph-grid);
+  stroke-width: 1;
+}
+
+.guide-picture .guide-picture-grid-minor {
+  stroke: var(--paint-graph-grid-minor);
+  stroke-width: 1;
+}
+
+.guide-picture .guide-picture-grid-axis {
+  stroke: var(--paint-graph-axis);
+  stroke-width: 1.2;
+}
+
+.guide-picture .guide-picture-tick {
+  fill: var(--paint-graph-tick);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.guide-picture .guide-picture-curve {
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guide-picture .guide-picture-region {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.guide-picture .guide-picture-point {
+  fill: currentcolor;
+  stroke: var(--paint-graph-point-ring);
+  stroke-width: 1.5;
+}
+
+.guide-picture .guide-picture-point-open {
+  fill: var(--paint-graph-hole);
+  stroke: currentcolor;
+  stroke-width: 2.25;
+}
+
+.guide-picture .guide-picture-asymptote {
+  stroke: currentcolor;
+  stroke-width: 1.25;
+  stroke-dasharray: 6 5;
+  opacity: 0.7;
+}
+
+.guide-picture .guide-picture-asymptote-label {
+  fill: var(--ink-primary);
+  font: 600 11px ui-monospace, monospace;
+  paint-order: stroke;
+  stroke: var(--paint-graph-label-halo);
+  stroke-width: 3px;
+}
+
+.guide-picture .guide-picture-series-1 { color: var(--paint-graph-series-1); }
+.guide-picture .guide-picture-series-2 { color: var(--paint-graph-series-2); }
+.guide-picture .guide-picture-series-3 { color: var(--paint-graph-series-3); }
+.guide-picture .guide-picture-series-4 { color: var(--paint-graph-series-4); }
+.guide-picture .guide-picture-series-5 { color: var(--paint-graph-series-5); }
+
 @media (max-width: 980px) {
   .app-page--guide .guide-page-workbench {
     grid-template-columns: minmax(0, 1fr);

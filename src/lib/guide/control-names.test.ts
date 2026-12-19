@@ -22,6 +22,10 @@ it('folds names a person wrote into one placeholder, so the control is counted o
   expect(censusName('graphing', 'slider', 'a slider')).toBe('<parameter> slider');
   expect(censusName('graphing', 'button', 'Play a')).toBe('Play <parameter>');
   expect(censusName('graphing', 'spinbutton', 'a step')).toBe('<parameter> step');
+  // The Guide's live example shows a Graph tab's own rows (GUIDE8).
+  expect(censusName('guide', 'slider', 'a slider')).toBe('<parameter> slider');
+  expect(censusName('guide', 'button', 'Play a')).toBe('Play <parameter>');
+  expect(censusName('guide', 'textbox', 'Search Guide')).toBe('Search Guide');
   expect(censusName('equation', 'button', 'Stop solving for x')).toBe('Stop solving for <name>');
   expect(censusName('notebook', 'button', 'Close Notebook outline')).toBe('Close Notebook outline');
   expect(censusName('settings', 'button', 'Display 100% UI')).toBe('Display');

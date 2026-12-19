@@ -46,7 +46,7 @@ export function censusName(page: CensusPage, role: CensusRole, rawName: string):
     const tabAction = /^(Open actions for|Close) (?!Notebook )(.+)$/u.exec(name);
     if (tabAction) return `${tabAction[1]} <tab>`;
   }
-  if (page === 'graphing') {
+  if (page === 'graphing' || page === 'guide') { // the Guide's live example shows Graph rows (GUIDE8)
     const parameter = /^(.+) (slider|value|min|max|step|play options)$/u.exec(name);
     if (parameter && !/ /u.test(parameter[1])) return `<parameter> ${parameter[2]}`;
     if (/^Play [^ ]+$/u.test(name)) return 'Play <parameter>';
