@@ -1,24 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { test, expect, type Page } from '@playwright/test';
-import { openPageFromTabMenu, setMathFieldLatex } from './helpers';
+import { test, expect } from '@playwright/test';
+import { launchGuideExample, openGuideArticle, setMathFieldLatex } from './helpers';
 
 test.use({launchOptions:{args:['--enable-unsafe-swiftshader']}});
 
-async function article(page: Page, query: string, title: string) {
-  const tab=page.locator('.workspace-tab[data-workspace-kind="guide-page"] [role="tab"]').first();
-  if(await tab.count()) await tab.click();
-  else await openPageFromTabMenu(page,'Open Guide Page');
-  await page.getByTestId('guide-route-search').click();
-  await page.locator('.guide-search-input').fill(query);
-  await page.locator('button.guide-entry').filter({hasText:title}).first().click();
-  await expect(page.locator('.guide-panel-header h2')).toHaveText(title);
-}
-
-async function launch(page: Page, id: string) {
-  await page.locator(`[data-section="${id}"]`).getByText('Open in New Tab').click();
-}
+const article = openGuideArticle;
+const launch = launchGuideExample;
 
 test('new Graphing examples open as independent scenes with visible geometry',async({page},info)=>{
   await page.goto('/');
