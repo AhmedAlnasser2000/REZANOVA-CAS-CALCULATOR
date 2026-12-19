@@ -1,5 +1,11 @@
 # Content research and editorial decisions
 
+## Update, 20 December 2026
+
+- The English and Arabic summaries reflect the December Rust migration. See the [Equation comparison](../docs/architecture/equation/w0c2-parity1-spec.md), [Integration results](../docs/architecture/calculus/integration-port4-spec.md) and [workspace audit](../docs/architecture/guide/guide6-audit.md).
+- The current verification wording supersedes the October status. The historical pause remains in the timeline. The example records keep their own source revision in `src/data/examples.json`.
+- Public identity follows [CITATION.cff](../CITATION.cff). Keep the calculator URL, software identifier, author and source links aligned with the [app metadata](../index.html).
+
 ## Update, 16 October 2026
 
 - The site moved into the project repository (`website/`).

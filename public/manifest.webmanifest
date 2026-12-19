@@ -1,7 +1,7 @@
 {
   "name": "REZANOVA CAS",
   "short_name": "REZANOVA",
-  "description": "Solve equations, draw graphs and find integrals exactly, every answer checked before it is shown. Works offline once installed.",
+  "description": "Solve equations, explore 2D and 3D graphs, find symbolic integrals and write mathematical notebooks in REZANOVA CAS, an open-source computer algebra system.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

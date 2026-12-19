@@ -1,26 +1,62 @@
 [
   {
+    "id": "rust",
+    "kind": "milestone",
+    "en": {
+      "date": "December 2026",
+      "title": "Equation and Integration move to Rust",
+      "summary": "Both solvers now run as WebAssembly in the browser and in the desktop interface.",
+      "bullets": [
+        "The migration compared results with the previous TypeScript engines.",
+        "Guide connects worked examples with the workspaces and explains the limits of each method."
+      ]
+    },
+    "ar": {
+      "date": "ديسمبر 2026",
+      "title": "انتقال محرّكي المعادلات والتكامل إلى Rust",
+      "summary": "يعمل المحرّكان الآن عبر WebAssembly في المتصفح وفي واجهة تطبيق الحاسوب.",
+      "bullets": [
+        "قورنت النتائج خلال الانتقال بنتائج المحرّكين السابقين المكتوبين بلغة TypeScript.",
+        "يربط الدليل الأمثلة المحلولة بمساحات العمل ويوضّح حدود كل طريقة."
+      ]
+    },
+    "sources": [
+      {
+        "label": "w0c2-parity1-spec.md",
+        "url": "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/blob/main/docs/architecture/equation/w0c2-parity1-spec.md"
+      },
+      {
+        "label": "integration-port4-spec.md",
+        "url": "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/blob/main/docs/architecture/calculus/integration-port4-spec.md"
+      },
+      {
+        "label": "guide6-audit.md",
+        "url": "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/blob/main/docs/architecture/guide/guide6-audit.md"
+      }
+    ]
+  },
+  {
     "id": "rest",
     "kind": "milestone",
     "en": {
       "date": "16 October 2026",
       "title": "Rebuilt, then a pause",
-      "summary": "With Equation, Graphing and Integration far stronger, development paused so I can catch up on my studies. It will resume next year, with the remaining workspaces rebuilt the same way.",
+      "summary": "Equation became the starting point for the rebuilt calculator in October.",
       "bullets": [
         "Equation became the app’s starting workspace; the old Equation engine and its workspace were retired.",
-        "Calculate, Table, Matrix, Vector, Calculus, Trigonometry, Geometry, Statistics and Labs stay visible, marked “Unavailable: being rebuilt”.",
-        "History was cleared once, with a notice, so every saved result comes from the new engines.",
+        "Calculate, Table, Matrix, Vector, Calculus, Trigonometry, Geometry, Statistics and Labs remained visible at this stage, marked “Unavailable: being rebuilt”.",
+        "The app cleared History once during the rebuild.",
         "This website moved into the project repository, with examples pre-computed by the real engines."
       ]
     },
     "ar": {
       "date": "16 أكتوبر 2026",
       "title": "إعادة البناء، ثم استراحة",
-      "summary": "بعد أن أصبحت المعادلات والرسم البياني والتكامل أقوى بكثير، توقف التطوير لأتمكن من اللحاق بدراستي. سيُستأنف العام القادم مع إعادة بناء مساحات العمل المتبقية بالطريقة نفسها.",
+      "summary": "أصبحت مساحة المعادلات نقطة البداية في الحاسبة بعد إعادة بنائها في أكتوبر.",
       "bullets": [
         "أصبحت المعادلات مساحة البدء في التطبيق، وأُحيل محرك المعادلات القديم ومساحته إلى التقاعد.",
-        "تبقى مساحات الحساب والجداول والمصفوفات والمتجهات والتفاضل والتكامل والمثلثات والهندسة والإحصاء والمختبرات ظاهرة مع علامة «غير متاحة: قيد إعادة البناء».",
-        "مُسح السجل مرة واحدة مع إشعار، لتأتي كل النتائج المحفوظة من المحركات الجديدة.",
+        "بقيت في هذه المرحلة مساحات الحساب والجداول والمصفوفات والمتجهات والتفاضل والتكامل والمثلثات والهندسة والإحصاء والمختبرات ظاهرة مع علامة «غير متاحة: قيد إعادة البناء».",
+        "مُسح السجل مرة واحدة أثناء إعادة البناء.",
         "انتقل هذا الموقع إلى مستودع المشروع، مع أمثلة محسوبة مسبقًا بالمحركات الحقيقية."
       ]
     },
@@ -41,7 +77,7 @@
     "en": {
       "date": "3–16 October 2026",
       "title": "Equation, rebuilt on decision procedures",
-      "summary": "Instead of adding the next family of equations, Equation was rebuilt from an exact-algebra core in seventeen stages. Every answer is verified independently before it is shown, and a problem it cannot decide yet ends with a stated reason.",
+      "summary": "Equation was rebuilt around exact algebra in seventeen stages, with independent checks for supported solutions.",
       "bullets": [
         "Exact arithmetic, polynomial factorization over ℚ and real and complex root isolation with exact algebraic numbers.",
         "Exponentials, logarithms and Lambert W; absolute values and radicals; trigonometric equations as exact periodic families.",
@@ -54,7 +90,7 @@
     "ar": {
       "date": "3–16 أكتوبر 2026",
       "title": "المعادلات، معاد بناؤها على إجراءات الحسم",
-      "summary": "بدل إضافة العائلة التالية من المعادلات، أُعيد بناء المعادلات انطلاقًا من نواة جبر دقيق على سبع عشرة مرحلة. يُتحقق من كل جواب بصورة مستقلة قبل عرضه، والمسألة التي لا يمكن حسمها بعد تنتهي بسبب مذكور.",
+      "summary": "أُعيد بناء محرّك المعادلات حول نواة جبر دقيق على سبع عشرة مرحلة، مع فحوص مستقلة للحلول المدعومة.",
       "bullets": [
         "حساب دقيق، وتحليل كثيرات الحدود على ℚ، وعزل الجذور الحقيقية والمركبة بأعداد جبرية دقيقة.",
         "الدوال الأسية واللوغاريتمية ودالة Lambert W؛ القيم المطلقة والجذور؛ والمعادلات المثلثية كعائلات دورية دقيقة.",

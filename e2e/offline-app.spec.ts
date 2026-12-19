@@ -19,6 +19,39 @@ async function visitOnce(page: Page) {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60_000 });
 }
 
+test('the initial calculator document identifies the project without JavaScript', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+  try {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'REZANOVA CAS' })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://rezanova-cas.com/');
+    const software = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
+    expect(software['@id']).toBe('https://rezanova-cas.com/#software');
+    expect(software.name).toBe('REZANOVA CAS');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', software.description);
+    await expect(page.getByRole('link', { name: /workspace limits/ })).toHaveAttribute('href', software.sameAs[0] + '#readme');
+  } finally {
+    await page.close();
+  }
+});
+
+test('crawler documents reach the network even under an installed worker', async ({ page }) => {
+  await visitOnce(page);
+  const origin = new URL(page.url()).origin;
+  for (const [path, marker] of [
+    ['/robots.txt', 'Sitemap: https://rezanova-cas.com/sitemap.xml'],
+    ['/sitemap.xml', '<loc>https://rezanova-cas.com/</loc>'],
+    ['/llms.txt', '# REZANOVA CAS'],
+  ]) {
+    const response = await page.goto(origin + path);
+    expect(response?.status()).toBe(200);
+    expect(response?.fromServiceWorker()).toBe(false);
+    expect(await response?.text()).toContain(marker);
+    await page.goto('/');
+    await expect(page.getByTestId('new-equation-page')).toBeVisible();
+  }
+});
+
 test('after one visit the app solves, integrates, plots and opens every workspace offline', async ({ page, context }, testInfo) => {
   await visitOnce(page);
   await context.setOffline(true);

@@ -20,6 +20,7 @@
 
 /* Hero: the glass orb, the quiet pill, and the wave graph on the horizon. */
 .orb-button {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 14px;

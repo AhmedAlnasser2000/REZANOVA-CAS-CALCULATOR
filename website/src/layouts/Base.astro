@@ -3,11 +3,12 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/noto-sans-arabic';
 import 'katex/dist/katex.min.css';
 import '../styles/index.css';
-import { content, type Locale } from '../data/site';
+import { content, calculatorUrl, repository, type Locale } from '../data/site';
 interface Props {
   lang: Locale;
   title?: string;
   description?: string;
+  notFound?: boolean;
   details?: boolean;
   page?: 'capabilities' | 'history';
 }
@@ -15,11 +16,12 @@ const {
   lang,
   title = content[lang].title,
   description = content[lang].description,
+  notFound = false,
   details = false,
   page,
 } = Astro.props;
 const path = page ? `${page}/` : details ? 'capabilities/' : '';
-const canonical = Astro.site ? new URL(`/${lang}/${path}`, Astro.site) : undefined;
+const canonical = Astro.site && !notFound ? new URL(`/${lang}/${path}`, Astro.site) : undefined;
 const localeUrl = (locale: string) =>
   Astro.site ? new URL(`/${locale}/${path}`, Astro.site) : `/${locale}/${path}`;
 ---
@@ -35,18 +37,57 @@ const localeUrl = (locale: string) =>
     <title>{title}</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
     {canonical && <link rel="canonical" href={canonical} />}
-    {!Astro.site && <meta name="robots" content="noindex, nofollow" />}
-    <link rel="alternate" hreflang="en" href={localeUrl('en')} />
-    <link rel="alternate" hreflang="ar" href={localeUrl('ar')} />
-    <link rel="alternate" hreflang="x-default" href={localeUrl('en')} />
+    {!canonical && <meta name="robots" content="noindex, nofollow" />}
+    {!notFound && (
+      <>
+        <link rel="alternate" hreflang="en" href={localeUrl('en')} />
+        <link rel="alternate" hreflang="ar" href={localeUrl('ar')} />
+        <link rel="alternate" hreflang="x-default" href={localeUrl('en')} />
+      </>
+    )}
+    <meta property="og:site_name" content="REZANOVA CAS" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
-    {Astro.site && (
+    {canonical && Astro.site && (
       <meta property="og:image" content={new URL('/images/coast-wide.webp', Astro.site)} />
     )}
     <meta property="og:locale" content={lang === 'ar' ? 'ar_SA' : 'en_US'} />
+    {canonical && (
+      <script type="application/ld+json" is:inline set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        '@id': canonical.href,
+        url: canonical.href,
+        name: title,
+        description,
+        inLanguage: lang,
+        isPartOf: {
+          '@type': 'WebSite',
+          '@id': new URL('/#website', canonical).href,
+          url: canonical.origin + '/',
+          name: 'REZANOVA CAS',
+          inLanguage: ['en', 'ar'],
+        },
+        about: {
+          '@type': 'SoftwareApplication',
+          '@id': new URL('/#software', calculatorUrl).href,
+          url: new URL(calculatorUrl).href,
+          name: 'REZANOVA CAS',
+          applicationCategory: 'EducationalApplication',
+          operatingSystem: 'Web, Linux',
+          isAccessibleForFree: true,
+          license: 'https://www.apache.org/licenses/LICENSE-2.0',
+          author: {
+            '@type': 'Person',
+            '@id': 'https://orcid.org/0009-0007-4570-8677',
+            name: 'Ahmed Faisal Alnasser',
+          },
+          sameAs: [repository, 'https://doi.org/10.5281/zenodo.24771132'],
+        },
+      }).replaceAll('<', '\\u003c')} />
+    )}
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>

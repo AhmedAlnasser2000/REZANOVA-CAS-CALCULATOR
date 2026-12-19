@@ -7,7 +7,7 @@ export const editorial = {
     history: 'Our story',
     scope: 'A closer look at the workspaces',
     scopeBody:
-      'Based on the repository through 16 October 2026. These describe the current source tree, which the browser version runs; the last downloadable package (v0.3.0) predates the rebuilt engines.',
+      'These capabilities describe the current source tree. The last Linux package (v0.3.0) predates the rebuilt engines.',
     jump: 'On this page',
     boundary: 'Current boundary',
     sources: 'Source records',
@@ -23,15 +23,16 @@ export const editorial = {
     milestone: 'Development milestone',
     historyNav: 'Jump to a chapter',
     latest: 'The latest chapter',
-    latestTitle: 'Rebuilt on general algorithms',
+    latestTitle: 'Rust and WebAssembly',
     latestBody:
-      'In October 2026 the old Equation engine was retired and replaced by one built on decision procedures, alongside a rebuilt Integration and a GPU-drawn Graphing. Then development paused, to resume next year.',
+      'In December 2026 the Equation and Integration engines moved to Rust. Both run in the browser through WebAssembly.',
     readHistory: 'Explore the full timeline',
     readCapabilities: 'Explore every workspace',
     further: 'Continue exploring',
     limitsIntro:
       'Breadth is useful only when the boundaries are visible. The notes below apply alongside each workspace’s specific limits.',
     chapters: [
+      ['rust', 'Rust and WebAssembly'],
       ['rest', 'The pause'],
       ['equation-reconstruction', 'Equation rebuilt'],
       ['integration-reconstruction', 'Integration rebuilt'],
@@ -46,7 +47,7 @@ export const editorial = {
     history: 'رحلة التطور',
     scope: 'نظرة أعمق إلى مساحات العمل',
     scopeBody:
-      'استنادًا إلى المستودع حتى 16 أكتوبر 2026. تصف هذه المعلومات الشيفرة الحالية التي تعمل بها نسخة المتصفح؛ أما آخر حزمة قابلة للتنزيل (v0.3.0) فتسبق المحركات المعاد بناؤها.',
+      'تصف هذه الإمكانات الشيفرة الحالية للمشروع. صدرت آخر حزمة لينكس (v0.3.0) قبل إعادة بناء المحركات.',
     jump: 'في هذه الصفحة',
     boundary: 'الحدود الحالية',
     sources: 'السجلات المصدرية',
@@ -62,15 +63,16 @@ export const editorial = {
     milestone: 'مرحلة تطوير',
     historyNav: 'انتقل إلى مرحلة',
     latest: 'أحدث فصل',
-    latestTitle: 'إعادة البناء على خوارزميات عامة',
+    latestTitle: 'Rust وWebAssembly',
     latestBody:
-      'في أكتوبر 2026 أُحيل محرك المعادلات القديم إلى التقاعد، وحلّ محله محرك مبني على إجراءات الحسم، إلى جانب تكامل معاد بناؤه ورسم بياني يعمل على معالج الرسوميات. ثم توقف التطوير ليُستأنف العام القادم.',
+      'في ديسمبر 2026 انتقل محرّكا المعادلات والتكامل إلى لغة Rust، وأصبحا يعملان في المتصفح عبر WebAssembly.',
     readHistory: 'استكشف التسلسل الزمني الكامل',
     readCapabilities: 'استكشف مساحات العمل بالتفصيل',
     further: 'واصل الاستكشاف',
     limitsIntro:
       'تكون الإمكانات الواسعة أنفع عندما تكون حدودها واضحة. تُضاف الملاحظات التالية إلى القيود الخاصة بكل مساحة.',
     chapters: [
+      ['rust', 'Rust وWebAssembly'],
       ['rest', 'الاستراحة'],
       ['equation-reconstruction', 'إعادة بناء المعادلات'],
       ['integration-reconstruction', 'إعادة بناء التكامل'],
