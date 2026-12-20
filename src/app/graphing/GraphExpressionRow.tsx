@@ -224,7 +224,8 @@ export function GraphExpressionRow({
       )}
       {item ? (
         <div className="graph-expression-actions">
-          {branchEditable ? (
+          {/* A host that offers no branch editor (the Guide's live graph, GUIDE8) gets no button for it. */}
+          {branchEditable && onBeginPiecewiseDraft ? (
             <button
               aria-controls={piecewiseEditorOpen ? `graph-piecewise-editor-${itemId}` : undefined}
               aria-expanded={piecewiseEditorOpen}
@@ -239,7 +240,7 @@ export function GraphExpressionRow({
               {piecewiseEditorOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             </button>
           ) : null}
-          {item.kind === 'relation' && item.relation.kind === 'real-surface' ? <button
+          {item.kind === 'relation' && item.relation.kind === 'real-surface' && onUpdateSurfaceBounds ? <button
             aria-expanded={surfaceExpanded} aria-label={surfaceExpanded ? 'Collapse surface bounds' : 'Expand surface bounds'}
             className="graph-icon-button" onClick={() => setSurfaceExpanded((open) => !open)} type="button">
             {surfaceExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -258,14 +259,14 @@ export function GraphExpressionRow({
           >
             {hidden ? <EyeOff aria-hidden="true" size={17} /> : <Eye aria-hidden="true" size={17} />}
           </button>
-          <button
+          {onDelete ? <button
             aria-label="Delete expression"
             className="graph-icon-button"
             onClick={onDelete}
             type="button"
           >
             <Trash2 aria-hidden="true" size={16} />
-          </button>
+          </button> : null}
         </div>
       ) : null}
       {(errorVisible && draftMessage) || runtimeWarning ? (

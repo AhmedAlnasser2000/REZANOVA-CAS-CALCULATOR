@@ -813,13 +813,15 @@ export async function runGraphSampleRequest(
   return { result, transferList: transfers.transferList };
 }
 
+/** Frees a dropped result's buffers. Only buffers that still hold memory are transferred: one already freed has
+ * length 0, and transferring it again throws, so a second release (a dropped result whose buffers were all empty
+ * reports 0 bytes, and its caller then releases it again) frees nothing and returns 0. */
 export function releaseGraphSampleResultBuffers(result: GraphSampleResultV6) {
   const transfers = collectGraphSpatialSceneTransferables(result.scene);
-  if (!transfers.ok || transfers.transferList.length === 0) return 0;
-  const releasedBytes = transfers.transferList.reduce(
-    (count, buffer) => count + buffer.byteLength,
-    0,
-  );
-  structuredClone(null, { transfer: transfers.transferList });
+  if (!transfers.ok) return 0;
+  const held = transfers.transferList.filter((buffer) => buffer.byteLength > 0);
+  if (held.length === 0) return 0;
+  const releasedBytes = held.reduce((count, buffer) => count + buffer.byteLength, 0);
+  structuredClone(null, { transfer: held });
   return releasedBytes;
 }

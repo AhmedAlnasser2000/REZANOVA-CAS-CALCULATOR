@@ -202,6 +202,14 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', '← Back', 'welcome/guide', 'Back'], ['button', 'Bookmark', 'welcome/guide'],
     ['button', 'Copy Input', 'welcome/guide'], ['button', 'Open in New Tab', 'welcome/guide'],
     ['button', 'Clear reading data', 'welcome/guide'], ['textbox', 'Search Guide', 'welcome/guide', 'Search'],
+    // GUIDE8: the parabola tried in place shows a Graph tab's own rows, slider and graph.
+    ['button', 'Try it here', 'graph/slider'], ['button', 'Reset', 'graph/slider'], ['button', 'Close', 'graph/slider'],
+    MATH_FIELD[0], ['button', 'Style graph item', 'graph/style', 'style'], ['button', 'Hide graph', 'graph/point-edit', 'hide'],
+    ['button', 'Show item options', 'graph/style'],
+    ['slider', '<parameter> slider', 'graph/slider', 'slider'], ['button', 'Play <parameter>', 'graph/controls', 'Play'],
+    ['button', '<parameter> play options', 'graph/controls', 'play-options'],
+    ['spinbutton', '<parameter> value', 'graph/controls', 'value'], ['spinbutton', '<parameter> min', 'graph/controls', 'min'],
+    ['spinbutton', '<parameter> max', 'graph/controls', 'max'], ['spinbutton', '<parameter> step', 'graph/controls', 'step'],
   ]),
   ...on('tabs', [
     ['tab', '<tab>', 'welcome/tabs', 'tab'], ['button', 'Open actions for <tab>', 'welcome/tabs', 'tab actions'],

@@ -59,6 +59,7 @@ import { useGraphSessionActions } from './useGraphSessionActions';
 import { useGraphViewAutoSwitch } from './graph-view-auto-switch';
 import { usePiecewiseSuppression } from './usePiecewiseSuppression';
 import { enqueueGraphSample, GRAPH_FIRST_PICTURE, graphSampleInputKeys, type GraphQueuedSample } from './graph-sample-queue';
+import { createGraphSampleResults } from './graph-sample-results';
 
 // How long a half-typed row waits before its error message shows (a message wait; the drawing has no waits).
 const INVALID_GRACE_MS = 200;
@@ -81,8 +82,7 @@ export function useGraphWorkspaceController({
   const [historyAvailability, setHistoryAvailability] = useState({ canRedo: false, canUndo: false });
   const sessionRef = useRef(session);
   const { applyAutoView, autoViewNotice, dismissAutoView, markManualView } = useGraphViewAutoSwitch();
-  const resultRef = useRef(sampleResult);
-  const retiredResultsRef = useRef<GraphSampleResultV6[]>([]);
+  const [results] = useState(() => createGraphSampleResults<GraphSampleResultV6>(releaseGraphSampleResultBuffers));
   const activeSamplingItemIdRef = useRef<string | null>(null);
   const setActiveSamplingItem = useCallback((itemId: string | null) => {
     activeSamplingItemIdRef.current = itemId;
@@ -479,17 +479,15 @@ export function useGraphWorkspaceController({
   }, [commitViewPolicy, markManualView]);
 
   const autoFit = useCallback(() => {
-    setViewport(graphAutoFitViewport(resultRef.current?.scene.planarScene ?? null));
-  }, [setViewport]);
+    setViewport(graphAutoFitViewport(results.newest()?.scene.planarScene ?? null));
+  }, [results, setViewport]);
 
   /** A failed or dropped sample leaves no stale picture: the scene is cleared and the status says why. */
   const clearStaleScene = useCallback((label: string) => {
-    const previous = resultRef.current;
-    if (previous) retiredResultsRef.current.push(previous);
-    resultRef.current = null;
+    results.replace(null);
     setSampleResult(null);
     setStatus({ kind: 'error', label });
-  }, []);
+  }, [results]);
 
   const runSample = useCallback(async (
     quality: 'preview' | 'settled' | 'polish',
@@ -588,9 +586,7 @@ export function useGraphWorkspaceController({
         if (!superseded) clearStaleScene('Graph sampling was cancelled; nothing is drawn until it runs again. Edit or pan to retry.');
         return;
       }
-      const previous = resultRef.current;
-      if (previous) retiredResultsRef.current.push(previous);
-      resultRef.current = envelope.payload;
+      results.replace(envelope.payload);
       setSampleResult(envelope.payload);
       const topologyInconclusive = envelope.payload.stopReasons.some(
         (reason) => reason.code === 'region-topology-inconclusive',
@@ -620,7 +616,7 @@ export function useGraphWorkspaceController({
     } finally {
       if (statusTimer) clearTimeout(statusTimer);
     }
-  }, [clearStaleScene, cssSize.height, cssSize.width, workspaceContext.workspaceInstanceId]);
+  }, [clearStaleScene, cssSize.height, cssSize.width, results, workspaceContext.workspaceInstanceId]);
 
   const launchSample = useCallback(async (
     quality: 'preview' | 'settled' | 'polish',
@@ -653,7 +649,7 @@ export function useGraphWorkspaceController({
 
   const flushSampling = useCallback(() => {
     const snapshot = sessionRef.current;
-    const result = resultRef.current;
+    const result = results.newest();
     const currentPolish = result?.quality === 'polish'
       && result.revisions.mathematics === snapshot.document.mathematicsRevision
       && result.revisions.parameter === snapshot.surface.parameterRevision
@@ -663,7 +659,7 @@ export function useGraphWorkspaceController({
     void launchSample(GRAPH_FIRST_PICTURE, snapshot);
     void launchSample('polish', snapshot);
     persistSoon(sessionRef.current, true);
-  }, [launchSample, persistSoon]);
+  }, [launchSample, persistSoon, results]);
 
   const samplingMathematicsRevision = session.document.mathematicsRevision;
   const samplingParameterRevision = session.surface.parameterRevision;
@@ -721,15 +717,8 @@ export function useGraphWorkspaceController({
     sessionRef.current = session;
   }, [session]);
 
-  useEffect(() => {
-    resultRef.current = sampleResult;
-    const retained: GraphSampleResultV6[] = [];
-    retiredResultsRef.current.splice(0).forEach((result) => {
-      if (result === sampleResult) retained.push(result);
-      else releaseGraphSampleResultBuffers(result);
-    });
-    retiredResultsRef.current.push(...retained);
-  }, [sampleResult]);
+  // After each render: the results it no longer draws are released (the newest is set where it arrives).
+  useEffect(() => { results.settle(sampleResult); }, [results, sampleResult]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -739,10 +728,9 @@ export function useGraphWorkspaceController({
       queuedSamplesRef.current = [];
       if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
       persistRef.current(sessionRef.current);
-      retiredResultsRef.current.splice(0).forEach(releaseGraphSampleResultBuffers);
-      if (resultRef.current) releaseGraphSampleResultBuffers(resultRef.current);
+      results.dispose();
     };
-  }, []);
+  }, [results]);
 
   const isScenePending = sampleResult !== null && (
     sampleResult.revisions.mathematics !== session.document.mathematicsRevision

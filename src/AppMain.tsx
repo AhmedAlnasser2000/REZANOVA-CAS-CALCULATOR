@@ -17,6 +17,8 @@ import { GuideLinkContext } from './app/shell/guide-link-context';
 import { GuideExplain } from './app/shell/GuideExplain';
 import { launchGuideExample } from './app/runtime/guide-examples';
 import { useGuideRuntime } from './app/runtime/useGuideRuntime';
+import { GUIDE_PAGE_WORKSPACE_KIND } from './app/runtime/app-page-workspaces';
+import { guideLiveStore } from './app/workspaces/guide/live-graph-store';
 import { useWorkspaceInstancesRuntime } from './app/runtime/useWorkspaceInstancesRuntime';
 import { useWorkspaceTabsRuntime } from './app/runtime/useWorkspaceTabsRuntime';
 import { EditorAnalysisControlProvider } from './lib/editor/editor-analysis-control-provider';
@@ -55,6 +57,10 @@ export default function App() {
   const { newIntegrationRuntime, newEquationRuntime } = useNewPageRuntimes(workspaceInstancesRuntime, settings);
   const workspaceTabsRuntime = useWorkspaceTabsRuntime({ workspaceInstances: workspaceInstancesRuntime });
   const guideRuntime = useGuideRuntime({ enabledCapabilities: GUIDE_ENABLED_CAPABILITIES });
+  // Practice in the Guide's live examples lasts while the Guide tab is open (GUIDE8).
+  const guideTabOpen = workspaceInstancesRuntime.workspaceInstances
+    .some((instance) => instance.workspaceKind === GUIDE_PAGE_WORKSPACE_KIND);
+  useEffect(() => { if (!guideTabOpen) guideLiveStore.clear(); }, [guideTabOpen]);
 
   const notify = useCallback((notice: string) => setTransientNotice(notice), []);
   const { deleteHistoryEntryById, history, resetHistory, restoreLoadedHistory } = useHistoryRuntime({ notify });
@@ -180,6 +186,7 @@ export default function App() {
             article: guideRuntime.guideArticle ?? null,
             currentSelectionIndex: guideRuntime.currentGuideSelectionIndex,
             listEntries: guideRuntime.guideListEntries,
+            onOpenGraphTab: workspaceInstancesRuntime.openGraphTab,
             onCopyGuideExample: (example) =>
               void copyText(copyableGuideExampleLatex(example), 'Example copied', 'guide'),
             onOpenGuideRoute: guideRuntime.openGuideRoute,

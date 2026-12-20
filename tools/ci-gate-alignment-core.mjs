@@ -60,6 +60,7 @@ export const GUIDE_BROWSER_SPECS = [
   'e2e/guide7-examples.spec.ts',
   'e2e/guide7-routes.spec.ts',
   'e2e/guide7-census.spec.ts',
+  'e2e/guide8.spec.ts',
 ];
 export const FOCUSED_BROWSER_SMOKE_COMMAND =
   `npx playwright test e2e/history-persistence-parity.spec.ts ${GUIDE_BROWSER_SPECS.join(' ')} --project=chromium`;

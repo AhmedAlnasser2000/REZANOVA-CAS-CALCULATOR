@@ -51,6 +51,9 @@ export type GraphTraceRouteKind = 'explicit-y' | 'explicit-x' | 'point-set'
 type Props = {
   /** Document for GPU visual evaluation of implicit/inequality relations. */
   document?: GraphDocumentV4 | null;
+  /** GUIDE8: hold the view where it is. Drags, pinches and the wheel pan or zoom nothing (the page scrolls instead);
+   * a tap or click still traces. Off everywhere except the Guide's live graph. */
+  fixedView?: boolean;
   /** Latest-only preview lane that refreshes formula curves during gestures. */
   gpuRendering?: 'auto' | 'off';
   grid?: GraphGridPolicyV1;
@@ -165,7 +168,7 @@ function surfaceTargetAtScreen(
 
 export function GraphSvgViewport({
   grid = { kind: 'cartesian', major: true, minor: true, axisNumbers: true, angleLabels: false, unitCircle: false },
-  document = null, gpuRendering = 'auto', itemRoutes, onSizeChange, onTraceItemChange, onViewportChange, pending,
+  document = null, fixedView = false, gpuRendering = 'auto', itemRoutes, onSizeChange, onTraceItemChange, onViewportChange, pending,
   presentation = { version: 1, contentRevision: 0, items: [] }, ptxAsymptotes = NO_LINES, ptxDots = NO_DOTS, ptxStretches = NO_STRETCHES, ptxMirror = null, scene, viewport, sceneViewport = viewport,
 }: Props) {
   const mirrorRef = useRef<HTMLDivElement | null>(null);
@@ -471,6 +474,8 @@ export function GraphSvgViewport({
     const host = hostRef.current; if (!host) return;
     const prevent = (event: Event) => event.preventDefault();
     const wheel = (event: WheelEvent) => {
+      // A fixed view leaves the wheel to the page, so the article scrolls over the graph.
+      if (fixedView) return;
       event.preventDefault(); clearTrace(); host.dataset.interacting = 'true';
       const pointer = clientToScreen(event.clientX, event.clientY);
       const x = Math.max(0, Math.min(sizeRef.current.width, pointer.x));
@@ -495,7 +500,7 @@ export function GraphSvgViewport({
     };
     host.addEventListener('wheel', wheel, { passive: false }); host.addEventListener('dragstart', prevent); host.addEventListener('selectstart', prevent);
     return () => { host.removeEventListener('wheel', wheel); host.removeEventListener('dragstart', prevent); host.removeEventListener('selectstart', prevent); };
-  }, [clearTrace, clientToScreen, motion, onViewportChange, requestView]);
+  }, [clearTrace, clientToScreen, fixedView, motion, onViewportChange, requestView]);
 
   // Reset the refs as well: StrictMode remounts reuse them, and a cancelled
   // but still-set frame id would make every later requestView a no-op.
@@ -523,7 +528,7 @@ export function GraphSvgViewport({
     if (gesture.count > 1) {
       // A second finger: pan and pinch from here; any trace the first finger was drawing stops.
       const press = pressRef.current; if (press) { press.moved = true; press.tracing = false; }
-      hideTrace(); event.currentTarget.dataset.interacting = 'true';
+      hideTrace(); if (!fixedView) event.currentTarget.dataset.interacting = 'true';
       return;
     }
     clearTrace();
@@ -546,6 +551,8 @@ export function GraphSvgViewport({
       const frame = gesture.move(event.pointerId, clientToScreen(event.clientX, event.clientY));
       if (press.tracing) { sweepTrace(event.clientX, event.clientY); return; }
       if (!press.moved && Math.hypot(event.clientX - press.startClientX, event.clientY - press.startClientY) <= 4) return;
+      // A fixed view only notes that the press moved, so its release is not a tap.
+      if (fixedView) { press.moved = true; return; }
       if (!press.moved) { press.moved = true; hideTrace(); event.currentTarget.dataset.interacting = 'true'; }
       const base = gestureBaseRef.current;
       if (!frame || !base) return;
@@ -618,6 +625,7 @@ export function GraphSvgViewport({
     pressRef.current = null; delete event.currentTarget.dataset.interacting;
     // A finger tracing a curve leaves its trace where it lifted.
     if (press.tracing) return;
+    if (press.moved && fixedView) return;
     if (press.moved) {
       // The release is the pan's definite end: the view is saved.
       motion?.endView();
@@ -713,7 +721,7 @@ export function GraphSvgViewport({
   const gpuChipText = gpuStatus.gpuItems === 0
     ? (gpuStatus.reasons.includes('deep zoom uses precise CPU rendering') ? 'Precise mode' : 'Standard rendering')
     : gpuStatus.gpuItems === gpuStatus.candidates ? 'GPU' : `GPU ${gpuStatus.gpuItems}/${gpuStatus.candidates}`;
-  return <div className="graph-svg-viewport" data-graph-dismiss-swallow="" data-scene-pending={pending ? 'true' : 'false'} data-testid="graph-viewport"
+  return <div className={fixedView ? 'graph-svg-viewport is-fixed-view' : 'graph-svg-viewport'} data-graph-dismiss-swallow="" data-scene-pending={pending ? 'true' : 'false'} data-testid="graph-viewport"
     aria-describedby="graph-trace-instructions" aria-label={`Interactive ${grid.kind} graph. Press Enter to start keyboard tracing.`}
     role="region" onKeyDown={handleKeyDown} onPointerCancel={finishPointer} onPointerDown={handlePointerDown}
     onPointerMove={handlePointerMove} onPointerUp={finishPointer} ref={hostRef} tabIndex={0}>
