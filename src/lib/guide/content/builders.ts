@@ -8,8 +8,8 @@ export function section(id: string, title: string, ...paragraphs: string[]): Gui
 }
 
 export function example(id: string, title: string, target: GuideExample['target'], explanation: string,
-  steps: string[], expected: string): GuideExample {
-  return { id, title, target, explanation, steps, expected };
+  steps: string[], expected: string, shows: readonly string[]): GuideExample {
+  return { id, title, target, explanation, steps, expected, shows };
 }
 
 export function why(id: string, title: string, formula: string, ...paragraphs: string[]) {

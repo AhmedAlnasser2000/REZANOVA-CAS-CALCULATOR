@@ -115,7 +115,7 @@ export function NotebookInspector({
             type="button"
             className="notebook-drawer-close"
             aria-label="Close block inspector"
-            title="Collapse inspector"
+            title="Close block inspector"
             onClick={onClose}
           >
             <X aria-hidden="true" size={17} />

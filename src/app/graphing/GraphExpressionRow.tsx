@@ -182,6 +182,7 @@ export function GraphExpressionRow({
       } : {}) } as CSSProperties}
       data-color-token={colorToken}
       data-graph-item-id={itemId}
+      data-item-kind={item?.kind}
       data-piecewise-state={branchEditable ? (piecewiseEditorOpen ? 'expanded' : 'summary') : undefined}
       data-testid={item ? 'graph-expression-row' : 'graph-expression-blank-row'}
     >

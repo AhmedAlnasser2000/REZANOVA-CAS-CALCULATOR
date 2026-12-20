@@ -39,7 +39,7 @@ This is a starting inventory for the audit. For each task, record its current wo
 | Where do I begin? | Open a workspace and return to your work | Menu labels, available pages, independent tabs, what survives closing or reloading |
 | How do I type this? | Enter, paste and edit mathematics | Typed shortcuts, displayed notation, accepted syntax per workspace, desktop and phone alternatives, long press |
 | What does this symbol mean here? | Find a symbol or function | Search by name, notation and typed form, with the correct keyboard location and supported uses |
-| How do I choose a variable? | Solve for a name and keep parameters | Automatic selection, Names panel, multiple rows, assumptions, real and complex choices |
+| How do I choose a variable? | Unknowns, parameters and assumptions | Automatic selection, Names panel, multiple rows, assumptions, real and complex choices |
 | Why does my answer have conditions? | Read a result | Restrictions, cases, verification, approximations, stale answers and incomplete work, with workspace-specific wording |
 | Can I explore a family of curves? | Make a graph and vary a parameter | Graph rows, slider, view, viewport, tracing and limits of visual evidence |
 | How do I enter an integral? | Choose the differential and run New Integration | Accepted forms, missing input, preview versus checked result, stop and recovery |
@@ -92,7 +92,7 @@ Publish each verified English chapter in turn. Complete the reference before liv
 | GUIDE4 | Graphing | Thirteen examples across 2D, complex and real 3D views. Controls, evidence, conditions and current complex-3D limitation documented. |
 | GUIDE5 | Integration | Seven examples covering primitives, root sums, exclusions, exponentials, a checked negative conclusion and unsupported input. Saved-file and cancellation recovery documented. |
 | GUIDE6 | Notebook, History and Settings | Eight articles on writing, formatting, pages, the library, export, History, Settings and Notebook preferences, written against source under [the GUIDE6 plan](guide6-plan.md). Controls without effect are documented as such. No engine examples: these pages compute nothing. Browser run done at the GUIDE6 close; four of the twelve recorded defects fixed there (History's Delete Selected, the earlier app name, a stale Settings hint, Calculate in Open in Tool). The owner's desktop-app check is outstanding. |
-| GUIDE7 | Cross-links and acceptance | Check coverage against the live controls and inspect worked results. A valid destination alone cannot establish complete documentation. |
+| GUIDE7 | Cross-links and acceptance | Built on claude/guide7 under [the GUIDE7 plan](guide7-plan.md) and signed off by the owner on 2026-12-19 ([audit](guide7-audit.md)): all 38 examples checked on screen, a control census with a source scan, Explain links beside routed messages, a Guide entry in Notebook's File menu, every Guide browser spec in CI, and the owner's chapter-by-chapter read. Done when the pull request's CI passes. A valid destination alone cannot establish complete documentation. |
 | GUIDE8 | Inline investigations | Start with the parabola. Resolve isolation of workspace jobs, drafts and cancellation before embedding editors. |
 | GUIDE9 | Deeper learning | Add foundations, historical discoveries, cited research and personalized learning notes. |
 

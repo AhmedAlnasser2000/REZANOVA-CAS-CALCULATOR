@@ -2,6 +2,7 @@
 
 Only currently actionable unresolved decisions or verified live risks belong here. Superseded sequencing forks, completed work, discarded speculation, and stale incidents are recorded in `.memory/closed-questions.md`.
 
+- 2026-12-19: Integration's Conditions panel shows internal provenance labels ("Source exclusion (division:7)", "atom:0", "input.denominator") and Original condition entries repeats trivial `1 ≠ 0` entries (seen with ∫(x²−1)/(x−1) dx). Recorded by GUIDE7 (owner: "Record for Integration"); an Integration pass decides how conditions are labelled.
 - 2026-12-05: Before W0B-1 part 1a merges, the owner sets Cloudflare's build command to `bash tools/cloudflare-build.sh` (it installs the `crates/` Rust toolchain with its wasm32 target, then runs `npm run build`, which now builds the input module). Until then the next Cloudflare deploy fails.
 - 2026-12-04: The user's own WebKitGTK version (`apt policy libwebkit2gtk-4.1-0` on their Zorin machine) confirms the 2.52 floor G2 THEME1 targets; this container has 2.52.6.
 - 2026-12-04: G1 STRIP1 removed the angle-unit, complex-exact-form and old Equation settings (answer mode, domain intent, auto-switch). Decide their replacements with the user before a rebuilt workspace needs one; old Calculus computes in radians until it is removed.

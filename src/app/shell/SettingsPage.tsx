@@ -258,12 +258,15 @@ function ToggleControl({
   );
 }
 
+/** A number with − and + buttons, all three named after the setting they change (`label`). */
 function NumberStepper({
+  label,
   max,
   min,
   onChange,
   value,
 }: {
+  label: string;
   max?: number;
   min: number;
   onChange: (value: number) => void;
@@ -273,15 +276,16 @@ function NumberStepper({
   const increment = typeof max === 'number' ? Math.min(max, value + 1) : value + 1;
   return (
     <div className="settings-page-stepper">
-      <button type="button" onClick={() => onChange(decrement)}>-</button>
+      <button type="button" aria-label={`Decrease ${label}`} onClick={() => onChange(decrement)}>-</button>
       <input
+        aria-label={label}
         type="number"
         min={min}
         max={max}
         value={value}
         onChange={(event) => onChange(Number(event.currentTarget.value))}
       />
-      <button type="button" onClick={() => onChange(increment)}>+</button>
+      <button type="button" aria-label={`Increase ${label}`} onClick={() => onChange(increment)}>+</button>
     </div>
   );
 }
@@ -512,6 +516,7 @@ export function SettingsPage({
         <SettingsSection title="Mathematics" eyebrow="Math">
           <SettingsRow icon={CircleGauge} label={settingsText.fields.approximateDigits}>
             <NumberStepper
+              label={settingsText.fields.approximateDigits}
               min={0}
               max={20}
               value={approxDigits}
@@ -592,6 +597,7 @@ export function SettingsPage({
           </SettingsRow>
           <SettingsRow icon={CircleGauge} label={settingsText.fields.autosaveInterval}>
             <NumberStepper
+              label={settingsText.fields.autosaveInterval}
               min={MIN_CALCULATOR_MEMORY_AUTOSAVE_SECONDS}
               value={autosaveSeconds}
               onChange={(value) => onPatch({

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { GuideLink } from '../shell/GuideLink';
+import { GuideExplain } from '../shell/GuideExplain';
 import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import type { MathfieldElement } from 'mathlive';
@@ -73,13 +74,13 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
     </details>
     <div className="ni-actions"><button onClick={() => beginImport('open')}>Open saved problem</button><button onClick={() => beginImport('verify')}>Verify against current problem</button>
       <input ref={file} data-testid="integration-artifact-file" type="file" accept=".json,application/json" hidden onChange={e => {void importFile(e.target.files?.[0]); e.target.value = '';}} /></div>
-    {(notice || view.notice) && <p role="status">{notice || view.notice}</p>}
+    {(notice || view.notice) && <p role="status">{notice || view.notice}<GuideExplain message={notice || view.notice || ''} scope="integration" /></p>}
     {view.running && <p role="status">{view.phase==='exporting'?'Preparing the downloadable saved-problem file…':view.phase==='checking'?'Checking the answer exactly…':'Computing the answer…'}</p>}
     {(doc || preview) && <section ref={resultSection} className="ni-panel ni-result" data-testid="integration-result" data-checked={preview?'no':view.withdrawn?'failed':doc?.outcomeKind==='error'?undefined:'yes'} aria-label="Integration result">
       <h2>{preview ? preview.presentation.negative?'Proposed non-elementarity':'Antiderivative' : doc?.title}{preview && <span className="ni-unchecked-badge" data-testid="integration-unchecked">{view.unchecked?'Not checked':'Not checked yet'}</span>}</h2>
       {earlier && <p>Result for an earlier request:</p>}
       {earlier && <MathStatic className="ni-math" latex={shownRequest?.source} block normalizeDisplay={false} />}
-      {!preview && doc?.outcomeKind === 'error' ? <><p role="alert">{doc.error}</p><GuideLink article="integration-help" section={view.withdrawn ? "verification" : doc.title === "Execution limit reached" ? "limits" : doc.title === "Unsupported structure" ? "syntax" : undefined} label="Understand this message" />{view.withdrawn&&<p role="alert">Verification failed — the computed answer was withdrawn.</p>}</> : <>
+      {!preview && doc?.outcomeKind === 'error' ? <><p role="alert">{doc.error}<GuideExplain message={view.withdrawn ? 'Verification failed' : doc.title} scope="integration" fallbackArticle="integration-help" /></p>{view.withdrawn&&<p role="alert">Verification failed — the computed answer was withdrawn.</p>}</> : <>
         {preview ? <p role="status">{view.unchecked ? view.unchecked==='cancelled'?'Not checked: verification was stopped.':`Not checked: verification stopped (${view.unchecked}).` : 'Not checked yet. Verification is in progress.'}</p> : null}
         {presentation?.negative ? <p>{presentation.explanation}</p> : <p>{preview?'Formal local complex primitive · not checked.':'Verified · formal local complex primitive.'} Logarithm choices differ locally by constants.</p>}
         {presentation && <div className="ni-formal-answer">
@@ -99,7 +100,7 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
         </div>}
         <div className="ni-actions"><button onClick={copyAnswer}>{presentation?.negative ? 'Copy conclusion' : 'Copy LaTeX'}</button>
           <button disabled={!!preview || !result?.artifact} onClick={exportArtifact}>Export derivation</button></div>
-        {!preview && result?.exportUnavailable && <p role="status">{result.exportUnavailable}</p>}
+        {!preview && result?.exportUnavailable && <p role="status">{result.exportUnavailable}<GuideExplain message={result.exportUnavailable} scope="integration" /></p>}
         <details><summary>Conditions</summary>
           {presentation?.conditions.length === 0 && <p>No nontrivial restrictions.</p>}
           {presentation?.conditions.map((c, i) => <div className="ni-condition" key={i}><span>{c.origins.map((origin, j) => <Fragment key={origin}>{j > 0 && ' · '}<span>{origin}</span></Fragment>)}</span><MathStatic className="ni-math" latex={c.latex} block normalizeDisplay={false} /></div>)}

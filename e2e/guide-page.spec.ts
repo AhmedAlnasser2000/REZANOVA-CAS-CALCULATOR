@@ -117,7 +117,7 @@ test('a refused example links back to the matching recovery section', async ({ p
   const result = page.getByTestId('integration-result');
   await expect(result.getByRole('alert')).toContainText('independent exponential families');
   await result.screenshot({path:info.outputPath('unsupported.png')});
-  await result.getByText('Understand this message').click();
+  await result.getByRole('button', {name:'Explain'}).click();
   await expect(page.locator('[data-section="syntax"]')).toBeFocused();
 });
 

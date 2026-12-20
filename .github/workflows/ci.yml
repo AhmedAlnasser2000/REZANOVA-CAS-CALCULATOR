@@ -270,8 +270,8 @@ jobs:
       - name: Run the built app under its enforced security policy, online and offline (TRUSTED-TYPES1)
         run: npm run test:security-policy
 
-      - name: Run focused browser smoke
-        run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-page.spec.ts --project=chromium
+      - name: Run focused browser smoke and every Guide browser spec (GUIDE7)
+        run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-page.spec.ts e2e/guide6.spec.ts e2e/guide-reference3.spec.ts e2e/guide7-examples.spec.ts e2e/guide7-routes.spec.ts e2e/guide7-census.spec.ts --project=chromium
 
       - name: Check the Rust equation engine's loader (W0C-1 PORT1)
         run: npm run test:equation-engine

@@ -9,6 +9,9 @@ import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';
 import type { EquationPresentationSnapshot, EquationPreview, EquationResponse } from '../../lib/new-equation/types';
 import type { UncheckedReason } from '../runtime/useNewEquationRuntime';
 import { verificationSummary } from '../../lib/new-equation/verification';
+import { GuideExplain } from '../shell/GuideExplain';
+
+const WITHDRAWN = 'Verification failed — this answer was withdrawn.';
 
 const STYLES: readonly [OutputStyle, string][] = [['exact', 'Exact'], ['decimal', 'Decimal'], ['both', 'Both']];
 /** Plain words for the gate that will decide an unsolved problem (from the typed `incomplete.owner`). */
@@ -68,7 +71,7 @@ function CheckedAnswer({ response, withdrawn, style, outdated, onStyle, onSolve 
     return <section className="ne-panel ne-answer" data-testid="new-equation-answer" data-outdated={outdated} data-checked="failed" aria-label="Answer">
       {outdated && <Outdated onSolve={onSolve} />}
       <h2>No answer</h2>
-      <p role="alert" className="ne-message">Verification failed — this answer was withdrawn.</p>
+      <p role="alert" className="ne-message">{WITHDRAWN}<GuideExplain message={WITHDRAWN} scope="equation" /></p>
       <details className="ne-technical"><summary>Technical reason</summary><p>{doc.error ?? doc.title}</p></details>
     </section>;
   }

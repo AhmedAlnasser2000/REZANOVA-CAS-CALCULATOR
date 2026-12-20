@@ -51,6 +51,18 @@ export const SECURITY_POLICY_COMMAND = 'npm run test:security-policy';
 // The Rust equation engine's loader against the real module, in Node and Chromium (W0C-1 PORT1): it needs the
 // e2e job's browser and wasm32 toolchain.
 export const EQUATION_ENGINE_COMMAND = 'npm run test:equation-engine';
+// GUIDE7 design §5.9: every Guide browser spec runs in the e2e job's focused smoke, so a Guide example, link or
+// control that breaks fails the pull request.
+export const GUIDE_BROWSER_SPECS = [
+  'e2e/guide-page.spec.ts',
+  'e2e/guide6.spec.ts',
+  'e2e/guide-reference3.spec.ts',
+  'e2e/guide7-examples.spec.ts',
+  'e2e/guide7-routes.spec.ts',
+  'e2e/guide7-census.spec.ts',
+];
+export const FOCUSED_BROWSER_SMOKE_COMMAND =
+  `npx playwright test e2e/history-persistence-parity.spec.ts ${GUIDE_BROWSER_SPECS.join(' ')} --project=chromium`;
 export const PACKAGE_COMMAND = 'npm run tauri:build';
 export const SEAM_IMPACT_COMMAND = 'npm run seam:impact -- --github-event --run';
 export const CODEX_AGENT_WORKFLOW_COMMAND = 'npm run test:codex-agent-workflow';
@@ -104,6 +116,18 @@ function assertCiCanaryJob(ciWorkflow) {
   }
   if (securityPolicyIndex(ciWorkflow) < canaryIndex) {
     throw new Error(`CI e2e-linux job must run ${SECURITY_POLICY_COMMAND} after ${CANARY_COMMAND}`);
+  }
+  const rest = ciWorkflow.slice(jobIndex + 1);
+  const nextJob = rest.search(/^ {2}[\w-]+:\s*$/mu);
+  assertGuideBrowserSpecs(nextJob < 0 ? rest : rest.slice(0, nextJob));
+}
+
+/** The e2e job's Playwright commands, read word by word, must name every Guide browser spec. */
+function assertGuideBrowserSpecs(e2eJob) {
+  const named = new Set(matchingLines(e2eJob, /^\s*(?:-\s*)?run:\s*npx playwright test\s/u)
+    .flatMap((line) => line.trim().split(/\s+/u)));
+  for (const spec of GUIDE_BROWSER_SPECS) {
+    if (!named.has(spec)) throw new Error(`CI e2e-linux job must run ${spec} in its focused browser smoke`);
   }
 }
 

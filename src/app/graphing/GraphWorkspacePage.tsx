@@ -39,6 +39,7 @@ import { graphMenuKeyDown } from './graph-menu-keys';
 import { usePtxPointsOfInterest } from './ptx/usePtxPointsOfInterest';
 import { isTouchScreen } from '../../lib/device/phone';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
+import { GuideExplain } from '../shell/GuideExplain';
 
 type GraphWorkspacePageProps = {
   gpuRendering?: 'auto' | 'off';
@@ -545,6 +546,7 @@ export default function GraphWorkspacePage({
             <span className="graph-pending-badge">{controller.suppressedPiecewiseItems.size > 0
               ? 'Complete piecewise branches' : 'Updating'}</span>
           ) : null}
+          {controller.suppressedPiecewiseItems.size > 0 ? <GuideExplain message="Complete piecewise branches" scope="graphing" /> : null}
           {hasPolarRelation && controller.session.surface.grid.kind !== 'polar' ? (
             <button
               className="graph-polar-grid-suggestion"
@@ -565,6 +567,7 @@ export default function GraphWorkspacePage({
         {markerSearchStopped ? <span className="graph-search-note" role="status" title="The search for roots, intersections, turning points and asymptotes has a time limit in this engine. It stopped there, so some may be missing in this view.">
           Marker search stopped at its time limit: some points may be missing
         </span> : null}
+        {markerSearchStopped ? <GuideExplain message="Marker search stopped at its time limit" scope="graphing" /> : null}
         <span className="graph-visible-count">{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
         <span className="graph-footer-hint" title={hint}>{hint}</span>
         <span className="graph-footer-brand">
