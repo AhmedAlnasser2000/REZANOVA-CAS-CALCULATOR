@@ -30,3 +30,14 @@ input,
 select {
   font: inherit;
 }
+
+.calculator-intro {
+  max-width: 64ch;
+  margin-inline: auto;
+  padding: 1.25rem;
+}
+
+.calculator-intro a {
+  color: var(--ink-bright);
+  text-underline-offset: 0.15em;
+}

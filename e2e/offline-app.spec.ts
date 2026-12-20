@@ -19,6 +19,19 @@ async function visitOnce(page: Page) {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60_000 });
 }
 
+test('the browser title describes the calculator and the workspace replaces the initial heading', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('REZANOVA CAS – Symbolic Calculator, Algebra & Graphing');
+  await expect(page.locator('h1')).toHaveText(['Equation']);
+  await expect(page.getByRole('heading', { level: 1, name: 'Equation' })).toBeVisible();
+});
+
+test('the desktop host keeps the short title after startup', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {} }); });
+  await page.goto('/');
+  await expect(page).toHaveTitle('REZANOVA CAS');
+});
+
 test('the initial calculator document identifies the project without JavaScript', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
   try {

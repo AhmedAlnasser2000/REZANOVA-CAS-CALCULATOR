@@ -8,12 +8,12 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#10191a" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>REZANOVA CAS</title>
+    <title>REZANOVA CAS – Symbolic Calculator, Algebra &amp; Graphing</title>
     <meta name="description" content="Solve equations, explore 2D and 3D graphs, find symbolic integrals and write mathematical notebooks in REZANOVA CAS, an open-source computer algebra system." />
     <link rel="canonical" href="https://rezanova-cas.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="REZANOVA CAS" />
-    <meta property="og:title" content="REZANOVA CAS · Symbolic calculator and graphing" />
+    <meta property="og:title" content="REZANOVA CAS – Symbolic Calculator, Algebra &amp; Graphing" />
     <meta property="og:description" content="Solve equations, explore 2D and 3D graphs, find symbolic integrals and write mathematical notebooks in REZANOVA CAS, an open-source computer algebra system." />
     <meta property="og:url" content="https://rezanova-cas.com/" />
     <script type="application/ld+json">
@@ -34,16 +34,18 @@
     </script>
   </head>
   <body>
-    <noscript>
-      <main>
+    <!-- React replaces this initial content with the active workspace on first render. -->
+    <div id="root">
+      <main class="calculator-intro">
         <h1>REZANOVA CAS</h1>
         <p>Use this open-source computer algebra system to solve equations, graph curves and surfaces,
           find symbolic integrals and write mathematical notebooks.</p>
-        <p>Enable JavaScript and WebAssembly to open the calculator, or
-          <a href="https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR#readme">read the examples and workspace limits</a>.</p>
+        <noscript>
+          <p>Enable JavaScript and WebAssembly to open the calculator, or
+            <a href="https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR#readme">read the examples and workspace limits</a>.</p>
+        </noscript>
       </main>
-    </noscript>
-    <div id="root"></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
