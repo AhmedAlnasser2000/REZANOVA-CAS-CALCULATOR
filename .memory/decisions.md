@@ -4933,3 +4933,8 @@
   - **Kept:** the Notebook picture toolbar ("Keep it for Notebook"); staged test-only code; the on-purpose code.
   - **The permanent check:** "Yes, add the check", failing on "Dead only".
   - **G0's answers:** the printer-migration validator's stale entries "Clean them too", then "Trim to what still works"; Notebook's dead names "Remove its dead names"; Graphing's clutter "Leave Graphing's clutter"; the test-only list approved after "Show me the full list first" ("YES APPROVED"), each gate committed once verified, pushing asked.
+
+- 2026-12-20 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-5 | verified_by_agent_family: opus-5.5 | attribution_basis: live] GUIDE8 close (owner):
+  - **Close:** "Close it I will read at Guide 9". GUIDE8 closes without the owner's read; the read (the live parabola before, during and after a try, and the nine pictures) moves to GUIDE9.
+  - **The two Graph observations** (a parameter row keeps its written definition while the slider shows the value; at 360 px the leftmost tick label loses its minus): recorded for Graphing, not changed in GUIDE8, as recommended and not overturned.
+  - **Mine, for the owner to overturn:** a checkpoint commit before the close (the owner asked that work be pushed); the Graph controller's double-release fix made in GUIDE8, since the live graph exposed it (Graph code, with tests).

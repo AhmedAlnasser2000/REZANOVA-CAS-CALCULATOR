@@ -85,6 +85,9 @@ interface AuditItem {
 
 /** GUIDE7 checked every row's controls on screen (census) and in the source (scan), and ran every example in Chromium. */
 const guide7Checks = 'guide7 census, scan and examples';
+/** GUIDE8 drew these rows' graph examples as pictures checked against Graphing, and runs the parabola live in its article. */
+const guide8Pictures = 'guide8 pictures';
+const guide8Live = 'guide8 live example';
 
 function reviewed(controls: string, instructions: string, recovery: string, evidence: string, ...examples: string[]): AuditItem {
   return { status:'complete', controls, instructions, recovery, examples, evidence: `${evidence}, ${guide7Checks}` };
@@ -139,17 +142,17 @@ export const GUIDE_AUDIT = {
     reviewed('Advanced limits, Work and Memory','equation-help/budget','equation-help/limits',equation),
   ],
   graphing: [
-    reviewed('Expressions, notes, points, reorder, undo and redo','graph/rows','graph/point-edit',graph,'points'),
+    reviewed('Expressions, notes, points, reorder, undo and redo','graph/rows','graph/point-edit',graph + ', ' + guide8Pictures,'points'),
     reviewed('Item colors, widths, styles, opacity, halo, markers and labels','graph/style','graph-help/input','GraphAppearanceControls'),
-    reviewed('Asymptote visibility and complex-value components','graph/style','graph-help/markers','GraphItemDetails','poles'),
+    reviewed('Asymptote visibility and complex-value components','graph/style','graph-help/markers','GraphItemDetails, ' + guide8Pictures,'poles'),
     reviewed('Gallery categories, append and new-tab examples','graph/gallery','graph-help/input','GraphExamplesGallery'),
-    reviewed('Parameters, slider range, step, playback mode and speed','graph/controls','graph/slider','GraphParameterControls','parabola'),
+    reviewed('Parameters, slider range, step, playback mode and speed','graph/controls','graph/slider','GraphParameterControls, ' + guide8Live,'parabola'),
     reviewed('Rail, auto-fit, equal axes, zoom, pan, themes and accessible colors','graph/view','graph-help/bounds','GraphToolbar'),
-    reviewed('Cartesian, polar, no grid, major, minor, numbers, angles and unit circle','graph/grid','graph-help/bounds','GraphToolbar','rose'),
-    reviewed('Implicit regions, polar and parametric curves','graph-types/implicit','graph-types/parameter',graph,'circle','region','path'),
-    reviewed('Piecewise values, conditions, overlap order, apply, cancel, discard and branch styles','graph-types/edit-pieces','graph-help/pending','GraphPiecewiseEditor','jump'),
+    reviewed('Cartesian, polar, no grid, major, minor, numbers, angles and unit circle','graph/grid','graph-help/bounds','GraphToolbar, ' + guide8Pictures,'rose'),
+    reviewed('Implicit regions, polar and parametric curves','graph-types/implicit','graph-types/parameter',graph + ', ' + guide8Pictures,'circle','region','path'),
+    reviewed('Piecewise values, conditions, overlap order, apply, cancel, discard and branch styles','graph-types/edit-pieces','graph-help/pending','GraphPiecewiseEditor, ' + guide8Pictures,'jump'),
     reviewed('Coverage strip, gaps, otherwise, endpoints and boundaries','graph-types/pieces','graph-types/edit-pieces','GraphPiecewiseCoverageStrip'),
-    reviewed('Trace, Analyze, cards, pin, recenter and search limits','graph-analysis/panel','graph-analysis/trace-keys','GraphAnalyzeOverlay','poles','integrand-view'),
+    reviewed('Trace, Analyze, cards, pin, recenter and search limits','graph-analysis/panel','graph-analysis/trace-keys','GraphAnalyzeOverlay, ' + guide8Pictures,'poles','integrand-view'),
     reviewed('Evidence scope, method, certainty and residual','graph-analysis/badges','graph-analysis/residual','GraphAnalyzeOverlay'),
     reviewed('Real, Complex, Both, component panels and deferred complex 3D','complex/views','complex/color','GraphComplexViewport','complex-map','cuts'),
     reviewed('Complex sets, roots, counts, contours and local assumptions','complex/counts','complex/sets','GraphAnalyzeOverlay','complex-roots'),
