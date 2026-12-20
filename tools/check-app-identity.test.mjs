@@ -8,11 +8,15 @@ import assert from 'node:assert/strict';
 const APP_TITLE = 'REZANOVA CAS';
 const TAURI_IDENTIFIER = 'com.ahmed.calcwizdesktop';
 
-test('browser and Tauri chrome use the REZANOVA title', () => {
+test('the browser describes REZANOVA while Tauri keeps the short product title', () => {
   const html = readFileSync('index.html', 'utf8');
   const tauriConfig = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8'));
 
-  assert.match(html, new RegExp(`<title>\\s*${APP_TITLE}\\s*</title>`));
+  const webTitle = APP_TITLE + ' – Symbolic Calculator, Algebra &amp; Graphing';
+  assert.ok(html.includes(`<title>${webTitle}</title>`));
+  assert.ok(html.includes(`<meta property="og:title" content="${webTitle}"`));
+  const initialHtml = html.replace(/<noscript>[\s\S]*?<\/noscript>/gu, '');
+  assert.deepEqual(initialHtml.match(/<h1>.*?<\/h1>/gu), [`<h1>${APP_TITLE}</h1>`]);
   assert.equal(tauriConfig.productName, APP_TITLE);
   assert.equal(tauriConfig.app?.windows?.[0]?.title, APP_TITLE);
 });

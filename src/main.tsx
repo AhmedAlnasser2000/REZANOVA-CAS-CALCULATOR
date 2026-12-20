@@ -16,8 +16,10 @@ import './index.css'
 import App from './App.tsx'
 import { AppCrashBoundary } from './app/shell/AppCrashBoundary.tsx'
 import { configureMathLiveRuntime, warmMathLiveTypesetting } from './mathlive-runtime.ts'
-import { browserOfflineAppHost, startOfflineApp } from './lib/pwa/offline-app.ts'
+import { browserOfflineAppHost, isTauriHost, startOfflineApp } from './lib/pwa/offline-app.ts'
 import { keepIosFromZoomingIntoFields } from './lib/device/apple.ts'
+
+if (isTauriHost(window)) document.title = 'REZANOVA CAS'
 
 configureMathLiveRuntime()
 keepIosFromZoomingIntoFields(document, navigator)
