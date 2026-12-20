@@ -83,6 +83,8 @@ export function useGraphWorkspaceController({
   const sessionRef = useRef(session);
   const { applyAutoView, autoViewNotice, dismissAutoView, markManualView } = useGraphViewAutoSwitch();
   const [results] = useState(() => createGraphSampleResults<GraphSampleResultV6>(releaseGraphSampleResultBuffers));
+  // Only an accepted sample of this exact input can survive a failed refinement.
+  const drawnKey = useRef<string | null>(null);
   const activeSamplingItemIdRef = useRef<string | null>(null);
   const setActiveSamplingItem = useCallback((itemId: string | null) => {
     activeSamplingItemIdRef.current = itemId;
@@ -483,10 +485,11 @@ export function useGraphWorkspaceController({
   }, [results, setViewport]);
 
   /** A failed or dropped sample leaves no stale picture: the scene is cleared and the status says why. */
-  const clearStaleScene = useCallback((label: string) => {
+  const clearStaleScene = useCallback((label: string, detail?: string) => {
+    drawnKey.current = null;
     results.replace(null);
     setSampleResult(null);
-    setStatus({ kind: 'error', label });
+    setStatus({ kind: 'error', label, detail });
   }, [results]);
 
   const runSample = useCallback(async (
@@ -545,6 +548,18 @@ export function useGraphWorkspaceController({
       movement: currentMovementRef.current,
     };
     const inputRevisionId = buildGraphSampleInputRevisionId(request);
+    const sampleKey = JSON.stringify([request.workspaceInstanceId, request.documentId,
+      graphSampleInputKeys(request.revisions, width, height).key, request.viewport, request.overlays]);
+    const handleFailure = (label: string, detail?: string) => {
+      const latest = sessionRef.current;
+      if (!mountedRef.current || sequence !== requestSequenceRef.current
+        || latest.document.mathematicsRevision !== request.revisions.mathematics
+        || latest.surface.viewportRevision !== request.revisions.viewport
+        || latest.surface.parameterRevision !== request.revisions.parameter) return;
+      if (quality === 'polish' && drawnKey.current === sampleKey && results.newest()) {
+        setStatus({ kind: 'warning', label: 'Refinement stopped. Showing the current graph at lower detail.', detail });
+      } else clearStaleScene(label, detail);
+    };
     activeInputRevisionRef.current = inputRevisionId;
     const statusTimer = quality === GRAPH_FIRST_PICTURE
       ? setTimeout(() => setStatus({ kind: 'sampling', label: 'Drawing…' }), 120)
@@ -583,10 +598,11 @@ export function useGraphWorkspaceController({
           // Stopped for newer work waiting behind it (a resize changes no revision), or by a moving
           // slider's live picture; the motion's rest samples the saved values again.
           || (envelope.payload.status === 'cancelled' && (queuedSamplesRef.current.length > 0 || liveMotionRef.current));
-        if (!superseded) clearStaleScene('Graph sampling was cancelled; nothing is drawn until it runs again. Edit or pan to retry.');
+        if (!superseded) handleFailure('Graph sampling was cancelled; nothing is drawn until it runs again. Edit or pan to retry.');
         return;
       }
       results.replace(envelope.payload);
+      drawnKey.current = sampleKey;
       setSampleResult(envelope.payload);
       const topologyInconclusive = envelope.payload.stopReasons.some(
         (reason) => reason.code === 'region-topology-inconclusive',
@@ -609,10 +625,9 @@ export function useGraphWorkspaceController({
                   : 'Some items are shown with reduced detail at this zoom.',
           }
         : { kind: 'ready', label: 'Ready' });
-    } catch {
-      if (mountedRef.current && sequence === requestSequenceRef.current) {
-        clearStaleScene('Graph sampling stopped safely; nothing is drawn until it succeeds. Edit or pan to retry.');
-      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      handleFailure('Graph sampling stopped safely; nothing is drawn until it succeeds. Edit or pan to retry.', detail);
     } finally {
       if (statusTimer) clearTimeout(statusTimer);
     }

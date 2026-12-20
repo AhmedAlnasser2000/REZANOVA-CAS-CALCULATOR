@@ -111,7 +111,7 @@ it('resolves unknowns automatically or from the chips', () => {
   expect(resolvedTargets({ ...blankEquationDraft() }, declared.kind === 'ok' ? declared.lowered : undefined)).toEqual(['b']);
 });
 
-it('shows the preview while checking, then the verified answer; withdraws a failed one; keeps a stopped one unchecked', async () => {
+it('shows the preview while checking, then the verified answer; keeps a failed or interrupted result visible', async () => {
   const request = { ...equationRows(['x^2=4']), targets: ['x'], domain: 'real' as const, limits: blankEquationDraft().limits, digits: 8 };
   const verified = executeEquation(request);
   const snapshot = verified.presentations!.exact!;
@@ -123,17 +123,19 @@ it('shows the preview while checking, then the verified answer; withdraws a fail
   const id = h.result.current.workspaces.activeInstanceId;
   act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows: math('x^2=4') }));
   const view = () => h.result.current.equation.views[id];
-  for (const ending of ['verified', 'failed', 'stopped'] as const) {
+  for (const ending of ['verified', 'failed', 'memory', 'stopped'] as const) {
     await act(async () => { void h.result.current.equation.run(id); });
-    expect(view()).toMatchObject({ preview, running: true, withdrawn: false });
+    expect(view()).toMatchObject({ preview, running: true, response: undefined });
     if (ending === 'stopped') {
       act(() => h.result.current.equation.stop(id));
       expect(signal?.aborted).toBe(true);
       expect(view()).toMatchObject({ preview, unchecked: 'cancelled', running: false });
       continue;
     }
-    await act(async () => deliver(ending === 'verified' ? verified : equationFailure(request, 'Verification rejected the answer.')));
-    expect(view()).toMatchObject({ response: ending === 'verified' ? verified : { document: { error: 'Verification rejected the answer.' } }, preview: undefined, withdrawn: ending === 'failed' });
+    const reason = ending === 'failed' ? 'verification-failed: substitution' : 'Stopped: the engine ran out of memory.';
+    await act(async () => deliver(ending === 'verified' ? verified : equationFailure(request, reason)));
+    if (ending === 'verified') expect(view()).toMatchObject({response: verified, preview: undefined});
+    else expect(view()).toMatchObject({preview, running:false, response:undefined, unchecked:{kind:ending === 'failed' ? 'failed' : 'interrupted', reason: ending === 'failed' ? 'substitution' : 'Verification ran out of memory.'}});
   }
 });
 

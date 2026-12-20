@@ -9,8 +9,8 @@ export type GraphControllerStatus =
   | { kind: 'ready'; label: string }
   | { kind: 'editing'; label: string }
   | { kind: 'sampling'; label: string }
-  | { kind: 'warning'; label: string }
-  | { kind: 'error'; label: string };
+  | { kind: 'warning'; label: string; detail?: string }
+  | { kind: 'error'; label: string; detail?: string };
 
 export type GraphHistory = {
   undo: Array<{ document: GraphDocumentV4; appearance: GraphWorkspaceSessionStateV7['surface']['appearance'] }>;

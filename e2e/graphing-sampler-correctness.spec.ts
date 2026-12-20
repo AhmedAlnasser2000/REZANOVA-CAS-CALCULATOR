@@ -79,3 +79,30 @@ test.describe('Graph sampler correctness', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('a failed refinement keeps a current complex map at desktop scale', async ({page}, info) => {
+  await page.setViewportSize({width:2554,height:1250});
+  await page.addInitScript(() => {
+    const NativeWorker = window.Worker;
+    window.Worker = class extends NativeWorker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        if (options?.name !== 'graph-sampling-worker-runtime') return;
+        this.addEventListener('message', event => {
+          const {kind, requestId, result} = event.data;
+          if (kind !== 'completed' || result.quality !== 'polish' || !result.scene.complexTiles.length) return;
+          event.stopImmediatePropagation();
+          this.dispatchEvent(new MessageEvent('message', {data:{kind:'failed', requestId, message:'Refinement interrupted'}}));
+        });
+      }
+    };
+  });
+  await page.goto('/');
+  await openGraph(page);
+  await enterExpression(page, String.raw`z^3+\sin z`);
+  const map = page.getByTestId('graph-complex-viewport');
+  await expect(page.getByText(/Refinement stopped/)).toHaveAttribute('title', /Refinement interrupted/);
+  await expect(map.getByLabel('Complex mapping visualization')).toHaveAttribute('data-tile-bounds', /.+/);
+  await expect(map.getByText(/holomorphic on its domain/)).toBeVisible();
+  await page.screenshot({path:info.outputPath('complex-refinement.png')});
+});

@@ -98,14 +98,19 @@ it('publishes unchecked mathematics, then verified mathematics while export is p
   act(()=>h.result.current.integration.stop(id));expect(p.signal.aborted).toBe(true);expect(h.result.current.integration.views[id].response?.document).toBe(p.response.document);
   await act(async()=>p.resolve({...p.response,artifact:'late'}));expect(h.result.current.integration.views[id].response?.artifact).toBeUndefined();
 });
-it.each(['stop','exhaust','failure'])('retains or withdraws the unchecked candidate appropriately on %s',async mode=>{
+it.each(['stop','exhaust','failure','memory','cancel'])('retains the unchecked candidate on %s',async mode=>{
   const p=phases(),h=hook();act(()=>h.result.current.integration.open());const id=h.result.current.workspaces.activeInstanceId;
   act(()=>{void h.result.current.integration.run(id);p.callbacks.candidate!(p.preview);});
   if(mode==='stop'){act(()=>h.result.current.integration.stop(id));await act(async()=>p.resolve(null));}
-  else await act(async()=>p.resolve({...p.response,document:integrationError('check stopped'),failedStage:'verify',...(mode==='exhaust'?{stop:'work'}:{})}));
+  else if(mode==='cancel') await act(async()=>p.resolve(null));
+  else if(mode==='memory') await act(async()=>p.resolve({...p.response,document:integrationError('resource-limit: memory','Execution limit reached'),failedStage:'solve',stop:'memory'}));
+  else await act(async()=>p.resolve({...p.response,document:integrationError('check stopped',mode==='failure'?'Verification failed':'Interrupted'),failedStage:'verify',...(mode==='exhaust'?{stop:'work'}:{})}));
   const view=h.result.current.integration.views[id];
-  if(mode==='failure'){expect(view.preview).toBeUndefined();expect(view.withdrawn).toBe(true);}
-  else {expect(view.preview).toBe(p.preview);expect(view.unchecked).toBe(mode==='stop'?'cancelled':'work');}
+  expect(view.preview).toBe(p.preview);
+  expect(view.response).toBeUndefined();
+  if(mode==='failure') expect(view.verificationFailure).toBe('check stopped');
+  else if(mode==='memory') expect(view.unchecked).toBe('memory');
+  else {expect(view.preview).toBe(p.preview);expect(view.unchecked).toBe(mode==='exhaust'?'work':'cancelled');}
   expect(view.running).toBe(false);
 });
 it.each(['edit','close','restart'])('drops late candidate/verified/export delivery after %s',async mode=>{

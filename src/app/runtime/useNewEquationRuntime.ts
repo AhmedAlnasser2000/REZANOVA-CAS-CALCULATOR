@@ -7,6 +7,7 @@ import type { RowInput } from '../../lib/input-language/contract';
 import { automaticTargets, type LoweredProblem } from '../../lib/new-equation/bridge';
 import { problemReader, type ProblemReading } from '../../lib/new-equation/problem-reader';
 import { checkRows, isBlankLatex, isEmptyDeclaration } from '../../lib/new-equation/rows';
+import { MEMORY_STOPPED } from '../../lib/new-equation/engine';
 import { equationFailure, runEquationJob } from '../../lib/new-equation/runtime';
 import { warmEquationEngine } from '../../lib/new-equation/engine-pool';
 import type { EquationDraft, EquationPreview, EquationRequest, EquationResponse } from '../../lib/new-equation/types';
@@ -15,15 +16,11 @@ import { blankEquationDraft, loadEquationDrafts, readEquationDraft, saveEquation
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { workspaceInstanceRuntimeContext } from './workspace-instances';
 
-/** Why a shown answer was not checked: Stop or an edit ('cancelled'), or a limit reached while verifying. */
-export type UncheckedReason = 'cancelled' | 'work' | 'allocation' | 'result-size';
-/**
- * A tab's answer state (NEW-EQUATION-RESPONSIVE1). `preview` is the decided answer while it is not checked yet (with
- * `unchecked` once verification can no longer finish); `response` is the last verified (or failed) run; `withdrawn`
- * marks a response whose shown preview failed verification.
- */
+export type UncheckedReason = 'cancelled' | 'work' | 'allocation' | 'result-size'
+  | { kind: 'failed' | 'interrupted'; reason: string };
+// The solver's preview owns the display until a checked result replaces it.
 type EquationViewState = {
-  response?: EquationResponse; preview?: EquationPreview; unchecked?: UncheckedReason; withdrawn?: boolean; running?: boolean; notice?: string;
+  response?: EquationResponse; preview?: EquationPreview; unchecked?: UncheckedReason; running?: boolean; notice?: string;
 };
 export interface EquationSettings { readonly outputStyle: OutputStyle; readonly approxDigits: number }
 
@@ -142,7 +139,10 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
     const workspace = workspaceInstanceRuntimeContext(instance);
     if (!workspace) return;
     const draft = draftOf(id);
-    jobs.current.get(id)?.abort();
+    if (jobs.current.has(id)) {
+      jobs.current.get(id)?.abort();
+      leaveUnchecked(id, 'cancelled');
+    }
     const abort = new AbortController();
     jobs.current.set(id, abort);
     const release = () => {
@@ -176,17 +176,29 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
     const settle = (response: EquationResponse) => setViews(v => {
       const now = v[id] ?? {}, primary = response.document.primary;
       const outcome = primary?.kind === 'equation-outcome' ? primary.outcome : undefined;
-      // A typed stop while verifying leaves the shown answer unchecked; any other non-answer withdraws it.
-      if (previewed && now.preview && outcome?.kind === 'stopped') return { ...v, [id]: { ...now, unchecked: outcome.stop } };
-      const verified = response.document.outcomeKind === 'success';
-      return { ...v, [id]: { ...now, response, preview: undefined, unchecked: undefined, withdrawn: previewed && !verified } };
+      if (previewed && now.preview && response.document.outcomeKind !== 'success') {
+        const reason = response.document.error || response.document.title;
+        // The Rust service prefixes a refutation with its code. A trap or an exhausted
+        // worker provides no mathematical verdict.
+        const unchecked: UncheckedReason = outcome?.kind === 'stopped' ? outcome.stop : {
+          kind: reason.startsWith('verification-failed:') ? 'failed' : 'interrupted',
+          reason: reason === MEMORY_STOPPED ? 'Verification ran out of memory.' : reason.replace(/^verification-failed: /, ''),
+        };
+        return { ...v, [id]: { ...now, unchecked } };
+      }
+      return { ...v, [id]: { ...now, response, preview: undefined, unchecked: undefined } };
     });
-    setView(id, { preview: undefined, unchecked: undefined, withdrawn: false });
+    setView(id, { preview: undefined, unchecked: undefined });
     try {
       const result = await runEquationJob(request, workspace, revision, () => revisions.current.get(id) ?? 0,
         () => current.current.workspaceInstances.some(v => v.id === id), abort.signal, undefined,
-        preview => { previewed = true; setView(id, { preview, unchecked: undefined, withdrawn: false }); });
+        preview => {
+          if (abort.signal.aborted || jobs.current.get(id) !== abort) return;
+          previewed = true;
+          setView(id, { preview, response: undefined, unchecked: undefined });
+        });
       if (result && !abort.signal.aborted) settle(result);
+      else if (previewed && !abort.signal.aborted) leaveUnchecked(id, 'cancelled');
     } catch (e) {
       if (!abort.signal.aborted && current.current.workspaceInstances.some(v => v.id === id)) {
         settle(equationFailure(request, e instanceof Error ? e.message : String(e)));
@@ -194,7 +206,7 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
     } finally {
       release();
     }
-  }, [draftOf, setView]);
+  }, [draftOf, setView, leaveUnchecked]);
 
   useEffect(() => {
     const ids = new Set(workspaces.workspaceInstances.map(v => v.id));

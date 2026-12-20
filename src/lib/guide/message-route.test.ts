@@ -9,15 +9,15 @@ import { messageRoute } from './message-route';
 it('routes a message by containment within its own scope', () => {
   expect(messageRoute('1 incompatible History record was removed.', 'shell')).toEqual({article:'history', section:'notices'});
   expect(messageRoute('3 incompatible History records were removed.', 'shell')).toEqual({article:'history', section:'notices'});
-  expect(messageRoute('Verification failed — this answer was withdrawn.', 'equation')).toEqual({article:'answer', section:'status'});
+  expect(messageRoute('Verification failed', 'equation')).toEqual({article:'answer', section:'status'});
   expect(messageRoute('Verification failed', 'integration')).toEqual({article:'integration-help', section:'verification'});
-  expect(messageRoute('Verification failed – this answer was withdrawn.', 'equation')?.section).toBe('status');
+  expect(messageRoute('Verification failed – substitution error.', 'equation')?.section).toBe('status');
   expect(messageRoute('Verification failed', 'graphing')).toBeUndefined();
   expect(messageRoute('Nothing routed here', 'notebook')).toBeUndefined();
 });
 
 it('prefers the longest routed message the text contains', () => {
-  expect(messageRoute('Verification failed — the computed answer was withdrawn.', 'integration'))
+  expect(messageRoute('Verification failed — derivative mismatch.', 'integration'))
     .toEqual({article:'integration-help', section:'verification'});
   expect(messageRoute('Save failed', 'notebook')).toEqual({article:'library', section:'failures'});
 });

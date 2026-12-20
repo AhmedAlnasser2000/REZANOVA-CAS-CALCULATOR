@@ -1,6 +1,6 @@
 /* W0B-1 1c: the Instrument look (equation-page-look.md §2), on theme tokens only. Maths sits on pale LCD fields; each kind
    of name has one colour, from its row's keyword key and LCD band to its chip; Solve is the one bright control. */
-.new-equation-page {width: min(100%, 1040px); margin: 0 auto; padding: 24px; box-sizing: border-box; overflow: auto; color: var(--ink-primary);}
+.new-equation-page {width: 100%; padding: 24px; box-sizing: border-box; color: var(--ink-primary);}
 .new-equation-page header {display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px;}
 .new-equation-page h1 {margin: 0 0 6px; font-size: 1.65rem;}
 .new-equation-page h2 {margin: 0; font-size: 1.15rem;}
@@ -28,7 +28,7 @@
 .ne-examples {position: relative;}
 .ne-examples summary {list-style: none; padding: 7px 13px; border: 1px solid var(--btn-control-border); border-radius: var(--radius-control); cursor: pointer;}
 .ne-examples summary::-webkit-details-marker {display: none;}
-.ne-examples [role='menu'] {position: absolute; z-index: 5; margin-top: 6px; display: flex; flex-direction: column; min-width: 190px; padding: 6px; border: 1px solid var(--border-2); border-radius: 9px; background: var(--surface-popover); box-shadow: var(--shadow-popover);}
+.ne-examples [role='menu'] {position: fixed; z-index: 5; display: grid; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; min-width: 190px; max-width: calc(100vw - 16px); padding: 6px; border: 1px solid var(--border-2); border-radius: 9px; background: var(--surface-popover); box-shadow: var(--shadow-popover);}
 .ne-examples [role='menu'] button {border: 0; text-align: start;}
 .ne-examples [role='menu'] button:hover, .ne-examples [role='menu'] button:focus-visible {background: var(--surface-menu-selected); box-shadow: var(--shadow-menu-selected);}
 .ne-tip {margin: 4px 0 0; font-size: .88rem; color: var(--ink-muted);}
@@ -156,7 +156,7 @@
 .ne-visually-hidden {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;}
 
 @media (min-width: 1000px) {
-  .new-equation-page {display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 20px; align-items: start; width: min(100%, 1360px);}
+  .new-equation-page {display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 20px; align-items: start; align-content: start; min-height: calc(100dvh - 154px);}
   .new-equation-page > * {grid-column: 1;}
   .new-equation-page > header {grid-column: 1 / -1;}
   .new-equation-page > .ne-side {position: sticky; top: 0; grid-row: 2 / span 20; grid-column: 2;}
