@@ -12,66 +12,53 @@
   <a href="https://rezanova-cas.com"><img alt="Try in Browser" src="https://img.shields.io/badge/Try_in-Browser-orange?logo=googlechrome&logoColor=white" /></a>
 </p>
 
-<p align="center"><sub>The browser version runs the current engines. The last Linux packages (v0.3.0) predate them — see <a href="#preview-release">Preview release</a>.</sub></p>
+**[Open REZANOVA CAS](https://rezanova-cas.com/) · [Try an equation](#equation) · [Explore integration](#integration) · [See the benchmarks](docs/validation/rust-migration-benchmarks.md) · [Build from source](#getting-started)**
 
-REZANOVA is an open-source mathematics workbench: **solve equations, draw graphs and find integrals exactly — every answer checked before it is shown.** It is built with Tauri, React, TypeScript, Rust and MathLive, and runs in the browser or as a Linux desktop app. The browser version works offline after the first visit, and **Install as app** in its Menu opens it in its own window.
+REZANOVA CAS is an open-source computer algebra system for solving equations, exploring graphs, finding symbolic integrals and writing mathematics. It runs in your browser and as a Linux desktop app. The interface is in English.
 
-When a problem can be decided, REZANOVA gives the exact answer with its conditions and verifies it independently. When it cannot be decided yet, it says so with a stated reason. It never shows a partial answer or a guess.
+**When does a parabola stay entirely above the horizontal axis?** You can move a slider in Graphing to watch it approach the axis, ask Equation for the exact range of values, then explain the result in Notebook.
 
-The official name is **REZANOVA CAS**. REZANOVA CALCWIZ and REZANOVA WORKBENCH are other names of the same project. The early previews' name, "REZANOVA CLASSWIZ CALCULATOR", was a mistake and is abandoned; ClassWiz is Casio's trademark, and REZANOVA is not affiliated with Casio (see [TRADEMARK.md](TRADEMARK.md#former-name)).
+## What you can do today
 
-## Project status
+Open the [browser app](https://rezanova-cas.com/) to start in Equation. Use **+** or <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on macOS) to open another workspace. Keep several problems open in separate tabs.
 
-- **Current version:** `0.3.0` (last packaged release); the source tree is far ahead of it.
-- **License:** Apache-2.0. **Platforms:** browser (offline after the first visit, installable; phones from 360 px wide, iPhone X and later), and Linux-first desktop (Tauri 2). **Frontend:** React 19 + TypeScript + Vite.
-- **Development is active until 16 December 2026,** then pauses so I can catch up on my studies; it will resume next year.
-
-### Why REZANOVA was rebuilt
-
-The first engines grew one family at a time. Equation began with simple solving, then higher degrees behind caps, then complex numbers, then inequalities, then Cardano's and Ferrari's formulas for cubics and quartics. Each step was another special route, and the other workspaces grew the same way. It worked, but it could never become general: there are always more families than routes.
-
-That limitation saddened me, so instead of adding the next family I started over. The new Equation and Integration engines were built on general algorithms and decision procedures from day one. They handle whole classes of problems instead of lists of cases.
-
-- **Equation** works in exact algebra over the rationals and algebraic numbers. It uses Gröbner bases, cylindrical algebraic decomposition, quantifier elimination and certified numerics, and checks every answer before showing it.
-- **Integration** uses Risch-style decision procedures over differential fields. For the classes it covers so far, it decides whether an elementary antiderivative exists instead of trying patterns.
-
-### Where it stands
-
-Equation, Graphing and Integration came out of this far stronger. The other workspaces will be rebuilt the same way and can't be opened until then. Development continues until 13 December 2026, then pauses so I can catch up on my studies; it will resume next year.
-
-| Open now | Being rebuilt (visible, signed "Unavailable: being rebuilt") |
+| Workspace | Try it |
 | --- | --- |
-| Equation (the starting workspace), Graphing, New Integration, Notebook, Settings, History, Guide | Calculate, Table, Matrix, Vector, Trigonometry, Geometry, Statistics |
+| [Equation](#equation) | Solve for an unknown, vary a parameter or describe a region using inequalities. |
+| [Graphing](#graphing) | Trace a curve, orbit a surface or explore a complex function through colour. |
+| [New Integration](#integration) | Find an antiderivative, examine the checks or reopen a saved derivation. |
+| [Notebook](#notebook) | Combine prose, formulas and figures in a document you can share. |
+| [Guide](#guide-and-app-controls) | Look up syntax, follow a worked example or dig into the mathematics. |
+| Settings and History | Adjust the display or inspect existing records. Current workspaces do not add new History entries. |
 
-`src/lib/workspaces/availability.ts` decides which workspaces open. The old code of Calculate, Table, Matrix, Vector, Trigonometry, Geometry, Statistics and the Labs experiments was removed (G1 STRIP1; git tag `pre-strip1`), and old Calculus, the old Integration engine and the calculator shell after it (OLD-CODE-REMOVAL; git tag `pre-old-code-removal`).
+The browser app works offline after the first successful load. Use **Install as app** where supported. Browser data stays in that browser. **The [v0.3.0 Linux packages](#preview-release) predate the current engines.** Build from source to try them on desktop.
+
+[Calculate, Table, Matrix, Vector, Trigonometry, Geometry and Statistics](src/lib/workspaces/availability.ts) are unavailable while being rebuilt.
 
 ## Equation
 
-Equation runs on a private core, `src/lib/symbolic-engine/equation/`, rebuilt in seventeen stages ([roadmap](docs/architecture/equation/equation-reconstruction-roadmap.md)). The old Equation engine was retired in stage 17.
+Choose **Real**. Use the **Logic** keys to enter `∀x: x^2+ax+1>0`, then select **Solve**. This asks which values of $a$ make the quadratic strictly positive for every real $x$.
 
-- **Rows:** one relation per row (=, ≠, <, ≤, >, ≥), or relations joined with ∧, ∨ and ¬, with ∀ / ∃ prefixes. All rows hold together. <kbd>Enter</kbd> solves; <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a row.
-- **Unknowns** are picked automatically and can be changed. Every other letter is a parameter, and answers split into exact cases over the parameters. Rows on parameters only are assumptions ("Assuming a > 0").
-- **What it decides, over ℝ and ℂ:**
-  - polynomial and rational equations and inequalities of any degree, with exact `RootOf` numbers when no radical formula exists;
-  - exponentials, logarithms and Lambert W; absolute values and radicals; deep compositions;
-  - trigonometric equations and inequalities as exact periodic families;
-  - parametric problems as case trees;
-  - polynomial systems (Gröbner bases, exact points in one number field, positive-dimensional families);
-  - real regions in several unknowns by cylindrical algebraic decomposition, written like Mathematica's `Reduce`;
-  - ∀ and ∃ by quantifier elimination: ∀x: x² + ax + 1 > 0 gives −2 < a < 2;
-  - certified numeric roots and square systems, proven by interval Newton and Krawczyk tests, when no closed form exists.
-- **Every answer is verified independently** (substitution, number-field checks, certificates, or a second decomposition), then replayed through the typed Equation result contract.
-- **Non-answers are honest:** nothing partial is shown; a problem that cannot be decided yet names the reason.
-- **Presentation:** Exact, Decimal (certified digits) or Both; "Conditions used"; copy as text or LaTeX.
+$$
+\forall x\in\mathbb{R},\quad x^2+ax+1>0
+\qquad\Longleftrightarrow\qquad -2<a<2
+$$
 
-The decomposition is doubly exponential in the number of variables, so four or more unknowns may end at the work limit. Quantifiers are decided for real polynomial rows only. Open items are in the roadmap's follow-up ledger.
+Why are the endpoints excluded? Completing the square gives $(x+a/2)^2+1-a^2/4$. At either endpoint the minimum is zero. Expand **Verified exactly** to see what the solver checked.
+
+- Enter one relation per row. <kbd>Enter</kbd> solves and <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a row. Rows hold together. Use ∧, ∨ and ¬ for logical combinations.
+- Choose the unknowns and inspect parameter cases and assumptions. Compare **Exact**, **Decimal** and **Both**. Keep the conditions with the answer.
+- Solve polynomial and rational equations over the reals or complex numbers. Supported problems include polynomial systems, radicals, absolute values, logarithms, exponentials, Lambert W and periodic trigonometric families.
+- Use ordered inequalities over the reals. Quantifier elimination (∀ and ∃) covers real polynomial rows. Decomposing regions can become expensive even with a few variables.
+
+Exact roots may be specified by a polynomial and an isolating interval or region. Selected numerical problems also support certified root enclosures. Some parameter combinations, transcendental problems and large systems remain unresolved.
 
 <table>
   <tr>
     <td width="50%">
       <img src="docs/assets/screenshots/equation-forall-quantifier.png" alt="Equation workspace deciding for all x, x squared plus a x plus 1 greater than 0, with the answer a in the open interval from minus 2 to 2, verified exactly" />
       <br />
-      <sub><b>Quantifiers.</b> <code>∀x: x² + ax + 1 &gt; 0</code> decided by quantifier elimination: <code>a ∈ (−2, 2)</code>, verified exactly.</sub>
+      <sub><b>Quantifiers.</b> <code>∀x: x² + ax + 1 &gt; 0</code> gives <code>a ∈ (−2, 2)</code>, verified exactly.</sub>
     </td>
     <td width="50%">
       <img src="docs/assets/screenshots/equation-parameter-cases.png" alt="Equation workspace solving a x squared plus x plus 1 equals 0 as three exact cases over the parameter a" />
@@ -83,14 +70,24 @@ The decomposition is doubly exponential in the number of variables, so four or m
     <td colspan="2">
       <img src="docs/assets/screenshots/equation-region.png" alt="Equation workspace describing the region x squared plus y squared less than 1 and y greater than x as a cylindrical decomposition" />
       <br />
-      <sub><b>Regions.</b> <code>x² + y² &lt; 1</code> and <code>y &gt; x</code> as a cylindrical decomposition, written like <code>Reduce</code>.</sub>
+      <sub><b>Regions.</b> <code>x² + y² &lt; 1</code> and <code>y &gt; x</code> as a cylindrical decomposition.</sub>
     </td>
   </tr>
 </table>
 
 ## Integration
 
-New Integration (`src/lib/calculus/new-integration/`, `src/app/new-integration/`) is being rebuilt by its own program on Risch-style decision procedures ([roadmap](docs/architecture/calculus/integration-reconstruction-roadmap.md)). Today it takes one indefinite integral of a rational expression in the variable and one exponential family, and returns either an antiderivative checked by differentiation or a proof that no elementary antiderivative exists. The answer is shown first, then checked; saved derivations can be reopened and re-verified.
+In **New Integration**, enter one indefinite integral with its differential, or use **Insert Integral** to wrap an expression. Start with the first integral and remove the factor $2x$. Then compare the two results with the third example.
+
+| Input | What the result means |
+| --- | --- |
+| $\int 2x e^{x^2}\,dx$ | **Verified antiderivative**. Differentiating $e^{x^2}+C$ recovers the integrand. |
+| $\int e^{x^2}\,dx$ | **Verified non-elementary**. The engine checked a proof that no elementary antiderivative exists. |
+| $\int \sin x\,dx$ | **Unsupported structure**. This input lies outside the current method, even though $-\cos x+C$ is an elementary answer. |
+
+The workspace accepts rational expressions in the integration variable, optionally with one compatible exponential family. Definite integrals, nested exponentials and general logarithmic, trigonometric or algebraic inputs remain outside this interface.
+
+Open **Conditions** and **Verification details** to inspect restrictions and checks. A cancelled factor can still exclude a point. **Export derivation** saves evidence you can reopen and check against the problem.
 
 <table>
   <tr>
@@ -102,21 +99,20 @@ New Integration (`src/lib/calculus/new-integration/`, `src/app/new-integration/`
     <td width="50%">
       <img src="docs/assets/screenshots/integration-non-elementary.png" alt="New Integration workspace proving that e to the x squared has no elementary antiderivative" />
       <br />
-      <sub><b>Non-elementary proofs.</b> <code>∫ e^{x²} dx</code>: a complete certificate proves no elementary antiderivative exists.</sub>
+      <sub><b>Non-elementary proofs.</b> A certificate proves that <code>∫ e^{x²} dx</code> has no elementary antiderivative.</sub>
     </td>
   </tr>
 </table>
 
 ## Graphing
 
-Graphing is opened through **New Graph**: type relations and they are drawn, traced and analysed in a Real view, a Complex view, or both side by side.
+Open **New Graph**. Enter `a=2` in one row and `y=x^2+ax+1` in another. The parabola touches the axis at $x=-1$. Drag the slider towards zero and watch a gap open. Move past $a=-2$ and the curve crosses the axis twice. [Equation](#equation) explains the boundary.
 
-- **What you can graph:** explicit and implicit relations (`x² + y² = 9`, `sin(x − y) = 6x`); inequality regions and chained conditions; parametric and polar curves; piecewise functions in a brace editor, each branch in its own colour; point sets, notes and sliders; real surfaces `z = f(x, y)` in an interactive 3D view; complex maps `f(z)` as domain colouring or four Re / Im / |f| / arg panels; complex loci and roots on an Argand plane.
-- **How it is drawn:** implicit curves, regions, domain colouring, loci and surfaces run in WebGL2 shaders, with the CPU path as the exact reference and fallback. Interval arithmetic rules out empty cells so thin features and touching curves are not missed, and poles are never joined.
-- **Tracing and proofs:** every readout carries a badge — exact, proved (an interval-arithmetic Krawczyk proof), verified, or numeric. Points of interest, intersections, piecewise boundaries and asymptotes are found and named exactly where possible; Analyze counts zeros and poles of a complex map by the argument principle.
-- **The workspace:** a full-window layout that adapts from phone-narrow to ultra-wide windows, four themes, accessible colours, equal axes, undo and redo, and an Examples gallery.
+- **2D** supports explicit and implicit curves, inequalities, parametric and polar curves, piecewise functions, point sets and sliders.
+- **3D** lets you orbit, pan and zoom around real surfaces of the form `z = f(x, y)`.
+- **Complex** shows domain colouring, real and imaginary parts, magnitude, argument and loci. Use **Both** to compare views.
 
-Still to come in Graphing: tracing on 3D surfaces, Riemann sheets, export and presentation, durable graph projects, and "Open in Graph" from other workspaces.
+Read the evidence attached to a trace or analysis. A numerical sample, a certified enclosure and an exact value carry different information. Complex zero and pole counts apply within the analysed boundary and method limits. Fine detail can depend on scale and sampling. Riemann sheets, graph export and durable graph projects remain unfinished.
 
 <table>
   <tr>
@@ -128,7 +124,7 @@ Still to come in Graphing: tracing on 3D surfaces, Riemann sheets, export and pr
     <td width="50%">
       <img src="docs/assets/screenshots/graphing-points-of-interest-proved.png" alt="tan(sin x) with grey dots at its roots and extrema and a trace readout tagged PROVED" />
       <br />
-      <sub><b>Proved readouts.</b> <code>tan(sin x)</code> with roots and extrema; the trace carries a <code>PROVED</code> badge.</sub>
+      <sub><b>Proved readouts.</b> <code>tan(sin x)</code> with roots and extrema. The trace carries a <code>PROVED</code> badge.</sub>
     </td>
   </tr>
   <tr>
@@ -159,7 +155,9 @@ Still to come in Graphing: tracing on 3D surfaces, Riemann sheets, export and pr
 
 ## Notebook
 
-Notebook is a document workspace for teaching, technical writing and worked examples: rich text and structured blocks, MathLive mathematics, page setup with headers, footers and page numbers, local images with captions, crop and rotation, an outline, templates, a local library with autosave, revisions, recovery and Trash, lossless `.cwiznb` packages, and export to PDF, editable DOCX and offline Web. Video is not supported; image and object interaction is still being consolidated.
+Write an explanation alongside math blocks, pictures and captions. Organize it with headings and an outline, set up pages, and return to drafts through the local library, autosave, revisions and Trash.
+
+Export to PDF, editable Word or offline Web. Some formatting is approximated in Word. The desktop app can also save and import portable `.cwiznb` packages. You can resize and rotate pictures. The current controls do not start a crop.
 
 <table>
   <tr>
@@ -176,134 +174,100 @@ Notebook is a document workspace for teaching, technical writing and worked exam
   </tr>
 </table>
 
-## App surfaces
+## Guide and app controls
 
-- **Workspace tabs** with independent state, rename, duplicate and close.
-- **History:** a searchable ledger with filters and result inspection. It was cleared once when Equation was rebuilt, so saved results come from the new engines.
-- **Settings** as a full page: scale, high contrast, notation and Notebook preferences, with live previews.
-- **Guide:** the Equation guide, symbol lookup and search. It will grow into the place for documentation, syntax and grammar help, and your own notes.
+Open **Guide** from the menu or a workspace help link. Search for a task or symbol, follow the steps, then expand the mathematical explanation. Worked examples connect the reference to Equation, Graphing and New Integration. Guide also covers mathematical input, Notebook, Settings, History and troubleshooting.
 
-### Layout and UI scale
+**Settings** includes contrast, notation and Notebook preferences. For UI scale, use desktop controls or browser zoom. **History** lets you search, filter and inspect existing records. A restored input draft is separate from History. Save important results and derivations explicitly.
 
-The whole app scales natively (80–200 %; <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd> on desktop, the browser's own zoom on the web), and workspaces rearrange themselves for the space they get: Graphing follows window size classes, folding toolbar controls into a **…** menu and turning the expression list into a drawer in narrow windows (on a phone, a panel above the graph). On touch screens graphs pan with a finger and zoom with a pinch, a finger traces a curve, and the 3D view orbits under one finger.
+## How to read an answer
 
-## Mathematical honesty and current boundaries
+Equation and Integration can display a preview while verification runs. **Not checked yet** means the check is in progress. **Not checked** can follow an interruption or a limit. Failed verification withdraws the answer. If you edit a problem, check whether the displayed result belongs to the previous input.
 
-- REZANOVA is **not** a complete general-purpose CAS. Its engines decide whole classes of problems, not every problem; anything outside them ends with a stated reason.
-- Equation's decomposition is doubly exponential in the number of variables; quantifiers are decided for real polynomial rows only.
-- Integration currently accepts rational expressions in the variable and one exponential family; logarithmic, trigonometric and algebraic integrands and definite integrals are still being added.
-- Graphing's Riemann work, export and durable projects are unfinished; complex zero/pole evidence is bounded.
-- Seven workspaces are being rebuilt and cannot be opened.
-- The interface is in English; the website is bilingual (English and Arabic).
-- Important results should be independently verified, especially in a preview.
+Inspect the verification message, assumptions and restrictions before using a result. A work limit or unsupported input leaves the question open. Check important results independently, especially while REZANOVA is in preview.
 
-## Architecture snapshot
+## Why REZANOVA was rebuilt
 
-- **Frontend:** React 19 + TypeScript + Vite. **Desktop shell:** Tauri 2. **Math input:** MathLive.
-- **Execution governance:** Order of Execution (OOE) controls launch, cancellation, stale-result rejection and diagnostics.
-- **No shared math logic between workspaces.** Each workspace keeps its own private solver code, rebuilt natively rather than copied, even when another has the same algorithm, so parallel agents can each work on one workspace without drifting into each other. Shared code is extracted later only in a deliberate rewrite. App infrastructure (result contract, display, OOE runtime, app state, input reading) is shared.
+The first engines grew one family at a time. Equation began with simple solving, then higher degrees behind caps, then complex numbers, then inequalities, then Cardano's and Ferrari's formulas for cubics and quartics. Each step was another special route, and the other workspaces grew the same way. It worked, but it could never become general. There are always more families than routes.
 
-```text
-.
-├─ src/
-│  ├─ app/                       app pages and workspace views (new-equation, new-integration, …)
-│  ├─ lib/
-│  │  ├─ symbolic-engine/
-│  │  │  ├─ equation/            Equation's private core: exact algebra, algebraic numbers,
-│  │  │  │                       decisions, CAD, certified numerics, verifiers
-│  │  │  └─ integration/         Integration's private core
-│  │  ├─ new-equation/           Equation's rows, types and verification summaries
-│  │  ├─ calculus/new-integration/  the Integration workspace service
-│  │  ├─ graphing/               graph contracts, parser, sampling, analysis, scenes, renderers
-│  │  ├─ notebook/               documents, media, persistence, publication
-│  │  ├─ workspaces/             which workspaces open (availability.ts)
-│  │  ├─ ooe/  compartments/  display/  result-contract/
-│  │  └─ …                       shared app infrastructure (guide/, input/, editor/, virtual-keyboard/, …)
-│  └─ types/
-├─ src-tauri/                    desktop shell and native commands
-├─ website/                      the showcase website (Astro; see website/README.md)
-├─ docs/  e2e/  benchmarks/  tools/  playground/
-```
+That limitation saddened me, so instead of adding the next family I started over. The new Equation and Integration engines were built on general algorithms and decision procedures from day one. They handle whole classes of problems instead of lists of cases.
 
-## Website
+## Inside the engines
 
-The bilingual showcase website lives in [`website/`](website/README.md). It is a separate static Astro project with its own dependencies and CI job, and it holds no math code: its examples are pre-computed by the real engines with `tools/website-examples.ts`.
+Equation and Integration have separate Rust solvers. The React and TypeScript interface uses MathLive for input and runs the solvers as WebAssembly in workers, including in the Tauri desktop frontend. The execution coordinator manages launch, cancellation and stale results.
+
+| Component | Where to look |
+| --- | --- |
+| Equation | [Rust solver](crates/rezanova-equation/) · [WebAssembly boundary](crates/rezanova-equation-wasm/) · [Phase 2 roadmap](docs/architecture/equation/equation-phase2-roadmap.md) |
+| Integration | [Rust solver](crates/rezanova-integration/) · [WebAssembly input and records](crates/rezanova-integration-wasm/src/page/) · [Roadmap](docs/architecture/calculus/integration-reconstruction-roadmap.md) |
+| Shared infrastructure | [Exact integers](crates/rezanova-bigint/) · [Input](crates/rezanova-input/) · [Worker loader](src/lib/wasm-engine/) · [Execution](src/lib/ooe/) |
+| Application | [Workspace views](src/app/) · [Graphing](src/lib/graphing/) · [Notebook](src/lib/notebook/) · [Guide](src/lib/guide/) · [Desktop](src-tauri/) |
+| Website | [English and Arabic Astro project](website/README.md) with [examples generated by the engines](tools/website-examples.ts) |
+
+**Equation** uses exact polynomial arithmetic, algebraic number fields, Gröbner bases and cylindrical algebraic decomposition. [Work after the port](docs/architecture/equation/w2-spec.md) improved factorization and system decomposition. For example, the solver can now describe the two real curves of Cyclic-4.
+
+**Integration** uses Risch-style decision procedures. The backend can also handle selected towers of logarithms and exponentials and algebraic functions on curves. These capabilities are tested directly in Rust and WebAssembly. The [workspace](#integration) exposes a narrower input language.
+
+## Performance of the Rust migration
+
+In the migration measurements, 333 typed Integration cases took **5.8 seconds** through the WebAssembly page service, down from **387 seconds** in the previous TypeScript service. Parsing accounted for 2.8 seconds of that 5.8.
+
+| Recorded workload | Former TypeScript | Rust WebAssembly | Native Rust backend |
+| --- | ---: | ---: | ---: |
+| Equation · 1,195 ordinary runs | 46.3 s | 26.6 s | 17.1 s |
+| Integration · 169 rational answers | 71.1 s | 1.42 s | 0.98 s |
+| Integration · 105 exponential decisions | 71.69 s | 0.635 s | 0.429 s |
+| Integration · 183 transcendental tower decisions | 309.7 s | — | 0.52 s |
+| Integration · 32 algebraic integrals | 307.9 s | — | 3.71 s |
+
+These are historical totals for specific workloads. The tower comparison was about **600×** faster in aggregate and **29×** at the median per case. Some Equation cases ran slower in WebAssembly. A dash means no comparable timing is reported.
+
+[Read the benchmark report](docs/validation/rust-migration-benchmarks.md) for timing boundaries, individual cases, verification costs and limitations.
 
 ## Getting started
 
-### Prerequisites
+Install **Node.js 26**, npm and rustup. Browser development and production builds compile the input, Integration and Equation WebAssembly modules. Install the [pinned Rust toolchain and WebAssembly target](crates/rust-toolchain.toml) from the repository root.
 
-- Node.js 26 and npm (`package.json` refuses other versions)
-- Rust toolchain and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for desktop builds
-
-### Install and run
-
-```bash
-npm install
-npm run dev          # browser development mode
-npm run tauri:dev    # desktop app in development
+```sh
+(cd crates && rustup toolchain install)
+npm ci
+npm run dev
 ```
 
-`tauri:dev` disables Tauri's Rust file watcher and runs a Linux preflight for WebKitGTK and inotify limits. If it reports low file-watch limits, run `npm run fix:linux-watch-limits`; `npm run tauri:dev:watch` enables Rust hot reload when the limits allow it.
+For desktop development, also install the [Tauri prerequisites](https://tauri.app/start/prerequisites/) and run `npm run tauri:dev`. On Linux this checks WebKitGTK and file watcher limits. Use `npm run tauri:dev:watch` for Rust hot reload.
 
-### Build
-
-```bash
-npm run build
-npm run tauri:build
-```
+Build the web app with `npm run build` or desktop packages with `npm run tauri:build`.
 
 ## Preview release
 
-- Packaged previews come from the `Release Linux` GitHub Actions workflow. **v0.3.0 is the last package, and it still contains the old engines**; the browser version at [rezanova-cas.com](https://rezanova-cas.com) runs the current ones. A new package will follow when development resumes.
-- Packages are early previews, not production-stable releases or claims of full CAS parity.
-- [First public preview checklist](docs/release/first-public-preview-checklist.md) · [Release process](docs/release/release-process.md) · [Changelog](CHANGELOG.md)
+The latest packaged preview, [v0.3.0](https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/releases/tag/v0.3.0), uses earlier engines. The workspace descriptions above refer to the current source tree. See the [release process](docs/release/release-process.md) and [changelog](CHANGELOG.md).
 
 ## Validation and testing
 
-The repository uses several layers of verification rather than one test suite.
+Start with the checks affected by your change. The local selectors compare against the merge base with `origin/main`.
 
-```bash
-npm run test:unit
-npm run test:ui
-npm run test:e2e
-npm run test:gate     # the broad local gate: unit/contract, UI, browser, lint and Rust checks
+```sh
+npm run test:affected -- --list
+npm run test:affected
+npm run test:rust-core -- --print-scope
+npm run test:rust-core
 ```
 
-Focused gates include `test:graph-contracts`, `test:graph-sampling`, `test:notebook-schema-compatibility`, `test:history-replay`, `test:runtime-probes`, `test:canaries`, `test:compartments-boundaries` and `test:ci-gate-alignment`. Source-backed corpora, workspace freshness checks, file-size ratchets, result-contract checks and browser canaries run in CI.
-
-Equation cases that take longer than a minute are abnormal. While testing, run them through the slow-case probe, which times each phase and kills a case at 60 s, naming the phase it was in (a development rule only; the app has no time limits):
-
-```bash
-node tools/equation-slow-case-probe.mjs '{"rows":["x^3y^2+x=4y","x+y=7-x^2"],"domain":"complex"}'
-```
+The Rust selector includes dependent crates. CI runs the complete Rust core checks with `--all`. The broad `npm run test:gate` includes desktop checks and is reserved for closeout or cross-cutting changes. The Rust core has its own gate.
 
 ## Contributing
 
-Contributions are welcome, especially mathematical counterexamples, edge cases, Graphing interaction quality, Notebook reliability, accessibility, performance profiling, and tests and documentation.
+Mathematical counterexamples, performance measurements, accessibility improvements and documentation are welcome. For a problem report, include the input, workspace, domain, assumptions, expected result and actual status. Omit private information.
 
-Before opening a pull request:
-
-1. work inside one workspace's private code, and inspect its public facade and compartment boundary;
-2. preserve exact/approximate and evidence semantics;
-3. keep public claims aligned with implemented bounds;
-4. run the focused tests for the changed area, and `npm run test:gate` when practical.
+Read [AGENTS.md](AGENTS.md) before contributing. Keep solver logic within its workspace. Document changes to mathematical capabilities in Guide, check examples against the engine and inspect rendered results in the app.
 
 ## Authorship
 
-REZANOVA is created by **Ahmed Faisal Alnasser**, its author and the mind behind it. The code is written with AI coding assistants as co-authors: **Claude** (Anthropic) and, until December 2026, **Codex** (OpenAI). Gemini served as a research and review aid.
+**Ahmed Faisal Alnasser** created REZANOVA CAS. Claude (Anthropic) and Codex (OpenAI) are AI coding co-authors. Gemini supported research and review.
 
-The code is AI-written; the engineering is mine. I made every decision that shapes REZANOVA, researching each one with Claude, Gemini and Codex:
-- **the discipline itself:** exact results, proofs and verifiers, measured performance gates and reviewed milestones;
-- **Order of Execution (OOE):** the one execution contract every workspace runs through;
-- **workspaces as experiences:** each with its own private math core, with no math logic shared between them;
-- **the app's shape:** the menus and the history;
-- **Graphing:** at Desmos level, with Equation.io's power;
-- **the Supercarrier architecture;**
-- **the algorithms:** the reconstructions of advanced machinery in Equation and Integration;
-- **the no-heuristics rule:** no method that cannot prove it found every answer.
+The code is AI-written. The engineering is mine. I chose the algorithms, the verification rules, the architecture and the way the workspaces fit together. Those decisions include the Order of Execution system, the Supercarrier architecture and the reconstruction of Equation and Integration.
 
-The source code is archived permanently and independently: on Zenodo ([10.5281/zenodo.24771132](https://doi.org/10.5281/zenodo.24771132), all versions) and on Software Heritage (`swh:1:snp:963e7daee53f917adc42f898bb667d30a50d6e62`).
+The source is archived on [Zenodo](https://doi.org/10.5281/zenodo.24771132) and [Software Heritage](https://archive.softwareheritage.org/swh:1:snp:963e7daee53f917adc42f898bb667d30a50d6e62/). See [CITATION.cff](CITATION.cff) for citation metadata.
 
 ## License and trademarks
 
@@ -311,4 +275,4 @@ REZANOVA is released under the [Apache License 2.0](LICENSE). Forks and derivati
 
 Versions up to and including v0.3.0 were released under the MIT License, and those releases stay under it.
 
-**REZANOVA CAS** is the official name. It, together with **REZANOVA**, **REZANOVA CALCWIZ**, **REZANOVA WORKBENCH**, the logos and `rezanova-cas.com`, is a trademark of Ahmed Faisal Alnasser. Forks must use a distinct name and must not suggest official endorsement. See [TRADEMARK.md](TRADEMARK.md), and [CITATION.cff](CITATION.cff) to cite REZANOVA.
+**REZANOVA CAS** is the official name. It, together with **REZANOVA**, **REZANOVA CALCWIZ**, **REZANOVA WORKBENCH**, the logos and `rezanova-cas.com`, is a trademark of Ahmed Faisal Alnasser. Forks must use a distinct name and must not suggest official endorsement. See the [trademark policy](TRADEMARK.md), including the [former name and Casio disclaimer](TRADEMARK.md#former-name), and [CITATION.cff](CITATION.cff) to cite REZANOVA.

@@ -312,6 +312,12 @@ jobs:
         run: npm test
         working-directory: website
 
+      - name: Verify production metadata and sitemaps without publishing
+        working-directory: website
+        env:
+          PUBLIC_WEBSITE_URL: https://www.rezanova-cas.com/
+        run: npm run check:launch && npm run build && npm test
+
   # TRUSTED-TYPES1 spec §4.7: our workflows are checked for unsafe patterns on every pull request (seconds).
   workflow-lint:
     name: workflow-lint

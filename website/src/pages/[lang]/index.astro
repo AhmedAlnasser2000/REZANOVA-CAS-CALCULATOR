@@ -38,12 +38,12 @@ const h = home[lang];
         </h1>
         <p class="hero-intro">{t.introduction}</p>
         <div class="hero-actions">
-          <button class="orb-button" id="open-calculator" type="button" aria-haspopup="dialog">
+          <a class="orb-button" id="open-calculator" href={calculatorReady ? calculatorUrl : links.repository} aria-haspopup="dialog">
             <span class="orb" aria-hidden="true">
               <Icon name="arrow-up-right" size={20} />
             </span>
             <span>{t.open}</span>
-          </button>
+          </a>
         </div>
         <p class="preview-note glass-pill">
           <a href={`/${lang}/capabilities/`}>{t.preview}</a>
@@ -173,7 +173,11 @@ const h = home[lang];
   </dialog>
   <script>
     const launch = document.querySelector<HTMLDialogElement>('#launch-dialog');
-    document.querySelector('#open-calculator')?.addEventListener('click', () => launch?.showModal());
+    document.querySelector<HTMLAnchorElement>('#open-calculator')?.addEventListener('click', (event) => {
+      if (!launch || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      launch.showModal();
+    });
     launch?.addEventListener('click', (event) => {
       if (event.target !== launch) return;
       const rect = launch.getBoundingClientRect();

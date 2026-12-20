@@ -6,7 +6,7 @@ The design is nostalgic on purpose: a painted seaside ("mathematics is vast, and
 
 ## Run
 
-Requires Node.js 22.12 or newer (CI uses Node 24, from the repository's `package.json`).
+Requires Node.js 22.12 or newer (CI uses Node 26, from the repository's `package.json`).
 
 ```sh
 cd website
@@ -67,13 +67,30 @@ Only workspaces that open today are shown. Screenshots of workspaces being rebui
 
 Arabic is right-to-left; mathematics and app screenshots stay left-to-right. Text the app shows in English (verification notes, checks) is marked `lang="en"`.
 
-## Publishing
+## Production and search discovery
 
-- The site is published separately from the app. Deploy it as its own static project (for example Cloudflare Pages) with root directory `website`, build command `npm ci && npx astro build`, and output directory `dist`.
-- `rezanova-cas.com` keeps serving the app; the app's `wrangler.jsonc` is unrelated to this site.
-- No website domain is chosen yet. Until `PUBLIC_WEBSITE_URL` is set in the host, pages carry `noindex` and have no canonical URL or sitemap. `npm run check:launch` fails until it is set.
-- The site offers the browser app only. The last Linux packages (v0.3.0) predate the rebuilt engines; add a download link back after the next release.
-- `PUBLIC_CALCULATOR_URL` overrides the app address; `PUBLIC_CALCULATOR_READY=false` hides the launch link.
+The calculator stays at `https://rezanova-cas.com/`. Publish this **separate static site** at `https://www.rezanova-cas.com/`. The app’s `wrangler.jsonc` serves the calculator only. Keep the website’s 404 page and serve static paths directly.
+
+Use the `website` directory as the build root and `dist` as output. In the production environment only, set the following values.
+
+```sh
+export PUBLIC_WEBSITE_URL=https://www.rezanova-cas.com/
+export PUBLIC_CALCULATOR_URL=https://rezanova-cas.com/
+export PUBLIC_CALCULATOR_READY=true
+npm ci
+npm run check:launch && npm run build && npm test
+```
+
+For previews, leave `PUBLIC_WEBSITE_URL` empty and run `npm run build && npm test` after installing dependencies. These pages carry `noindex` and omit the canonical URL and sitemap. Crawlers can fetch the page to see the directive. Use `PUBLIC_CALCULATOR_READY=false` to hide the calculator destination on previews. CI exercises both configurations without publishing.
+
+### Deployment checks
+
+1. Verify HTTPS on both hosts. The calculator should load directly and the showcase root should lead to `/en/`. Check the language switch on the home, capabilities and history pages.
+2. Inspect the public responses for the following paths. Each host should return a plain-text `/robots.txt` pointing to its own sitemap. An HTML app shell with status 200 indicates a routing problem.
+   - Calculator — `/sitemap.xml` lists the app root. `/llms.txt` provides an optional text summary with source links. The offline worker leaves these documents to the network.
+   - Showcase — `/sitemap-index.xml` links to the localized URLs in `/sitemap-0.xml`. Each page has its own canonical URL, reciprocal language links and the same software identifier as the calculator. The redirect and 404 page stay out of the sitemap.
+3. Check the host’s managed robots rules and bot protection against the public files. Keep regular search and OAI-SearchBot allowed. Permit Google-Extended, including training use. Leave other training agents at their defaults. Check the responses from the edge after any configuration change.
+4. Once both origins are live, verify ownership in Google Search Console and Bing Webmaster Tools, submit each sitemap and inspect a representative URL in both languages. Track crawl errors and indexing separately from search referrals.
 
 ## Content accuracy
 

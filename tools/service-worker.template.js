@@ -97,6 +97,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // A direct visit to a crawler document must reach the host, even from an installed app.
+  if (['/robots.txt', '/sitemap.xml', '/llms.txt'].includes(url.pathname)) return;
   const key = request.mode === 'navigate' ? '/' : url.pathname;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);

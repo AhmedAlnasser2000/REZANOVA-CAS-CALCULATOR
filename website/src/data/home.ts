@@ -6,8 +6,8 @@ import type { Locale } from './site';
 
 export const workspacesOpen = ['equation', 'graphing', 'integration', 'notebook'] as const;
 export const workspacesRebuilding = {
-  en: ['Calculate', 'Table', 'Matrix', 'Vector', 'Calculus', 'Trigonometry', 'Geometry', 'Statistics', 'Labs'],
-  ar: ['الحساب', 'الجداول', 'المصفوفات', 'المتجهات', 'التفاضل والتكامل', 'المثلثات', 'الهندسة', 'الإحصاء', 'المختبرات'],
+  en: ['Calculate', 'Table', 'Matrix', 'Vector', 'Trigonometry', 'Geometry', 'Statistics'],
+  ar: ['الحساب', 'الجداول', 'المصفوفات', 'المتجهات', 'المثلثات', 'الهندسة', 'الإحصاء'],
 };
 
 export const home = {
@@ -29,7 +29,7 @@ export const home = {
       checks: 'Checks passed',
       time: 'Computed in',
       inApp: 'In the app',
-      source: 'Pre-computed by the real engine; the browser app gives the same answer.',
+      source: 'Computed by REZANOVA when this example was recorded.',
       headlines: { 'Verified exactly': 'Verified exactly', Certified: 'Certified' } as Record<string, string>,
       antiderivative: 'Verified antiderivative',
       nonElementary: 'No elementary antiderivative',
@@ -37,9 +37,9 @@ export const home = {
     },
     equation: {
       eyebrow: 'First stop · Equation',
-      title: 'Every answer, checked before it is shown.',
+      title: 'What makes a solution valid?',
       intro:
-        'Equations, inequalities, systems and statements with ∀ and ∃, decided exactly over the real or complex numbers. When there is no formula, the roots are still exact — and when a problem cannot be decided yet, Equation says so instead of guessing.',
+        'Solve equations and systems over the real or complex numbers. Explore real inequalities and quantified polynomial conditions. Open the verification details to see how the answer was checked.',
     },
     graphing: {
       eyebrow: 'Second stop · Graphing',
@@ -54,9 +54,9 @@ export const home = {
     },
     integration: {
       eyebrow: 'Third stop · Integration',
-      title: 'An antiderivative — or a proof that none exists.',
+      title: 'Does an elementary antiderivative exist?',
       intro:
-        'Integration does not try patterns. It decides, for the classes it covers so far: it returns an antiderivative checked by differentiation, or proves that no elementary one exists.',
+        'For supported rational and exponential integrals, check an antiderivative by differentiation or inspect a proof that no elementary one exists.',
     },
     notebook: {
       eyebrow: 'Harbour · Notebook',
@@ -78,7 +78,7 @@ export const home = {
       pillars: [
         {
           title: 'Equation',
-          body: 'Exact algebra over the rationals and algebraic numbers, Gröbner bases, cylindrical algebraic decomposition, quantifier elimination and certified numerics — and every answer is checked before it is shown.',
+          body: 'Exact algebra, Gröbner bases and cylindrical algebraic decomposition help solve systems and describe regions. Wait for verification to finish before using an answer.',
         },
         {
           title: 'Integration',
@@ -92,10 +92,10 @@ export const home = {
     },
     status: {
       eyebrow: 'Where it stands',
-      title: 'Far stronger — and resting for a while.',
+      title: 'Inside the calculator today',
       body: [
-        'Equation, Graphing and Integration came out of this far stronger. The other workspaces will be rebuilt the same way and can’t be opened until then.',
-        'Development is paused now so I can catch up on my studies. It will resume next year.',
+        'The Equation and Integration engines run in your browser through Rust and WebAssembly.',
+        'Open Guide for syntax and worked examples. Use Notebook to keep a record of your work.',
       ],
       open: 'Open now',
       rebuilding: 'Being rebuilt',
@@ -120,7 +120,7 @@ export const home = {
       checks: 'الفحوص التي نجحت',
       time: 'زمن الحساب',
       inApp: 'في التطبيق',
-      source: 'حُسبت مسبقًا بالمحرك الحقيقي، وتعطي نسخة المتصفح الجواب نفسه.',
+      source: 'حُسبت هذه النتيجة بمحرك REZANOVA عند تسجيل المثال.',
       headlines: { 'Verified exactly': 'تم التحقق بدقة تامة', Certified: 'مُثبت' } as Record<string, string>,
       antiderivative: 'دالة أصلية مُتحقق منها',
       nonElementary: 'لا توجد دالة أصلية أولية',
@@ -128,9 +128,9 @@ export const home = {
     },
     equation: {
       eyebrow: 'المحطة الأولى · المعادلات',
-      title: 'كل جواب يُتحقق منه قبل أن يُعرض.',
+      title: 'كيف نتحقّق من صحة الحل؟',
       intro:
-        'معادلات ومتباينات وأنظمة وعبارات بـ ∀ و∃، تُحسم بدقة تامة على الأعداد الحقيقية أو المركبة. وحين لا توجد صيغة تبقى الجذور دقيقة، وحين لا يمكن حسم مسألة بعد تقول المعادلات ذلك بدل التخمين.',
+        'حلّ المعادلات والأنظمة على الأعداد الحقيقية أو المركبة. استكشف المتباينات الحقيقية وشروط كثيرات الحدود مع المكمّمات. افتح تفاصيل التحقق لتعرف كيف فُحص الحل.',
     },
     graphing: {
       eyebrow: 'المحطة الثانية · الرسم البياني',
@@ -145,9 +145,9 @@ export const home = {
     },
     integration: {
       eyebrow: 'المحطة الثالثة · التكامل',
-      title: 'دالة أصلية، أو برهان على أنها غير موجودة.',
+      title: 'هل توجد دالة أصلية أولية؟',
       intro:
-        'لا يجرّب التكامل أنماطًا، بل يحسم ضمن الأصناف التي يغطيها حتى الآن: يعطي دالة أصلية يُتحقق منها بالاشتقاق، أو يثبت أنه لا توجد دالة أصلية أولية.',
+        'في التكاملات الكسرية والأسية المدعومة، تحقّق من الدالة الأصلية بالاشتقاق أو اطّلع على برهان عدم وجود دالة أصلية أولية.',
     },
     notebook: {
       eyebrow: 'المرفأ · الدفتر',
@@ -168,7 +168,7 @@ export const home = {
       pillars: [
         {
           title: 'المعادلات',
-          body: 'جبر دقيق على الأعداد النسبية والجبرية، وقواعد غروبنر، والتفكيك الجبري الأسطواني، وحذف المكمّمات، وحسابات عددية مُثبتة، ويُتحقق من كل جواب قبل عرضه.',
+          body: 'يساعد الجبر الدقيق وقواعد غروبنر والتفكيك الجبري الأسطواني على حل الأنظمة ووصف المناطق. انتظر اكتمال التحقق قبل استخدام الجواب.',
         },
         {
           title: 'التكامل',
@@ -182,10 +182,10 @@ export const home = {
     },
     status: {
       eyebrow: 'أين وصلنا',
-      title: 'أقوى بكثير، وفي استراحة لبعض الوقت.',
+      title: 'داخل الحاسبة اليوم',
       body: [
-        'خرجت المعادلات والرسم البياني والتكامل من هذا العمل أقوى بكثير. ستُعاد كتابة مساحات العمل الأخرى بالطريقة نفسها، ولا يمكن فتحها حتى ذلك الحين.',
-        'التطوير متوقف الآن لأتمكن من اللحاق بدراستي، وسيُستأنف العام القادم.',
+        'يعمل محرّكا المعادلات والتكامل في متصفحك باستخدام Rust وWebAssembly.',
+        'افتح الدليل للتعرّف على صياغة المسائل ومتابعة الأمثلة المحلولة، واستخدم الدفتر لتدوين عملك.',
       ],
       open: 'متاحة الآن',
       rebuilding: 'قيد إعادة البناء',

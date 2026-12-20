@@ -1,0 +1,14 @@
+# REZANOVA CAS
+
+> An open-source computer algebra system by Ahmed Faisal Alnasser. The browser and Linux desktop apps run Rust solvers through WebAssembly.
+
+## Using REZANOVA
+
+- [Calculator](https://rezanova-cas.com/): Solve equations and systems, explore 2D and 3D graphs, integrate supported expressions and write mathematical notebooks. Open Guide for syntax and worked examples.
+- [Workspace capabilities and limitations](https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR#readme): Equation and Integration may show previews during verification. Check the final status and conditions. The Integration workspace accepts one indefinite integral with rational arithmetic and one compatible exponential family. Broader backend experiments have separate coverage.
+
+## Project
+
+- [Source and development](https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR)
+- [Research citation and archived versions](https://doi.org/10.5281/zenodo.24771132)
+- [License](https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/blob/main/LICENSE)

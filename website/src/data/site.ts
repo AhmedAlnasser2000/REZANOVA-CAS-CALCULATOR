@@ -14,9 +14,9 @@ export const calculatorUrl = import.meta.env.PUBLIC_CALCULATOR_URL || 'https://r
 export const calculatorReady = import.meta.env.PUBLIC_CALCULATOR_READY !== 'false';
 export const content = {
   en: {
-    title: 'REZANOVA — A world of mathematics',
+    title: 'REZANOVA CAS · Open-source computer algebra system',
     description:
-      'An open-source mathematics workspace: exact equation solving, graphing and integration, with every answer checked before it is shown.',
+      'Explore REZANOVA CAS, an open-source computer algebra system for symbolic equations, graphing, integration and mathematical notebooks in your browser.',
     navLabel: 'Main navigation',
     skip: 'Skip to content',
     explore: 'Explore',
@@ -25,7 +25,7 @@ export const content = {
     eyebrow: 'Open-source mathematics',
     headline: ['A little curiosity.', 'A world of mathematics.'],
     introduction:
-      'Solve equations, draw graphs and find integrals exactly — every answer checked before it is shown.',
+      'Solve equations, explore graphs and check integrals with REZANOVA CAS.',
     open: 'Open in browser',
     preview: 'Preview software',
     issues: 'Known limits',
@@ -47,8 +47,8 @@ export const content = {
     limitsTitle: 'Know the boundaries',
     limits: [
       [
-        'Preview, not a completeness claim',
-        'REZANOVA is evolving software. Its engines decide whole classes of problems, but not every problem; anything outside them ends with a stated reason rather than a guess. Check important results independently.',
+        'Reading a result',
+        'Equation and Integration can show a preview during verification. Check the final status, assumptions and conditions before using a result. A resource limit leaves the question open.',
       ],
       [
         'Phones and small screens',
@@ -64,21 +64,21 @@ export const content = {
       ],
       [
         'Workspaces being rebuilt',
-        'Calculate, Table, Matrix, Vector, Calculus, Trigonometry, Geometry, Statistics and Labs stay visible in the app but cannot be opened until each is rebuilt on a new engine.',
+        'Calculate, Table, Matrix, Vector, Trigonometry, Geometry and Statistics are unavailable while being rebuilt.',
       ],
     ],
-    roadmapTitle: 'Resting, then onward',
+    roadmapTitle: 'Follow development',
     roadmapBody:
-      'Development is paused so I can catch up on my studies. It will resume next year, with the remaining workspaces rebuilt the same way. No date is promised here.',
+      'The source repository records changes to the solvers, the app and Guide. Check the release notes for what ships in each package.',
     sourceNote:
       'Capability descriptions are based on the project repository. See its documentation and issue tracker for technical details.',
     report: 'View or report an issue',
     releases: 'Release notes',
   },
   ar: {
-    title: 'REZANOVA — عالم من الرياضيات',
+    title: 'REZANOVA CAS · نظام جبر حاسوبي مفتوح المصدر',
     description:
-      'مساحة عمل رياضية مفتوحة المصدر: حل دقيق للمعادلات ورسم بياني وتكامل، مع التحقق من كل جواب قبل عرضه.',
+      'استكشف REZANOVA CAS، نظام جبر حاسوبي مفتوح المصدر لحل المعادلات رمزيًا ورسم الدوال وحساب التكاملات وكتابة الدفاتر الرياضية في المتصفح.',
     navLabel: 'التنقل الرئيسي',
     skip: 'انتقل إلى المحتوى',
     explore: 'استكشف',
@@ -86,7 +86,7 @@ export const content = {
     otherLanguage: 'English',
     eyebrow: 'رياضيات مفتوحة المصدر',
     headline: ['قليل من الفضول.', 'عالم من الرياضيات.'],
-    introduction: 'حُلّ المعادلات وارسم الدوال وأوجد التكاملات بدقة تامة، مع التحقق من كل جواب قبل عرضه.',
+    introduction: 'حلّ المعادلات واستكشف الرسوم البيانية وتحقّق من التكاملات مع REZANOVA CAS.',
     open: 'افتح في المتصفح',
     preview: 'نسخة تجريبية',
     issues: 'الحدود المعروفة',
@@ -97,7 +97,7 @@ export const content = {
     close: 'إغلاق',
     launchTitle: 'افتح REZANOVA في متصفحك',
     launchBody:
-      'صُممت REZANOVA حول مساحات عمل للحاسوب. ما زالت الشاشات الضيقة والإدخال باللمس بحاجة إلى تحسينات. تُحفظ أعمال المتصفح في هذا المتصفح، ولا تتزامن مع تطبيق الحاسوب.',
+      'بعد الزيارة الأولى يمكنك العمل دون اتصال وتثبيت التطبيق من القائمة إذا كان المتصفح يدعم ذلك. تُحفظ أعمالك في هذا المتصفح ولا تتزامن مع تطبيق الحاسوب.',
     launchPending: 'لم يُضبط عنوان المتصفح في هذه النسخة من الموقع. يمكنك في هذه الأثناء متابعة المشروع على GitHub.',
     launchContinue: 'متابعة إلى REZANOVA',
     back: 'العودة إلى الساحل',
@@ -107,12 +107,12 @@ export const content = {
     limitsTitle: 'تعرّف على الحدود',
     limits: [
       [
-        'نسخة تجريبية بتغطية محدودة',
-        'REZANOVA برنامج يتطور باستمرار. تحسم محركاته أصنافًا كاملة من المسائل، لا كل المسائل؛ وما يقع خارجها ينتهي بسبب مذكور لا بتخمين. تحقّق من النتائج المهمة بصورة مستقلة.',
+        'قراءة النتيجة',
+        'قد تظهر معاينة في المعادلات والتكامل أثناء التحقق. راجع الحالة النهائية والافتراضات والشروط قبل استخدام النتيجة. بلوغ حد الموارد يترك المسألة دون حسم.',
       ],
       [
-        'تطبيق موجّه للحاسوب أولًا',
-        'تعمل REZANOVA بصورة أفضل في مساحة عرض واسعة. صغر النصوص والتخطيطات الضيقة وسلوك لوحة المفاتيح باللمس مشكلات استخدام معروفة. تجاوب الموقع مع الشاشات لا يعالج قيود التطبيق نفسه.',
+        'الهواتف والشاشات الصغيرة',
+        'يمكنك التكبير والسحب بإصبعك في الرسم البياني. تتسع الشاشة الكبيرة لمزيد من التفاصيل، خصوصًا في الدفتر.',
       ],
       [
         'المتصفح أولًا في الوقت الحالي',
@@ -124,12 +124,12 @@ export const content = {
       ],
       [
         'مساحات عمل قيد إعادة البناء',
-        'تبقى مساحات الحساب والجداول والمصفوفات والمتجهات والتفاضل والتكامل والمثلثات والهندسة والإحصاء والمختبرات ظاهرة في التطبيق، لكن لا يمكن فتحها حتى يُعاد بناء كل منها على محرك جديد.',
+        'مساحات الحساب والجداول والمصفوفات والمتجهات والمثلثات والهندسة والإحصاء غير متاحة حاليًا ويجري العمل على إعادة بنائها.',
       ],
     ],
-    roadmapTitle: 'استراحة، ثم إلى الأمام',
+    roadmapTitle: 'تابع التطوير',
     roadmapBody:
-      'التطوير متوقف لأتمكن من اللحاق بدراستي، وسيُستأنف العام القادم مع إعادة بناء مساحات العمل المتبقية بالطريقة نفسها. لا نعد هنا بموعد محدد.',
+      'يوثّق المستودع التغييرات في المحركات والتطبيق والدليل. راجع ملاحظات الإصدارات لمعرفة ما تتضمنه كل حزمة.',
     sourceNote: 'تستند أوصاف الإمكانات إلى مستودع المشروع. راجع التوثيق وسجل المشكلات للاطلاع على التفاصيل التقنية.',
     report: 'عرض مشكلة أو الإبلاغ عنها',
     releases: 'ملاحظات الإصدارات',
