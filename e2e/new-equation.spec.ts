@@ -538,3 +538,60 @@ test('New Equation: the look, spaces, full-window pages, focus and high contrast
   await expect(page.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('param');
   await page.screenshot({ path: testInfo.outputPath('phone.png'), fullPage: true });
 });
+
+test('Equation pickers fit a wide short window without scrolling the page', async ({ page }, info) => {
+  await page.setViewportSize({width:2320, height:809});
+  const workspace = await open(page);
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', {name:'Region'}).click();
+  await expect(workspace.locator('.ne-row')).toHaveCount(2);
+  const size = await workspace.boundingBox();
+  expect(size!.width).toBeGreaterThan(2100);
+  expect(size!.height).toBeGreaterThanOrEqual(650);
+  const position = () => workspace.evaluate(el => [window.scrollY, document.documentElement.scrollHeight, el.scrollTop, el.scrollHeight]);
+  for (const label of ['Example ▾', '+ Declaration ▾']) {
+    const before = await position();
+    await workspace.getByText(label).click();
+    const menu = workspace.getByRole('menu');
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem').last()).toBeInViewport({ratio:1});
+    expect(await position()).toEqual(before);
+    await page.screenshot({path:info.outputPath(label.startsWith('+')?'declaration.png':'examples.png')});
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  }
+});
+
+test('Equation keeps the extended diode answer and assumptions after verifier memory exhaustion', async ({page}, info) => {
+  // Solve in the real worker. Inject the memory outcome at its preview boundary
+  // so CI does not need to exhaust the WebAssembly heap to reproduce the report.
+  await page.addInitScript(() => {
+    const NativeWorker = window.Worker;
+    window.Worker = class extends NativeWorker {
+      constructor(url:string | URL, options?:WorkerOptions) {
+        super(url, options);
+        if (String(url).includes('engine.worker')) this.addEventListener('message', event => {
+          if (event.data.type !== 'preview') return;
+          this.terminate();
+          setTimeout(() => this.dispatchEvent(new MessageEvent('message', {data:{type:'done', outcome:{kind:'memory'}}})));
+        });
+      }
+    };
+  });
+  await installClipboardCapture(page);
+  const workspace = await open(page);
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', {name:'Diode (constants)'}).click();
+  await row(page, 5, 'I=I_{s}\\left(e^{\\frac{qV}{kT}}-1\\right)+hg');
+  await workspace.getByText('+ Declaration ▾').click();
+  await workspace.getByRole('menuitem', {name:'let',exact:true}).click();
+  await row(page, 6, 'h=cv+b^2');
+  await solve(page);
+  await expect(answer(page)).toHaveAttribute('data-checked','no');
+  await expect(answer(page)).toContainText('ran out of memory');
+  await expect(answer(page)).not.toContainText('No answer');
+  await workspace.getByRole('button',{name:'Copy text',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('V = kTln(');
+  expect(await page.evaluate(() => window.__calcwizClipboardText)).toContain('Assuming q > 0 and k > 0');
+  await page.screenshot({path:info.outputPath('diode-memory.png'),fullPage:true});
+});

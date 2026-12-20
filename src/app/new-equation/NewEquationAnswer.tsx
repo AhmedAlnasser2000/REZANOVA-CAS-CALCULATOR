@@ -11,7 +11,7 @@ import type { UncheckedReason } from '../runtime/useNewEquationRuntime';
 import { verificationSummary } from '../../lib/new-equation/verification';
 import { GuideExplain } from '../shell/GuideExplain';
 
-const WITHDRAWN = 'Verification failed — this answer was withdrawn.';
+const FAILED = 'Verification failed';
 
 const STYLES: readonly [OutputStyle, string][] = [['exact', 'Exact'], ['decimal', 'Decimal'], ['both', 'Both']];
 /** Plain words for the gate that will decide an unsolved problem (from the typed `incomplete.owner`). */
@@ -20,7 +20,7 @@ const LATER: Readonly<Record<string, string>> = {
   'EQUATION-SEMIALGEBRAIC1': 'Not solved yet: inequalities inside a system are coming in a later update.',
 };
 
-const UNCHECKED: Readonly<Record<UncheckedReason, string>> = {
+const UNCHECKED: Readonly<Record<Extract<UncheckedReason, string>, string>> = {
   cancelled: 'Not checked: verification was stopped.',
   work: 'Not checked: the work limit was reached while verifying.',
   allocation: 'Not checked: the memory limit was reached while verifying.',
@@ -28,16 +28,15 @@ const UNCHECKED: Readonly<Record<UncheckedReason, string>> = {
 };
 
 type Shared = { style: OutputStyle; outdated: boolean; onStyle: (style: OutputStyle) => void; onSolve: () => void };
-type Props = Shared & { response?: EquationResponse; preview?: EquationPreview; unchecked?: UncheckedReason; withdrawn?: boolean };
+type Props = Shared & { response?: EquationResponse; preview?: EquationPreview; unchecked?: UncheckedReason };
 
 /**
  * The answer panel: rows from the worker's presentation (typed roles and depths), never re-derived from text.
- * A decided answer shows at once, marked "Not checked yet", until verification passes (Verified exactly), fails
- * (the answer is withdrawn) or cannot finish (Stop, an edit or a limit: it stays, marked not checked).
+ * Preserve the answer and assumptions if verification stops or rejects it.
  */
-export function NewEquationAnswer({ response, preview, unchecked, withdrawn, ...shared }: Props) {
+export function NewEquationAnswer({ response, preview, unchecked, ...shared }: Props) {
   if (preview) return <UncheckedAnswer preview={preview} unchecked={unchecked} {...shared} />;
-  return response ? <CheckedAnswer response={response} withdrawn={withdrawn ?? false} {...shared} /> : null;
+  return response ? <CheckedAnswer response={response} {...shared} /> : null;
 }
 
 function useCopy(warning: string) {
@@ -48,33 +47,28 @@ function useCopy(warning: string) {
 }
 
 function UncheckedAnswer({ preview, unchecked, style, outdated, onStyle, onSolve }: Shared & { preview: EquationPreview; unchecked?: UncheckedReason }) {
-  const { notice, copy } = useCopy(' — this answer is not checked yet');
+  const failed = typeof unchecked === 'object' && unchecked.kind === 'failed';
+  const { notice, copy } = useCopy(unchecked ? ' — unverified answer' : ' — this answer is not checked yet');
   const shown = preview.presentations[style];
-  return <section className="ne-panel ne-answer ne-unchecked" data-testid="new-equation-answer" data-outdated={outdated} data-checked="no" aria-label="Answer">
+  return <section className="ne-panel ne-answer ne-unchecked" data-testid="new-equation-answer" data-outdated={outdated} data-checked={failed ? 'failed' : 'no'} aria-label="Answer">
     {outdated && <Outdated onSolve={onSolve} />}
     <div className="ne-answer-head">
-      <h2>Answer <span className="ne-badge" data-testid="new-equation-unchecked">{unchecked ? 'Not checked' : 'Not checked yet'}</span></h2>
+      <h2>Answer <span className="ne-badge" data-testid="new-equation-unchecked">{failed ? 'Unverified' : unchecked ? 'Not checked' : 'Not checked yet'}</span></h2>
       <StyleToggle style={style} onStyle={onStyle} />
     </div>
+    {failed && <p role="alert" className="ne-message"><strong>{FAILED}</strong> — {unchecked.reason} <GuideExplain message={FAILED} scope="equation" /></p>}
     <Rows shown={shown} />
     {!preview.assumptionsComplete && <AssumptionsNote />}
-    <p className="ne-checking" role="status">{unchecked ? UNCHECKED[unchecked] : 'Checking the answer exactly…'}</p>
+    {!failed && <p className="ne-checking" role="status">{typeof unchecked === 'object' ? `Not checked. ${unchecked.reason}`
+      : unchecked ? UNCHECKED[unchecked] : 'Checking the answer exactly…'}</p>}
     {shown && <CopyButtons shown={shown} copy={copy} />}
     {notice && <p role="status">{notice}</p>}
   </section>;
 }
 
-function CheckedAnswer({ response, withdrawn, style, outdated, onStyle, onSolve }: Shared & { response: EquationResponse; withdrawn: boolean }) {
+function CheckedAnswer({ response, style, outdated, onStyle, onSolve }: Shared & { response: EquationResponse }) {
   const { notice, copy } = useCopy('');
   const doc = response.document;
-  if (withdrawn) {
-    return <section className="ne-panel ne-answer" data-testid="new-equation-answer" data-outdated={outdated} data-checked="failed" aria-label="Answer">
-      {outdated && <Outdated onSolve={onSolve} />}
-      <h2>No answer</h2>
-      <p role="alert" className="ne-message">{WITHDRAWN}<GuideExplain message={WITHDRAWN} scope="equation" /></p>
-      <details className="ne-technical"><summary>Technical reason</summary><p>{doc.error ?? doc.title}</p></details>
-    </section>;
-  }
   if (doc.primary?.kind !== 'equation-outcome') {
     return <section className="ne-panel ne-answer" data-testid="new-equation-answer" data-outdated={outdated} aria-label="Answer">
       {outdated && <Outdated onSolve={onSolve} />}

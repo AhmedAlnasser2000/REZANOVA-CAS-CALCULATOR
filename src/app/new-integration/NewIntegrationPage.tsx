@@ -16,6 +16,13 @@ import { readIntegrationPresentation } from '../../lib/result-contract/integrati
 import { useRevealOnPhone } from '../../lib/device/useRevealOnPhone';
 import '../../styles/app/new-integration.css';
 
+function checkStatus(reason?: string) {
+  if (!reason) return 'Not checked yet. Verification is in progress.';
+  if (reason === 'memory') return 'Not checked. Verification ran out of memory.';
+  if (reason === 'cancelled') return 'Not checked: verification was stopped.';
+  return `Not checked: verification stopped (${reason}).`;
+}
+
 export default function NewIntegrationPage({instance, runtime}: {instance: WorkspaceInstance; runtime: NewIntegrationRuntime}) {
   const editor = useRef<MathfieldElement>(null), file = useRef<HTMLInputElement>(null);
   const importAction = useRef<'open' | 'verify'>('open');
@@ -28,12 +35,15 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
   const earlier = shownRequest && (shownRequest.source !== draft.source || JSON.stringify(shownRequest.limits) !== JSON.stringify(draft.limits));
   const presentation = useMemo(() => {
     if(preview){const p=preview.presentation;return {...p,expanded:()=>p.full,copy:()=>p.copy,expansionUnavailable:()=>p.expansionUnavailable,
-      explanation:'The solver proposes that no elementary antiderivative exists. This conclusion is not checked yet.'};}
+      explanation:'The solver proposes that no elementary antiderivative exists. This conclusion is unverified.'};}
     return doc ? readIntegrationPresentation(doc) : undefined;
   }, [doc,preview]);
   const formulaView = readFormulaView(instance.surfaceState);
   const latex = presentation && (formulaView === 'full' ? presentation.expanded() : presentation.compact);
-  const changeSource = (source: string) => runtime.change(instance.id, {...draft, source});
+  const changeSource = (source: string) => {
+    setNotice('');
+    runtime.change(instance.id, {...draft, source});
+  };
   function insertIntegral() {
     const field = editor.current;
     if (field && !field.selectionIsCollapsed) {
@@ -63,7 +73,7 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
         onPasteCanonicalize={text => text} placeholder="Enter an integral with its differential" dataTestId="new-integration-editor" />
       <div className="ni-actions"><button onClick={insertIntegral}>Insert Integral</button>
         <button onClick={() => changeSource('\\int \\frac{1}{x^2+1}\\,dx')}>Example</button>
-        <button className="ni-primary" onClick={() => void runtime.run(instance.id)}>{view.running ? 'Restart' : 'Integrate'}</button>
+        <button className="ni-primary" onClick={() => void runtime.run(instance.id)}>{view.phase === 'solving' ? 'Restart' : 'Integrate'}</button>
         <button disabled={!view.running} onClick={() => runtime.stop(instance.id)}>Stop</button></div>
       <p>Executes one indefinite integral of a rational expression in the variable and one exponential family. The differential selects the variable.</p>
     </section>
@@ -76,13 +86,15 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
       <input ref={file} data-testid="integration-artifact-file" type="file" accept=".json,application/json" hidden onChange={e => {void importFile(e.target.files?.[0]); e.target.value = '';}} /></div>
     {(notice || view.notice) && <p role="status">{notice || view.notice}<GuideExplain message={notice || view.notice || ''} scope="integration" /></p>}
     {view.running && <p role="status">{view.phase==='exporting'?'Preparing the downloadable saved-problem file…':view.phase==='checking'?'Checking the answer exactly…':'Computing the answer…'}</p>}
-    {(doc || preview) && <section ref={resultSection} className="ni-panel ni-result" data-testid="integration-result" data-checked={preview?'no':view.withdrawn?'failed':doc?.outcomeKind==='error'?undefined:'yes'} aria-label="Integration result">
-      <h2>{preview ? preview.presentation.negative?'Proposed non-elementarity':'Antiderivative' : doc?.title}{preview && <span className="ni-unchecked-badge" data-testid="integration-unchecked">{view.unchecked?'Not checked':'Not checked yet'}</span>}</h2>
+    {(doc || preview) && <section ref={resultSection} className="ni-panel ni-result" data-testid="integration-result" data-checked={preview?(view.verificationFailure?'failed':'no'):doc?.outcomeKind==='error'?undefined:'yes'} aria-label="Integration result">
+      <h2>{preview ? preview.presentation.negative?'Proposed non-elementarity':'Antiderivative' : doc?.title}{preview && <span className="ni-unchecked-badge" data-testid="integration-unchecked">{view.verificationFailure?'Unverified':view.unchecked?'Not checked':'Not checked yet'}</span>}</h2>
       {earlier && <p>Result for an earlier request:</p>}
       {earlier && <MathStatic className="ni-math" latex={shownRequest?.source} block normalizeDisplay={false} />}
-      {!preview && doc?.outcomeKind === 'error' ? <><p role="alert">{doc.error}<GuideExplain message={view.withdrawn ? 'Verification failed' : doc.title} scope="integration" fallbackArticle="integration-help" /></p>{view.withdrawn&&<p role="alert">Verification failed — the computed answer was withdrawn.</p>}</> : <>
-        {preview ? <p role="status">{view.unchecked ? view.unchecked==='cancelled'?'Not checked: verification was stopped.':`Not checked: verification stopped (${view.unchecked}).` : 'Not checked yet. Verification is in progress.'}</p> : null}
-        {presentation?.negative ? <p>{presentation.explanation}</p> : <p>{preview?'Formal local complex primitive · not checked.':'Verified · formal local complex primitive.'} Logarithm choices differ locally by constants.</p>}
+      {!preview && doc?.outcomeKind === 'error' ? <p role="alert">{doc.error}<GuideExplain message={doc.title} scope="integration" fallbackArticle="integration-help" /></p> : <>
+        {preview && (view.verificationFailure
+          ? <p role="alert"><strong>Verification failed</strong> — {view.verificationFailure} <GuideExplain message="Verification failed" scope="integration" /></p>
+          : <p role="status">{checkStatus(view.unchecked)}</p>)}
+        {presentation?.negative ? <p>{presentation.explanation}</p> : <p>{preview?'Formal local complex primitive · unverified.':'Verified · formal local complex primitive.'} Logarithm choices differ locally by constants.</p>}
         {presentation && <div className="ni-formal-answer">
           <MathStatic className="ni-math" block normalizeDisplay={false} latex={latex} />
           {(presentation.terms.length > 0 || presentation.generatorDefinition) && <>

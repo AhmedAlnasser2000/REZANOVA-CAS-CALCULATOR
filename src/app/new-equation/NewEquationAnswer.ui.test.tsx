@@ -6,7 +6,6 @@ import { expect, it, vi } from 'vitest';
 import { NewEquationAnswer } from './NewEquationAnswer';
 import { executeEquationWithRust as executeEquation } from '../../lib/new-equation/engine-node';
 import { DEFAULT_EQUATION_LIMITS, type EquationPreview } from '../../lib/new-equation/types';
-import { equationFailure } from '../../lib/new-equation/runtime';
 import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';
 import { equationRows } from '../../lib/new-equation/testing/latex-rows';
 
@@ -64,10 +63,12 @@ it('shows a decided answer at once as not checked yet, and warns when it is copi
   expect(screen.getByText('Not checked: verification was stopped.')).toBeTruthy();
 });
 
-it('withdraws an answer whose verification failed', () => {
-  const failed = equationFailure({ ...equationRows(['x^2=4']), targets: ['x'], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 }, 'Verification rejected x = 3.');
-  render(<NewEquationAnswer response={failed} withdrawn style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
-  expect(screen.getByRole('alert').textContent).toBe('Verification failed — this answer was withdrawn.');
-  expect(screen.getByText('Verification rejected x = 3.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Copy text' })).toBeNull();
+it('keeps the solver rows beside an explicit refutation', () => {
+  let preview: EquationPreview | undefined;
+  executeEquation({ ...equationRows(['x^2=4']), targets: ['x'], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 }, p => { preview = p; });
+  render(<NewEquationAnswer preview={preview} unchecked={{kind:'failed', reason:'Substitution failed.'}} style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
+  expect(screen.getByRole('alert').textContent).toContain('Verification failed — Substitution failed.');
+  expect(screen.queryByTestId('new-equation-verified')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Copy text' })).toBeTruthy();
+  expect(screen.getByTestId('new-equation-answer').getAttribute('data-checked')).toBe('failed');
 });

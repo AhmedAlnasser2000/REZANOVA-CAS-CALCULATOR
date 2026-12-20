@@ -67,7 +67,9 @@ test('Integration shows unchecked output, Verified with its saved file, and hone
 
   await page.evaluate(()=>{const s=(window as unknown as {integrationStageTest:{exhausted:boolean;failed:boolean}}).integrationStageTest;s.exhausted=false;s.failed=true;});
   await begin('\\int x^2\\,dx');await expect.poll(()=>page.evaluate(()=>(window as unknown as {integrationStageTest:{checked:unknown}}).integrationStageTest.checked!==undefined)).toBe(true);
-  await release('checked');await expect(result).toHaveAttribute('data-checked','failed');await expect(workspace.getByText('Verification failed — the computed answer was withdrawn.')).toBeVisible();
+  await release('checked');await expect(result).toHaveAttribute('data-checked','failed');await expect(result.getByRole('alert')).toContainText('Verification failed — Controlled checking interruption');
+  await expect(result.locator('.ni-formal-answer')).toBeVisible();
+  await expect(result.getByRole('button',{name:'Export derivation'})).toBeDisabled();
   await page.screenshot({path:info.outputPath('verification-failed.png'),fullPage:true});
 
   await page.evaluate(()=>(window as unknown as {integrationStageTest:{failed:boolean}}).integrationStageTest.failed=false);

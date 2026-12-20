@@ -20,7 +20,7 @@ Nothing from the old Equation engine (`src/lib/equation/`) is used, the old Equa
      | 5 levels | 248 s |
 
    - The page parsed every row about four times per render, on the main thread.
-2. **The answer waited for verification.** The user asked to see the answer at once, marked as not checked yet, then verified, or withdrawn if verification fails.
+2. **The answer waited for verification.** The user asked to see the answer at once, marked as not checked yet, then verified, or withdrawn if verification fails. The 2026-12-20 solver-first decision supersedes withdrawal (see the states below).
 3. **A complex system took over a minute.** For x³y² + x = 4y, x + y = 7 − x²:
 
    | Domain | Decide | Verify before | Layout before |
@@ -76,7 +76,7 @@ Nothing from the old Equation engine (`src/lib/equation/`) is used, the old Equa
   |---|---|
   | Unchecked | the answer with "Not checked yet" and "Checking the answer exactly…"; Copy works and its notice warns |
   | Verified | the answer as before: "✓ Verified exactly", Conditions used, copy |
-  | Withdrawn | the final run has no verified answer: "Verification failed — this answer was withdrawn." with the technical reason |
+  | Verification failed | Keep the solver rows and assumptions with an explicit warning and the reason for rejection. A crash or memory exhaustion leaves the result unchecked. |
   | Stopped while checking | Stop or an edit: "Not checked: verification was stopped." A limit reached while verifying (a typed `stopped` outcome): the matching sentence. The answer stays, marked "Not checked". |
 
 - The page's status reads "Solving…" until the preview arrives.

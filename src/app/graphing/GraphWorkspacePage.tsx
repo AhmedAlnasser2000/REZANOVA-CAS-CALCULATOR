@@ -505,7 +505,8 @@ export default function GraphWorkspacePage({
       </main>
 
       <footer className="app-page-shell-footer graph-page-footer">
-        <span className={`graph-status is-${controller.status.kind}`}>
+        <span className={`graph-status is-${controller.status.kind}`}
+          title={'detail' in controller.status ? controller.status.detail : undefined}>
           <span className="graph-status-dot" aria-hidden="true" />
           {controller.status.label}
         </span>

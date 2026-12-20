@@ -182,6 +182,7 @@ export const graphArticles: GuideArticle[] = [
         'If the 3D view cannot start, or loses its WebGL2 context, Precise 2D fallback shows the precise 2D view instead and keeps your graph. Retry 3D tries the 3D view again.'),
       section('pending','Updating, incomplete branches and unresolved regions',
         'Updating means the current scene is being recomputed. Complete piecewise branches asks you to finish its value and condition fields. A gap with no active branch can be intentional. Read the coverage strip and relation restrictions.',
+        'Refinement stopped means the current graph is still visible at lower detail. If sampling failed before a current plot was available, the old plot is cleared. Hover over the footer message for technical details when available. Edit the expression or pan to retry. A sampling error does not mean the function is undefined.',
         'A region whose sign or boundary is unresolved cannot establish membership or absence of a solution. Inspect the actual scene status and evidence. Keep a screenshot’s view and input with any report, especially if it shows a rendering error or missing markers.'),
     ],examples:[],relatedArticleIds:['graph','graph-analysis','complex'],
   },

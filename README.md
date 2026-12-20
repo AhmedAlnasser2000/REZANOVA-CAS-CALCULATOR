@@ -183,7 +183,7 @@ Open **Guide** from the menu or a workspace help link. Search for a task or symb
 
 ## How to read an answer
 
-Equation and Integration can display a preview while verification runs. **Not checked yet** means the check is in progress. **Not checked** can follow an interruption or a limit. Failed verification withdraws the answer. If you edit a problem, check whether the displayed result belongs to the previous input.
+Equation and Integration can display a preview while verification runs. **Not checked yet** means the check is in progress. **Not checked** can follow an interruption or a limit. **Verification failed** keeps the answer visible with the reason the verifier rejected it. Do not rely on a rejected result. If you edit a problem, check whether the displayed result belongs to the previous input.
 
 Inspect the verification message, assumptions and restrictions before using a result. A work limit or unsupported input leaves the question open. Check important results independently, especially while REZANOVA is in preview.
 

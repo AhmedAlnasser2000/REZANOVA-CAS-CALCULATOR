@@ -775,6 +775,17 @@ describe('GraphWorkspacePage', () => {
     await waitFor(() => expect(screen.getByTestId('graph-scene-paths').querySelector('path')).not.toBeNull());
   });
 
+  it('keeps the current graph if only its refinement fails', async () => {
+    render(<GraphWorkspacePage onUpdateSession={vi.fn()} workspaceContext={workspaceContext}
+      session={createGraphWorkspaceSessionState('graphing.2', 'Untitled Graph')} />);
+    await waitFor(() => expect(runGraphSampleWithOoe.mock.calls.at(-1)?.[0].quality).toBe('polish'));
+    runGraphSampleWithOoe.mockImplementationOnce(runGraphSampleWithOoeDefault)
+      .mockRejectedValueOnce(new Error('worker lost'));
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x');
+    expect(await screen.findByText(/Refinement stopped/)).toHaveAttribute('title', 'worker lost');
+    expect(screen.getByTestId('graph-scene-paths').querySelector('path')).not.toBeNull();
+  });
+
   it('draws a saved change with no wait: the finer quality first, then the polish (GRAPH-MOTION1)', async () => {
     render(
       <GraphWorkspacePage

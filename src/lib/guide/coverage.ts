@@ -20,7 +20,7 @@ export const GUIDE_COVERAGE = {
   },
   'new-integration': {
     integrals:'integrate/input', families:'integrate/scope', compact:'primitive/local', check:'primitive/check',
-    export:'derivation/export', files:'derivation/walkthrough', preparation:'derivation/preparation', verify:'derivation/verify', syntax:'integration-help/syntax', limits:'integration-help/limits', withdrawal:'integration-help/verification',
+    export:'derivation/export', files:'derivation/walkthrough', preparation:'derivation/preparation', verify:'derivation/verify', syntax:'integration-help/syntax', limits:'integration-help/limits', verificationFailure:'integration-help/verification',
   },
   notebook:{
     authoring:'write/structure', inspector:'write/inspector', order:'write/reorder', mathTools:'write/math-tools',
@@ -45,8 +45,8 @@ export const MESSAGE_LINKS = [
   ['Bounds must be finite, with each minimum below its maximum.', GUIDE_COVERAGE.graphing.bounds, 'graphing'],
   ['Unsupported structure', GUIDE_COVERAGE['new-integration'].syntax, 'integration'],
   ['Execution limit reached', GUIDE_COVERAGE['new-integration'].limits, 'integration'],
-  ['Verification failed', GUIDE_COVERAGE['new-integration'].withdrawal, 'integration'],
-  ['Verification failed — this answer was withdrawn.', GUIDE_COVERAGE['new-equation'].verification, 'equation'],
+  ['Verification failed', GUIDE_COVERAGE['new-integration'].verificationFailure, 'integration'],
+  ['Verification failed', GUIDE_COVERAGE['new-equation'].verification, 'equation'],
   ['Marker search stopped at its time limit', 'graph-analysis/trace-keys', 'graphing'],
   ['Complete piecewise branches', 'graph-help/pending', 'graphing'],
   ['A cut may still be present.', 'complex/counts', 'graphing'],
@@ -136,7 +136,7 @@ export const GUIDE_AUDIT = {
     reviewed('Inequalities, regions, cells and endpoints','systems/interval','systems/region',equation,'closed-interval'),
     reviewed('Logic keys, conjunction, disjunction, negation and quantifiers','logic-rows/syntax','logic-rows/combine','LOGIC_SYMBOLS','positive','witness'),
     reviewed('Exact, Decimal, Both, Copy text and Copy LaTeX','answer/display','answer/residual','NewEquationAnswer','growth'),
-    reviewed('Verification, preview, withdrawal, conditions, technical reason','answer/status','answer/checks','NewEquationAnswer','exclusion'),
+    reviewed('Verification, preview, failed checks, conditions, technical reason','answer/status','answer/checks','NewEquationAnswer','exclusion'),
     reviewed('Problems, counts, row navigation, Explain, hide, Undo, show','equation-help/repair','input-help/repair','ProblemsPanel'),
     reviewed('Retry, unknown selection, syntax and unsupported input','equation-help/names','equation-help/refusal','useBoundProblem'),
     reviewed('Advanced limits, Work and Memory','equation-help/budget','equation-help/limits',equation),
@@ -169,7 +169,7 @@ export const GUIDE_AUDIT = {
     reviewed('Open saved problem in new tab and verify against current input','derivation/verify','derivation/walkthrough','useNewIntegrationRuntime'),
     reviewed('Import size, mismatch, damaged files, clipboard and export failures','derivation/walkthrough','integration-help/files','NewIntegrationPage'),
     reviewed('Stop, restart, unchecked verification and execution limits','integration-help/stopped','integration-help/limits','useNewIntegrationRuntime'),
-    reviewed('Verification failure and withdrawn answers','integration-help/verification','integration-help/files','NewIntegrationPage'),
+    reviewed('Verification failure and retained answers','integration-help/verification','integration-help/files','NewIntegrationPage'),
   ],
   notebook: [
     reviewed('Blank, templates, outline, sections, objects, text, math, evidence and academic blocks','write/structure','write/evidence',notebook + ', ' + browserRun),

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { GuideLink } from '../shell/GuideLink';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import type { MathfieldElement } from 'mathlive';
 import type { RowInput } from '../../lib/input-language/contract';
@@ -43,6 +43,39 @@ const EXAMPLES: readonly { label: string; rows: RowInput[] }[] = [
 ];
 const LIMIT_LABELS: Readonly<Record<keyof EquationLimits, string>> = { work: 'Work', allocation: 'Memory (allocation units)' };
 
+// Fixed placement keeps a picker out of the page's scrollable area. On short
+// screens, split a long list into columns before resorting to internal scrolling.
+function positionPicker(panel: HTMLDivElement, anchor: HTMLElement) {
+  const rect = anchor.getBoundingClientRect();
+  const above = rect.top - 14, below = window.innerHeight - rect.bottom - 14;
+  const width = document.documentElement.clientWidth - 16;
+  const style = panel.style;
+  style.gridTemplateColumns = '1fr';
+  style.maxHeight = 'none';
+  if (panel.offsetHeight > Math.max(above, below) && width >= 400) {
+    style.gridTemplateColumns = 'repeat(2, minmax(190px, 1fr))';
+  }
+  const flip = panel.offsetHeight > below && above > below;
+  style.maxHeight = Math.max(0, flip ? above : below) + 'px';
+  style.left = Math.max(8, Math.min(rect.left, width + 8 - panel.offsetWidth)) + 'px';
+  style.top = (flip ? rect.top - 6 - panel.offsetHeight : rect.bottom + 6) + 'px';
+}
+
+function usePickerPlacement(open: boolean, trigger: RefObject<HTMLElement | null>, menu: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const panel = menu.current, anchor = trigger.current;
+    if (!open || !panel || !anchor) return;
+    const place = () => positionPicker(panel, anchor);
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, trigger, menu]);
+}
+
 export default function NewEquationPage({ instance, runtime, hiddenRules = [], onHiddenRulesChange = () => {} }: {
   instance: WorkspaceInstance;
   runtime: NewEquationRuntime;
@@ -66,6 +99,8 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
   const examplesSummary = useRef<HTMLElement>(null);
   const examplesTriggers = useMemo(() => [examplesSummary], []);
   useLightDismiss({ open: examplesOpen, onClose: () => setExamplesOpen(false), layerRef: examplesMenu, triggerRefs: examplesTriggers });
+  usePickerPlacement(declOpen, declSummary, declMenu);
+  usePickerPlacement(examplesOpen, examplesSummary, examplesMenu);
   const focusRow = useRef<number | undefined>(undefined);
   const keyboardLayouts = useMemo(() => newEquationKeyboardLayouts(), []);
   // The tooltip of the logic symbol under the pointer in a row (∧, ∨, ¬), placed beside it.
@@ -148,7 +183,7 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
 
   return <main className="new-equation-page" data-testid="new-equation-page" onKeyDown={pageKeys}>
     <header>
-      <div><h1>Equation</h1><p>Equations, inequalities and systems · exact answers, each verified</p></div>
+      <div><h1>Equation</h1><p>Equations, inequalities and systems · exact answers with separate verification</p></div>
       <GuideLink article="algebra-new-equation" />
       <button onClick={runtime.open}>New tab</button>
     </header>
@@ -189,7 +224,7 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
     {!blocked && check.needsTarget && <p className="ne-message" role="status"><span data-testid="new-equation-choose-unknown">{CHOOSE_UNKNOWN}</span> <GuideLink article="equation-help" section="names" label="Choose a name" /></p>}
 
     <div className="ne-actions ne-run">
-      <button className="ne-primary" onClick={solve} disabled={!ready && !bound.reading}>{view.running ? 'Restart' : 'Solve'}</button>
+      <button className="ne-primary" onClick={solve} disabled={!ready && !bound.reading}>{view.running && !view.preview ? 'Restart' : 'Solve'}</button>
       <button disabled={!view.running} onClick={() => runtime.stop(instance.id)}>Stop</button>
       <div className="ne-segmented" role="group" aria-label="Number domain">
         <button aria-pressed={draft.domain === 'real'} onClick={() => update({ domain: 'real' })}>Real</button>
@@ -200,7 +235,7 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
       {view.notice && <span role="status">{view.notice}</span>}
     </div>
 
-    {shownRun && <NewEquationAnswer response={response} preview={view.preview} unchecked={view.unchecked} withdrawn={view.withdrawn}
+    {shownRun && <NewEquationAnswer response={response} preview={view.preview} unchecked={view.unchecked}
       style={draft.style} outdated={outdated} onStyle={style => update({ style })} onSolve={solve} />}
 
     {/* Beside the rows from 1000 px wide; below that, after the answer (user decision, 2026-12-06). */}
