@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 import {
@@ -116,6 +117,21 @@ describe('WorkspaceTabs', () => {
     fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
     fireEvent.click(screen.getByRole('menuitem', { name: 'New Equation tab' }));
     expect(handlers.onCreateBlankTab).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the Patreon page in a separate tab from Support REZANOVA and closes the menu', async () => {
+    renderTabs([tab({ id: 'workspace.graphing.1', isActive: true })]);
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    try {
+      fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Support REZANOVA' }));
+      await waitFor(() => expect(open).toHaveBeenCalledWith(
+        'https://www.patreon.com/REZANOVACAS', '_blank', 'noopener,noreferrer'));
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('workspace-tab-create-menu')).not.toBeInTheDocument();
+    } finally {
+      open.mockRestore();
+    }
   });
 
   it('lists workspaces being rebuilt in the plus menu as disabled, signed items', () => {

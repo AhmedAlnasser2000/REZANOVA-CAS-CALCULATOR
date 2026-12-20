@@ -219,6 +219,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['menuitem', 'New Integration', 'welcome/tabs'], ['menuitem', 'Open Guide Page', 'welcome/guide'],
     ['menuitem', 'Open Settings Page', 'keyboard/desktop', 'Open Settings'],
     ['menuitem', 'Open History Page', 'history/ledger'],
+    ['menuitem', 'Support REZANOVA', 'welcome/tabs'],
   ]),
 ];
 

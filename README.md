@@ -10,6 +10,7 @@
   <a href="https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR" /></a>
   <a href="https://doi.org/10.5281/zenodo.24771132"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24771132.svg" /></a>
   <a href="https://rezanova-cas.com"><img alt="Try in Browser" src="https://img.shields.io/badge/Try_in-Browser-orange?logo=googlechrome&logoColor=white" /></a>
+  <a href="https://www.patreon.com/REZANOVACAS"><img alt="Support on Patreon" src="https://img.shields.io/badge/Patreon-Support-F96854?logo=patreon&logoColor=white" /></a>
 </p>
 
 **[Open REZANOVA CAS](https://rezanova-cas.com/) · [Try an equation](#equation) · [Explore integration](#integration) · [See the benchmarks](docs/validation/rust-migration-benchmarks.md) · [Build from source](#getting-started)**
@@ -260,6 +261,16 @@ The Rust selector includes dependent crates. CI runs the complete Rust core chec
 Mathematical counterexamples, performance measurements, accessibility improvements and documentation are welcome. For a problem report, include the input, workspace, domain, assumptions, expected result and actual status. Omit private information.
 
 Read [AGENTS.md](AGENTS.md) before contributing. Keep solver logic within its workspace. Document changes to mathematical capabilities in Guide, check examples against the engine and inspect rendered results in the app.
+
+## Support REZANOVA
+
+REZANOVA is free and open source, and I build it in my own time, alongside my studies. If it helps you, you can support its development on [Patreon](https://www.patreon.com/REZANOVACAS). In the app, choose **Support REZANOVA** in the tab menu.
+
+Supporters are named below. They also get development updates, early previews and a vote in polls on what comes next, whenever one is open.
+
+### Supporters
+
+No supporters yet. The first name will appear here.
 
 ## Authorship
 

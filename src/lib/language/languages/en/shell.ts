@@ -17,6 +17,7 @@ export const englishShell = {
     openHistoryPage: 'Open History Page',
     openNewIntegrationPage: 'New Integration',
     installApp: 'Install as app',
+    supportApp: 'Support REZANOVA',
     beingRebuiltTitle: 'Being rebuilt',
     workspaceTabName: 'Workspace tab name',
     save: 'Save',

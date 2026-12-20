@@ -36,6 +36,8 @@ type ShellLanguageCatalog = {
     openNewIntegrationPage: string;
     /** OFFLINE1: the Menu's entry that installs the web app (or shows Safari's steps). */
     installApp: string;
+    /** SPONSOR1: the Menu's entry that opens the support page. */
+    supportApp: string;
     beingRebuiltTitle: string;
     workspaceTabName: string;
     save: string;

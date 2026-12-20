@@ -12,6 +12,13 @@
     "core:window:allow-set-fullscreen",
     "clipboard-manager:allow-read-text",
     "clipboard-manager:allow-write-text",
-    "clipboard-manager:allow-write-html"
+    "clipboard-manager:allow-write-html",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://www.patreon.com/REZANOVACAS" },
+        { "url": "https://github.com/sponsors/AhmedAlnasser2000" }
+      ]
+    }
   ]
 }
