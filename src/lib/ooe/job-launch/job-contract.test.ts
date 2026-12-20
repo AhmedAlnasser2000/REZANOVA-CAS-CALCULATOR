@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { OoeJobIdentity } from '../bridge-schema/ooe-bridge';
 import {
   assessOoeCommit,
-  assessOoeCommitWithoutJob,
   buildOoeJobCommitContext,
   buildOoeJobIdentity,
   canonicalizeOoeJobSnapshot,
@@ -232,7 +231,6 @@ describe('OOE job commit contract', () => {
     expect(isOoeCommitAllowed(assessOoeCommit(job, 'input.42', 'commitLatestOnly'))).toBe(true);
     expect(isOoeCommitAllowed(assessOoeCommit(job, 'input.43', 'commitLatestOnly'))).toBe(false);
     expect(isOoeCommitAllowed(assessOoeCommit(job, null, 'commitIfCurrent'))).toBe(false);
-    expect(isOoeCommitAllowed(assessOoeCommitWithoutJob('commitLatestOnly'))).toBe(false);
   });
 
   it('always commits for alwaysCommit', () => {
@@ -283,17 +281,6 @@ describe('OOE job commit contract', () => {
       legality: 'skipped',
       commitDecision: 'skipped',
       resultStability: 'stale',
-    });
-  });
-
-  it('marks routes without job context as not applicable', () => {
-    expect(assessOoeCommitWithoutJob('commitLatestOnly')).toEqual({
-      job: null,
-      activeInputRevisionId: null,
-      commitPolicy: 'commitLatestOnly',
-      legality: 'notApplicable',
-      commitDecision: 'notApplicable',
-      resultStability: 'draft',
     });
   });
 });

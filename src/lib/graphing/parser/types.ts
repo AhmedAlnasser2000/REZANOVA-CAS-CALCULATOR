@@ -38,8 +38,6 @@ export type GraphSourceClassificationV1 =
 
 export type GraphParserFailure = Extract<GraphSourceClassificationV1, { ok: false }>;
 
-export type GraphParserSuccess = Extract<GraphSourceClassificationV1, { ok: true }>;
-
 export function graphParserFailure(
   code: GraphStopReason['code'],
   detailCode: string,

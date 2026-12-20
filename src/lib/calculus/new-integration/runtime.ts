@@ -15,9 +15,9 @@ import { appIntegrationEngine } from './engine-pool';
 export const INTEGRATION_HOST = 'new-integration-worker-runtime';
 export type { IntegrationEngine } from './engine';
 export const INTEGRATION_CAPABILITY = 'calculus.new-integration';
-export const integrationDefinition = {planId: `plan.${INTEGRATION_CAPABILITY}`, capabilityId: INTEGRATION_CAPABILITY, hostId: INTEGRATION_HOST,
+const integrationDefinition = {planId: `plan.${INTEGRATION_CAPABILITY}`, capabilityId: INTEGRATION_CAPABILITY, hostId: INTEGRATION_HOST,
   nodeId: `node.${INTEGRATION_CAPABILITY}`, phaseId: INTEGRATION_CAPABILITY};
-export const integrationRevision = (instanceId: string, revision: number) => buildOoeInputRevisionId(INTEGRATION_CAPABILITY, {instanceId, revision});
+const integrationRevision = (instanceId: string, revision: number) => buildOoeInputRevisionId(INTEGRATION_CAPABILITY, {instanceId, revision});
 /** One isolated engine run (W0C-1's shared loader, Integration PORT4 G1), one Integration-owned OOE job. The saved
  * file arrives with the checked answer: Rust writes it with the proof. */
 export async function runIntegrationJob(suppliedJob: IntegrationJob, workspace: WorkspaceInstanceRuntimeContext, revision: number,

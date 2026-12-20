@@ -10,8 +10,8 @@ import type { RowCheck } from '../../lib/new-equation/rows';
 
 /** A name on a chip: the solver's name and the LaTeX the problem writes it with. */
 export interface NameChip { readonly name: string; readonly display: string }
-export interface ConstantChip { readonly display: string; readonly meaning: string }
-export interface ReadingChip { readonly text: string; readonly count: number; readonly row: number }
+interface ConstantChip { readonly display: string; readonly meaning: string }
+interface ReadingChip { readonly text: string; readonly count: number; readonly row: number }
 
 export interface Names {
   /** The unknowns being solved for. */
@@ -73,7 +73,7 @@ export function namesOf(
   };
 }
 
-export type ProblemLevel = 'error' | 'warning' | 'hint';
+type ProblemLevel = 'error' | 'warning' | 'hint';
 export interface ProblemLine {
   readonly key: string;
   readonly level: ProblemLevel;

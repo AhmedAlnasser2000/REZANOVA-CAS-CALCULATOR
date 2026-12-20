@@ -63,7 +63,7 @@ export const CANONICAL_MATH_LEAF_PATHS = [
 
 export type CanonicalMathLeafPath = typeof CANONICAL_MATH_LEAF_PATHS[number];
 
-export type MathJsonRoutePolicy = {
+type MathJsonRoutePolicy = {
   owner: CanonicalMathJsonProducerOwner;
   leafPolicy: 'required-when-present';
 };

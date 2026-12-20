@@ -25,10 +25,6 @@ export const SUBJECT_CHAPTERS = [
   chapter('calculus', 'Calculus', 'How can differentiation check an integral?', 'integrate', 'primitive', 'derivation'),
 ];
 export const GUIDE_DOMAINS = [...WORKSPACE_CHAPTERS, ...SUBJECT_CHAPTERS];
-
-export function getGuideDomain(domainId: GuideDomainId) {
-  return GUIDE_DOMAINS.find(domain => domain.id === domainId);
-}
 export function getActiveGuideDomains() {
   return GUIDE_DOMAINS;
 }

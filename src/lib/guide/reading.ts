@@ -5,8 +5,8 @@ import type { GuideRoute } from '../../types/calculator';
 import { getGuideArticle } from './content';
 
 export interface ReadingPosition { articleId: string; section?: string; offset: number; expanded?: string[] }
-export interface ReadingData { bookmarks: string[]; last?: ReadingPosition }
-export const READING_KEY = 'rezanova.guide.reading.v1';
+interface ReadingData { bookmarks: string[]; last?: ReadingPosition }
+const READING_KEY = 'rezanova.guide.reading.v1';
 
 export function readGuideData(): ReadingData {
   try {

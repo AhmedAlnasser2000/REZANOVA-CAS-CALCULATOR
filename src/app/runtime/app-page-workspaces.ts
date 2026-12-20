@@ -33,32 +33,6 @@ export const APP_PAGE_WORKSPACE_KINDS: readonly AppPageWorkspaceKind[] = [
   GRAPHING_PAGE_WORKSPACE_KIND,
 ];
 
-export const SINGLETON_APP_PAGE_WORKSPACE_KINDS: readonly SingletonAppPageWorkspaceKind[] = [
-  SETTINGS_PAGE_WORKSPACE_KIND,
-  HISTORY_PAGE_WORKSPACE_KIND,
-  GUIDE_PAGE_WORKSPACE_KIND,
-];
-
-export function isAppPageWorkspaceKind(
-  workspaceKind: unknown,
-): workspaceKind is AppPageWorkspaceKind {
-  return workspaceKind === NEW_INTEGRATION_PAGE_WORKSPACE_KIND
-    || workspaceKind === NEW_EQUATION_PAGE_WORKSPACE_KIND
-    || workspaceKind === SETTINGS_PAGE_WORKSPACE_KIND
-    || workspaceKind === HISTORY_PAGE_WORKSPACE_KIND
-    || workspaceKind === GUIDE_PAGE_WORKSPACE_KIND
-    || workspaceKind === NOTEBOOK_PAGE_WORKSPACE_KIND
-    || workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND;
-}
-
-export function isSingletonAppPageWorkspaceKind(
-  workspaceKind: unknown,
-): workspaceKind is SingletonAppPageWorkspaceKind {
-  return workspaceKind === SETTINGS_PAGE_WORKSPACE_KIND
-    || workspaceKind === HISTORY_PAGE_WORKSPACE_KIND
-    || workspaceKind === GUIDE_PAGE_WORKSPACE_KIND;
-}
-
 export function appPageWorkspaceTitle(workspaceKind: AppPageWorkspaceKind) {
   if (workspaceKind === NEW_INTEGRATION_PAGE_WORKSPACE_KIND) return 'New Integration';
   if (workspaceKind === NEW_EQUATION_PAGE_WORKSPACE_KIND) return 'Equation';

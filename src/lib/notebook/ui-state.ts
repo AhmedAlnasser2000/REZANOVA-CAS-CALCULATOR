@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-export type NotebookFloatingPosition = {
+type NotebookFloatingPosition = {
   x: number;
   y: number;
 };
 
 export type NotebookInspectorMode = 'auto' | 'manual' | 'pinned' | 'collapsed';
 
-export type NotebookProseSelectionState = {
+type NotebookProseSelectionState = {
   from: number;
   to: number;
 };

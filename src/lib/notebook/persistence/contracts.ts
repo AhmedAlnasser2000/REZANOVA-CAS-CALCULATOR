@@ -12,15 +12,15 @@ import {
   type NotebookRichDocument,
 } from '../document/types';
 
-export const NOTEBOOK_STORED_RECORD_VERSION = 1 as const;
-export const NOTEBOOK_ASSET_RECORD_VERSION = 1 as const;
-export const NOTEBOOK_PACKAGE_MANIFEST_VERSION = 1 as const;
-export const NOTEBOOK_VERSION_SNAPSHOT_VERSION = 1 as const;
+const NOTEBOOK_STORED_RECORD_VERSION = 1 as const;
+const NOTEBOOK_ASSET_RECORD_VERSION = 1 as const;
+const NOTEBOOK_PACKAGE_MANIFEST_VERSION = 1 as const;
+const NOTEBOOK_VERSION_SNAPSHOT_VERSION = 1 as const;
 export const NOTEBOOK_VERSION_HISTORY_MAX_COUNT = 50;
 export const NOTEBOOK_VERSION_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1_000;
-export const NOTEBOOK_PACKAGE_KIND = 'calcwiz-notebook' as const;
+const NOTEBOOK_PACKAGE_KIND = 'calcwiz-notebook' as const;
 
-export const NOTEBOOK_SUPPORTED_ASSET_MIME_TYPES = [
+const NOTEBOOK_SUPPORTED_ASSET_MIME_TYPES = [
   'image/png',
   'image/jpeg',
   'image/webp',
@@ -69,7 +69,7 @@ export type NotebookAssetPayloadV1 = {
   bytes: Uint8Array;
 };
 
-export type NotebookPackageManifestV1 = {
+type NotebookPackageManifestV1 = {
   version: typeof NOTEBOOK_PACKAGE_MANIFEST_VERSION;
   kind: typeof NOTEBOOK_PACKAGE_KIND;
   createdAt: string;
@@ -93,7 +93,7 @@ export const NOTEBOOK_VERSION_REASONS = [
   'before-schema-upgrade',
 ] as const;
 
-export const NOTEBOOK_MINIMUM_DURABLE_DOCUMENT_VERSION = 6;
+const NOTEBOOK_MINIMUM_DURABLE_DOCUMENT_VERSION = 6;
 
 export type NotebookVersionReason = typeof NOTEBOOK_VERSION_REASONS[number];
 
@@ -183,7 +183,7 @@ export function isNotebookStoredRecordSummaryV1(
     && Number(value.assetCount) >= 0;
 }
 
-export function isNotebookPackageManifestV1(
+function isNotebookPackageManifestV1(
   value: unknown,
 ): value is NotebookPackageManifestV1 {
   if (!isRecord(value)) {
@@ -313,7 +313,7 @@ export function notebookStoredRecordDocumentVersion(value: unknown): number | nu
     : null;
 }
 
-export function migrateDurableNotebookStoredRecordV1(
+function migrateDurableNotebookStoredRecordV1(
   value: unknown,
 ): NotebookStoredRecordV1 | null {
   const sourceVersion = notebookStoredRecordDocumentVersion(value);
@@ -426,7 +426,7 @@ export function summarizeNotebookStoredRecordV1(
   };
 }
 
-export function cloneNotebookStoredDocument(
+function cloneNotebookStoredDocument(
   document: NotebookRichDocument,
 ): NotebookRichDocument {
   return JSON.parse(JSON.stringify(document)) as NotebookRichDocument;

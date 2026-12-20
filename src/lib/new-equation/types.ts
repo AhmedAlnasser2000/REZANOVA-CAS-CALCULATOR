@@ -15,8 +15,8 @@ export const DEFAULT_EQUATION_LIMITS: Readonly<EquationLimits> = Object.freeze({
 /** All rows together, UTF-8. */
 export const MAX_EQUATION_SOURCE_BYTES = 64 * 1024;
 /** The solver rows as JSON (`let` rows written out can make them larger than the source). */
-export const MAX_EQUATION_ROWS_JSON = 1024 * 1024;
-export type EquationDomain = 'real' | 'complex';
+const MAX_EQUATION_ROWS_JSON = 1024 * 1024;
+type EquationDomain = 'real' | 'complex';
 export const PRESENTATION_STYLES: readonly OutputStyle[] = ['exact', 'decimal', 'both'];
 
 export interface EquationRequest {
@@ -34,14 +34,14 @@ export interface EquationRequest {
   problem?: CanonicalEquationProblem;
 }
 
-export interface EquationPresentationRow { role: 'assumption' | 'solution' | 'case' | 'definition' | 'message'; depth: number; latex: string; text: string }
+interface EquationPresentationRow { role: 'assumption' | 'solution' | 'case' | 'definition' | 'message'; depth: number; latex: string; text: string }
 export interface EquationPresentationSnapshot {
   rows: EquationPresentationRow[];
   copyLatex: string;
   plainText: string;
   fallback: boolean;
 }
-export interface EquationShownCondition { latex: string; text: string }
+interface EquationShownCondition { latex: string; text: string }
 
 export interface EquationResponse {
   request: EquationRequest;
@@ -69,7 +69,6 @@ export interface EquationPreview {
   rowNotes: EquationRowNote[];
   assumptionsComplete: boolean;
 }
-
 
 export type EquationRowNote =
   | { kind: 'empty' }
@@ -101,9 +100,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typ
 export { validRowInput };
 
 /** A row's text, every field together. */
-export const rowText = (row: RowInput): string => ('math' in row ? row.math : [row.main, row.where ?? '', row.meaning ?? ''].join('\u0000'));
+const rowText = (row: RowInput): string => ('math' in row ? row.math : [row.main, row.where ?? '', row.meaning ?? ''].join('\u0000'));
 
-export function sourceBytes(rows: readonly RowInput[]): number {
+function sourceBytes(rows: readonly RowInput[]): number {
   const encoder = new TextEncoder();
   return rows.reduce((n, r) => n + encoder.encode(rowText(r)).length, 0);
 }

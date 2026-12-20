@@ -6,7 +6,7 @@ import {
   clearOoeJobRegistry,
   listActiveOoeJobs,
   listRecentOoeJobs,
-  requestLatestOoeCapabilityCancellation,
+  requestOoeJobCancellation,
 } from '../job-launch/active-job-registry';
 import {
   getBuiltinOoeHost,
@@ -516,7 +516,7 @@ describe('OOE runtime coordinator', () => {
         expect(context.registryId).toMatch(/^ooe-job-/u);
         expect(context.shouldCancel()).toBe(false);
         context.checkpoint('test checkpoint reached');
-        requestLatestOoeCapabilityCancellation(definition.capabilityId, {
+        requestOoeJobCancellation(context.registryId, {
           requestedBy: 'test',
           reason: 'unit test cancellation',
         });

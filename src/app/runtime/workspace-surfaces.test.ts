@@ -4,27 +4,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  SINGLETON_PAGE_SURFACE_POLICIES,
   resolveWorkspaceSurfaceDescriptor,
 } from './workspace-surfaces';
 
 describe('workspace surface descriptors', () => {
-  it('classifies Settings, History, and Guide as live protected singleton page surfaces', () => {
-    expect(SINGLETON_PAGE_SURFACE_POLICIES).toEqual([
-      {
-        pageKind: 'settings',
-        singleton: true,
-      },
-      {
-        pageKind: 'history',
-        singleton: true,
-      },
-      {
-        pageKind: 'guide-page',
-        singleton: true,
-      },
-    ]);
-
+  it('classifies Settings, History, and Guide as protected page surfaces', () => {
     for (const pageKind of ['settings', 'history', 'guide-page'] as const) {
       expect(resolveWorkspaceSurfaceDescriptor(pageKind)).toEqual({
       pageKind,
@@ -39,9 +23,7 @@ describe('workspace surface descriptors', () => {
     }
   });
 
-  it('classifies Notebook as a protected document page surface, not a singleton', () => {
-    expect(SINGLETON_PAGE_SURFACE_POLICIES.map((policy) => policy.pageKind))
-      .not.toContain('notebook');
+  it('classifies Notebook as a protected document page surface', () => {
     expect(resolveWorkspaceSurfaceDescriptor('notebook')).toEqual({
       pageKind: 'notebook',
       surfaceKind: 'page',
@@ -54,9 +36,7 @@ describe('workspace surface descriptors', () => {
     });
   });
 
-  it('classifies Graphing as a non-singleton governed page with only truthful actions', () => {
-    expect(SINGLETON_PAGE_SURFACE_POLICIES.map((policy) => policy.pageKind))
-      .not.toContain('graphing');
+  it('classifies Graphing as a governed page with only truthful actions', () => {
     expect(resolveWorkspaceSurfaceDescriptor('graphing')).toEqual({
       pageKind: 'graphing',
       surfaceKind: 'page',

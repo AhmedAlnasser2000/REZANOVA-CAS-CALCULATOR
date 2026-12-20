@@ -3,7 +3,7 @@
 
 import type { KeyboardKeySpec, KeyboardPageSpec } from '../../types/calculator';
 
-export type DuplicateIssue = {
+type DuplicateIssue = {
   scope: 'page' | 'layouts';
   duplicateGroup: string;
   pageId?: string;

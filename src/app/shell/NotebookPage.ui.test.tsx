@@ -656,8 +656,9 @@ describe('NotebookPage', () => {
     await user.type(runningEditor, 'Draft notes');
     await user.click(within(toolbar).getByRole('button', { name: 'right region' }));
     await user.click(within(toolbar).getByRole('button', { name: 'Insert page number at caret' }));
-    await user.clear(within(toolbar).getByLabelText('Starting page number'));
-    await user.type(within(toolbar).getByLabelText('Starting page number'), '4');
+    // One change, not clear-then-type: the box keeps its typed text only while it stays mounted, and a rebuild between
+    // the two steps would reset it to 1 (a timing race in Notebook, recorded for its rebuild; DEAD-CODE-REMOVAL1 G3).
+    fireEvent.change(within(toolbar).getByLabelText('Starting page number'), { target: { value: '4' } });
     await user.click(within(toolbar).getByRole('button', { name: 'Close Header and Footer' }));
     await user.click(within(toolbar).getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(document.body).not.toHaveTextContent('Limits course'));

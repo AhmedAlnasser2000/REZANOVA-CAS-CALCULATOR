@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   COMPARTMENT_MANIFEST,
-  getCompartmentManifestEntry,
   listOoeBackedCompartmentOptions,
   resolveOoeBackedCompartment,
 } from './manifest';
@@ -47,7 +46,7 @@ describe('compartment manifest', () => {
   });
 
   it('declares Language as static text infrastructure without a UI surface candidate', () => {
-    expect(getCompartmentManifestEntry('language')).toMatchObject({
+    expect(COMPARTMENT_MANIFEST.find((entry) => entry.id === 'language')).toMatchObject({
       id: 'language',
       stateSurface: 'static',
       surfaceExposureCandidate: 'none',

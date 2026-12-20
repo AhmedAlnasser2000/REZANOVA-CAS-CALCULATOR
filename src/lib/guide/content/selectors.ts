@@ -35,7 +35,7 @@ export function getGuideArticlesForDomain(domainId: GuideArticle['domainId']) {
   return GUIDE_ARTICLES.filter((article) => article.domainId === domainId);
 }
 
-export function getGuideHomeEntries(): GuideHomeEntry[] {
+function getGuideHomeEntries(): GuideHomeEntry[] {
   const activeDomains = getActiveGuideDomains();
   const domainEntries = activeDomains.map((domain, index) => ({
     id: domain.id,
@@ -64,12 +64,4 @@ export function getActiveGuideArticles() {
   );
 
   return GUIDE_ARTICLES.filter((article) => activeDomainIds.has(article.domainId));
-}
-
-export function getDomainTitle(domainId: GuideArticle['domainId']) {
-  return GUIDE_DOMAINS.find((domain) => domain.id === domainId)?.title ?? domainId;
-}
-
-export function guideArticleIsActive(article: GuideArticle) {
-  return getActiveGuideArticles().includes(article);
 }

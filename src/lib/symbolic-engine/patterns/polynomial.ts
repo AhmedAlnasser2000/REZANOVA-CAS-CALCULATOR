@@ -6,18 +6,18 @@ import { isFiniteNumber, isNodeArray } from './guards';
 import { boxLatex } from './latex';
 import { dependsOnVariable } from './structure';
 
-export type AffineForm = {
+type AffineForm = {
   a: number;
   b: number;
   latex: string;
 };
 
-export type PolynomialTerm = {
+type PolynomialTerm = {
   degree: number;
   coefficient: number;
 };
 
-export function numericConstant(node: unknown): number | undefined {
+function numericConstant(node: unknown): number | undefined {
   if (isFiniteNumber(node)) {
     return node;
   }
@@ -41,7 +41,7 @@ export function numericConstant(node: unknown): number | undefined {
   return undefined;
 }
 
-export function parseLinearTerm(node: unknown, variable: string) {
+function parseLinearTerm(node: unknown, variable: string) {
   if (node === variable) {
     return 1;
   }
@@ -95,7 +95,7 @@ export function parseAffine(node: unknown, variable: string): AffineForm | undef
   return undefined;
 }
 
-export function polynomialTerms(node: unknown, variable: string): Map<number, number> | undefined {
+function polynomialTerms(node: unknown, variable: string): Map<number, number> | undefined {
   const exactPolynomial = parseExactPolynomial(node, variable, 4);
   if (exactPolynomial) {
     const terms = new Map<number, number>();

@@ -10,10 +10,10 @@ import type { CanonicalMathValue } from './canonical-result-common';
  * never a custom head inside a math leaf: they are declared once in `roots` as binders and referenced by their
  * symbol. Semantics live in the typed fields, never in the title, error text or warnings.
  */
-export type CanonicalEquationMath = CanonicalMathValue;
+type CanonicalEquationMath = CanonicalMathValue;
 
 /** A root binder. `polynomial` is in the binder's own symbol; with parameters only for `indexed-real-root`. */
-export type CanonicalEquationRootBinder =
+type CanonicalEquationRootBinder =
   | {
       kind: 'real-algebraic';
       symbol: string;
@@ -71,15 +71,15 @@ export type CanonicalEquationRootBinder =
       box: Array<{ lo: CanonicalEquationMath; hi: CanonicalEquationMath }>;
     };
 
-export type CanonicalEquationCondition =
+type CanonicalEquationCondition =
   | { kind: 'nonzero' | 'positive' | 'nonnegative' | 'in-domain'; expr: CanonicalEquationMath }
   | { kind: 'equal' | 'not-equal'; expr: CanonicalEquationMath; other: CanonicalEquationMath };
 
-export type CanonicalEquationEndpoint =
+type CanonicalEquationEndpoint =
   | { kind: 'value'; value: CanonicalEquationMath }
   | { kind: 'infinity'; sign: 1 | -1 };
 
-export interface CanonicalEquationInterval {
+interface CanonicalEquationInterval {
   lo: CanonicalEquationEndpoint;
   hi: CanonicalEquationEndpoint;
   loClosed: boolean;
@@ -90,11 +90,11 @@ export interface CanonicalEquationInterval {
  * A cell of a cylindrical region: an interval of its level's variable (a section is [v, v]), with ends in the outer
  * variables, and the cells of the next variable over it (absent: the remaining variables are free).
  */
-export interface CanonicalEquationRegionCell extends CanonicalEquationInterval {
+interface CanonicalEquationRegionCell extends CanonicalEquationInterval {
   children?: CanonicalEquationRegionCell[];
 }
 
-export interface CanonicalEquationRelation {
+interface CanonicalEquationRelation {
   op: 'eq' | 'ne' | 'lt' | 'le';
   lhs: CanonicalEquationMath;
   rhs: CanonicalEquationMath;
@@ -154,7 +154,7 @@ export type CanonicalEquationSet =
   /** A decided statement (EQUATION-SEMIALGEBRAIC1 PR B): every name is quantified; only with no targets. */
   | { kind: 'truth'; value: boolean };
 
-export type CanonicalEquationOutcome =
+type CanonicalEquationOutcome =
   | { kind: 'solved'; set: CanonicalEquationSet }
   | { kind: 'empty' }
   | { kind: 'undecided'; reason: string }
@@ -170,7 +170,7 @@ export type CanonicalEquationProblemRow =
   | { keyword: string; main: string; where?: string | null; meaning?: string | null };
 
 /** A bound name of a stored problem: its kind and origin exactly as the bound-problem contract (version 2) writes them. */
-export interface CanonicalEquationProblemSymbol {
+interface CanonicalEquationProblemSymbol {
   key: string;
   display: string;
   kind: { k: string; id?: string; arity?: number; domain?: string | null };

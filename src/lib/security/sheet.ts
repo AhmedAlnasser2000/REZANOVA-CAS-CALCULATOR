@@ -14,7 +14,7 @@
  * Every browser the app supports has such stylesheets (Safari from 16.4). Where they are missing (the test
  * environment) a `<style>` element is used, as before.
  */
-export type AdoptedSheet = {
+type AdoptedSheet = {
   /** Replaces every rule with this text. Ignored after `remove()`. */
   replace(css: string): void;
   /** Takes the stylesheet away. Safe to call twice. */

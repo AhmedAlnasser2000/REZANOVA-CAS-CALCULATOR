@@ -17,7 +17,7 @@ import {
   type CanonicalResultPresentationDetailPart,
 } from '../../result-contract/consumer';
 
-export const DEFAULT_OOE_DIAGNOSTICS_LIMIT = 100;
+const DEFAULT_OOE_DIAGNOSTICS_LIMIT = 100;
 
 export type OoeDiagnosticsTerminalStatus =
   | 'completed'
@@ -26,7 +26,7 @@ export type OoeDiagnosticsTerminalStatus =
   | 'cancelled'
   | 'failed';
 
-export type OoeDiagnosticsOutputSummary = {
+type OoeDiagnosticsOutputSummary = {
   kind: string;
   title?: string;
   warningsCount?: number;
@@ -50,15 +50,6 @@ export type OoeDiagnosticsOutputSummary = {
   unsafeReadbackMarkers?: string[];
 };
 
-export type OoeEquationCanonicalDiagnostics = {
-  answerDomain?: string;
-  solutionKind?: string;
-  primaryLatexLength?: number;
-  error?: string;
-  detailSectionTitles: string[];
-  generatedRewriteOrIsolationDetails: string[];
-};
-
 export type OoeDiagnosticsProvenance = {
   depth: 'coarse' | 'rich';
   mode: string;
@@ -76,7 +67,7 @@ export type OoeDiagnosticsProvenance = {
   notes?: string[];
 };
 
-export type OoeDiagnosticsRecord = {
+type OoeDiagnosticsRecord = {
   diagnosticsId: string;
   sequence: number;
   job: OoeJobIdentity;
@@ -296,50 +287,6 @@ export function summarizeCanonicalRuntimeOutcome(outcome: unknown): OoeDiagnosti
     summaryText: canonicalSummaryText(presentation),
     errorSummary: compactText(presentation.error),
     unsafeReadbackMarkers: unsafeMarkersFromPresentation(presentation),
-  };
-}
-
-export function readEquationCanonicalDiagnostics(
-  outcome: CanonicalRuntimeOutcome,
-): OoeEquationCanonicalDiagnostics {
-  if (outcome.kind === 'prompt') {
-    return {
-      detailSectionTitles: [],
-      generatedRewriteOrIsolationDetails: [],
-    };
-  }
-
-  const resolution = readCanonicalRuntimeResult(outcome);
-  if (!resolution.ok) {
-    return {
-      detailSectionTitles: [],
-      generatedRewriteOrIsolationDetails: [],
-    };
-  }
-
-  const { presentation, semantics } = resolution;
-  const details = presentation.details ?? [];
-  return {
-    answerDomain: semantics.metadata?.answerDomain,
-    solutionKind: semantics.metadata?.solutionKind,
-    primaryLatexLength: presentation.primaryLatex?.length,
-    error: presentation.error,
-    detailSectionTitles: details.map((section) => section.title),
-    generatedRewriteOrIsolationDetails: details.flatMap((section) => {
-      const title = section.title.toLowerCase();
-      if (
-        !title.includes('isolation')
-        && !title.includes('solve')
-        && !title.includes('transform')
-      ) {
-        return [];
-      }
-
-      return section.lines
-        .map(detailPartsText)
-        .filter((line) =>
-          /generated equation|isolated form|formula form|formula branches|isolation facts/i.test(line));
-    }),
   };
 }
 

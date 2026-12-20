@@ -41,13 +41,13 @@ export type HistoryLedgerRow =
       timestamp: string;
     };
 
-export type HistoryDateGroup = {
+type HistoryDateGroup = {
   key: string;
   label: string;
   count: number;
 };
 
-export type HistoryVisibleRange = {
+type HistoryVisibleRange = {
   endIndex: number;
   offsetTop: number;
   startIndex: number;
@@ -58,7 +58,7 @@ function dateFromTimestamp(timestamp: string) {
   return Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
 }
 
-export function historyLocalDateKey(timestamp: string) {
+function historyLocalDateKey(timestamp: string) {
   const date = dateFromTimestamp(timestamp);
   const year = date.getFullYear();
   const month = `${date.getMonth() + 1}`.padStart(2, '0');
@@ -66,7 +66,7 @@ export function historyLocalDateKey(timestamp: string) {
   return `${year}-${month}-${day}`;
 }
 
-export function historyDateLabel(timestamp: string) {
+function historyDateLabel(timestamp: string) {
   return dateFromTimestamp(timestamp).toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',

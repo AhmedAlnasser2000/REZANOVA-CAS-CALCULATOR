@@ -247,18 +247,6 @@ export function acceptNotebookMathCandidate(
   };
 }
 
-export function updateNotebookMathSpanLatex(
-  block: NotebookTextBlock,
-  spanId: string,
-  normalizedLatex: string,
-): NotebookTextBlock {
-  return {
-    ...block,
-    mathSpans: block.mathSpans.map((span) =>
-      span.id === spanId ? { ...span, normalizedLatex } : span),
-  };
-}
-
 export function revertNotebookMathSpan(
   block: NotebookTextBlock,
   spanId: string,

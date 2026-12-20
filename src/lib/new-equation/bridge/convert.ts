@@ -84,7 +84,7 @@ export function nameOf(s: Symbol, at: At): string {
 }
 
 /** The solver name of a physical constant: the name the problem gave it (q for the elementary charge). */
-export function constantName(s: Symbol, at: At): string {
+function constantName(s: Symbol, at: At): string {
   try {
     return symbolName(s.display);
   } catch (e) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-export type NotebookDocxRasterizedAsset = {
+type NotebookDocxRasterizedAsset = {
   readonly height: number;
   readonly png: Uint8Array;
   readonly width: number;

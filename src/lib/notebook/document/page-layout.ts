@@ -13,9 +13,9 @@ import type {
 } from './types';
 
 export const NOTEBOOK_MIN_WRAPPED_TEXT_COLUMN_PT = 180;
-export const NOTEBOOK_IMAGE_WRAP_GAP_PT = 12;
-export const NOTEBOOK_MIN_RENDERED_TEXT_COLUMN_PX = 240;
-export const NOTEBOOK_IMAGE_WRAP_GAP_PX = 18;
+const NOTEBOOK_IMAGE_WRAP_GAP_PT = 12;
+const NOTEBOOK_MIN_RENDERED_TEXT_COLUMN_PX = 240;
+const NOTEBOOK_IMAGE_WRAP_GAP_PX = 18;
 
 export const NOTEBOOK_PAPER_DIMENSIONS_PT: Record<NotebookPaperSize, {
   width: number;
@@ -69,7 +69,7 @@ export const DEFAULT_NOTEBOOK_HEADER_FOOTER: NotebookHeaderFooterSettings = {
   pageNumberStart: 1,
 };
 
-export function notebookPageDimensionsPt(
+function notebookPageDimensionsPt(
   paperSize: NotebookPaperSize,
   orientation: NotebookPageOrientation,
 ) {

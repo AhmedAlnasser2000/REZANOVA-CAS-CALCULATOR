@@ -12,7 +12,7 @@ import { requireCanonicalResultAuthority } from './current';
 
 type Condition = {latex: string; origins: string[]};
 type Term = {definition: string; modulus: string; argument: string};
-export type IntegrationPresentation = {
+type IntegrationPresentation = {
   compact: string; generatorDefinition?: string; fallbackDefinition?: string; negative?: boolean; explanation?: string; expansionUnavailable: () => string | undefined; terms: Term[]; conditions: Condition[]; originals: Condition[];
   expanded: () => string; copy: () => string;
 };

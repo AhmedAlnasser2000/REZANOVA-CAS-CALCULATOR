@@ -33,7 +33,7 @@ const TOGGLES = new Set(['menu-toggle', 'virtual-keyboard-toggle']);
  * Moves the DOM focus into the field's keyboard sink now, not after MathLive's timer. Never scrolls: bringing the field
  * into view is MathLive's `focus()`'s work. False if the field cannot take the focus.
  */
-export function focusKeyboardSinkNow(field: MathfieldElement): boolean {
+function focusKeyboardSinkNow(field: MathfieldElement): boolean {
   if (field.readOnly || field.hasAttribute('disabled')) return false;
   const sink = field.shadowRoot?.querySelector<HTMLElement>(SINK);
   if (!sink) return false;

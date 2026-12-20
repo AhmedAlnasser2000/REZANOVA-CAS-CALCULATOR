@@ -14,8 +14,8 @@ import {
 
 const ce = new ComputeEngine();
 
-export type PrinterProfileId = 'compatibility-v1' | 'pedagogical-v1';
-export type PrinterTarget = 'canonical-latex' | 'visible-latex' | 'plain-text';
+type PrinterProfileId = 'compatibility-v1' | 'pedagogical-v1';
+type PrinterTarget = 'canonical-latex' | 'visible-latex' | 'plain-text';
 
 export type PrinterRequest = {
   profile: PrinterProfileId;
@@ -23,7 +23,7 @@ export type PrinterRequest = {
   displayPrefs?: SymbolicDisplayPrefs;
 };
 
-export type MathJsonPrinterRequest = PrinterRequest & {
+type MathJsonPrinterRequest = PrinterRequest & {
   mathJson: unknown;
   compatibilityLatex?: string;
 };

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import type { AngleUnit, ModeId, OutputStyle } from './mode-types';
+import type { ModeId } from './mode-types';
 
 export type PlannerBadge =
   | 'Canonicalized'
@@ -106,23 +106,4 @@ export type SubstitutionSolveDiagnostics = {
   polynomialDegree?: 1 | 2;
   branchCount: number;
   filteredBranchCount: number;
-};
-
-export type GuardedSolveRequest = {
-  originalLatex: string;
-  resolvedLatex: string;
-  resolvedMathJson?: import('./math-payload-types').SerializableMathJson;
-  solveTarget?: string;
-  validationLatex?: string;
-  compositionInversionDepth?: number;
-  periodicReductionDepth?: number;
-  radicalTransformDepth?: number;
-  repeatedClearingDepth?: number;
-  angleUnit: AngleUnit;
-  outputStyle: OutputStyle;
-  ansLatex: string;
-  numericInterval?: NumericSolveInterval;
-  domainConstraints?: SolveDomainConstraint[];
-  exactSupplementLatex?: string[];
-  polynomialCarrierHints?: unknown[];
 };

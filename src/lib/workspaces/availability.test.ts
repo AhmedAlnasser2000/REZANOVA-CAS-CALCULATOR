@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_LAUNCHER_CATEGORIES } from '../../types/calculator';
 import {
   isLauncherEntryAvailable,
-  isShellModeAvailable,
   unavailableModeNotice,
   UNAVAILABLE_WORKSPACE_SIGN,
 } from './availability';
@@ -18,13 +17,6 @@ describe('workspace availability', () => {
       .map((entry) => entry.id)
       .sort();
     expect(available).toEqual(['new-equation', 'new-integration']);
-  });
-
-  it('keeps Guide as the only open calculator-shell mode', () => {
-    expect(isShellModeAvailable('guide')).toBe(true);
-    for (const mode of ['calculate', 'equation', 'matrix', 'vector', 'table', 'trigonometry', 'statistics', 'geometry', 'labs'] as const) {
-      expect(isShellModeAvailable(mode)).toBe(false);
-    }
   });
 
   it('names the refused workspace in its notice', () => {

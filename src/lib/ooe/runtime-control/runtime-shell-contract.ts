@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-export type OoeRuntimeShellLifecycle =
+type OoeRuntimeShellLifecycle =
   | 'running'
   | 'completed'
   | 'cancelled'
@@ -9,7 +9,7 @@ export type OoeRuntimeShellLifecycle =
   | 'fallback'
   | 'stale';
 
-export type OoeRuntimeShellHostExecution = {
+type OoeRuntimeShellHostExecution = {
   kind?: string;
   hostId?: string;
   isolated?: boolean;
@@ -20,7 +20,7 @@ export type OoeRuntimeShellHostExecution = {
   termination?: string;
 };
 
-export type OoeRuntimeShellLaunchTicketEvidence = {
+type OoeRuntimeShellLaunchTicketEvidence = {
   id: string;
   historyLaunchOrder: number;
   workspaceInstanceId?: string;
@@ -103,34 +103,4 @@ export function buildOoeRuntimeShellEvidence({
     termination: hostExecution?.termination,
     launchTicket,
   };
-}
-
-export function runtimeShellEvidenceLines(evidence?: OoeRuntimeShellEvidence) {
-  if (!evidence) {
-    return [];
-  }
-
-  const lines = [
-    `Runtime shell: ${evidence.shellId} (${evidence.lifecycle})`,
-    `Host: ${evidence.selectedHostId}${evidence.isolated ? ' isolated' : ''}`,
-  ];
-
-  if (evidence.fallbackFromHostId) {
-    lines.push(
-      `Fallback: ${evidence.fallbackFromHostId} -> ${evidence.selectedHostId}`
-        + (evidence.fallbackReason ? ` (${evidence.fallbackReason})` : ''),
-    );
-  }
-
-  if (evidence.termination) {
-    lines.push(`Termination: ${evidence.termination}`);
-  }
-
-  if (evidence.launchTicket) {
-    lines.push(
-      `Launch ticket: ${evidence.launchTicket.id} order ${evidence.launchTicket.historyLaunchOrder}`,
-    );
-  }
-
-  return lines;
 }

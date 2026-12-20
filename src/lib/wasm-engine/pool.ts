@@ -32,7 +32,7 @@ export interface WorkerLike {
   onerror: ((event: unknown) => void) | null;
 }
 
-export interface EnginePoolOptions {
+interface EnginePoolOptions {
   /** The compiled module (compileEngine). */
   readonly engine: () => Promise<CompiledEngine>;
   readonly createWorker: () => WorkerLike;

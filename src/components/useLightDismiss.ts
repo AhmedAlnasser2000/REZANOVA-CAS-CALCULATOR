@@ -13,7 +13,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 let closeOpenMenu: (() => void) | null = null;
 
-export const GRAPH_DISMISS_SWALLOW_ATTRIBUTE = 'data-graph-dismiss-swallow';
+const GRAPH_DISMISS_SWALLOW_ATTRIBUTE = 'data-graph-dismiss-swallow';
 
 export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
   open: boolean;

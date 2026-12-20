@@ -361,7 +361,7 @@ function safeFileName(title: string) {
   return `${base || 'Untitled Notebook'} - Web.zip`;
 }
 
-export type NotebookWebOutput = {
+type NotebookWebOutput = {
   readonly bytes: Uint8Array;
   readonly fileName: string;
 };
