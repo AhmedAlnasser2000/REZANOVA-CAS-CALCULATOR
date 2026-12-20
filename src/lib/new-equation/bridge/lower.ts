@@ -23,7 +23,7 @@ export type EquationRow = Extract<ParsedRow, { kind: 'relation' }> & {
   readonly declared?: true;
 };
 
-export interface BridgeRefusal { readonly at: At; readonly message: string }
+interface BridgeRefusal { readonly at: At; readonly message: string }
 
 export interface LoweredProblem {
   /** The solver's rows, in page order; complete only when `refusals` is empty. */

@@ -35,7 +35,7 @@ export interface PhoneKeycap {
 }
 type Key = string | PhoneKeycap;
 /** A page of keys: one a field brings (its `rows`), or one of ours (a layer with an id). */
-export interface PhoneKeyboardPage {
+interface PhoneKeyboardPage {
   id?: string;
   label?: string;
   tooltip?: string;

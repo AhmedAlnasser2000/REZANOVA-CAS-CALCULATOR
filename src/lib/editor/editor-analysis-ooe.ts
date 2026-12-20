@@ -15,7 +15,7 @@ import {
   type OoeRuntimeMetadata,
 } from '../ooe/runtime-control/runtime-envelope';
 
-export type EditorAnalysisLane =
+type EditorAnalysisLane =
   | 'variableHints'
   | 'equationTargetDiscovery'
   | 'calculateTransformEligibility'
@@ -36,9 +36,9 @@ type EditorAnalysisOoeDefinition = OoePilotDefinition & {
   lane: EditorAnalysisLane;
 };
 
-export type EditorAnalysisOoeStatus = OoePilotStatus;
+type EditorAnalysisOoeStatus = OoePilotStatus;
 
-export type EditorAnalysisOoeMetadata =
+type EditorAnalysisOoeMetadata =
   OoeRuntimeMetadata<EditorAnalysisOoeDefinition, EditorAnalysisOoeStatus> & {
     lane: EditorAnalysisLane;
     contextKey: string;
@@ -96,7 +96,7 @@ const EDITOR_ANALYSIS_DEFINITIONS: Record<EditorAnalysisLane, EditorAnalysisOoeD
   },
 };
 
-export function editorAnalysisOoeDefinition(lane: EditorAnalysisLane) {
+function editorAnalysisOoeDefinition(lane: EditorAnalysisLane) {
   return EDITOR_ANALYSIS_DEFINITIONS[lane];
 }
 
@@ -114,7 +114,7 @@ export function buildEditorAnalysisOoeSnapshot({
   };
 }
 
-export function buildEditorAnalysisOoeInputRevisionId(
+function buildEditorAnalysisOoeInputRevisionId(
   snapshot: EditorAnalysisOoeSnapshot,
 ) {
   return buildOoeInputRevisionId(

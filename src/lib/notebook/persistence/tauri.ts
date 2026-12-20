@@ -66,7 +66,7 @@ function asByteArray(value: unknown, message: string) {
   return new Uint8Array(value);
 }
 
-export type TauriNotebookPorts = {
+type TauriNotebookPorts = {
   asset: NotebookAssetPort;
   library: NotebookLibraryPort;
   package: NotebookPackagePort;

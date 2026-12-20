@@ -11,7 +11,7 @@ import { MathStatic } from '../../components/MathStatic';
 import { plainBinderText } from './binder-text';
 import { exactMeaning, searchMeanings, type MeaningChoice } from '../../lib/mathlive-ext';
 
-export interface MeaningSlotProps {
+interface MeaningSlotProps {
   /** The row, from 0. */
   readonly row: number;
   /** The stored value: a meaning id, or text the binder does not know. */

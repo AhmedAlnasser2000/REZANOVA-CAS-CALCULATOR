@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import type {
-  NotebookBlock,
   NotebookDocument,
   NotebookEvidenceSnapshotBlock,
   NotebookMathEditorBlock,
@@ -21,7 +20,7 @@ type NotebookFactoryOptions = {
   now?: () => Date;
 };
 
-export const NOTEBOOK_FORBIDDEN_PACKAGE_FIELDS = [
+const NOTEBOOK_FORBIDDEN_PACKAGE_FIELDS = [
   'history',
   'variables',
   'displayBlocks',
@@ -58,7 +57,7 @@ function idFor(prefix: string, options: NotebookFactoryOptions = {}) {
   return `${options.idPrefix ?? 'notebook'}.${prefix}.${stamp}`;
 }
 
-export function createNotebookTextBlock(
+function createNotebookTextBlock(
   text: string,
   options: NotebookFactoryOptions = {},
 ): NotebookTextBlock {
@@ -72,7 +71,7 @@ export function createNotebookTextBlock(
   };
 }
 
-export function createNotebookMathEditorBlock(
+function createNotebookMathEditorBlock(
   options: NotebookFactoryOptions & {
     label?: string;
     latex?: string;
@@ -89,7 +88,7 @@ export function createNotebookMathEditorBlock(
   };
 }
 
-export function createNotebookEvidencePlaceholderBlock(
+function createNotebookEvidencePlaceholderBlock(
   options: NotebookFactoryOptions = {},
 ): NotebookEvidenceSnapshotBlock {
   return {
@@ -158,56 +157,4 @@ export function isNotebookSurfaceState(value: unknown): value is NotebookLegacyS
       && (value as NotebookSurfaceState).kind === NOTEBOOK_SURFACE_STATE_KIND
       && (value as NotebookLegacySurfaceState).document?.version === NOTEBOOK_DTO_VERSION,
   );
-}
-
-export function notebookSurfaceStateFromSlot(
-  value: unknown,
-  options: NotebookFactoryOptions = {},
-) {
-  return isNotebookSurfaceState(value) ? value : createNotebookSurfaceState(options);
-}
-
-export function updateNotebookBlock(
-  document: NotebookDocument,
-  blockId: string,
-  update: (block: NotebookBlock) => NotebookBlock,
-): NotebookDocument {
-  const updatedAt = new Date().toISOString();
-  return {
-    ...document,
-    updatedAt,
-    blocks: document.blocks.map((block) =>
-      block.id === blockId ? { ...update(block), updatedAt } : block),
-  };
-}
-
-export function selectNotebookBlock(
-  document: NotebookDocument,
-  blockId: string,
-): NotebookDocument {
-  if (!document.blocks.some((block) => block.id === blockId)) {
-    return document;
-  }
-
-  return {
-    ...document,
-    selectedBlockId: blockId,
-    updatedAt: new Date().toISOString(),
-  };
-}
-
-export function insertNotebookBlockAfter(
-  document: NotebookDocument,
-  afterBlockId: string,
-  block: NotebookBlock,
-): NotebookDocument {
-  const index = document.blocks.findIndex((candidate) => candidate.id === afterBlockId);
-  const blocks = [...document.blocks];
-  blocks.splice(index < 0 ? blocks.length : index + 1, 0, block);
-  return {
-    ...document,
-    blocks,
-    selectedBlockId: block.id,
-    updatedAt: new Date().toISOString(),
-  };
 }

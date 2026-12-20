@@ -20,7 +20,7 @@ export type ProblemReading =
 export interface ProblemWorkerReply { readonly id: number; readonly reading: ProblemReading; readonly meanings?: readonly MeaningEntry[]; readonly fatal?: true }
 /** Binds rows on the calling thread: hosts without workers in tests. */
 export type LocalBinding = { readonly read: (rows: readonly RowInput[]) => ProblemReading; readonly meanings: readonly MeaningEntry[] };
-export type ProblemWorkerFactory = () => Worker | undefined;
+type ProblemWorkerFactory = () => Worker | undefined;
 
 const workerFactory: ProblemWorkerFactory = () =>
   (typeof Worker === 'undefined' ? undefined : new Worker(trustedScriptUrl(problemWorkerUrl), { type: 'module' }));

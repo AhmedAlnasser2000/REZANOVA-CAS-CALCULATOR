@@ -11,7 +11,7 @@ export function isNodeArray(node: unknown): node is unknown[] {
   return Array.isArray(node);
 }
 
-export function isExactIntegerNode(node: unknown): node is number {
+function isExactIntegerNode(node: unknown): node is number {
   return typeof node === 'number' && Number.isFinite(node) && Number.isInteger(node);
 }
 

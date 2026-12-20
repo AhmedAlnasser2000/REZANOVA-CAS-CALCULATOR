@@ -7,7 +7,6 @@ import {
   normalizeHarmlessMathSpacing,
   normalizeLiveInputOperatorLatex,
   normalizeRelationOperatorLatex,
-  trimHarmlessTrailingMathSpacing,
 } from './input-canonicalization';
 
 describe('canonicalizeMathInput', () => {
@@ -449,10 +448,6 @@ describe('normalizeLiveInputOperatorLatex', () => {
 });
 
 describe('trimHarmlessTrailingMathSpacing', () => {
-  it('removes harmless trailing MathLive spacing commands before execution', () => {
-    expect(trimHarmlessTrailingMathSpacing('x+1\\,\\quad  ')).toBe('x+1');
-    expect(trimHarmlessTrailingMathSpacing('\\frac{1}{3}+\\frac{1}{6}\\;')).toBe('\\frac{1}{3}+\\frac{1}{6}');
-  });
 
   it('removes MathLive spacing around plain infix operations before preview and execution', () => {
     expect(normalizeHarmlessMathSpacing('y=\\ln(x)\\quad+\\quad 4')).toBe('y=\\ln(x)+4');
@@ -470,10 +465,5 @@ describe('trimHarmlessTrailingMathSpacing', () => {
     expect(normalizeHarmlessMathSpacing('x\\quad\\le y')).toBe('x\\le y');
     expect(normalizeHarmlessMathSpacing('x\\times\\quad y')).toBe('x\\times y');
     expect(normalizeHarmlessMathSpacing('x\\le\\quad y')).toBe('x\\le y');
-  });
-
-  it('preserves meaningful interior spacing', () => {
-    expect(trimHarmlessTrailingMathSpacing('x\\,y+1')).toBe('x\\,y+1');
-    expect(trimHarmlessTrailingMathSpacing('\\frac{d}{dx}\\left(x\\right)')).toBe('\\frac{d}{dx}\\left(x\\right)');
   });
 });

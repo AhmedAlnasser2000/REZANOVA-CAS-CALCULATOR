@@ -8,7 +8,7 @@ import type { IntegrationDraft, IntegrationResponse, IntegrationPreview } from '
 import { loadIntegrationDrafts, readIntegrationDraft, readFormulaView, saveIntegrationDrafts, type FormulaView } from './new-integration-drafts';
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { workspaceInstanceRuntimeContext } from './workspace-instances';
-export type IntegrationViewState = {response?: IntegrationResponse; preview?: IntegrationPreview; unchecked?: string; withdrawn?: boolean; phase?: 'solving' | 'checking' | 'exporting'; running?: boolean; notice?: string};
+type IntegrationViewState = {response?: IntegrationResponse; preview?: IntegrationPreview; unchecked?: string; withdrawn?: boolean; phase?: 'solving' | 'checking' | 'exporting'; running?: boolean; notice?: string};
 export function useNewIntegrationRuntime(workspaces: ReturnType<typeof useWorkspaceInstancesRuntime>) {
   const current = useRef(workspaces); current.current = workspaces;
   const [views, setViews] = useState<Record<string, IntegrationViewState>>({});

@@ -3,9 +3,8 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_OOE_EVENT_LIMIT,
   clearOoeEvents,
-  configureOoeEventLimit,
-  getLatestOoeEvent,
   listOoeEvents,
   recordOoeEvent,
   resetOoeEventOutboxForTests,
@@ -129,16 +128,15 @@ describe('OOE event outbox', () => {
   });
 
   it('keeps a bounded buffer by evicting oldest events', () => {
-    configureOoeEventLimit(2);
+    recordOoeEvent({ type: 'ooe.job.started', severity: 'info', jobId: 'job.first' });
+    for (let index = 1; index <= DEFAULT_OOE_EVENT_LIMIT; index += 1) {
+      recordOoeEvent({ type: 'ooe.host.selected', severity: 'debug', jobId: `job.${index}` });
+    }
 
-    recordOoeEvent({ type: 'ooe.job.started', severity: 'info', jobId: 'job.one' });
-    recordOoeEvent({ type: 'ooe.host.selected', severity: 'debug', jobId: 'job.one' });
-    recordOoeEvent({ type: 'ooe.result.skipped', severity: 'info', jobId: 'job.one' });
-
-    expect(listOoeEvents().map((event) => event.type)).toEqual([
-      'ooe.host.selected',
-      'ooe.result.skipped',
-    ]);
+    const events = listOoeEvents();
+    expect(events).toHaveLength(DEFAULT_OOE_EVENT_LIMIT);
+    expect(events[0]).toMatchObject({ jobId: 'job.1' });
+    expect(events.at(-1)).toMatchObject({ jobId: `job.${DEFAULT_OOE_EVENT_LIMIT}` });
   });
 
   it('notifies subscribers and supports unsubscribe', () => {
@@ -156,7 +154,7 @@ describe('OOE event outbox', () => {
     }));
   });
 
-  it('returns cloned event snapshots from list, latest, record, and subscribers', () => {
+  it('returns cloned event snapshots from list, record, and subscribers', () => {
     const listener = vi.fn((event) => {
       event.payload = { mutated: true };
     });
@@ -171,19 +169,8 @@ describe('OOE event outbox', () => {
     const listed = listOoeEvents();
     listed[0].payload = { mutated: true };
 
-    expect(getLatestOoeEvent()).toMatchObject({
+    expect(listOoeEvents()[0]).toMatchObject({
       payload: { status: 'ready' },
-    });
-  });
-
-  it('gets the latest event matching a predicate', () => {
-    recordOoeEvent({ type: 'ooe.job.started', severity: 'info', jobId: 'job.one' });
-    recordOoeEvent({ type: 'ooe.job.started', severity: 'info', jobId: 'job.two' });
-    recordOoeEvent({ type: 'ooe.job.failed', severity: 'error', jobId: 'job.one' });
-
-    expect(getLatestOoeEvent((event) => event.jobId === 'job.two')).toMatchObject({
-      jobId: 'job.two',
-      type: 'ooe.job.started',
     });
   });
 
@@ -205,10 +192,5 @@ describe('OOE event outbox', () => {
         payload: { callback: () => undefined },
       });
     }).toThrow(/not serializable/u);
-  });
-
-  it('requires a positive integer retention limit', () => {
-    expect(() => configureOoeEventLimit(0)).toThrow(/positive integer/u);
-    expect(() => configureOoeEventLimit(1.5)).toThrow(/positive integer/u);
   });
 });

@@ -7,17 +7,17 @@ export const NOTEBOOK_RETAINED_VERSION_OPTIONS = [25, 50, 100] as const;
 export const NOTEBOOK_RETENTION_DAYS_OPTIONS = [7, 30, 90] as const;
 export const NOTEBOOK_GRID_STEP_PT_OPTIONS = [6, 12, 18, 24] as const;
 
-export type NotebookObjectDefaultPlacement = 'flow' | 'floating';
-export type NotebookFloatingAnchorPreference = 'paragraph' | 'page';
-export type NotebookFloatingReferencePreference = 'margins' | 'page';
-export type NotebookFloatingWrapPreference = 'square' | 'top-and-bottom' | 'in-front' | 'behind';
-export type NotebookInitialOutlinePreference = 'open' | 'collapsed';
-export type NotebookContextualTabPreference = 'automatic' | 'manual';
-export type NotebookObjectsLayersPreference = 'outline' | 'objects';
-export type NotebookStatusBarPreference = 'standard' | 'coordinates';
-export type NotebookLargeDocumentPreference = 'ask' | 'draft';
-export type NotebookImageWarningPreference = 'confirm' | 'notify';
-export type NotebookExportScopePreference = 'document' | 'sections';
+type NotebookObjectDefaultPlacement = 'flow' | 'floating';
+type NotebookFloatingAnchorPreference = 'paragraph' | 'page';
+type NotebookFloatingReferencePreference = 'margins' | 'page';
+type NotebookFloatingWrapPreference = 'square' | 'top-and-bottom' | 'in-front' | 'behind';
+type NotebookInitialOutlinePreference = 'open' | 'collapsed';
+type NotebookContextualTabPreference = 'automatic' | 'manual';
+type NotebookObjectsLayersPreference = 'outline' | 'objects';
+type NotebookStatusBarPreference = 'standard' | 'coordinates';
+type NotebookLargeDocumentPreference = 'ask' | 'draft';
+type NotebookImageWarningPreference = 'confirm' | 'notify';
+type NotebookExportScopePreference = 'document' | 'sections';
 
 export type NotebookPreferences = {
   authoring: {

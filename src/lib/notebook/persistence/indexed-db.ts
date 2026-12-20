@@ -109,7 +109,7 @@ function openNotebookDatabase(indexedDb: IDBFactory, databaseName: string): Prom
   });
 }
 
-export type IndexedDbNotebookPorts = {
+type IndexedDbNotebookPorts = {
   asset: NotebookAssetPort;
   library: NotebookLibraryPort;
 };

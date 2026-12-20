@@ -14,7 +14,7 @@ export const PAGE_BYTES = 65_536;
 /** A minimal module using a SIMD instruction: `WebAssembly.validate` accepts it only where SIMD is available. */
 export const SIMD_PROBE: Uint8Array<ArrayBuffer> = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
 
-export type EngineBuild = 'plain' | 'simd';
+type EngineBuild = 'plain' | 'simd';
 
 /** The build this platform can run: SIMD where `WebAssembly.validate` accepts the probe, else plain. */
 export function chooseBuild(validate: (bytes: Uint8Array<ArrayBuffer>) => boolean = b => WebAssembly.validate(b)): EngineBuild {

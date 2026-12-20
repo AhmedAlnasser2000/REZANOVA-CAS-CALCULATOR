@@ -37,7 +37,7 @@ const REST_PX = 8;
 /** The edit bar is set again this long after the finger lifts, once the keyboard has opened and the page has settled. */
 export const EDIT_BAR_AFTER_MS = 60;
 
-export type PhoneSwipeField = EditBarField & { selection?: unknown };
+type PhoneSwipeField = EditBarField & { selection?: unknown };
 type Touch = {
   readonly x: number; readonly y: number; selecting: boolean; moved: boolean; timer: ReturnType<typeof setTimeout> | undefined; readonly before: unknown;
   /** Stops listening to the element the finger landed on. */

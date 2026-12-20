@@ -9,7 +9,7 @@ export type EditorAnalysisControlState = {
   restartEditor?: () => void;
 };
 
-export const defaultEditorAnalysisControl: EditorAnalysisControlState = {
+const defaultEditorAnalysisControl: EditorAnalysisControlState = {
   stopped: false,
   generation: 0,
 };

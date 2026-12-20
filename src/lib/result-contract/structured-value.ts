@@ -15,7 +15,7 @@ export type StructuredValueInspectionFailure = {
   path?: string;
 };
 
-export type StructuredValueInspection =
+type StructuredValueInspection =
   | {
       ok: true;
       serialized: string;
@@ -25,7 +25,7 @@ export type StructuredValueInspection =
     }
   | { ok: false; failure: StructuredValueInspectionFailure };
 
-export type StructuredValueInspectionOptions = {
+type StructuredValueInspectionOptions = {
   label: string;
   maxNodes: number;
   maxDepth: number;

@@ -61,13 +61,13 @@ export type NotebookFloatingPaginationFragment = {
   anchorKind: 'paragraph' | 'page';
 };
 
-export type NotebookFloatingPaginationOptions = {
+type NotebookFloatingPaginationOptions = {
   pageSetup: NotebookPageSetup;
   paragraphAnchorBlockIds?: Readonly<Record<string, string>>;
   floatingBlocks?: readonly NotebookPaginationBlock[];
 };
 
-export type NotebookPaginationResult = {
+type NotebookPaginationResult = {
   pageCount: number;
   fragments: NotebookPaginationFragment[];
   floating: NotebookFloatingPaginationFragment[];

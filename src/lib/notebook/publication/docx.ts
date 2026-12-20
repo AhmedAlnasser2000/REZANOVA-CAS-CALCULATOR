@@ -69,7 +69,7 @@ type RenderContext = {
   readonly mathFallbacks: ReadonlyMap<string, PreparedImage>;
 };
 
-export type NotebookDocxOutput = {
+type NotebookDocxOutput = {
   readonly bytes: Uint8Array;
   readonly fileName: string;
 };

@@ -16,7 +16,7 @@ import type { IntegrationJob, IntegrationPreview, IntegrationRequest, Integratio
 export type IntegrationEngine = (input: string, signal: AbortSignal, onPreview: (text: string) => void) => Promise<PoolOutcome>;
 
 /** The Compute Engine's parse of the typed source, as the TypeScript lowering read it: the tree Rust reads. */
-export function parseIntegralTree(source: string): unknown {
+function parseIntegralTree(source: string): unknown {
   const ce = new ComputeEngine();
   return ce.parse(source, {form: 'raw', parseNumbers: 'decimal'}).toMathJson({shorthands: [], fractionalDigits: 'max', prettify: false});
 }

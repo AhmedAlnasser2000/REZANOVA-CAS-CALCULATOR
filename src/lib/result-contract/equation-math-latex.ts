@@ -12,7 +12,7 @@ import { exactSymbolLatex } from './exact-arithmetic-latex';
  * projection is structural and fully delimited (it is canonical, not pedagogical: display normalization belongs
  * to the presentation layer).
  */
-export const EQUATION_MATH_CONSTANTS: Readonly<Record<string, string>> = { Pi: '\\pi', ExponentialE: 'e', ImaginaryUnit: 'i' };
+const EQUATION_MATH_CONSTANTS: Readonly<Record<string, string>> = { Pi: '\\pi', ExponentialE: 'e', ImaginaryUnit: 'i' };
 const FUNCTIONS: Readonly<Record<string, string>> = {
   Exp: '\\exp', Ln: '\\ln', Sin: '\\sin', Cos: '\\cos', Tan: '\\tan', Arcsin: '\\arcsin', Arccos: '\\arccos', Arctan: '\\arctan',
 };

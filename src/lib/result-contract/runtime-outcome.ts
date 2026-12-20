@@ -17,10 +17,6 @@ import { inspectJsonCompatibleStructuredValue, type StructuredValueInspectionFai
 
 export {
   CANONICAL_RUNTIME_OUTCOME_MAX_ACTIONS,
-  CANONICAL_RUNTIME_OUTCOME_MAX_BYTES,
-  CANONICAL_RUNTIME_OUTCOME_MAX_DEPTH,
-  CANONICAL_RUNTIME_OUTCOME_MAX_NODES,
-  validateRuntimeAdvisories,
 } from './runtime-outcome-common';
 
 /**
@@ -34,7 +30,7 @@ const CORE_DRAFT_MODES = new Set(['geometry', 'trigonometry', 'statistics']);
 /** Typed answers derive editor and clipboard transfer from their own typed authority, never from actions. */
 const TYPED_KINDS = new Set(['special-function-expression', 'rational-antiderivative', 'exponential-antiderivative', 'non-elementary', 'equation-outcome']);
 
-export type CanonicalRuntimeOutcomeValidationFailure = {
+type CanonicalRuntimeOutcomeValidationFailure = {
   reason:
     | 'invalid-outcome'
     | 'invalid-document'
@@ -47,14 +43,14 @@ export type CanonicalRuntimeOutcomeValidationFailure = {
   documentFailure?: CanonicalResultValidationFailure;
 };
 
-export type ValidatedCanonicalRuntimeOutcome = {
+type ValidatedCanonicalRuntimeOutcome = {
   value: CanonicalRuntimeOutcome;
   nodeCount: number;
   depth: number;
   byteLength: number;
 };
 
-export type CanonicalRuntimeOutcomeValidation =
+type CanonicalRuntimeOutcomeValidation =
   | { ok: true; validated: ValidatedCanonicalRuntimeOutcome }
   | { ok: false; failure: CanonicalRuntimeOutcomeValidationFailure };
 type Failure = Extract<CanonicalRuntimeOutcomeValidation, { ok: false }>;

@@ -19,7 +19,7 @@ import {
   hasWhere, KEYWORDS, KIND_LABELS, keywordTyped, kindOf, MAIN_PLACEHOLDERS, mainOf, slashKeyword, whereTyped, withKind, withUnitSlot, type RowKind,
 } from './row-kinds';
 
-export interface EquationRowProps {
+interface EquationRowProps {
   readonly index: number;
   readonly row: RowInput;
   readonly problem: RowProblem;

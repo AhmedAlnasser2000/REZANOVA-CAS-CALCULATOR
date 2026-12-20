@@ -13,13 +13,12 @@ import { printValidatedBoxedMathJson } from '../display/printer/printer';
 import type { CanonicalMathJsonProducerOwner, MathJsonRouteId } from './mathjson-route-registry';
 import { findCustomMathJsonOperator } from './standard-mathjson-operators';
 import { compareFormalMathJson } from './formal-mathjson-comparison';
-export { findCustomMathJsonOperator } from './standard-mathjson-operators';
 
 declare const producerOwnedCandidateBrand: unique symbol;
 declare const provenAnswerMathJsonBrand: unique symbol;
 declare const provenStandardAnswerMathJsonBrand: unique symbol;
 
-export type ProducerOwnedAnswerMathJsonCandidate = {
+type ProducerOwnedAnswerMathJsonCandidate = {
   readonly mathJson: unknown;
   readonly provenance: {
     readonly kind: 'producer-answer-tree';
@@ -30,20 +29,20 @@ export type ProducerOwnedAnswerMathJsonCandidate = {
   readonly [producerOwnedCandidateBrand]: true;
 };
 
-export type ProvenAnswerMathJson = SerializableMathJson & {
+type ProvenAnswerMathJson = SerializableMathJson & {
   readonly [provenAnswerMathJsonBrand]: true;
 };
 
-export type ProvenStandardAnswerMathJson = ProvenAnswerMathJson & {
+type ProvenStandardAnswerMathJson = ProvenAnswerMathJson & {
   readonly [provenStandardAnswerMathJsonBrand]: true;
 };
 
 /** A canonical math value whose MathJSON a producer proved: standard operators only, equal to its LaTeX. */
-export type ProvenCanonicalMathValue = Omit<CanonicalMathValue, 'mathJson'> & {
+type ProvenCanonicalMathValue = Omit<CanonicalMathValue, 'mathJson'> & {
   mathJson: ProvenStandardAnswerMathJson;
 };
 
-export type ProvenAnswerMathJsonEvidence = {
+type ProvenAnswerMathJsonEvidence = {
   canonicalLatex: string;
   mathJson: ProvenAnswerMathJson;
   owner: CanonicalMathJsonProducerOwner;
@@ -57,14 +56,14 @@ export type ProvenAnswerMathJsonEvidence = {
   printerSource: 'math-json' | 'compatibility-fallback';
 };
 
-export type ProvenStandardAnswerMathJsonEvidence = Omit<
+type ProvenStandardAnswerMathJsonEvidence = Omit<
   ProvenAnswerMathJsonEvidence,
   'mathJson'
 > & {
   mathJson: ProvenStandardAnswerMathJson;
 };
 
-export type ProvenAnswerMathJsonFailure = {
+type ProvenAnswerMathJsonFailure = {
   reason:
     | 'invalid-provenance'
     | 'invalid-math-json'
@@ -79,16 +78,16 @@ export type ProvenAnswerMathJsonFailure = {
   mathJsonFailure?: MathJsonValidationFailure;
 };
 
-export type ProvenAnswerMathJsonResult =
+type ProvenAnswerMathJsonResult =
   | { ok: true; evidence: ProvenAnswerMathJsonEvidence }
   | { ok: false; failure: ProvenAnswerMathJsonFailure };
 
-export type ProvenStandardAnswerMathJsonFailure = ProvenAnswerMathJsonFailure | {
+type ProvenStandardAnswerMathJsonFailure = ProvenAnswerMathJsonFailure | {
   reason: 'custom-operator';
   message: string;
 };
 
-export type ProvenStandardAnswerMathJsonResult =
+type ProvenStandardAnswerMathJsonResult =
   | { ok: true; evidence: ProvenStandardAnswerMathJsonEvidence }
   | { ok: false; failure: ProvenStandardAnswerMathJsonFailure };
 

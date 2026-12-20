@@ -19,9 +19,9 @@ import { renderCanonicalSpecialFunctionExpression } from './special-function-exp
  * typed antiderivatives and restrictions) are not read here; see `canUseOrdinaryReadModel`.
  */
 const ORDINARY_KINDS = ['math', 'period-phase', 'linear-map-profile', 'linear-independence', 'angle-quantity', 'special-function-expression'] as const;
-export type CanonicalResultPrimarySemantics = Extract<CanonicalResultPrimary, { kind: (typeof ORDINARY_KINDS)[number] }>;
-export type CanonicalResultRequestSemantics = CanonicalResultRequest;
-export type CanonicalResultRowOperationSemantics = CanonicalResultRowOperation;
+type CanonicalResultPrimarySemantics = Extract<CanonicalResultPrimary, { kind: (typeof ORDINARY_KINDS)[number] }>;
+type CanonicalResultRequestSemantics = CanonicalResultRequest;
+type CanonicalResultRowOperationSemantics = CanonicalResultRowOperation;
 
 export type CanonicalResultPresentationDetailPart =
   | { kind: 'text'; text: string }

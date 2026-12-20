@@ -12,7 +12,7 @@ import type {
   NotebookPaginationBlockKind,
 } from '../../../../lib/notebook';
 
-export type NotebookPaginationNodeMetadata = {
+type NotebookPaginationNodeMetadata = {
   id: string;
   topLevelId: string;
   kind: NotebookPaginationBlockKind;
@@ -21,7 +21,7 @@ export type NotebookPaginationNodeMetadata = {
   rotationDeg?: number;
 };
 
-export type NotebookPaginationDocumentMetadata = {
+type NotebookPaginationDocumentMetadata = {
   nodes: ReadonlyMap<string, NotebookPaginationNodeMetadata>;
   paragraphAnchorBlockIds: Readonly<Record<string, string>>;
 };

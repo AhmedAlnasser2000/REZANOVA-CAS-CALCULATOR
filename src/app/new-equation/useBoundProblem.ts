@@ -7,7 +7,7 @@ import { problemReader, type ProblemReader, type ProblemReading } from '../../li
 /** Quiet time after the last keystroke before changed rows are read (the prototype's pace, W0A-5). */
 export const PROBLEM_READ_DEBOUNCE_MS = 120;
 
-export interface BoundRows {
+interface BoundRows {
   /** The rows' reading, or undefined while they are being read. */
   readonly current: ProblemReading | undefined;
   /** The latest reading that succeeded, standing in while the rows are read (chips, names and notes stay put). */

@@ -10,7 +10,7 @@ import {
   type NotebookRichDocument,
 } from '../../../lib/notebook';
 
-export type NotebookDocumentAnalysis = NotebookDocumentMetrics & {
+type NotebookDocumentAnalysis = NotebookDocumentMetrics & {
   documentId: string;
   structurallyValid: boolean;
 };

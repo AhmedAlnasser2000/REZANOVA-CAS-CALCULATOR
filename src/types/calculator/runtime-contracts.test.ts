@@ -3,13 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import type {
-  AbsoluteValueEquationFamilyKind,
   EquationExecutionBudget,
-  EvaluateRequest,
-  GuardedSolveRequest,
   NumericSolveInterval,
   RuntimeAdvisories,
-  RuntimeExecutionProfile,
 } from '../calculator';
 
 describe('calculator runtime contract exports', () => {
@@ -19,31 +15,12 @@ describe('calculator runtime contract exports', () => {
       end: '1',
       subdivisions: 8,
     };
-
-    const evaluateRequest: EvaluateRequest = {
-      mode: 'calculate',
-      document: { latex: '2+2' },
-      angleUnit: 'deg',
-      outputStyle: 'both',
-      variables: {},
-    };
-
-    const guardedSolveRequest: GuardedSolveRequest = {
-      originalLatex: 'x^2=1',
-      resolvedLatex: 'x^2=1',
-      angleUnit: 'deg',
-      outputStyle: 'both',
-      ansLatex: '0',
-      numericInterval: interval,
-    };
-
     const advisories: RuntimeAdvisories = {
       stopReason: {
         kind: 'planner-hard-stop',
         source: 'planner',
       },
     };
-    const absFamilyKind: AbsoluteValueEquationFamilyKind = 'abs-equals-abs';
     const equationBudget: EquationExecutionBudget = {
       maxRecursionDepth: 4,
       maxCompositionInversionDepth: 3,
@@ -51,23 +28,9 @@ describe('calculator runtime contract exports', () => {
       maxRadicalTransformSteps: 2,
       maxRepeatedClearingSteps: 1,
     };
-    const runtimeProfile: RuntimeExecutionProfile = {
-      id: 'default',
-      label: 'Default Runtime Profile',
-      budget: {
-        equation: equationBudget,
-        expression: {
-          allowEvaluateRealNumericFallback: true,
-          allowSymbolicNormalizationNumericFallback: true,
-          allowInternalSolveNumericFallback: false,
-        },
-      },
-    };
 
-    expect(evaluateRequest.document.latex).toBe('2+2');
-    expect(guardedSolveRequest.numericInterval?.subdivisions).toBe(8);
+    expect(interval.subdivisions).toBe(8);
     expect(advisories.stopReason?.source).toBe('planner');
-    expect(absFamilyKind).toBe('abs-equals-abs');
-    expect(runtimeProfile.budget.equation.maxRecursionDepth).toBe(4);
+    expect(equationBudget.maxRecursionDepth).toBe(4);
   });
 });

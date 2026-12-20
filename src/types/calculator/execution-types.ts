@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import type { AngleUnit, LimitDirection, LimitTargetKind, ModeId, OutputStyle } from './mode-types';
 export type CalculusResultKind = 'symbolic' | 'numeric-fallback' | 'rule-based-symbolic';
 
 export type CalculusResultOrigin =
@@ -86,16 +85,4 @@ export type CanonicalizationResult =
 export type MathDocument = {
   latex: string;
   mathJson?: unknown;
-};
-
-export type EvaluateRequest = {
-  mode: ModeId;
-  document: MathDocument;
-  angleUnit: AngleUnit;
-  outputStyle: OutputStyle;
-  variables: Record<string, string>;
-  calculusOptions?: {
-    limitDirection?: LimitDirection;
-    limitTargetKind?: LimitTargetKind;
-  };
 };

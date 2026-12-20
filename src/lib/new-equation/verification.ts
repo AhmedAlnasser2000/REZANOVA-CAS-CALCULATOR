@@ -9,7 +9,7 @@ import type { CanonicalEquationDocument } from '../../types/calculator/canonical
  * outcome (never from printed text). Non-answers have nothing verified and get no line. The per-check report is
  * a later gate (EQUATION-VERIFICATION-REPORT1).
  */
-export interface VerificationSummary { readonly headline: string; readonly detail: string }
+interface VerificationSummary { readonly headline: string; readonly detail: string }
 
 type Kind = CanonicalEquationSet['kind'];
 const SENTENCES: Readonly<Record<Kind, string>> = {

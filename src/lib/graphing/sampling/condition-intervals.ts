@@ -38,11 +38,6 @@ const PREDICATES = new Map<string, Predicate>(Object.entries({
 }));
 const DEFAULT_STEPS = 400;
 
-export function graphConditionIntervalContains(interval: GraphConditionInterval, value: number) {
-  return (value > interval.minimum || (value === interval.minimum && interval.minimumInclusive))
-    && (value < interval.maximum || (value === interval.maximum && interval.maximumInclusive));
-}
-
 function valid(interval: GraphConditionInterval) {
   return interval.minimum < interval.maximum
     || (interval.minimum === interval.maximum && interval.minimumInclusive && interval.maximumInclusive);

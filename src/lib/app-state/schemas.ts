@@ -22,11 +22,6 @@ import {
 } from '../notebook/preferences';
 import { sanitizeHiddenRules } from '../input-language/rules';
 import { validateCanonicalResultDocument } from '../result-contract/current';
-export const variableSubstitutionSnapshotSchema = z.object({
-  name: z.string(),
-  valueLatex: z.string(),
-  numericValue: z.number().finite(),
-});
 
 export const modeIdSchema = z.enum([
   'calculate',
@@ -41,20 +36,12 @@ export const modeIdSchema = z.enum([
   'labs',
 ]);
 
-export const outputStyleSchema = z.enum(['exact', 'decimal', 'both']);
-export const answerDomainSchema = z.enum(['real', 'complex', 'conditional-real', 'unknown-domain']);
-export const solutionKindSchema = z.enum([
-  'exact-symbolic',
-  'approximate-numeric',
-  'isolate-formula',
-  'inequality-solution-set',
-  'condition-fact-only-stop',
-]);
-export const mathNotationDisplaySchema = z.enum(['rendered', 'plainText', 'latex']);
-export const numericNotationModeSchema = z.enum(['decimal', 'scientific', 'auto']);
-export const scientificNotationStyleSchema = z.enum(['times10', 'e']);
-export const calculatorMemoryAutosaveModeSchema = z.enum(['settled', 'interval']);
-export const languageCodeSchema = z.preprocess(
+const outputStyleSchema = z.enum(['exact', 'decimal', 'both']);
+const mathNotationDisplaySchema = z.enum(['rendered', 'plainText', 'latex']);
+const numericNotationModeSchema = z.enum(['decimal', 'scientific', 'auto']);
+const scientificNotationStyleSchema = z.enum(['times10', 'e']);
+const calculatorMemoryAutosaveModeSchema = z.enum(['settled', 'interval']);
+const languageCodeSchema = z.preprocess(
   (value) => resolveLanguageCode(value),
   z.literal(DEFAULT_LANGUAGE_CODE),
 );
@@ -179,14 +166,12 @@ export const settingsSchema = z.object({
   notebook: notebookPreferencesSchema,
 });
 
-
-export const storedVariableValueSchema = z.object({
+const storedVariableValueSchema = z.object({
   name: z.string(),
   valueLatex: z.string(),
   numericValue: z.number().finite(),
   updatedAt: z.string().optional(),
 });
-
 
 export const historyEntrySchema = z.object({
   id: z.string(),
@@ -250,7 +235,6 @@ export const appBootstrapSchema = z.object({
   historyCount: z.number(),
   version: z.string(),
 });
-
 
 export const calculatorMemorySnapshotSchema = z.object({
   version: z.literal(1),
