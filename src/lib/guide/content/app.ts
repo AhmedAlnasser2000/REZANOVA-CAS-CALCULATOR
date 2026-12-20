@@ -10,7 +10,7 @@ export const appArticles: GuideArticle[] = [
     summary: 'Start in Equation. Use + for a new Equation tab or the adjacent menu button for the full workspace list.',
     sections: [
       section('tabs', 'Choose a workspace',
-        'Use Ctrl+K (Cmd+K on macOS) from anywhere, even inside an expression. Use the arrow keys and Enter to choose a page. Escape dismisses the menu. Choose New Equation tab to solve, New Graph to plot, New Integration for an indefinite integral or New Notebook to keep a document.',
+        'Use Ctrl+K (Cmd+K on macOS) from anywhere, even inside an expression. Use the arrow keys and Enter to choose a page. Escape dismisses the menu. Choose New Equation tab to solve, New Graph to plot, New Integration for an indefinite integral or New Notebook to keep a document. Support REZANOVA opens the project’s Patreon page in your browser.',
         'Each new computing tab has its own inputs. Switch tabs to compare work. Open the tab actions to rename a computing tab, close it or close others. Read the warning before closing a tab with active work. Tabs are a working space, not an archive. The New tab button in a workspace’s header opens another tab of the same kind.'),
       section('guide', 'Read, try and return',
         'Choose Open Guide Page in the tab menu. Search by a task, typed symbol or message. Bookmark an article to keep it on this device. Back retraces links. Home returns to both reading paths, Use REZANOVA and Explore Mathematics. Clear reading data removes your Guide bookmarks and position independently of History.',

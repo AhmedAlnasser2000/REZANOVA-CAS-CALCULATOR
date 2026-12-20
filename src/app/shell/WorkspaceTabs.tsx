@@ -30,6 +30,7 @@ import {
 } from './workspaceCreateMenu';
 import { useLanguage } from '../../lib/language/language-context';
 import { promptInstall } from '../../lib/pwa/offline-app';
+import { openSupportPage } from '../../lib/support/support-link';
 import { useOfflineApp } from '../../lib/pwa/useOfflineApp';
 import { InstallStepsDialog } from './offline/InstallStepsDialog';
 import type {
@@ -287,6 +288,12 @@ export function WorkspaceTabs({
     else if (install === 'safari-steps') setInstallStepsOpen(true);
   }
 
+  // Support REZANOVA (SPONSOR1): the Patreon page, in a browser tab or the system browser.
+  function openSupportFromMenu() {
+    setCreateMenuOpen(false);
+    void openSupportPage();
+  }
+
   const closeInstallSteps = useCallback(() => {
     setInstallStepsOpen(false);
     createMenuButtonRef.current?.focus();
@@ -512,6 +519,9 @@ export function WorkspaceTabs({
               {tabText.installApp}
             </button>
           ) : null}
+          <button type="button" role="menuitem" onClick={openSupportFromMenu}>
+            {tabText.supportApp}
+          </button>
           {UNAVAILABLE_LAUNCHER_ENTRIES.length > 0 ? (
             <div
               className="workspace-tab-menu-group"
