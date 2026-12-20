@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+// GUIDE7 control census (design 5.3): how a drawn control's accessible name becomes the name the census and the
+// source scan compare with the Guide's control list. Pure functions, shared by the browser census and unit tests.
+
+import { GUIDE_ARTICLES } from './content';
+import type { CensusPage, CensusRole } from './controls';
+import { GUIDE_DOMAINS } from './domains';
+
+/**
+ * A control's name as the census compares it: spacing collapsed, the state the app appends after a colon dropped
+ * ("Line and paragraph spacing: Default"), and every number replaced by # so a count or a tab number is one name.
+ */
+export function normaliseControlName(name: string): string {
+  return name.replace(/\s+/gu, ' ').trim().replace(/: .*$/u, '').replace(/\d+(?:[.,]\d+)*/gu, '#');
+}
+
+
+/** Every title the Guide shows as an entry of its own: articles, their sections and examples, and the chapters. */
+const GUIDE_ENTRIES = new Set([
+  ...GUIDE_ARTICLES.flatMap(article => [article.title, ...article.sections.map(s => s.title), ...article.examples.map(e => e.title)]),
+  ...GUIDE_DOMAINS.map(domain => domain.title),
+].map(normaliseControlName));
+
+/**
+ * Names the census leaves out because a person or the Guide's own text wrote them, not the app's controls: a stored
+ * History group or notebook revision (named by its title and date), and the Guide's articles listed as entries.
+ */
+export function isUserContent(page: CensusPage, role: CensusRole, name: string): boolean {
+  if (page === 'history' && role === 'button' && /^[A-Z][a-z]{2} #, # # items?$/u.test(name)) return true; // a date group
+  if (page === 'notebook' && / · /u.test(name)) return true; // a stored notebook or revision, with its date or size
+  if (page === 'guide' && (GUIDE_ENTRIES.has(name) || / (article|symbol|domain)$/u.test(name))) return true;
+  return false;
+}
+
+/**
+ * The name the census records for a drawn control, or null when it is content rather than a control. A control
+ * named after what a person typed keeps one entry: the typed part becomes a placeholder.
+ */
+export function censusName(page: CensusPage, role: CensusRole, rawName: string): string | null {
+  const name = normaliseControlName(rawName);
+  if (!name || isUserContent(page, role, name)) return null;
+  if (page === 'tabs' && role === 'tab') return '<tab>'; // a tab is named by its document's title
+  if (page === 'tabs') {
+    const tabAction = /^(Open actions for|Close) (?!Notebook )(.+)$/u.exec(name);
+    if (tabAction) return `${tabAction[1]} <tab>`;
+  }
+  if (page === 'graphing' || page === 'guide') { // the Guide's live example shows Graph rows (GUIDE8)
+    const parameter = /^(.+) (slider|value|min|max|step|play options)$/u.exec(name);
+    if (parameter && !/ /u.test(parameter[1])) return `<parameter> ${parameter[2]}`;
+    if (/^Play [^ ]+$/u.test(name)) return 'Play <parameter>';
+  }
+  if (page === 'equation' && name.startsWith('Stop solving for ')) return 'Stop solving for <name>';
+  if (page === 'settings' && role === 'button') {
+    const category = /^(General|Display|Math|Runtime|Notebook|Equation|Graphing|Privacy|Language) .+$/u.exec(name);
+    if (category) return category[1]; // a category, named with a summary of its current values
+  }
+  return name;
+}

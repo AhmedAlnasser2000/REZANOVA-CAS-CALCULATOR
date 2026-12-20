@@ -20,3 +20,5 @@
 - Public action specifically approved by the owner. Updated the GitHub description and 20 topics. Read back the unchanged homepage https://rezanova-cas.com and the new fields. No deployment, DNS or indexing action.
 - Publishing checks live in website/README.md. The www host, edge behaviour and search console submissions remain for rollout.
 - Records updated in .memory/current-state.md, .memory/journal/2026-12/2026-12-20.md and this dossier. The decisions are already recorded with README1.
+
+- 2026-12-20. Local reconciliation with bfbed93ff preserves both branches’ decisions and journal entries. Owner deferred GUIDE-WEB and GUIDE9. The first preview covers the existing six showcase pages. No deployment.

@@ -19,3 +19,5 @@
 ## Combined checkpoint
 
 2026-12-20. Owner approved one commit for README1, BENCHMARKS1 and DISCOVERY1 on codex/readme-benchmarks1, a push and a draft PR to main. Fast-forwarded the branch base to e4a8bceea before committing, preserving PR #142 and both sets of project records. Guide stays separate.
+
+2026-12-20. Draft PR #143 follow-up. Merge origin/main at bfbed93ff into codex/readme-benchmarks1, retain both branches’ project records and restore the browser title. GitHub only. No deployment or Guide edits.

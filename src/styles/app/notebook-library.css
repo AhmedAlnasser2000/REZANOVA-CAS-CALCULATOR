@@ -113,6 +113,13 @@
 }
 
 .notebook-file-actions,
+/* Why the portable-package actions are unavailable here, shown as text so touch screens see it too. */
+.notebook-file-note {
+  margin: 6px 0 0;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+}
+
 .notebook-file-templates {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));

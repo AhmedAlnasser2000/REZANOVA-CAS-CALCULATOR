@@ -18,6 +18,8 @@ import { GraphThreeViewport } from './GraphThreeViewport';
 
 type Props = {
   document?: GraphDocumentV4 | null;
+  /** GUIDE8: the 2D view stays where it is (no pan or zoom); taps still trace. */
+  fixedView?: boolean;
   gpuRendering?: 'auto' | 'off';
   grid: GraphGridPolicyV1;
   itemRoutes: Readonly<Record<string, GraphTraceRouteKind>>;
@@ -42,7 +44,7 @@ type Props = {
 };
 
 export function GraphViewportHost({
-  document, gpuRendering, grid, itemRoutes, onPaneViewChange, onSelectItem, onSizeChange, onViewportChange,
+  document, fixedView = false, gpuRendering, grid, itemRoutes, onPaneViewChange, onSelectItem, onSizeChange, onViewportChange,
   paneView, pending, presentation, ptxAsymptotes, ptxDots, ptxStretches, ptxMirror, scene, sceneViewport, selectedItemId, viewport,
 }: Props) {
   const [fallbackReason, setFallbackReason] = useState<'context-lost' | 'unavailable' | null>(null);
@@ -50,14 +52,15 @@ export function GraphViewportHost({
   const onFallbackChange = useCallback((reason: typeof fallbackReason) => setFallbackReason(reason), []);
   const useSvg = paneView.dimension === '2d' || fallbackReason !== null;
   return <div className="graph-viewport-host" data-dimension={paneView.dimension}>
-    <div aria-label="Graph dimension" className="graph-dimension-switch" role="group">
+    {/* A fixed view is a 2D view: it offers no 3D (GUIDE8). */}
+    {!fixedView ? <div aria-label="Graph dimension" className="graph-dimension-switch" role="group">
       <button aria-pressed={paneView.dimension === '2d'} onClick={() => {
         setFallbackReason(null); onPaneViewChange({ dimension: '2d' });
       }} type="button">2D</button>
       <button aria-pressed={paneView.dimension === '3d'} onClick={() => {
         setFallbackReason(null); onPaneViewChange({ dimension: '3d' });
       }} type="button">3D</button>
-    </div>
+    </div> : null}
     {paneView.dimension === '3d' ? <GraphThreeViewport
       document={document}
       fallback={fallbackReason !== null}
@@ -77,6 +80,7 @@ export function GraphViewportHost({
     /> : null}
     {useSvg ? <GraphSvgViewport
       document={document}
+      fixedView={fixedView}
       gpuRendering={gpuRendering}
       grid={grid}
       itemRoutes={itemRoutes}

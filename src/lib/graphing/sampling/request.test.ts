@@ -551,6 +551,14 @@ describe('Graph sample request runtime', () => {
     expect(execution.transferList.every((buffer) => buffer.byteLength === 0)).toBe(true);
   });
 
+  it('releases a result a second time without error (a dropped result whose buffers were all empty reports 0 bytes)', async () => {
+    const execution = await runGraphSampleRequest(request());
+    releaseGraphSampleResultBuffers(execution.result);
+
+    expect(() => releaseGraphSampleResultBuffers(execution.result)).not.toThrow();
+    expect(releaseGraphSampleResultBuffers(execution.result)).toBe(0);
+  });
+
   it('reuses active-tab geometry for a small pan and invalidates it for parameter changes', async () => {
     const cache = new GraphSamplingRuntimeCache();
     const first = request();

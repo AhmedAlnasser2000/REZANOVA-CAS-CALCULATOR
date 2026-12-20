@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -11,6 +11,8 @@ import {
   CANARY_COMMAND,
   EQUATION_ENGINE_COMMAND,
   CHECKOUT_ACTION_REF,
+  FOCUSED_BROWSER_SMOKE_COMMAND,
+  GUIDE_BROWSER_SPECS,
   CODEX_AGENT_WORKFLOW_COMMAND,
   GUARDED_UNIT_CI_COMMAND,
   NODE_VERSION_POLICY,
@@ -74,6 +76,7 @@ function fixture(overrides = {}) {
       '  e2e-linux:',
       `      - run: ${CANARY_COMMAND}`,
       `      - run: ${SECURITY_POLICY_COMMAND}`,
+      `      - run: ${FOCUSED_BROWSER_SMOKE_COMMAND}`,
       `      - run: ${EQUATION_ENGINE_COMMAND}`,
       '  website:',
       '  workflow-lint:',
@@ -284,6 +287,21 @@ describe('CI gate alignment validation', () => {
       () => validateCiGateAlignment(input),
       /CI e2e-linux job must include npm run test:equation-engine/u,
     );
+  });
+
+  it('rejects CI whose browser smoke leaves out a Guide spec (GUIDE7)', () => {
+    const input = fixture();
+    input.ciWorkflow = input.ciWorkflow.replace(' e2e/guide7-census.spec.ts', '');
+
+    assert.throws(
+      () => validateCiGateAlignment(input),
+      /CI e2e-linux job must run e2e\/guide7-census\.spec\.ts in its focused browser smoke/u,
+    );
+  });
+
+  it('lists every Guide browser spec on disk, so a new one joins CI (GUIDE7)', () => {
+    const onDisk = readdirSync('e2e').filter((file) => /^guide.*\.spec\.ts$/u.test(file)).map((file) => `e2e/${file}`);
+    assert.deepEqual([...GUIDE_BROWSER_SPECS].sort(), onDisk.sort());
   });
 
   it('rejects CI without the executable seam-impact runner and full history', () => {

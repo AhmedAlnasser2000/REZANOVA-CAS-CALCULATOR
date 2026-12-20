@@ -116,3 +116,17 @@ it('finds the exact expandable section from its title, mathematical source and e
     }
   }
 });
+
+it('keeps the wording the GUIDE7 outside review corrected', () => {
+  const article = (id: string) => GUIDE_ARTICLES.find(a => a.id === id)!;
+  const text = (id: string, sectionId: string) => article(id).sections.find(s => s.id === sectionId)!.paragraphs.join(' ');
+  expect(text('complex', 'color')).not.toContain('Each input point has a complex output');
+  expect(text('complex', 'color')).toContain('Those two points are poles');
+  expect(text('graph', 'investigation')).toContain(article('parameters').title);
+  expect(text('graph', 'investigation')).toContain(article('logic-rows').examples.find(e => e.id === 'positive')!.title);
+  expect(text('complex', 'counts').toLowerCase()).toContain('a cut may still be present');
+  const rational = article('primitive').examples.find(e => e.id === 'rational')!;
+  expect(rational.expected).toContain('a = i/2 and a = −i/2');
+  expect(rational.expected).toContain('x + i and x − i');
+});
+

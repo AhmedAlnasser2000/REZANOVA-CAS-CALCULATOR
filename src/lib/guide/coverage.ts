@@ -36,34 +36,39 @@ export const GUIDE_COVERAGE = {
   },
 } as const;
 
+/** Where a routed message is drawn. One text can mean different things in different workspaces. */
+export type MessageScope = 'equation' | 'graphing' | 'integration' | 'notebook' | 'shell' | 'editor';
+
 export const MESSAGE_LINKS = [
-  ['Choose an unknown to solve for.', GUIDE_COVERAGE['new-equation'].recovery],
-  ['Inequalities need real numbers.', GUIDE_COVERAGE['new-equation'].order],
-  ['Bounds must be finite, with each minimum below its maximum.', GUIDE_COVERAGE.graphing.bounds],
-  ['Unsupported structure', GUIDE_COVERAGE['new-integration'].syntax],
-  ['Execution limit reached', GUIDE_COVERAGE['new-integration'].limits],
-  ['Verification failed', GUIDE_COVERAGE['new-integration'].withdrawal],
-  ['Marker search stopped at its time limit', 'graph-analysis/trace-keys'],
-  ['Complete piecewise branches', 'graph-help/pending'],
-  ['branch geometry not determined', 'complex/counts'],
-  ['Artifact exceeds 16 MiB.', 'derivation/walkthrough'],
-  ['Saved-file preparation was stopped.', 'derivation/preparation'],
-  ['verification-failed: saved integrand differs from current problem', 'derivation/walkthrough'],
-  ['Unavailable: being rebuilt', 'welcome/availability'],
-  ['Select only prose or only list items to change indentation', GUIDE_COVERAGE.notebook.lists],
-  ['Running matter exceeds the current margin band. Content is preserved.', GUIDE_COVERAGE.notebook.runningMatter],
-  ['Choose a PNG, JPEG, WebP, or safe SVG image.', GUIDE_COVERAGE.notebook.pictures],
-  ['Notebook raster image exceeds the 100 megapixel safety limit.', GUIDE_COVERAGE.notebook.pictures],
-  ['Save failed', GUIDE_COVERAGE.notebook.failures],
-  ['Notebook record needs recovery', GUIDE_COVERAGE.notebook.failures],
-  ['Local Notebook storage is unavailable', GUIDE_COVERAGE.notebook.failures],
-  ['Update REZANOVA to open this Notebook', GUIDE_COVERAGE.notebook.failures],
-  ['Unsupported early Notebook format', GUIDE_COVERAGE.notebook.failures],
-  ['Portable Notebook packages are available in the desktop app', 'share/package'],
-  ['History was cleared when Equation was upgraded.', GUIDE_COVERAGE.history.notices],
-  ['incompatible History records were removed.', GUIDE_COVERAGE.history.notices],
-  ['Editor crashed.', GUIDE_COVERAGE.settings.runtime],
-] as const;
+  ['Choose an unknown to solve for.', GUIDE_COVERAGE['new-equation'].recovery, 'equation'],
+  ['Inequalities need real numbers.', GUIDE_COVERAGE['new-equation'].order, 'equation'],
+  ['Bounds must be finite, with each minimum below its maximum.', GUIDE_COVERAGE.graphing.bounds, 'graphing'],
+  ['Unsupported structure', GUIDE_COVERAGE['new-integration'].syntax, 'integration'],
+  ['Execution limit reached', GUIDE_COVERAGE['new-integration'].limits, 'integration'],
+  ['Verification failed', GUIDE_COVERAGE['new-integration'].withdrawal, 'integration'],
+  ['Verification failed — this answer was withdrawn.', GUIDE_COVERAGE['new-equation'].verification, 'equation'],
+  ['Marker search stopped at its time limit', 'graph-analysis/trace-keys', 'graphing'],
+  ['Complete piecewise branches', 'graph-help/pending', 'graphing'],
+  ['A cut may still be present.', 'complex/counts', 'graphing'],
+  ['Artifact exceeds 16 MiB.', 'derivation/walkthrough', 'integration'],
+  ['Saved-file preparation was stopped.', 'derivation/preparation', 'integration'],
+  ['verification-failed: saved integrand differs from current problem', 'derivation/walkthrough', 'integration'],
+  ['Unavailable: being rebuilt', 'welcome/availability', 'shell'],
+  ['Select only prose or only list items to change indentation', GUIDE_COVERAGE.notebook.lists, 'notebook'],
+  ['Running matter exceeds the current margin band. Content is preserved.', GUIDE_COVERAGE.notebook.runningMatter, 'notebook'],
+  ['Choose a PNG, JPEG, WebP, or safe SVG image.', GUIDE_COVERAGE.notebook.pictures, 'notebook'],
+  ['Notebook raster image exceeds the 100 megapixel safety limit.', GUIDE_COVERAGE.notebook.pictures, 'notebook'],
+  ['Save failed', GUIDE_COVERAGE.notebook.failures, 'notebook'],
+  ['Notebook record needs recovery', GUIDE_COVERAGE.notebook.failures, 'notebook'],
+  ['Local Notebook storage is unavailable', GUIDE_COVERAGE.notebook.failures, 'notebook'],
+  ['Update REZANOVA to open this Notebook', GUIDE_COVERAGE.notebook.failures, 'notebook'],
+  ['Unsupported early Notebook format', GUIDE_COVERAGE.notebook.failures, 'notebook'],
+  ['Portable Notebook packages are available in the desktop app', 'share/package', 'notebook'],
+  ['History was cleared when Equation was upgraded.', GUIDE_COVERAGE.history.notices, 'shell'],
+  ['incompatible History records were removed.', GUIDE_COVERAGE.history.notices, 'shell'],
+  ['incompatible History record was removed.', GUIDE_COVERAGE.history.notices, 'shell'],
+  ['Editor crashed.', GUIDE_COVERAGE.settings.runtime, 'editor'],
+] as const satisfies readonly (readonly [message: string, path: string, scope: MessageScope])[];
 
 // The audit is for maintainers. Each row pairs a user action with its instructions,
 // boundary or recovery section and the evidence to revisit when the action changes.
@@ -78,8 +83,14 @@ interface AuditItem {
   gap?: string;
 }
 
+/** GUIDE7 checked every row's controls on screen (census) and in the source (scan), and ran every example in Chromium. */
+const guide7Checks = 'guide7 census, scan and examples';
+/** GUIDE8 drew these rows' graph examples as pictures checked against Graphing, and runs the parabola live in its article. */
+const guide8Pictures = 'guide8 pictures';
+const guide8Live = 'guide8 live example';
+
 function reviewed(controls: string, instructions: string, recovery: string, evidence: string, ...examples: string[]): AuditItem {
-  return { status:'complete', controls, instructions, recovery, examples, evidence };
+  return { status:'complete', controls, instructions, recovery, examples, evidence: `${evidence}, ${guide7Checks}` };
 }
 
 function partial(controls: string, instructions: string, recovery: string, evidence: string, gap: string, ...examples: string[]): AuditItem {
@@ -131,17 +142,17 @@ export const GUIDE_AUDIT = {
     reviewed('Advanced limits, Work and Memory','equation-help/budget','equation-help/limits',equation),
   ],
   graphing: [
-    reviewed('Expressions, notes, points, reorder, undo and redo','graph/rows','graph/point-edit',graph,'points'),
+    reviewed('Expressions, notes, points, reorder, undo and redo','graph/rows','graph/point-edit',graph + ', ' + guide8Pictures,'points'),
     reviewed('Item colors, widths, styles, opacity, halo, markers and labels','graph/style','graph-help/input','GraphAppearanceControls'),
-    reviewed('Asymptote visibility and complex-value components','graph/style','graph-help/markers','GraphItemDetails','poles'),
+    reviewed('Asymptote visibility and complex-value components','graph/style','graph-help/markers','GraphItemDetails, ' + guide8Pictures,'poles'),
     reviewed('Gallery categories, append and new-tab examples','graph/gallery','graph-help/input','GraphExamplesGallery'),
-    reviewed('Parameters, slider range, step, playback mode and speed','graph/controls','graph/slider','GraphParameterControls','parabola'),
+    reviewed('Parameters, slider range, step, playback mode and speed','graph/controls','graph/slider','GraphParameterControls, ' + guide8Live,'parabola'),
     reviewed('Rail, auto-fit, equal axes, zoom, pan, themes and accessible colors','graph/view','graph-help/bounds','GraphToolbar'),
-    reviewed('Cartesian, polar, no grid, major, minor, numbers, angles and unit circle','graph/grid','graph-help/bounds','GraphToolbar','rose'),
-    reviewed('Implicit regions, polar and parametric curves','graph-types/implicit','graph-types/parameter',graph,'circle','region','path'),
-    reviewed('Piecewise values, conditions, overlap order, apply, cancel, discard and branch styles','graph-types/edit-pieces','graph-help/pending','GraphPiecewiseEditor','jump'),
+    reviewed('Cartesian, polar, no grid, major, minor, numbers, angles and unit circle','graph/grid','graph-help/bounds','GraphToolbar, ' + guide8Pictures,'rose'),
+    reviewed('Implicit regions, polar and parametric curves','graph-types/implicit','graph-types/parameter',graph + ', ' + guide8Pictures,'circle','region','path'),
+    reviewed('Piecewise values, conditions, overlap order, apply, cancel, discard and branch styles','graph-types/edit-pieces','graph-help/pending','GraphPiecewiseEditor, ' + guide8Pictures,'jump'),
     reviewed('Coverage strip, gaps, otherwise, endpoints and boundaries','graph-types/pieces','graph-types/edit-pieces','GraphPiecewiseCoverageStrip'),
-    reviewed('Trace, Analyze, cards, pin, recenter and search limits','graph-analysis/panel','graph-analysis/trace-keys','GraphAnalyzeOverlay','poles','integrand-view'),
+    reviewed('Trace, Analyze, cards, pin, recenter and search limits','graph-analysis/panel','graph-analysis/trace-keys','GraphAnalyzeOverlay, ' + guide8Pictures,'poles','integrand-view'),
     reviewed('Evidence scope, method, certainty and residual','graph-analysis/badges','graph-analysis/residual','GraphAnalyzeOverlay'),
     reviewed('Real, Complex, Both, component panels and deferred complex 3D','complex/views','complex/color','GraphComplexViewport','complex-map','cuts'),
     reviewed('Complex sets, roots, counts, contours and local assumptions','complex/counts','complex/sets','GraphAnalyzeOverlay','complex-roots'),

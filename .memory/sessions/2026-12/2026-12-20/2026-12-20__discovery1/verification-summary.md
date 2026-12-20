@@ -21,3 +21,7 @@
 - Verified GitHub About data with the repository API. Production site responses await deployment.
 
 - Pre-commit recheck at e4a8bceea on 2026-12-20. Revalidated Markdown links and ratios, file sizes, CI alignment, incremental TypeScript, Vite build with unchanged WebAssembly artifacts, worker generation, offline and policy checks and four isolated Chromium cases. Website sources and lockfile unchanged since the six checks per build mode.
+
+- 2026-12-20 (backend). PR #143 failed app identity on the longer browser title. Restored REZANOVA CAS, keeping descriptive Open Graph metadata. With main at bfbed93ff, verified 85 local README/report references, calculator JSON-LD and crawler URLs, app identity, offline plan, CI alignment, memory, file sizes and diff hygiene. No change to the website build or Guide. Remote CI still needs a new run.
+
+- Incremental e2e TypeScript passed. The PR diff against origin/main passes whitespace checks. The extra trailing blank line in src/lib/guide/content.test.ts compared with the old PR head is unchanged from main.

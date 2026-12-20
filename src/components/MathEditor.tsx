@@ -35,6 +35,7 @@ import { installPhoneKeyboardTip } from '../lib/virtual-keyboard/phone-keyboard-
 import { attachPhoneKeyboard } from '../lib/virtual-keyboard/phone-keyboard-open';
 import { attachPhoneSwipe } from '../lib/virtual-keyboard/phone-field-swipe';
 import { withoutMathDelimiters } from '../lib/virtual-keyboard/pasted-math-text';
+import { GuideExplain } from '../app/shell/GuideExplain';
 
 type MathEditorProps = {
   value: string;
@@ -102,6 +103,7 @@ export class MathEditorContainment extends Component<
           role="alert"
         >
           <span>Editor crashed.</span>
+          <GuideExplain message="Editor crashed." scope="editor" />
           {this.props.onRestart ? (
             <button type="button" onClick={this.props.onRestart}>
               Restart Editor

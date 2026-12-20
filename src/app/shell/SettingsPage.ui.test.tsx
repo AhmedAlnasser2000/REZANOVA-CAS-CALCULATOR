@@ -300,6 +300,20 @@ describe('SettingsPage', () => {
     expect(onPatch).toHaveBeenLastCalledWith({ historyEnabled: !DEFAULT_SETTINGS.historyEnabled });
   });
 
+  it('names each number stepper after its setting (GUIDE7)', () => {
+    const onPatch = vi.fn();
+    render(<SettingsPage settings={DEFAULT_SETTINGS} onPatch={onPatch} onClearHistory={vi.fn()} onResetCalculatorMemory={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('settings-category-math'));
+    expect(screen.getByRole('spinbutton', { name: 'Approximate digits' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Approximate digits' }));
+    expect(onPatch).toHaveBeenLastCalledWith(expect.objectContaining({ approxDigits: DEFAULT_SETTINGS.approxDigits + 1 }));
+    expect(screen.getByRole('button', { name: 'Decrease Approximate digits' })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('settings-category-notebook'));
+    expect(screen.getByRole('button', { name: 'Increase Default object width' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Text distance' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+' })).toBeNull();
+  });
+
   it('opens the Guide section for the category in view', () => {
     const openGuide = vi.fn();
     render(

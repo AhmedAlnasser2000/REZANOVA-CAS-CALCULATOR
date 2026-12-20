@@ -91,3 +91,19 @@ export async function emulateUiScale(page: Page, scale: number, window?: { width
   uiScaleBaseViewports.set(page, base);
   await page.setViewportSize({ width: Math.round(base.width / scale), height: Math.round(base.height / scale) });
 }
+
+/** Opens a Guide article from the Guide's search, reusing the Guide tab when one is open. */
+export async function openGuideArticle(page: Page, query: string, title: string) {
+  const tab = page.locator('.workspace-tab[data-workspace-kind="guide-page"] [role="tab"]').first();
+  if (await tab.count()) await tab.click();
+  else await openPageFromTabMenu(page, 'Open Guide Page');
+  await page.getByTestId('guide-route-search').click();
+  await page.locator('.guide-search-input').fill(query);
+  await page.locator('button.guide-entry').filter({ hasText: title }).first().click();
+  await expect(page.locator('.guide-panel-header h2')).toHaveText(title);
+}
+
+/** Presses Open in New Tab on one worked example of the open Guide article. */
+export async function launchGuideExample(page: Page, id: string) {
+  await page.locator(`[data-section="${id}"]`).getByText('Open in New Tab').click();
+}

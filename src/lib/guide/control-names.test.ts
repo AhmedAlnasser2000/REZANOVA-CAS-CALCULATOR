@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+import { expect, it } from 'vitest';
+import { GUIDE_ARTICLES } from './content';
+import { censusName, normaliseControlName } from './control-names';
+import { GUIDE_CONTROLS } from './controls';
+
+it('names a control without the state the app appends or the numbers it counts', () => {
+  expect(normaliseControlName('Line and paragraph spacing: Default')).toBe('Line and paragraph spacing');
+  expect(normaliseControlName('Close  Equation 2')).toBe('Close Equation #');
+  expect(normaliseControlName('  Solve ')).toBe('Solve');
+  expect(normaliseControlName('Restore 12 notebooks')).toBe('Restore # notebooks');
+  expect(normaliseControlName('Zoom 1.5×')).toBe('Zoom #×');
+});
+
+it('folds names a person wrote into one placeholder, so the control is counted once', () => {
+  expect(censusName('tabs', 'tab', 'Untitled Graph 2 Graphing')).toBe('<tab>');
+  expect(censusName('tabs', 'button', 'Open actions for Untitled Graph 2')).toBe('Open actions for <tab>');
+  expect(censusName('tabs', 'button', 'Close Equation')).toBe('Close <tab>');
+  expect(censusName('tabs', 'button', 'New Equation tab')).toBe('New Equation tab');
+  expect(censusName('graphing', 'slider', 'a slider')).toBe('<parameter> slider');
+  expect(censusName('graphing', 'button', 'Play a')).toBe('Play <parameter>');
+  expect(censusName('graphing', 'spinbutton', 'a step')).toBe('<parameter> step');
+  // The Guide's live example shows a Graph tab's own rows (GUIDE8).
+  expect(censusName('guide', 'slider', 'a slider')).toBe('<parameter> slider');
+  expect(censusName('guide', 'button', 'Play a')).toBe('Play <parameter>');
+  expect(censusName('guide', 'textbox', 'Search Guide')).toBe('Search Guide');
+  expect(censusName('equation', 'button', 'Stop solving for x')).toBe('Stop solving for <name>');
+  expect(censusName('notebook', 'button', 'Close Notebook outline')).toBe('Close Notebook outline');
+  expect(censusName('settings', 'button', 'Display 100% UI')).toBe('Display');
+  expect(censusName('settings', 'button', 'Equation All shown')).toBe('Equation');
+  expect(censusName('settings', 'button', 'Rendered Math')).toBe('Rendered Math');
+  expect(censusName('settings', 'slider', 'Math Size')).toBe('Math Size');
+});
+
+it('leaves out stored records and the Guide’s own entries', () => {
+  expect(censusName('history', 'button', 'Dec 4, 2026 1 item')).toBeNull();
+  expect(censusName('history', 'button', 'All dates 2 items')).toBe('All dates # items');
+  expect(censusName('notebook', 'button', 'Untitled Notebook 0 words · 12/19/2026, 7:41:02 PM')).toBeNull();
+  expect(censusName('notebook', 'button', 'Revision 1 initial · 12/19/2026, 7:41:02 PM')).toBeNull();
+  expect(censusName('guide', 'button', 'Two ways to make a product zero')).toBeNull();
+  expect(censusName('guide', 'button', 'See a complex function Sets and roots article')).toBeNull();
+  expect(censusName('guide', 'button', '√ Insert a square-root template. symbol')).toBeNull();
+  expect(censusName('guide', 'button', 'Copy Input')).toBe('Copy Input');
+  expect(censusName('guide', 'button', 'Open in New Tab')).toBe('Open in New Tab');
+});
+
+it('keeps the control list well formed: one entry per control, each with a section or a reason', () => {
+  const keys = GUIDE_CONTROLS.map(c => `${c.page}|${c.role}|${c.name}`);
+  expect(keys.filter((key, i) => keys.indexOf(key) !== i)).toEqual([]);
+  for (const control of GUIDE_CONTROLS) expect(Boolean(control.section) !== Boolean(control.reason), control.name).toBe(true);
+});
+
+it('maps each control to a section that exists and that names the control', () => {
+  const sections = new Map<string, string>(GUIDE_ARTICLES.flatMap(a => a.sections.map(s =>
+    [`${a.id}/${s.id}`, [s.title, ...s.paragraphs].join(' ').toLowerCase()] as const)));
+  const unexplained = GUIDE_CONTROLS.filter(c => c.section).filter(c => {
+    const text = sections.get(c.section!);
+    return text === undefined || !text.includes((c.term ?? c.name).toLowerCase());
+  }).map(c => `${c.page} ${c.role} "${c.name}" → ${c.section}${c.term ? ` (term "${c.term}")` : ''}`);
+  expect(unexplained).toEqual([]);
+});

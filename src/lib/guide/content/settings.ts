@@ -27,6 +27,7 @@ export const settingsArticles: GuideArticle[] = [
         'No current workspace writes to History. Equation, Graphing, New Integration and Notebook keep their own work, as Keep work you need explains. The page therefore shows only records stored by earlier versions.',
         'A one-time notice says that History was cleared when Equation was upgraded. Another gives the number of incompatible History records removed, when stored records use a format this version cannot read. Dismiss closes either notice. The History page can display running jobs, but no workspace sends it any in this version.'),
         messages: ['History was cleared when Equation was upgraded.', 'incompatible History records were removed.',
+          'incompatible History record was removed.',
           "This result can't be shown in History yet.", 'Replay this entry to refresh its saved answer.'] },
     ], examples: [], relatedArticleIds: ['derivation', 'library', 'settings'],
   },

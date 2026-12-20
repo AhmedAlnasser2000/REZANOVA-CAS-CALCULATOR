@@ -229,7 +229,7 @@ test('Notebook V14 directly authors running matter and renders two physical shee
   await expect(page.locator('.notebook-page-sheet').first()).toHaveCSS('border-top-style', 'solid');
 });
 
-test('Notebook Draft view remains continuous and layout popovers avoid Math Authoring', async ({ page }) => {
+test('Notebook Draft view remains continuous and layout popovers avoid Math Field Tools', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await openBlankNotebook(page);
   const tabs = page.getByRole('tablist', { name: 'Notebook ribbon tabs' });

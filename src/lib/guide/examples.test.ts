@@ -12,17 +12,15 @@ import { problemRecord } from '../new-equation/problem-record';
 import { executeIntegrationWithRust } from '../calculus/new-integration/engine-node';
 import { DEFAULT_INTEGRATION_LIMITS } from '../calculus/new-integration/types';
 import { buildVisibleGraphItem } from '../../app/graphing/graph-document';
+import { readIntegrationPresentation } from '../result-contract/integration-presentation';
 
-const expected: Record<string, string[]> = {
-  coefficient:['a \\ne 0', 'x = \\frac{6}{a}', 'Otherwise', 'No solution'],
-  ordered:['a > 0','b > 0','a - b < 0','x = a','x = b'], defined:['x = 3'], physical:['q > 0','x = 2q'],
-  absolute:['x = -2','x = 4'], logarithm:['x = 2'], growth:['x = \\ln\\left(2\\right)'],
-  witness:['\\text{True}'], fraction:['x = 1'],
-  radical: ['x = 2'], exclusion: ['x = 2'], imaginary: ['x = \\sqrt{-1}', 'x = -\\sqrt{-1}'],
-  quadratic: ['x = 2', 'x = 3'], assumption: ['Assuming', 'a > 0', '\\sqrt{a}', '-\\sqrt{a}'],
-  sine: ['\\frac{\\pi}{6}', '\\frac{5\\pi}{6}', '2\\pi k'], pair: ['3, 2'],
-  'closed-interval': ['[-2, 2'], positive: ['(-2, 2'],
-};
+/** What Integration's Copy LaTeX (or Copy conclusion) button puts on the clipboard. */
+const integrationCopyText = (result: ReturnType<typeof executeIntegrationWithRust>) =>
+  readIntegrationPresentation(result.document)?.copy() ?? '';
+
+it('gives every published example at least one fragment it must show', () => {
+  for (const e of GUIDE_ARTICLES.flatMap(a => a.examples)) expect(e.shows.length, e.id).toBeGreaterThan(0);
+});
 
 for (const article of GUIDE_ARTICLES) for (const example of article.examples) {
   it('checks the published input for ' + example.id, () => {
@@ -41,13 +39,12 @@ for (const article of GUIDE_ARTICLES) for (const example of article.examples) {
       });
       expect(result.document.outcomeKind).toBe('success');
       const answer = result.presentations?.exact?.copyLatex;
-      for (const fragment of expected[example.id]) expect(answer).toContain(fragment);
+      for (const fragment of example.shows) expect(answer).toContain(fragment);
       if (example.id === 'radical' || example.id === 'exclusion') expect(answer).toBe('x = 2');
     } else if (target.kind === 'integration') {
       const result = executeIntegrationWithRust({request:{source:target.source, limits: DEFAULT_INTEGRATION_LIMITS}});
-      if (example.id === 'independent') {
-        expect(result.document.outcomeKind).toBe('error');
-        expect(result.document.title).toBe('Unsupported structure');
+      if (result.document.outcomeKind === 'error') {
+        expect(example.shows).toEqual([result.document.title]);
         expect(result.checks).toEqual([]);
       } else {
         expect(result.document.outcomeKind).toBe('success');
@@ -56,13 +53,15 @@ for (const article of GUIDE_ARTICLES) for (const example of article.examples) {
         expect(result.checks).toContain(negative
           ? 'Complete negative Laurent-component rational RDE certificate'
           : 'Complete derivative identity');
+        const copy = integrationCopyText(result);
+        for (const fragment of example.shows) expect(copy, example.id).toContain(fragment);
       }
     } else {
       const items = target.rows.map((sourceLatex,index) => buildVisibleGraphItem({
         itemId: 'g.'+index, sourceLatex, sourceRevision:1,index,
       }));
       expect(items.some(item => item.kind === 'invalid-relation-draft')).toBe(false);
-      expect(items.at(-1)?.kind).toBe(example.id === 'points' ? 'point-set' : example.id === 'jump' ? 'piecewise' : 'relation');
+      expect(items.map(item => item.kind)).toEqual(example.shows);
     }
   });
 }

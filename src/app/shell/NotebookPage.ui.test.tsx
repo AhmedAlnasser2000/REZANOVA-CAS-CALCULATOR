@@ -772,8 +772,10 @@ describe('NotebookPage', () => {
     expect(workbench).not.toHaveClass('is-outline-collapsed');
     expect(screen.getByRole('separator', { name: 'Resize Notebook outline' })).toBeInTheDocument();
 
-    await user.click(within(screen.getByTestId('notebook-inspector'))
-      .getByRole('button', { name: 'Close block inspector' }));
+    const closeInspector = within(screen.getByTestId('notebook-inspector'))
+      .getByRole('button', { name: 'Close block inspector' });
+    expect(closeInspector).toHaveAttribute('title', 'Close block inspector');
+    await user.click(closeInspector);
     expect(workbench).toHaveClass('is-inspector-collapsed');
     expect(screen.getByLabelText('Notebook outline')).toBeInTheDocument();
   });
