@@ -15,6 +15,8 @@
 
 **[Open REZANOVA CAS](https://rezanova-cas.com/) · [Try an equation](#equation) · [Explore integration](#integration) · [See the benchmarks](docs/validation/rust-migration-benchmarks.md) · [Build from source](#getting-started)**
 
+NOTE: i will stop for a long time until AI comes stable or worthy because the latest limitations in quality and increasing costs of AI are becoming too much obtrusive, but i will still watch the repo from time to time
+
 REZANOVA CAS is an open-source computer algebra system for solving equations, exploring graphs, finding symbolic integrals and writing mathematics. It runs in your browser and as a Linux desktop app. The interface is in English.
 
 **When does a parabola stay entirely above the horizontal axis?** You can move a slider in Graphing to watch it approach the axis, ask Equation for the exact range of values, then explain the result in Notebook.
