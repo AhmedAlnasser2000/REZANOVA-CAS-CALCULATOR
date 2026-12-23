@@ -11,6 +11,9 @@
 //!    rows' truth is constant; at each cell's sample the claimed answer must contain the point exactly when the rows
 //!    hold there.
 //!
+//! An answer in one unknown with parameters that is proven as a list of cases (`parameters/prove_case.rs`,
+//! EQUATION-CHECK1 part 3) needs neither step.
+//!
 //! W2d (`docs/architecture/equation/w2-spec.md` §7.2.5, decisions 39, 40 and 50): the other order is the legal one
 //! (free names in any order, bound variables only within their quantifier block) whose first projection has the least
 //! sotd, other than the solver's; before W2d it was the free names reversed (a setting keeps that). This is a check by
@@ -39,6 +42,7 @@ use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res, measured};
 use crate::core::parameters::mpoly::fraction_of;
 use crate::core::parameters::specialize::instantiate;
+use crate::core::parameters::verify::proven_as_cases;
 use crate::core::representation::evaluate::{Evaluation, ExactValue, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::formula::has_quantifier;
@@ -576,6 +580,9 @@ fn verify_cad_outcome_inner(
     };
     if proof.root != problem.hash {
         return fail("proof does not start from the problem");
+    }
+    if proven_as_cases(store, problem, outcome)? {
+        return Ok(Evidence::Proven);
     }
     let n = problem.targets.len();
     let quantified = problem.formulas.iter().any(has_quantifier);

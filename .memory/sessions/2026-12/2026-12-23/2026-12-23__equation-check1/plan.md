@@ -51,11 +51,11 @@
 - `harness::planted::changes(store, set) -> Vec<(String, SolutionSet)>`: every end, point, condition, value and constraint moved by ±1/1000, and every case, point or cell removed.
 
 **Steps**
-- [ ] Test `an_odd_irreducible_equation_is_refused_before_the_work`: the six letter orders of x + 9y = 6z, 6x + y = 9/(xy), x ≠ z − y, y ≠ 0 each finish under 5,000,000 units with today's recorded text (today two of them take 9.2 billion, so the test stops at a limit and fails).
-- [ ] In `triangular`, before `decide_parametric_problem`: factor each hard equation over ℚ; refuse with today's words when a factor has odd degree ≥ 3 in the target and is not c·yⁿ + r with r free of the target.
-- [ ] The evidence type and the return types. Classify each checker's successful ends by the spec's table (§3); write the inventory of the 15 files into the spec.
+- [x] Test `an_odd_irreducible_equation_is_refused_before_the_work`: the six letter orders of x + 9y = 6z, 6x + y = 9/(xy), x ≠ z − y, y ≠ 0 each finish under 5,000,000 units with today's recorded text (today two of them take 9.2 billion, so the test stops at a limit and fails).
+- [x] In `triangular`, before `decide_parametric_problem`: factor each hard equation over ℚ; refuse with today's words when a factor has odd degree ≥ 3 in the target and is not c·yⁿ + r with r free of the target.
+- [x] The evidence type and the return types. Classify each checker's successful ends by the spec's table (§3); write the inventory of the 15 files into the spec.
 - [ ] `tests/planted.rs`: over the benchmark's requests, no planted change may come back `Proven`. A list `EXPECTED_TODAY` names the kinds that still pass; it must be empty at the end of Task 5.
-- [ ] Sort the checker's rejection messages into contradiction and no method; `NotChecked` for the second kind; the list goes into the spec.
+- [x] Sort the checker's rejection messages into contradiction and no method; `NotChecked` for the second kind; the list goes into the spec.
 
 ## Task 2. One prover, and the grid deleted
 
@@ -68,11 +68,11 @@
 - `prover::implies(store, given: &[Condition], c: &Condition, Domain) -> Res<bool>`: `given` with the negation can never hold, and `given` with an undefined `c` can never hold.
 
 **Steps**
-- [ ] Tests from the measured problems: the diode with nine letters; sums, squares and exponentials with 1 to 10 letters under one fixed limit; b/a > 0 is not implied by b > 0; a condition with a root gives `Unknown`, never `Never`.
-- [ ] The sign table and the prover, from the scratch copy's experiment.
-- [ ] `prune` and `tidy_conditions` ask the prover for conditions with several letters.
-- [ ] `verify_assumed_outcome`: every full case is impossible, or implies a kept case with the same set; a kept case implies the full case it came from, or no full case with another set can hold with it. The grid goes.
-- [ ] Measure ax² = b + c + … with a > 0 and 10 letters. If it does not finish under the limit, stop and ask the owner.
+- [x] Tests from the measured problems: the diode with nine letters; sums, squares and exponentials with 1 to 10 letters under one fixed limit; b/a > 0 is not implied by b > 0; a condition with a root gives `Unknown`, never `Never`.
+- [x] The sign table and the prover, from the scratch copy's experiment.
+- [x] `prune` and `tidy_conditions` ask the prover for conditions with several letters.
+- [x] `verify_assumed_outcome`: every full case is impossible, or implies a kept case with the same set; a kept case implies the full case it came from, or no full case with another set can hold with it. The grid goes.
+- [x] Measure ax² = b + c + … with a > 0 and 10 letters. If it does not finish under the limit, stop and ask the owner.
 
 ## Task 3. Proof of a list of cases
 
@@ -83,10 +83,10 @@
 - `prove_case::prove(store, &RelationProblem, &Case) -> Res<bool>`: degree 2 or less by 4a·p = (2ax + b)² − D, and one exponential or logarithm of the unknown.
 
 **Steps**
-- [ ] Tests: the 43 case lists of the measurements are covered; the diode once e^(0·q/(kT)) is simplified; (a − 5)x = b, (a² − 2)x = b and (ac − 7)x = b with "no solution" turned into "all real numbers" are refused with exact values; one missing case gives `Gap` with exact values.
-- [ ] Coverage by the sign table; rows that signs or the prover exclude are left out.
-- [ ] The case proof: the leading coefficient's and the discriminant's sign from the case, every claimed end or point a root as an identity, the order of two ends, and each excluded value kept out or proven absent.
-- [ ] The fallback: one exact point inside each case from the prover, compared as today; no point gives `NotChecked`, and the message names the case.
+- [x] Tests: the 43 case lists of the measurements are covered; the diode once e^(0·q/(kT)) is simplified; (a − 5)x = b, (a² − 2)x = b and (ac − 7)x = b with "no solution" turned into "all real numbers" are refused with exact values; one missing case gives `Gap` with exact values.
+- [x] Coverage by the sign table; rows that signs or the prover exclude are left out.
+- [x] The case proof: the leading coefficient's and the discriminant's sign from the case, every claimed end or point a root as an identity, the order of two ends, and each excluded value kept out or proven absent.
+- [x] The fallback: one exact point inside each case from the prover, compared as today; no point gives `NotChecked`, and the message names the case.
 
 ## Task 4. Regions, one letter of any degree, and degree 3 and above (Part 5 of the spec)
 

@@ -58,38 +58,6 @@ fn refusal(detail: &str) -> CellsResult {
     CellsResult::Refused(format!("{}: {detail}", owners::PARAMETERS))
 }
 
-fn replace_node(store: &mut ExpressionStore, root: ExprId, target: ExprId, by: ExprId) -> Res<ExprId> {
-    let mut mapped: BTreeMap<ExprId, ExprId> = BTreeMap::new();
-    for n in store.postorder(&[root])? {
-        let m = |c: &ExprId| mapped[c];
-        let out = if n == target {
-            by
-        } else {
-            match store.node(n).clone() {
-                Node::Add(args) => {
-                    let a: Vec<ExprId> = args.iter().map(m).collect();
-                    store.add(&a)?
-                }
-                Node::Mul(args) => {
-                    let a: Vec<ExprId> = args.iter().map(m).collect();
-                    store.mul(&a)?
-                }
-                Node::Pow { base, exponent } => {
-                    let (b, e) = (m(&base), m(&exponent));
-                    store.pow(b, e)?
-                }
-                Node::Apply { func, arg } => {
-                    let a = m(&arg);
-                    store.apply(func, a)?
-                }
-                _ => n,
-            }
-        };
-        mapped.insert(n, out);
-    }
-    Ok(mapped[&root])
-}
-
 fn group_op(group: &[i32]) -> Option<Op> {
     match group {
         [-1] => Some(Op::Lt),
@@ -789,7 +757,7 @@ pub fn decide_kernels(store: &mut ExpressionStore, problem: &RelationProblem) ->
         i += 1;
     }
     let ts = store.symbol(&t)?;
-    let replaced = replace_node(store, e, kk, ts)?;
+    let replaced = store.replace(e, &BTreeMap::from([(kk, ts)]))?;
     let mut level_vars = vec![t.clone()];
     level_vars.extend(params.iter().cloned());
     let Some(level) = fraction_of(store, replaced, &level_vars)? else {

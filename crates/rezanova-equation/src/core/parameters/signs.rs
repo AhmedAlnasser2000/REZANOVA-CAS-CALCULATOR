@@ -12,19 +12,23 @@
 //!
 //! Signs that cannot occur together are only partly known here (the signs one letter can take, and sums whose terms
 //! all have one sign), so a satisfied assignment proves nothing. An expression that is not a quotient of polynomials
-//! is a factor of its own, of any sign: it can take part in a contradiction only with itself.
+//! is a factor of its own, of any sign where it is defined and [`UNDEFINED`] elsewhere: it can take part in a
+//! contradiction only with itself and with what it needs to be defined. e^(0·u) is read as 1 where u is defined: the solver writes it where the unknown drops out.
 //!
 //! Over ℂ a factor is zero or not zero, and conditions with an order do not occur.
 
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use rezanova_bigint::BigInt;
+
 use crate::core::algebra::factor_multivariate::factor_capped;
 use crate::core::algebra::recursive::{from_terms, key, terms};
 use crate::core::cad::recursive::from_mpoly;
 use crate::core::execution::Res;
 use crate::core::parameters::mpoly::{MPoly, fraction_of};
-use crate::core::representation::expression::{ExprId, ExpressionStore};
+use crate::core::parameters::prover::needs;
+use crate::core::representation::expression::{ExprId, ExpressionStore, Func, Node};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain};
 
 /// The most assignments one search tries; past it the question stays open.
@@ -32,6 +36,9 @@ const STEPS: u64 = 200_000;
 
 /// A sign: −1, 0 or 1 (over ℂ: 0, or 1 for any other value).
 pub type Sign = i8;
+
+/// The sign of a factor that has no value: no condition on it holds.
+pub const UNDEFINED: Sign = 2;
 
 /// One condition: the sign of its expression is `unit` times its factors' signs (squared where `odd` is false), and it
 /// holds when that sign is one of the kind's.
@@ -48,6 +55,9 @@ impl SignCondition {
         let mut sign = self.unit;
         for (f, odd) in &self.factors {
             let s = at[*f];
+            if s == UNDEFINED {
+                return false;
+            }
             sign *= if *odd { s } else { s * s };
         }
         match self.kind {
@@ -60,7 +70,7 @@ impl SignCondition {
     }
 
     /// The highest factor it reads, counted from 1; 0 for a constant.
-    fn last(&self) -> usize {
+    pub fn last(&self) -> usize {
         self.factors.iter().map(|(f, _)| f + 1).max().unwrap_or(0)
     }
 }
@@ -69,20 +79,39 @@ impl SignCondition {
 /// an expression of its own.
 #[derive(Clone, Debug)]
 enum Factor {
-    Polynomial(Terms),
-    Other,
+    Polynomial(Terms, Rc<Written>),
+    Other(ExprId),
 }
 
 type Terms = Vec<(Vec<(String, usize)>, Sign)>;
 
-/// A polynomial as a unit times irreducible factors, each with its key and whether its power is odd.
-type Product = (Sign, Vec<(String, Terms, bool)>);
+/// A polynomial by its letters, and its terms as exponents and coefficients.
+#[derive(Debug)]
+struct Written {
+    letters: Vec<String>,
+    terms: Vec<(Vec<usize>, BigInt)>,
+}
+
+/// One irreducible factor of a product.
+#[derive(Debug)]
+struct Part {
+    key: String,
+    terms: Terms,
+    written: Rc<Written>,
+    /// Whether its power is odd.
+    odd: bool,
+}
+
+/// A polynomial as a unit times irreducible factors.
+type Product = (Sign, Vec<Part>);
 
 /// An expression n/d in the letters, both as products of irreducible factors.
 #[derive(Debug)]
 pub struct Signed {
     num: Product,
     den: Product,
+    /// Further products that must not be zero.
+    needs: Vec<Product>,
 }
 
 /// The product for one polynomial in `letters`; `None` where the factorization stops at its cap.
@@ -116,7 +145,7 @@ fn product_of(store: &mut ExpressionStore, p: &MPoly, letters: &[String]) -> Res
         names.sort();
         names.dedup();
         let own: Vec<String> = names.into_iter().cloned().collect();
-        let mut small = Vec::new();
+        let mut small: Vec<(Vec<usize>, BigInt)> = Vec::new();
         for (e, c) in terms(g, n) {
             let d = own
                 .iter()
@@ -124,8 +153,16 @@ fn product_of(store: &mut ExpressionStore, p: &MPoly, letters: &[String]) -> Res
                 .collect();
             small.push((d, c));
         }
-        let small = from_terms(&mut store.ctx, &small, own.len())?;
-        out.push((format!("{}|{}", own.join(","), key(&small)), list, m % 2 == 1));
+        let nested = from_terms(&mut store.ctx, &small, own.len())?;
+        out.push(Part {
+            key: format!("{}|{}", own.join(","), key(&nested)),
+            terms: list,
+            written: Rc::new(Written {
+                letters: own,
+                terms: small,
+            }),
+            odd: m % 2 == 1,
+        });
     }
     Ok(Some((if found.unit.is_negative() { -1 } else { 1 }, out)))
 }
@@ -139,22 +176,56 @@ fn signed(store: &mut ExpressionStore, e: ExprId) -> Res<Option<Rc<Signed>>> {
     let mut letters = store.free_symbols(&[e])?;
     letters.sort();
     let mut out = None;
-    if let Some(f) = fraction_of(store, e, &letters)?
+    let (plain, below) = without_exponential_of_zero(store, e, &letters)?;
+    if let Some(f) = fraction_of(store, plain, &letters)?
         && let Some(num) = product_of(store, &f.num, &letters)?
         && let Some(den) = product_of(store, &f.den, &letters)?
     {
-        out = Some(Rc::new(Signed { num, den }));
+        let mut needs = Vec::with_capacity(below.len());
+        for d in &below {
+            needs.push(product_of(store, d, &letters)?);
+        }
+        out = needs
+            .into_iter()
+            .collect::<Option<Vec<Product>>>()
+            .map(|needs| Rc::new(Signed { num, den, needs }));
     }
     store.ctx.signed.insert(e.0, out.clone());
     Ok(out)
 }
 
+/// `e` with every e^(0/d) written as 1, and the denominators d that must then not be zero.
+fn without_exponential_of_zero(
+    store: &mut ExpressionStore,
+    e: ExprId,
+    letters: &[String],
+) -> Res<(ExprId, Vec<MPoly>)> {
+    let mut ones: BTreeMap<ExprId, ExprId> = BTreeMap::new();
+    let mut below = Vec::new();
+    for n in store.postorder(&[e])? {
+        if let Node::Apply { func: Func::Exp, arg } = store.node(n).clone()
+            && let Some(f) = fraction_of(store, arg, letters)?
+            && f.num.terms.is_empty()
+        {
+            ones.insert(n, store.integer(1)?);
+            below.push(f.den);
+        }
+    }
+    if ones.is_empty() {
+        return Ok((e, below));
+    }
+    Ok((store.replace(e, &ones)?, below))
+}
+
 /// The irreducible factors of a set of conditions, and the conditions in them.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct SignTable {
     /// The letters, sorted.
     pub letters: Vec<String>,
+    domain: Domain,
     factors: Vec<Factor>,
+    /// For each factor that is an expression of its own: the conditions for it to be defined, where they are known.
+    needs: BTreeMap<usize, Vec<SignCondition>>,
     index: BTreeMap<String, usize>,
 }
 
@@ -171,6 +242,7 @@ impl SignTable {
     pub fn over<'c>(
         store: &mut ExpressionStore,
         conditions: impl IntoIterator<Item = &'c Condition>,
+        domain: Domain,
     ) -> Res<SignTable> {
         let mut exprs = Vec::new();
         for c in conditions {
@@ -180,7 +252,10 @@ impl SignTable {
         letters.sort();
         Ok(SignTable {
             letters,
-            ..SignTable::default()
+            domain,
+            factors: Vec::new(),
+            needs: BTreeMap::new(),
+            index: BTreeMap::new(),
         })
     }
 
@@ -213,41 +288,59 @@ impl SignTable {
         }
         if let Some(read) = signed(store, e)? {
             let mut index = |p: &Product| -> Vec<(usize, bool)> {
-                let of = |(k, t, odd): &(String, Terms, bool)| {
-                    (self.factor(k.clone(), || Factor::Polynomial(t.clone())), *odd)
+                let of = |p: &Part| {
+                    let make = || Factor::Polynomial(p.terms.clone(), Rc::clone(&p.written));
+                    (self.factor(p.key.clone(), make), p.odd)
                 };
                 p.1.iter().map(of).collect()
             };
-            let (mut factors, below) = (index(&read.num), index(&read.den));
-            let (num, den) = (read.num.0, read.den.0);
-            if below.is_empty() {
-                return Ok(vec![SignCondition {
-                    kind: c.kind,
-                    unit: num * den,
-                    factors,
-                }]);
-            }
             // The sign of n/d is the sign of n·d.
+            let mut factors = index(&read.num);
+            let below = index(&read.den);
             factors.extend(below.iter().copied());
-            return Ok(vec![
-                SignCondition {
-                    kind: c.kind,
-                    unit: num * den,
-                    factors,
-                },
-                SignCondition {
-                    kind: ConditionKind::Nonzero,
-                    unit: den,
-                    factors: below,
-                },
-            ]);
+            let mut out = vec![SignCondition {
+                kind: c.kind,
+                unit: read.num.0 * read.den.0,
+                factors,
+            }];
+            let mut not_zero = |unit: Sign, factors: Vec<(usize, bool)>| {
+                if !factors.is_empty() {
+                    out.push(SignCondition {
+                        kind: ConditionKind::Nonzero,
+                        unit,
+                        factors,
+                    });
+                }
+            };
+            not_zero(read.den.0, below);
+            for p in &read.needs {
+                not_zero(p.0, index(p));
+            }
+            return Ok(out);
         }
         // An expression of its own; −e is e with the other sign.
         let minus = store.neg(e)?;
         let known = format!("e|{}", store.digest(minus));
-        let (i, unit) = match self.index.get(&known) {
-            Some(&i) => (i, -1),
-            None => (self.factor(format!("e|{}", store.digest(e)), || Factor::Other), 1),
+        let own = format!("e|{}", store.digest(e));
+        let (i, unit) = if let Some(&i) = self.index.get(&known) {
+            (i, -1)
+        } else if let Some(&i) = self.index.get(&own) {
+            (i, 1)
+        } else {
+            // What it needs is read first, so that its signs are chosen after theirs.
+            let mut rows = None;
+            if let Some(list) = needs(store, e, self.domain)? {
+                let mut read = Vec::with_capacity(list.len());
+                for c in &list {
+                    read.extend(self.read(store, c)?);
+                }
+                rows = Some(read);
+            }
+            let i = self.factor(own, || Factor::Other(e));
+            if let Some(rows) = rows {
+                self.needs.insert(i, rows);
+            }
+            (i, 1)
         };
         Ok(vec![SignCondition {
             kind: c.kind,
@@ -256,18 +349,55 @@ impl SignTable {
         }])
     }
 
+    /// "Factor `i` has the sign `s`" as a condition; `None` for [`UNDEFINED`].
+    pub fn condition(&self, store: &mut ExpressionStore, i: usize, s: Sign) -> Res<Option<Condition>> {
+        let e = match &self.factors[i] {
+            Factor::Other(e) => *e,
+            Factor::Polynomial(_, p) => {
+                let mut sum = Vec::with_capacity(p.terms.len());
+                for (e, c) in &p.terms {
+                    let mut t = vec![store.integer(c.clone())?];
+                    // Without powers of 0: a⁰ has no value at a = 0.
+                    for (d, l) in e.iter().zip(&p.letters).filter(|(d, _)| **d > 0) {
+                        let (x, k) = (store.symbol(l)?, store.integer(*d as u64)?);
+                        t.push(store.pow(x, k)?);
+                    }
+                    sum.push(store.mul(&t)?);
+                }
+                store.add(&sum)?
+            }
+        };
+        Ok(Some(match s {
+            0 => Condition::binary(ConditionKind::Equal, e, store.integer(0)?),
+            1 if self.domain == Domain::Real => Condition::unary(ConditionKind::Positive, e),
+            1 => Condition::unary(ConditionKind::Nonzero, e),
+            -1 => Condition::unary(ConditionKind::Positive, store.neg(e)?),
+            _ => return Ok(None),
+        }))
+    }
+
+    /// Whether the last sign of `at` agrees with the others: a factor has no value exactly where something it needs
+    /// does not hold.
+    pub fn fits(&self, at: &[Sign]) -> bool {
+        match self.needs.get(&(at.len() - 1)) {
+            Some(rows) => (at[at.len() - 1] != UNDEFINED) == rows.iter().all(|c| c.holds(at)),
+            None => true,
+        }
+    }
+
     /// The signs each factor can take, given the signs each letter can take (`letters[i]` for `self.letters[i]`): a
     /// sum whose terms all have one sign has that sign. Never a sign too few.
-    pub fn possible(&self, store: &mut ExpressionStore, letters: &[Vec<Sign>], domain: Domain) -> Res<Vec<Vec<Sign>>> {
+    pub fn possible(&self, store: &mut ExpressionStore, letters: &[Vec<Sign>]) -> Res<Vec<Vec<Sign>>> {
+        let domain = self.domain;
         let mut out = Vec::with_capacity(self.factors.len());
         for f in &self.factors {
             let terms = match f {
-                Factor::Polynomial(terms) => terms,
-                Factor::Other => {
+                Factor::Polynomial(terms, _) => terms,
+                Factor::Other(_) => {
                     out.push(if domain == Domain::Real {
-                        vec![-1, 0, 1]
+                        vec![-1, 0, 1, UNDEFINED]
                     } else {
-                        vec![0, 1]
+                        vec![0, 1, UNDEFINED]
                     });
                     continue;
                 }
@@ -331,38 +461,39 @@ impl SignTable {
             return Ok(true);
         }
         let mut steps = 0;
-        let found = search(&mut at, possible, &by_last, &mut steps);
+        let found = self.search(&mut at, possible, &by_last, &mut steps);
         store.ctx.tick(steps)?;
         Ok(found == Some(false))
     }
-}
 
-/// Whether some extension of `at` satisfies every condition; `None` past the step limit.
-fn search(
-    at: &mut Vec<Sign>,
-    possible: &[Vec<Sign>],
-    by_last: &[Vec<&SignCondition>],
-    steps: &mut u64,
-) -> Option<bool> {
-    if at.len() == possible.len() {
-        return Some(true);
-    }
-    for s in &possible[at.len()] {
-        *steps += 1;
-        if *steps > STEPS {
-            return None;
+    /// Whether some extension of `at` satisfies every condition; `None` past the step limit.
+    fn search(
+        &self,
+        at: &mut Vec<Sign>,
+        possible: &[Vec<Sign>],
+        by_last: &[Vec<&SignCondition>],
+        steps: &mut u64,
+    ) -> Option<bool> {
+        if at.len() == possible.len() {
+            return Some(true);
         }
-        at.push(*s);
-        let fits = by_last[at.len()].iter().all(|c| c.holds(at));
-        let r = if fits {
-            search(at, possible, by_last, steps)
-        } else {
-            Some(false)
-        };
-        at.pop();
-        if r != Some(false) {
-            return r;
+        for s in &possible[at.len()] {
+            *steps += 1;
+            if *steps > STEPS {
+                return None;
+            }
+            at.push(*s);
+            let fits = self.fits(at) && by_last[at.len()].iter().all(|c| c.holds(at));
+            let r = if fits {
+                self.search(at, possible, by_last, steps)
+            } else {
+                Some(false)
+            };
+            at.pop();
+            if r != Some(false) {
+                return r;
+            }
         }
+        Some(false)
     }
-    Some(false)
 }

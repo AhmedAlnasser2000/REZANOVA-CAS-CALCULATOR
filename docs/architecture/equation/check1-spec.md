@@ -115,6 +115,14 @@ The solver uses it when applying assumptions; the checker uses it to compare the
 3. **Otherwise** each case gets at least one exact point inside it, found by the prover, and the status is "Tested". If a case has no known point, the status is "Not checked" and names the case.
 - **Done when:** the planted bugs of the evaluation are caught, with exact values in the message.
 
+**Built 2026-12-23** (`core/parameters/cover_cases.rs`, `prove_case.rs`, `surd.rs`):
+- **Coverage.** Every combination of the factors' signs must fall in a case; one that falls in none, or in two with different sets, goes to the prover. If it can happen, its exact values are the contradiction.
+- **Degree 2 or less** is proven by the sum and the product of the claimed solutions (e + f = −b/a, e·f = c/a), which is the identity above in another form. Excluded denominators, inequalities, and ends that meet inside a case are covered, over ℝ and, for equations, over ℂ.
+- **A sign the case leaves open** ("c ≥ 0") splits the case into its signs for the proof only.
+- **The prover learned three things** the cases needed: it names roots, exponentials and logarithms by letters of their own with what is known of them (r² = a, r ≥ 0); it uses an equation that gives a letter outright (c = 1); and over ℂ it decides "never" by writing 1 as a combination of the conditions, with the combination checked.
+- **Not proven here, so "Tested":** √(ax + b) = c, |x − a| = b, sin x = a and exponential inequalities with letters. One letter of any degree is built with Part 5, which finds the same critical values.
+- **One change in what is asked for:** a case that no example reaches is now "Not checked" and named. Before, it was skipped in silence.
+
 ### Part 4. Systems
 1. **"No solution" beside infinitely many complex ones:** CAD decides the statement "there exist real values that satisfy the system". It answered false for all seven different systems of the handoff in at most 0.04 s.
 2. **Pieces with constraints:** a piece must satisfy the equations where its constraints hold, not everywhere.

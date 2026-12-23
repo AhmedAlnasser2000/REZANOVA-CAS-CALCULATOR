@@ -31,13 +31,17 @@ fn conditions(s: &mut ExpressionStore, list: &[&str]) -> Vec<Condition> {
 
 /// "never", "unknown", or the values, which are checked to satisfy every condition.
 fn held(list: &[&str]) -> String {
+    held_in(list, Domain::Real)
+}
+
+fn held_in(list: &[&str], domain: Domain) -> String {
     let mut s = store();
     let cs = conditions(&mut s, list);
-    match can_hold(&mut s, &cs, Domain::Real).unwrap() {
+    match can_hold(&mut s, &cs, domain).unwrap() {
         Held::Never => "never".into(),
         Held::Unknown => "unknown".into(),
         Held::At(v) => {
-            assert_eq!(all_hold(&mut s, &cs, &v, Domain::Real).unwrap(), Some(true), "{list:?}");
+            assert_eq!(all_hold(&mut s, &cs, &v, domain).unwrap(), Some(true), "{list:?}");
             written(&mut s, &v).unwrap()
         }
     }
@@ -141,11 +145,34 @@ fn an_expression_with_a_root_is_never_guessed() {
     let mut cs = conditions(&mut s, &[root]);
     cs.push(condition_negation(&mut s, &cs[0].clone()).unwrap().unwrap());
     assert!(matches!(can_hold(&mut s, &cs, Domain::Real).unwrap(), Held::Never));
-    // b < √(a + c) follows from b < 0 only where a + c ≥ 0: not claimed.
-    assert_eq!(implied(&[r#"["Less","b",0]"#, root]), "unknown");
+    // b < √(a + c) follows from b < 0 only where a + c ≥ 0.
+    assert_eq!(implied(&[r#"["Less","b",0]"#, root]), "no: a = -1, b = -2, c = -1");
+    let defined = r#"["GreaterEqual",["Add","a","c"],0]"#;
+    assert_eq!(implied(&[r#"["Less","b",0]"#, defined, root]), "yes");
+    // Named, with g² = a + c and g ≥ 0: b < g with b > 0 and b² > a + c cannot hold.
+    let above = r#"["Greater",["Power","b",2],["Add","a","c"]]"#;
+    assert_eq!(held(&[root, r#"["Greater","b",0]"#, above]), "never");
     // It is implied by itself, and its example is checked exactly.
     assert_eq!(implied(&[root, root]), "yes");
     assert_eq!(held(&[root, r#"["Greater","b",1]"#]), "a = 5, b = 2, c = 1");
+}
+
+#[test]
+fn equations_over_c_are_decided_both_ways() {
+    // (a + b)²c² = −4 holds for a = −1 ± 2i when b = c = 1, and for no real values.
+    let sum = r#"["Power",["Multiply",["Add","a","b"],"c"],2]"#;
+    let minus_four = format!(r#"["Equal",["Add",{sum},4],0]"#);
+    let at = held_in(&[&minus_four], Domain::Complex);
+    assert!(at.starts_with("a ≈ -1") && at.ends_with("i, b = 1, c = 1"), "{at}");
+    assert_eq!(held_in(&[&minus_four], Domain::Real), "never");
+    // Beside it (a + b)c = 2 cannot hold: its square is 4.
+    let two = r#"["Equal",["Multiply",["Add","a","b"],"c"],2]"#;
+    assert_eq!(held_in(&[&minus_four, two], Domain::Complex), "never");
+    // ab = 1 with a = 0, through a² = 0.
+    let one = r#"["Equal",["Multiply","a","b"],1]"#;
+    let zero = r#"["Equal",["Multiply",["Power","a",2],["Add","b","c"]],0]"#;
+    let apart = r#"["NotEqual",["Add","b","c"],0]"#;
+    assert_eq!(held_in(&[one, zero, apart], Domain::Complex), "never");
 }
 
 /// A small seeded generator (Marsaglia's xorshift).

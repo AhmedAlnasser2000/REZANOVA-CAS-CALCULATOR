@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+//! The proof of a list of cases (EQUATION-CHECK1 part 3): it covers every value of the letters, and each case is right.
+
+use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::evidence::Evidence;
+use crate::core::execution::{Code, EqError};
+use crate::core::parameters::prover::{Held, can_hold};
+use crate::core::parameters::specialize::instantiate;
+use crate::core::parameters::verify::{cases_of, same_set, verify_parametric_outcome_with};
+use crate::core::representation::expression::ExpressionStore;
+use crate::core::representation::relation::{Domain, RelationProblem};
+use crate::core::representation::solution_set::{Case, EquationOutcome, SolutionSet};
+use crate::core::representation::transform::ProofLog;
+use crate::core::test_support::{describe_set, problem_in, store};
+
+struct Solved {
+    s: ExpressionStore,
+    problem: RelationProblem,
+    outcome: EquationOutcome,
+    cases: Vec<Case>,
+    proof: Box<ProofLog>,
+}
+
+fn solve(json: &str, domain: Domain) -> Solved {
+    let mut s = store();
+    let problem = problem_in(&mut s, json, domain, &["x"]);
+    let outcome = decide_equation(&mut s, &problem).unwrap();
+    let proof = match &outcome {
+        EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => proof.clone(),
+        other => panic!("{json}: {other:?}"),
+    };
+    let cases = cases_of(&outcome, &problem.targets).unwrap();
+    Solved {
+        s,
+        problem,
+        outcome,
+        cases,
+        proof,
+    }
+}
+
+impl Solved {
+    /// The checker's word on these cases, where solving again would give the same ones: only the proof and the exact
+    /// points can refuse them. A refusal carries the exact values.
+    fn check(&mut self, cases: Vec<Case>) -> Result<Evidence, String> {
+        let outcome = EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            proof: self.proof.clone(),
+        };
+        let again = outcome.clone();
+        let mut rederive = |_: &mut ExpressionStore, _: &RelationProblem| Ok(again.clone());
+        match verify_parametric_outcome_with(&mut self.s, &self.problem, &outcome, &mut rederive) {
+            Ok(e) => Ok(e),
+            Err(EqError {
+                code: Code::VerificationFailed,
+                reason,
+            }) => Err(format!("{reason}: {}", self.s.ctx.refutation().unwrap_or("no values"))),
+            Err(e) => panic!("{e:?}"),
+        }
+    }
+
+    fn never_holds(&mut self, i: usize) -> bool {
+        let c = self.cases[i].conditions.clone();
+        matches!(can_hold(&mut self.s, &c, self.problem.domain).unwrap(), Held::Never)
+    }
+
+    /// Whether the sets of cases i and j are the same at an example of case i, such as the two roots of a quadratic
+    /// where its discriminant is zero.
+    fn same_there(&mut self, i: usize, j: usize) -> bool {
+        let (c, domain) = (self.cases[i].conditions.clone(), self.problem.domain);
+        let Held::At(mut values) = can_hold(&mut self.s, &c, domain).unwrap() else {
+            return true;
+        };
+        for p in &self.problem.parameters {
+            values.entry(p.clone()).or_insert(self.s.integer(3).unwrap());
+        }
+        let mut at = |k: usize| instantiate(&mut self.s, &self.cases[k].set, &values, domain).unwrap();
+        let (a, b) = (at(i), at(j));
+        matches!((a, b), (Some(a), Some(b)) if same_set(&mut self.s, &a, &b).unwrap())
+    }
+}
+
+/// Over ℝ and ℂ, then over ℝ only.
+const EQUATIONS: &[&str] = &[
+    r#"["Equal",["Multiply","a","x"],"b"]"#,
+    r#"["Equal",["Multiply",["Subtract","a",5],"x"],"b"]"#,
+    r#"["Equal",["Multiply",["Subtract",["Power","a",2],2],"x"],"b"]"#,
+    r#"["Equal",["Multiply",["Subtract",["Multiply","a","c"],7],"x"],"b"]"#,
+    r#"["Equal",["Add",["Multiply","a",["Power","x",2]],["Multiply","b","x"],"c"],0]"#,
+    r#"["Equal",["Multiply","a",["Power","x",2]],["Add","b","c","d"]]"#,
+    r#"["Equal",["Multiply",["Subtract","x","a"],["Subtract","x","b"]],0]"#,
+    r#"["Equal",["Divide",["Add","x","a"],["Add","x","b"]],"c"]"#,
+    // The thin lens, where 0 solves the equation without its denominators.
+    r#"["Equal",["Divide",1,"f"],["Add",["Divide",1,"x"],["Divide",1,"v"]]]"#,
+    r#"["NotEqual",["Multiply","a","x"],"b"]"#,
+    // Its case 4 + (a + b)²c² = 0 holds over ℂ at no rational values.
+    r#"["Equal",["Add",["Divide",1,["Subtract","x","a"]],["Divide",1,["Add","x","b"]]],"c"]"#,
+];
+const REAL_ONLY: &[&str] = &[
+    r#"["Less",["Add",["Multiply","a","x"],"b"],["Add",["Multiply","c","x"],"d"]]"#,
+    r#"["LessEqual",["Add",["Multiply","a",["Power","x",2]],["Multiply","b","x"],"c"],0]"#,
+    r#"["Greater",["Add",["Multiply","a",["Power","x",2]],["Multiply","b","x"],"c"],0]"#,
+    r#"["Less",["Divide",["Add","x","a"],["Add","x","b"]],"c"]"#,
+    r#"["LessEqual",["Divide",["Add","x","a"],["Add","x","b"]],"c"]"#,
+    // A denominator that can be zero for every x, and ends that meet in the middle of a case.
+    r#"["Less",["Divide",1,["Add",["Multiply","a","x"],"b"]],"c"]"#,
+    r#"["GreaterEqual",["Divide",["Add","x","a"],["Add",["Multiply","a","x"],"b"]],1]"#,
+    r#"["Equal",["Exp",["Multiply","a","x"]],"b"]"#,
+    r#"["Equal",["Multiply","c",["Exp",["Add",["Multiply","a","x"],"b"]]],"d"]"#,
+    // The diode.
+    r#"["Equal","I",["Multiply","J",["Subtract",["Exp",["Divide",["Multiply","q","x"],["Multiply","k","T"]]],1]]]"#,
+    r#"["Equal",["Multiply","P",["Exp",["Multiply","r","x"]]],"A"]"#,
+    r#"["Equal",["Add",["Multiply","a",["Ln","x"]],"b"],0]"#,
+    r#"["Equal",["Ln",["Add",["Multiply","a","x"],"b"]],"c"]"#,
+    r#"["Equal",["Multiply","d",["Ln",["Divide",["Add",["Multiply","a","x"],"b"],"c"]]],"g"]"#,
+];
+
+fn problems() -> Vec<(&'static str, Domain)> {
+    let both = EQUATIONS
+        .iter()
+        .flat_map(|e| [(*e, Domain::Real), (*e, Domain::Complex)]);
+    both.chain(REAL_ONLY.iter().map(|e| (*e, Domain::Real))).collect()
+}
+
+#[test]
+fn degree_two_and_one_exponential_are_proven_for_every_value() {
+    for (json, domain) in problems() {
+        let mut v = solve(json, domain);
+        let e = verify_equation_outcome(&mut v.s, &v.problem, &v.outcome).unwrap();
+        assert_eq!(e, Evidence::Proven, "{json} over {domain:?}");
+    }
+}
+
+#[test]
+fn what_has_no_proof_is_tested() {
+    for json in [
+        r#"["Equal",["Sqrt",["Add",["Multiply","a","x"],"b"]],"c"]"#,
+        r#"["Equal",["Abs",["Subtract","x","a"]],"b"]"#,
+        r#"["Equal",["Sin","x"],"a"]"#,
+        r#"["Greater",["Exp",["Multiply","a","x"]],"b"]"#,
+    ] {
+        let mut v = solve(json, Domain::Real);
+        let e = verify_equation_outcome(&mut v.s, &v.problem, &v.outcome).unwrap();
+        assert_eq!(e, Evidence::Tested, "{json}");
+    }
+}
+
+#[test]
+fn a_case_left_out_is_found_with_exact_values() {
+    for (json, domain) in problems() {
+        let mut v = solve(json, domain);
+        for i in 0..v.cases.len() {
+            if v.cases.len() == 1 || v.never_holds(i) {
+                continue;
+            }
+            let mut cases = v.cases.clone();
+            cases.remove(i);
+            let said = v.check(cases);
+            let missing = matches!(&said, Err(e) if e.starts_with("no case covers") && e.contains(" = "));
+            assert!(missing, "{json} over {domain:?} without case {i}: {said:?}");
+        }
+    }
+}
+
+#[test]
+fn a_case_with_another_cases_set_is_refused_with_exact_values() {
+    for (json, domain) in problems() {
+        let mut v = solve(json, domain);
+        for i in 0..v.cases.len() {
+            // The next two cases, which are the nearest ones.
+            for j in [(i + 1) % v.cases.len(), (i + 2) % v.cases.len()] {
+                if v.same_there(i, j) {
+                    continue;
+                }
+                let mut cases = v.cases.clone();
+                cases[i].set = cases[j].set.clone();
+                let said = v.check(cases);
+                let wrong = matches!(&said, Err(e) if !e.contains("no values"));
+                let set = describe_set(&mut v.s, &v.cases[j].set.clone());
+                assert!(wrong, "{json} over {domain:?}, case {i} with {set}: {said:?}");
+            }
+        }
+    }
+}
+
+/// The three bugs of the review, which no value of the old grid {0, ±1, 2, ½} meets: the case where the coefficient
+/// of x is zero and b is not says "every x" in place of "no x", and solving again says the same.
+#[test]
+fn a_wrong_case_between_the_grid_values_is_refused() {
+    for (json, at) in [
+        (EQUATIONS[1], "a = 5, b = "),
+        (EQUATIONS[2], "a ≈ "),
+        (EQUATIONS[3], "a = 7, b = "),
+    ] {
+        let mut v = solve(json, Domain::Real);
+        let none = v
+            .cases
+            .iter()
+            .position(|c| matches!(&c.set, SolutionSet::Finite { points, .. } if points.is_empty()));
+        let every = v
+            .cases
+            .iter()
+            .position(|c| matches!(&c.set, SolutionSet::Intervals { .. }));
+        let mut cases = v.cases.clone();
+        cases[none.unwrap()].set = cases[every.unwrap()].set.clone();
+        let said = v.check(cases).unwrap_err();
+        assert!(said.contains(at), "{json}: {said}");
+    }
+}

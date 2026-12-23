@@ -8,7 +8,11 @@
 //! 1. one letter: every sign pattern of the conditions occurs at one of finitely many exact samples;
 //! 2. several letters, signs: no assignment of signs to the conditions' irreducible factors fits (`signs.rs`);
 //! 3. several letters, an example: exact values at which all of them hold, looked for in a fixed order;
-//! 4. several real letters: the cylindrical decomposition, under a work limit of its own.
+//! 4. roots, exponentials and logarithms: each named by a letter of its own, with what is known of it (r² = a, r ≥ 0);
+//!    where that cannot hold, neither can the conditions;
+//! 5. an equation that gives a letter outright, as c = 1 or a = b + 2: the others with that letter replaced;
+//! 6. several real letters: the cylindrical decomposition; several complex ones: whether 1 is a combination of the
+//!    equations and of 1 − tᵢ·qᵢ for each qᵢ ≠ 0 (Hilbert's Nullstellensatz). Each under a work limit of its own.
 //!
 //! The order chooses speed only: each answer is exact. Where none answers, the result is [`Held::Unknown`], and its
 //! user says so. The memory used does not grow with the number of letters, unlike the grid of values it replaced.
@@ -19,6 +23,7 @@ use std::collections::BTreeMap;
 use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::rational;
+use crate::core::algebraic::root_of::{RootOf, complex_decimal};
 use crate::core::cad::feasible::feasible_point;
 use crate::core::decision::rational_form::{ExactPoly, LeafPoly, Recognition, exact_polynomial, rational_form};
 use crate::core::decision::real_set::{Piece, pieces, sorted_distinct};
@@ -26,14 +31,16 @@ use crate::core::decision::univariate::zeros_of;
 use crate::core::execution::{Code, Res};
 use crate::core::float::number_of;
 use crate::core::insertion::InsertionMap;
-use crate::core::parameters::mpoly::{degree_in, exps, fraction_of, to_expression};
+use crate::core::parameters::mpoly::{MPoly, coefficients_in, degree_in, exps, fraction_of, minus_one, to_expression};
 use crate::core::parameters::signs::{Sign, SignTable, expression_of};
 use crate::core::parameters::verify::{Values, condition_holds};
 use crate::core::representation::enclosure::{Enclosed, enclose};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, ExactValue, evaluate_exact};
-use crate::core::representation::expression::{ExprId, ExpressionStore};
+use crate::core::representation::expression::{ExprId, ExpressionStore, Func, Node};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain, condition_key, condition_negation};
 use crate::core::representation::solution_set::{PointValue, compare_values, value_expression, value_key};
+use crate::core::systems::groebner::{Order, Poly, Term, check_cofactors, groebner_tracked, normalize};
+use crate::core::systems::polynomial::to_poly;
 
 /// Whether conditions can hold together.
 #[derive(Clone, Debug)]
@@ -61,6 +68,8 @@ pub enum Implied {
 const EXAMPLE_CAP: u64 = 5_000_000;
 /// The examples tried.
 const TRIES: usize = 300;
+/// The work one basis over ℂ may take.
+const IDEAL_CAP: u64 = 5_000_000;
 /// The work one decomposition may take.
 const CAD_CAP: u64 = 20_000_000;
 
@@ -94,7 +103,7 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
         return one_letter(store, conditions, &letter, domain);
     }
     // The conditions on one letter alone, and the signs each letter can take under them.
-    let mut table = SignTable::over(store, conditions)?;
+    let mut table = SignTable::over(store, conditions, domain)?;
     let mut own: Vec<Vec<Condition>> = Vec::with_capacity(table.letters.len());
     let mut signs: Vec<Vec<Sign>> = Vec::with_capacity(table.letters.len());
     for letter in table.letters.clone() {
@@ -116,7 +125,7 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
     for c in conditions {
         read.extend(table.read(store, c)?);
     }
-    let possible = table.possible(store, &signs, domain)?;
+    let possible = table.possible(store, &signs)?;
     if table.contradiction(store, &read, &possible)? {
         return Ok(Held::Never);
     }
@@ -124,8 +133,53 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
     if let Some(Some(values)) = store.capped(EXAMPLE_CAP, |s| example(s, conditions, &letters, &own, domain))? {
         return Ok(Held::At(values));
     }
+    if let Some((names, relaxed)) = named_functions(store, conditions, domain)? {
+        return Ok(match can_hold(store, &relaxed, domain)? {
+            Held::Never => Held::Never,
+            Held::Unknown => Held::Unknown,
+            // More may hold for the names than for what they stand for.
+            Held::At(mut values) => {
+                values.retain(|l, _| !names.contains(l));
+                match all_hold(store, conditions, &values, domain)? {
+                    Some(true) => Held::At(values),
+                    _ => Held::Unknown,
+                }
+            }
+        });
+    }
+    if let Some((letter, value, rest)) = given_outright(store, conditions, &letters)? {
+        return Ok(match can_hold(store, &rest, domain)? {
+            Held::At(mut values) => {
+                for l in &letters {
+                    if *l != letter && !values.contains_key(l) {
+                        values.insert(l.clone(), store.integer(0)?);
+                    }
+                }
+                let at = store.substitute(value, &values)?;
+                let ed = EvaluationDomain::Complex;
+                match evaluate_exact(store, at, ed)? {
+                    Evaluation::Exact(v) => {
+                        let e = value_expression(store, &PointValue::from(v))?;
+                        values.insert(letter, e);
+                        // Checked as every example is.
+                        match all_hold(store, conditions, &values, domain)? {
+                            Some(true) => Held::At(values),
+                            _ => Held::Unknown,
+                        }
+                    }
+                    _ => Held::Unknown,
+                }
+            }
+            other => other,
+        });
+    }
     if domain != Domain::Real {
-        return Ok(Held::Unknown);
+        let never = store.capped(IDEAL_CAP, |s| never_over_c(s, conditions, &letters))?;
+        return Ok(if never == Some(true) {
+            Held::Never
+        } else {
+            Held::Unknown
+        });
     }
     Ok(match store.capped(CAD_CAP, |s| feasible_point(s, conditions))? {
         Some(Some(None)) => Held::Never,
@@ -151,6 +205,18 @@ pub fn implies(store: &mut ExpressionStore, given: &[Condition], c: &Condition, 
     };
     let e = expression_of(store, c)?;
     let letters = store.free_symbols(&[e])?;
+    if letters.is_empty() {
+        // Decided by its value; one that does not hold is implied only where the others never hold.
+        return Ok(match all_hold(store, &[*c], &Values::new(), domain)? {
+            Some(true) => Implied::Yes,
+            Some(false) => match can_hold(store, given, domain)? {
+                Held::Never => Implied::Yes,
+                Held::At(values) => Implied::No(values),
+                Held::Unknown => Implied::Unknown,
+            },
+            None => Implied::Unknown,
+        });
+    }
     let mut against = vec![not];
     match fraction_of(store, e, &letters)? {
         // Defined exactly where the denominator is not zero.
@@ -160,9 +226,14 @@ pub fn implies(store: &mut ExpressionStore, given: &[Condition], c: &Condition, 
             against.push(Condition::binary(ConditionKind::Equal, den, zero));
         }
         Some(_) => {}
-        // Not a quotient of polynomials: where it is defined is not known here, unless it has no letters.
-        None if letters.is_empty() => {}
-        None => return Ok(Implied::Unknown),
+        None => {
+            let Some(list) = needs(store, e, domain)? else {
+                return Ok(Implied::Unknown);
+            };
+            for n in &list {
+                against.extend(condition_negation(store, n)?);
+            }
+        }
     }
     let mut all = true;
     for a in against {
@@ -175,6 +246,38 @@ pub fn implies(store: &mut ExpressionStore, given: &[Condition], c: &Condition, 
         }
     }
     Ok(if all { Implied::Yes } else { Implied::Unknown })
+}
+
+/// What must hold for `e` to be defined: a base of a negative power not zero, a radicand of an even root not negative
+/// (over ℝ), the argument of a logarithm positive (over ℝ). `None` where the list is not known here.
+pub fn needs(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<Option<Vec<Condition>>> {
+    let real = domain == Domain::Real;
+    let mut out: Vec<Condition> = Vec::new();
+    for n in store.postorder(&[e])? {
+        let c = match store.node(n).clone() {
+            Node::Number(_) | Node::Symbol(_) | Node::Constant(_) | Node::Add(_) | Node::Mul(_) => continue,
+            Node::Apply {
+                func: Func::Exp | Func::Sin | Func::Cos | Func::Abs,
+                ..
+            } => continue,
+            Node::Apply { func: Func::Log, arg } if real => Condition::unary(ConditionKind::Positive, arg),
+            Node::Pow { base, exponent } => {
+                let Some(q) = store.number_value(exponent).cloned() else {
+                    return Ok(None);
+                };
+                let even_root = real && q.den.is_even();
+                match (q.num.is_negative(), even_root) {
+                    (true, true) => Condition::unary(ConditionKind::Positive, base),
+                    (true, false) => Condition::unary(ConditionKind::Nonzero, base),
+                    (false, true) => Condition::unary(ConditionKind::Nonnegative, base),
+                    (false, false) => continue,
+                }
+            }
+            _ => return Ok(None),
+        };
+        out.push(c);
+    }
+    Ok(Some(out))
 }
 
 /// Conditions on at most one letter: decided at [`samples_of_one`].
@@ -312,8 +415,8 @@ const SIMPLE: [(i64, i64); 9] = [
     (5, 1),
 ];
 
-/// Exact values at which every condition holds, or `None` where the fixed list of tries holds none. An equation that
-/// is linear in some letter fixes that letter from the others.
+/// Exact values at which every condition holds, or `None` where the fixed list of tries holds none. An equation fixes
+/// one of its letters from the others.
 fn example(
     store: &mut ExpressionStore,
     conditions: &[Condition],
@@ -350,7 +453,7 @@ fn example(
         let mut values: Values = free.iter().zip(&choice).map(|((l, v), i)| (l.clone(), v[*i])).collect();
         let mut solved = true;
         for (letter, e) in &fixed {
-            match solve_linear_at(store, *e, letter, &values)? {
+            match solve_at(store, *e, letter, &values, domain)? {
                 Some(v) => {
                     values.insert(letter.clone(), v);
                 }
@@ -367,7 +470,8 @@ fn example(
     Ok(None)
 }
 
-/// The letters fixed by an equation each, in the order they are solved: linear in the equation and in none before it.
+/// The letters fixed by an equation each, in the order they are solved: of least degree in the equation and in none
+/// before it.
 fn dependents(
     store: &mut ExpressionStore,
     conditions: &[Condition],
@@ -386,10 +490,14 @@ fn dependents(
             continue;
         };
         // A letter with no condition of its own first: the others may be kept from the value found.
-        let linear = |i: &usize| degree_in(&f.num, *i) == 1 && !used.contains(&letters[*i]);
-        let candidates: Vec<usize> = (0..letters.len()).filter(linear).collect();
-        let free = candidates.iter().copied().find(|&i| own[i].is_empty());
-        let found = free.or(candidates.first().copied());
+        // Linear first: its value is rational where theirs are.
+        let mut candidates: Vec<(i64, bool, usize)> = (0..letters.len())
+            .filter(|&i| !used.contains(&letters[i]))
+            .map(|i| (degree_in(&f.num, i), !own[i].is_empty(), i))
+            .filter(|(d, _, _)| *d > 0)
+            .collect();
+        candidates.sort();
+        let found = candidates.first().map(|c| c.2);
         if let Some(i) = found {
             out.push((letters[i].clone(), to_expression(store, &f.num)?));
         }
@@ -398,26 +506,179 @@ fn dependents(
     Ok(out)
 }
 
-/// The value of `letter` at which `e`, linear in it, is zero, with the other letters at `values`.
-fn solve_linear_at(store: &mut ExpressionStore, e: ExprId, letter: &str, values: &Values) -> Res<Option<ExprId>> {
-    let at = store.substitute(e, values)?;
-    let mut f = Vec::with_capacity(2);
-    for n in [0, 1] {
-        let v = store.integer(n)?;
-        f.push(store.substitute(at, &Values::from([(letter.to_string(), v)]))?);
+/// The conditions with every root, exponential and logarithm replaced by a letter no one can type, and what holds for
+/// those letters: g^q = u^p for u^(p/q), g ≥ 0 for an even root of a real number, g > 0 for an exponential. `None`
+/// without any.
+fn named_functions(
+    store: &mut ExpressionStore,
+    conditions: &[Condition],
+    domain: Domain,
+) -> Res<Option<(Vec<String>, Vec<Condition>)>> {
+    let real = domain == Domain::Real;
+    let mut exprs = Vec::with_capacity(conditions.len());
+    for c in conditions {
+        exprs.push(expression_of(store, c)?);
     }
-    let slope = store.sub(f[1], f[0])?;
-    let Evaluation::Exact(s) = evaluate_exact(store, slope, EvaluationDomain::Real)? else {
+    let mut by: BTreeMap<ExprId, ExprId> = BTreeMap::new();
+    let mut names = Vec::new();
+    let mut facts = Vec::new();
+    for n in store.postorder(&exprs)? {
+        let node = store.node(n).clone();
+        let power = match &node {
+            Node::Pow { base, exponent } => match store.number_value(*exponent).cloned() {
+                Some(q) if q.den.is_one() => continue,
+                Some(q) => Some((*base, q)),
+                None => None,
+            },
+            Node::Apply { .. } => None,
+            _ => continue,
+        };
+        let name = format!("ᛃ{}", names.len());
+        let g = store.symbol(&name)?;
+        names.push(name);
+        if let Some((base, q)) = power {
+            let inner = store.replace(base, &by)?;
+            let (up, down) = (store.integer(q.den.clone())?, store.integer(q.num.clone())?);
+            let (l, r) = (store.pow(g, up)?, store.pow(inner, down)?);
+            facts.push(Condition::binary(ConditionKind::Equal, l, r));
+            if real && q.den.is_even() {
+                facts.push(Condition::unary(ConditionKind::Nonnegative, g));
+            }
+        } else if real && matches!(node, Node::Apply { func: Func::Exp, .. }) {
+            facts.push(Condition::unary(ConditionKind::Positive, g));
+        }
+        by.insert(n, g);
+    }
+    if names.is_empty() {
+        return Ok(None);
+    }
+    let mut out = Vec::with_capacity(conditions.len() + facts.len());
+    for (c, e) in conditions.iter().zip(exprs) {
+        let e = store.replace(e, &by)?;
+        out.push(match c.kind {
+            ConditionKind::Equal | ConditionKind::NotEqual => Condition::binary(c.kind, e, store.integer(0)?),
+            kind => Condition::unary(kind, e),
+        });
+    }
+    out.extend(facts);
+    Ok(Some((names, out)))
+}
+
+/// An equation c·y + r = 0 with a number c ≠ 0 and r a polynomial without y: the letter y, its value −r/c, and the
+/// other conditions with that value in place of y. They hold together exactly when all of them do.
+fn given_outright(
+    store: &mut ExpressionStore,
+    conditions: &[Condition],
+    letters: &[String],
+) -> Res<Option<(String, ExprId, Vec<Condition>)>> {
+    let number = |p: &MPoly| p.terms.keys().all(|k| exps(k).iter().all(|x| *x == 0));
+    for (j, c) in conditions.iter().enumerate() {
+        if c.kind != ConditionKind::Equal {
+            continue;
+        }
+        let e = expression_of(store, c)?;
+        let Some(f) = fraction_of(store, e, letters)?.filter(|f| number(&f.den)) else {
+            continue;
+        };
+        for (i, letter) in letters.iter().enumerate() {
+            let parts = coefficients_in(&f.num, i);
+            if parts.len() != 2 || !number(&parts[1]) {
+                continue;
+            }
+            let (rest, slope) = (to_expression(store, &parts[0])?, to_expression(store, &parts[1])?);
+            let q = store.div(rest, slope)?;
+            let value = store.neg(q)?;
+            let by = Values::from([(letter.clone(), value)]);
+            let mut others = Vec::with_capacity(conditions.len() - 1);
+            for (k, c) in conditions.iter().enumerate() {
+                if k != j {
+                    let other = match c.other {
+                        Some(o) => Some(store.substitute(o, &by)?),
+                        None => None,
+                    };
+                    others.push(Condition {
+                        kind: c.kind,
+                        expr: store.substitute(c.expr, &by)?,
+                        other,
+                    });
+                }
+            }
+            return Ok(Some((letter.clone(), value, others)));
+        }
+    }
+    Ok(None)
+}
+
+/// A value of `letter` at which the polynomial `e` is zero, with the other letters at `values`: the first of its zeros.
+fn solve_at(
+    store: &mut ExpressionStore,
+    e: ExprId,
+    letter: &str,
+    values: &Values,
+    domain: Domain,
+) -> Res<Option<ExprId>> {
+    let at = store.substitute(e, values)?;
+    let Recognition::Form(form) = rational_form(store, at, letter)? else {
         return Ok(None);
     };
-    if matches!(&s, ExactValue::Rational(q) if q.num.is_zero()) {
+    let ExactPoly::Ok(leaf) = exact_polynomial(store, &form.num, domain)? else {
+        return Ok(None);
+    };
+    let degree = match &leaf {
+        LeafPoly::Rational(c) => c.len(),
+        LeafPoly::Algebraic(c) => c.len(),
+    };
+    if degree < 2 {
         return Ok(None);
     }
-    let minus = store.neg(f[0])?;
-    let root = store.div(minus, slope)?;
-    match evaluate_exact(store, root, EvaluationDomain::Real)? {
-        Evaluation::Exact(v) => Ok(Some(value_expression(store, &PointValue::from(v))?)),
-        _ => Ok(None),
+    match zeros_of(store, &leaf, domain)?.into_iter().next() {
+        Some(v) => Ok(Some(value_expression(store, &PointValue::from(v))?)),
+        None => Ok(None),
+    }
+}
+
+/// Whether the conditions, equations and ≠ only, hold at no complex values: 1 = Σ cᵢ·fᵢ over the equations f and
+/// 1 − t·q for every q ≠ 0, with the cofactors cᵢ checked. A denominator is a q of its own.
+fn never_over_c(store: &mut ExpressionStore, conditions: &[Condition], letters: &[String]) -> Res<bool> {
+    let mut zero = Vec::new();
+    let mut nonzero = Vec::new();
+    for c in conditions {
+        let e = expression_of(store, c)?;
+        let Some(f) = fraction_of(store, e, letters)? else {
+            continue;
+        };
+        nonzero.push(f.den);
+        match c.kind {
+            ConditionKind::Equal => zero.push(f.num),
+            ConditionKind::Nonzero | ConditionKind::NotEqual => nonzero.push(f.num),
+            _ => {}
+        }
+    }
+    nonzero.retain(|q| q.terms.keys().any(|k| exps(k).iter().any(|x| *x != 0)));
+    let (n, order) = (letters.len(), Order::Grevlex);
+    let width = n + nonzero.len();
+    let mut inputs: Vec<Poly> = zero.iter().map(|f| to_poly(f, n, width, order, None)).collect();
+    for (k, q) in nonzero.iter().enumerate() {
+        // t·q − 1.
+        let mut p = to_poly(q, n, width, order, Some((n + k, 1)));
+        p.push(Term {
+            e: vec![0; width],
+            c: minus_one(&mut store.ctx)?,
+        });
+        inputs.push(normalize(&mut store.ctx, order, &p)?);
+    }
+    inputs.retain(|p| !p.is_empty());
+    let basis = groebner_tracked(&mut store.ctx, order, &inputs, true)?;
+    let [one] = basis.as_slice() else {
+        return Ok(false);
+    };
+    if one.p.len() != 1 || one.p[0].e.iter().any(|d| *d != 0) {
+        return Ok(false);
+    }
+    match check_cofactors(&mut store.ctx, order, &inputs, one) {
+        Ok(()) => Ok(true),
+        Err(e) if e.code == Code::VerificationFailed => Ok(false),
+        Err(e) => Err(e),
     }
 }
 
@@ -471,22 +732,28 @@ fn choices(lengths: &[usize], max: usize) -> Vec<Vec<usize>> {
 pub fn written(store: &mut ExpressionStore, values: &Values) -> Res<String> {
     let mut out = Vec::with_capacity(values.len());
     for (name, &v) in values {
-        let text = match store.number_value(v) {
-            Some(q) if q.den.is_one() => format!("{}", q.num),
-            Some(q) => format!("{}/{}", q.num, q.den),
-            None => match enclose(store, v, 64)? {
-                Enclosed::Bounds(b) => {
-                    let millionths = &(&b.lo.num * &BigInt::from(1_000_000)) / &b.lo.den;
-                    format!("≈ {:.6}", number_of(&millionths) / 1e6)
-                }
-                _ => "a value without digits".to_string(),
-            },
-        };
-        out.push(if text.starts_with('≈') {
-            format!("{name} {text}")
-        } else {
-            format!("{name} = {text}")
+        out.push(match store.number_value(v) {
+            Some(q) if q.den.is_one() => format!("{name} = {}", q.num),
+            Some(q) => format!("{name} = {}/{}", q.num, q.den),
+            None => format!("{name} ≈ {}", digits(store, v)?),
         });
     }
     Ok(out.join(", "))
+}
+
+fn digits(store: &mut ExpressionStore, v: ExprId) -> Res<String> {
+    if let Evaluation::Exact(ExactValue::Algebraic(RootOf::Complex(c))) =
+        evaluate_exact(store, v, EvaluationDomain::Complex)?
+    {
+        let (re, im) = complex_decimal(&mut store.ctx, &c, 6)?;
+        let sign = if im.starts_with('-') { "" } else { "+" };
+        return Ok(format!("{re}{sign}{im}i"));
+    }
+    Ok(match enclose(store, v, 64)? {
+        Enclosed::Bounds(b) => {
+            let millionths = &(&b.lo.num * &BigInt::from(1_000_000)) / &b.lo.den;
+            format!("{:.6}", number_of(&millionths) / 1e6)
+        }
+        _ => "a value without digits".to_string(),
+    })
 }

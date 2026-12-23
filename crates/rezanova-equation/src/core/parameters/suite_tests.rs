@@ -95,6 +95,7 @@ impl Setup {
 }
 
 /// A verification failure whose reason contains one of `any`.
+#[track_caller]
 fn rejects(r: Res<Evidence>, any: &[&str]) {
     let e = r.expect_err("the verifier accepted a tampered answer");
     assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
