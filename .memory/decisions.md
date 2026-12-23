@@ -4980,3 +4980,12 @@
     - Order: the study, then a literature search, then an outside review.
     - The crate is its own milestone, planned after that review and before Integration 9A's G1.
   - **Delivery:** at the owner's choice ("Own small PR now"), this record goes to main in its own pull request, so every agent sees it before 9A merges.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] The certified-numerics crate gets its own session; four owner decisions after the outside review.
+  - **Owner:** the crate is built and owned by a new session of its own, the numerics session. The Integration session is its first user and reviews its interface. It was first assigned to the Integration session (2026-12-23).
+  - **Parallel work:** one agent extends `rezanova-bigint` (number theory first) while the numerics session builds the crate. Bigint changes the crate needs wait for the crate's plan and are asked in writing, so the interface is designed once.
+  - **Proofs:** every part has a written proof, and every part, each function's error bound included, is machine-checked before the first release ("Both: all checked first"). The proof tool is chosen in its own study step.
+  - **Outside libraries in tests:** frozen data only ("Frozen data only"). MPFR and FLINT never run in automation; their values are generated once and frozen.
+  - **Tables:** about 240 KiB of ready-made tables shipped (up to about 4,600 bits). The owner tells the Graphing agent, the main beneficiary.
+  - **Bigint, decided the same week:** no hand-tuned CPU-specific code and no per-machine tuned switch points. Switch points stay measured once per platform and fixed in the source. The crate's own switch points are one fixed set in bits for every platform.
+  - **Recorded in:** `AGENTS.md` (Sharing), the current state and the journal.
