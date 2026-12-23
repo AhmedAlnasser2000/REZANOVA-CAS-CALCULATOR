@@ -131,3 +131,59 @@ Every combination of signs of the conditions' irreducible factors falls in exact
 | two | `(a-b)x=c` | 3 cases, 3 parameters: PROVEN (2 factors, 9 sign rows, 0 uncovered, 0 in several cases) |
 
 The diode's list holds e^(0·q/(kT)) in two conditions, which is not a polynomial until it is simplified to 1 where kT ≠ 0.
+
+## 5. Shifted ends
+
+Every end, coordinate and condition of a right answer was moved by 1/1000, up and down, one at a time, just before the engine's own checker. "Not shifted" are roots without a closed form. A few of the changed answers may still describe the same set (an end moved to where the rows have no solution anyway).
+
+**Several unknowns with inequalities, and several letters** (the decomposition checker, except the row marked *):
+
+| Problem | Changed answers | Passed today | Passed with Part 5's steps 1 and 3 | Not shifted |
+|---|---|---|---|---|
+| `x^2+y^2<4` | 8 | 5 | 0 | 0 |
+| `y>x^2 ; y<4` | 8 | 5 | 0 | 0 |
+| `x+y<1 ; x>0 ; y>0` | 8 | 4 | 0 | 0 |
+| `x^2+y^2\le 2 ; y=x` | 4 | 2 | 0 | 0 |
+| `xy>1 ; x+y<3` | 12 | 8 | 0 | 0 |
+| `x^2+y^2<4 ; y>x` | 16 | 9 | 0 | 0 |
+| `x-3y>2` | 2 | 1 | 0 | 0 |
+| `x^3+ax+b=0` | 24 | 19 | 0 | 20 |
+| `ax^3=b` | 10 | 0 | 0 | 2 |
+| `x^4+ax^2+b=0` | 34 | 17 | 0 | 28 |
+| `x^2+ax+b<0` * | 8 | 0 | 0 | 0 |
+| `x>a ; x<b` | 8 | 4 | 0 | 0 |
+| `ax^3+bx+c=0` | 90 | 60 | 0 | 40 |
+| **All** | **232** | **134** | **0** | |
+
+**Other kinds,** nothing passed: `x^2<4`, `x^3-2x+1\ge0`, `ax^2<b+c`, `ax+b<cx+d`, `x^2<a`, `ax=b`, `ax^2+bx+c=0`, `x^2=a`, `(a-3)x=b`, `x^3-3x+a=0`, `e^{ax}=b`, `x+y=3 ; x-y=1`, `x^2+y^2=5 ; xy=2`, `x+y+z=1 ; x-y=2`, `y^2=x^3`, `e^x<5`, `\ln x+x=2` (210 changed answers, all caught). In `\sin x=\frac{1}{2}` and `\sin x>\frac{1}{2}` nothing was shifted, because the trial does not reach periodic sets, so they show nothing.
+
+The trial walks a decomposition in the answer's own order, requires every end and condition to land exactly on a computed boundary in every cell, and compares the answer with the problem at every cell's sample. It does not yet check that the end follows the boundary along the whole cell (Part 5, step 2).
+
+**The benchmark:** 17 of the 278 ordinary problems use this checker. All 17 right answers were accepted.
+
+| Problem | Ends and conditions | Extra work | Share of the run |
+|---|---|---|---|
+| w2-cad-001 | 14 | 151,278 | 20% |
+| w2-cad-002 | 8 | 45,008 | 25% |
+| w2-cad-003 | 3 | 5,076 | 15% |
+| w3-ineq-001 | 4 | 6,355 | 18% |
+| w3-ineq-002 | 12 | 15,457 | 21% |
+| w3-qe-001 | 2 | 8,053 | 15% |
+| w3-qe-002 | 2 | 7,934 | 14% |
+| w3-qe-003 | 1 | 5,694 | 13% |
+| w3-qe-004 | 1 | 3,293 | 12% |
+| w3-qe-005 | 1 | 3,285 | 11% |
+| w3-qe-006 | 1 | 12,238 | 11% |
+| w3-qe-007 | 2 | 43,413 | 14% |
+| w3-qe-008 | 3 | 17,706 | 13% |
+| w3-qe-009 | 0 | 16,274 | 40% |
+| w3-qe-010 | 0 | 11,218 | 14% |
+| w3-qe-011 | 2 | 13,579 | 16% |
+| w3-qe-012 | 1 | 6,630 | 13% |
+
+With several letters: x³ + ax + b = 0 costs 1,383,240 extra (64% of the run, 0.16 s in all), ax³ + bx + c = 0 costs 4,064,709 (71%, 0.34 s in all), x⁴ + ax² + b = 0 costs 339,583 (41%). The heavier decomposition problems were not run.
+
+## 6. Related conditions, and degree 3 and above
+
+- Eight problems whose conditions are related to each other, such as (a − 2)(a − 5)x = b, (a + b − 1)x = (a + b − 3)c and (a² + b²)x = c: the sign table proves in all eight that the cases cover every value, without a rule for the order between related factors.
+- Today the solver answers x³ + ax + b = 0, x³ + ax² + bx + c = 0, ax³ + bx + c = 0, x³ = a + b, ax³ = b, x⁴ + ax² + b = 0 and x³ − ax = 0. It does not answer x⁵ + ax + b = 0 or P = T/(v − b) − a/v² for v, because a case would be bounded by a root of degree 3 or more in the other letters (W3).

@@ -22,22 +22,23 @@ The solver's answers were right in everything we tested. The steps around it are
 | "Verified exactly" over a case that was never tested | (a² − 2)x = b |
 | Correct answers rejected | x² + y² = −1; y² = x²(x − 1) |
 | A forgotten point would pass | y² = x²(x − 1) without (0, 0), shown with a planted bug |
+| A wrong end would pass | x² + y² < 4 answered with x up to 1.999 instead of 2, shown with a planted bug |
 
-The evidence is in the [evaluation of Gemini's review](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation.md).
+The evidence is in the [evaluation of Gemini's review](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation.md) and, for the last row, in the [measurements](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/measurements.md) (§5).
 
 **Goals**
 - "Verified exactly" always means proven.
 - A correct answer is never called wrong.
 - The check never needs more memory because the problem has more letters.
 
-**Not goals:** tidier answers, large answers (both EQUATION-TIDY2); proofs for degree 3 and above with several letters (W3); phones; Integration.
+**Not goals:** tidier answers, large answers (both EQUATION-TIDY2); answers the solver does not find today, such as x⁵ + ax + b = 0 (W3); phones; Integration.
 
 ## 2. The owner's decisions (2026-12-23)
 
 1. **"Verified exactly" needs a proof.** Where every case only passed an exact test, the page says "Tested, not proven".
 2. **"Not checked", with the exact reason,** where no method applies. "Verification failed" is kept for a concrete contradiction.
 3. **The stored format gets one word:** `tested`, beside `independent` and `not-applicable`, in schema 7.
-4. **What this gate can prove:** degree 2 with any number of letters, one exponential or logarithm of the unknown (the diode), and one-letter equations of any degree.
+4. **What this gate can prove:** degree 2 with any number of letters, one exponential or logarithm of the unknown (the diode), and one-letter equations of any degree. **Added the same day,** after the owner's papers led to the last fault of §1: regions and inequalities in several unknowns, and degree 3 and above with several letters, wherever the solver answers them (Part 5).
 5. **Order:** this gate, EQUATION-TIDY2, GUIDE-LINKS1, then W3.
 6. **Standing:** fixes are general; partial results are never shown; a stop shows its exact reason.
 
@@ -49,6 +50,16 @@ The evidence is in the [evaluation of Gemini's review](../../../.memory/sessions
 | Tested | every case passed an exact test at one or more points inside it; at least one has no proof | Tested, not proven |
 | Not checked | no method applies, or the check stopped | Not checked, with the reason |
 | Failed | exact values where the answer and the problem disagree | Verification failed, with those values |
+
+**What counts as a proof.** Two things must be shown by exact steps: every claimed solution is one, and none is missing. The engine's checkers do this in three ways today:
+
+| Way | Where | Status |
+|---|---|---|
+| A proof of its own | finite and linear systems, certified numeric roots, splits of systems | Verified |
+| An exact method that covers every value runs again, and every point is put back into the problem | one unknown without letters | Verified. It uses the solver's own code, see §8 |
+| Exact tests at chosen points only | several letters, regions, families of solutions, free unknowns, exponentials in systems | Tested, unless Parts 2 to 5 prove it |
+
+The first build step writes this table out for each of the 15 checker files and tests it with planted errors. That table becomes part of this document.
 
 **Every rejection message in the checker** is sorted into "contradiction" or "no method". The sorted list becomes part of this document. A message may stay under "Failed" only if it comes with exact values, or from a broken certificate of our own; the second kind is named as an internal fault. The engine has 233 messages with the failure code today; part of them are outside the checker and stay.
 
@@ -70,12 +81,14 @@ Scratch copy of the engine, native build, single runs.
 | Which method did the work? | Signs of factors in almost every step; the heavy method (CAD) was needed in one problem |
 | Can we prove that the cases cover every value? | Yes for 42 of 43 case lists, with 3 to 81 rows of signs. The diode's list fails only because it holds an unsimplified e^(0·q/(kT)) |
 | Does stopping the wasted attempt early change answers? | No, on 50 small systems; 10 of them took over 1 s before, none over 0.2 s after |
+| Are ends of regions and of cases really checked? | Not today. One end, point or condition was moved by 1/1000 in 13 problems with several unknowns or letters: 134 of 232 changed answers passed, in 11 of the 13 problems |
+| Does Part 5 close that? | Yes in the trial: all 232 were caught, and all 13 right answers and the benchmark's 17 problems of this kind were accepted. It costs 11% to 40% of a benchmark run's work (at most 0.03 s in all) and 71% for ax³ + bx + c = 0 with three letters (0.34 s in all) |
 
 **One kind did not finish:** ax² = b + c + … with a > 0 and 10 letters ran past 60 s, and I did not run it with 12. There the *solver* is slow, because it asks CAD about many letters while applying a > 0. Part 2 treats it.
 
 Inputs and results are in the [measurements](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/measurements.md).
 
-## 6. The work, in five parts
+## 6. The work, in six parts
 
 ### Part 1. The better route first
 The old route tries the unknowns in a fixed order. When its equation contains an irreducible factor of odd degree 3 or more that is not of the form c·yⁿ + r, the route is certain to refuse at the end. It will now refuse before the work. The general route, which already picks its free unknown by degree, then runs.
@@ -90,6 +103,7 @@ The old route tries the unknowns in a fixed order. When its equation contains an
 
 The solver uses it when applying assumptions; the checker uses it to compare the full and the shortened answer. The grid is deleted.
 - **What the checker proves:** each full case is impossible under the assumptions, or implies a shortened case with the same solutions; and cases with different solutions never hold together. A condition that could be undefined must also be proven defined.
+- **In reserve:** three more cheap rules from Dolzmann and Sturm (1997): two factors that differ by a constant have a known order (a − 2 > a − 5); a sum of terms of one sign is zero only if each term is; and other conditions may be reduced by the case's own equations. None of the measured problems needs them, eight with related conditions included. A rule is added only with a problem that needs it.
 - **Done when:** the diode is verified in the browser, and sums and squares with 1 to 10 letters finish under one fixed limit of work and memory.
 
 ### Part 3. Proof of a full list of cases
@@ -97,7 +111,7 @@ The solver uses it when applying assumptions; the checker uses it to compare the
 2. **Each case,** for the shapes in decision 4:
    - **degree 2 or less:** by the identity 4a(ax² + bx + c) = (2ax + b)² − (b² − 4ac), with the signs of a and of b² − 4ac fixed by the case;
    - **one exponential or logarithm:** e^(αx+β) takes every positive value exactly once when α ≠ 0, and the same for the logarithm;
-   - **one letter, any degree:** the checker finds the critical values of the letter itself. Between two of them the number of real roots cannot change, so one exact test in each gap and at each critical value is a proof.
+   - **one letter, any degree:** the checker finds the critical values of the letter itself: where the leading coefficient, the discriminant or an excluded denominator is zero, and where two of the equation's factors share a root. Between two of them the number of real roots cannot change and no root crosses another (Lazard and Rouillier 2007, Proposition 6), so one exact test in each gap and at each critical value is a proof. The critical values themselves are always tested; that theorem says nothing about them.
 3. **Otherwise** each case gets at least one exact point inside it, found by the prover, and the status is "Tested". If a case has no known point, the status is "Not checked" and names the case.
 - **Done when:** the planted bugs of the evaluation are caught, with exact values in the message.
 
@@ -107,7 +121,19 @@ The solver uses it when applying assumptions; the checker uses it to compare the
 3. **Forgotten points:** each unknown of a piece is solved from one equation with the later unknowns as letters. That is a list of cases, so Part 3 proves it, including that nothing is missing.
 - **Done when:** the nine correct systems are accepted, and y² = x²(x − 1) without (0, 0) is refused.
 
-### Part 5. The page, the format and the Guide
+### Part 5. Regions, and degree 3 and above with several letters
+Today a second decomposition, in another order of the letters, samples the answer once per cell. The ends that the *answer* claims are not among its boundaries, so an end that is slightly wrong falls between two samples.
+
+The checker will also walk the cells in the answer's own order:
+1. **Every end is a boundary.** In each cell, each end and each condition of the answer must land exactly on a boundary that the checker computed from the problem.
+2. **All along the cell, not only at its sample.** The end satisfies the boundary's polynomial identically, and it is defined and continuous over the cell. Boundaries never meet inside a cell, so the end stays on the same one.
+3. **One exact test per cell** then proves the whole cell, because neither the problem nor the answer changes inside it.
+
+The second decomposition stays as independent evidence. If step 2 cannot be decided, the status is "Tested".
+- **Measured so far:** steps 1 and 3. Step 2 is built and measured first; if it costs much more than the trial, I come back to you.
+- **Done when:** every shifted end, point and condition is refused with exact values, over the whole benchmark.
+
+### Part 6. The page, the format and the Guide
 - `tested` in the result format, in Rust and TypeScript, with its test records.
 - The four statuses and their sentences on the page; exact values shown for a failure.
 - The Guide's article on verification, with worked examples run on the real engine.
@@ -117,7 +143,7 @@ The solver uses it when applying assumptions; the checker uses it to compare the
 
 - **Growth:** every kind of check with 1 to 10 letters under a fixed limit.
 - **Right answers never called wrong:** the nine systems, Gemini's five solvable tests, and the whole benchmark.
-- **Wrong answers never verified:** one case, condition, point or sign changed in a right answer, over the benchmark; and the planted solver bugs.
+- **Wrong answers never verified:** one case, condition, point or sign changed in a right answer, over the benchmark; the planted solver bugs; and every end, point and condition of every benchmark answer moved by 1/1000 in both directions.
 - **Letter names:** each benchmark system with its letters renamed gives the same answer within the same limit.
 - **Benchmark:** the 13 small problems with several letters join it, since only 6 of its 278 ordinary problems have several letters.
 
@@ -127,9 +153,20 @@ The solver uses it when applying assumptions; the checker uses it to compare the
 |---|---|
 | Solver and checker share one prover, so one bug could mislead both | The checker recomputes the sign table itself and re-evaluates every example point. For CAD it uses another order of the letters |
 | Some answers change from "Verified" to "Tested" | Expected and honest. You get the full list before the records change |
+| For one unknown without letters, the check runs the solver's own exact method again, so one bug could pass twice | Every point is also put back into the problem. A second way of counting roots is noted for W3 |
+| Part 5 trusts our own decomposition | The second decomposition in another order stays beside it |
+| Part 5 is measured on small problems; the heavier decomposition problems were not run | It has its own work limit. Running out gives "Tested", never a crash |
 | CAD is slow with many letters | It runs last and under its own limit. Running out gives "Tested" or "Not checked", never a crash |
 | The solver stays slow at 10 letters | Measured first in Part 2. If signs and examples do not fix it, I come back to you before going on |
 
 ## 9. After approval
 
-A written plan with the exact files, tests and steps goes to the dossier. The build follows in the five parts above, pushed after each one. No pull request until the owner asks.
+A written plan with the exact files, tests and steps goes to the dossier. The build follows in the six parts above, pushed after each one. No pull request until the owner asks.
+
+## 10. What the owner's papers changed
+
+Six papers arrived on 2026-12-23; what each gives is in the [source list](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/sources.md).
+
+- **This gate:** Part 5 is new. Part 3 names the critical values exactly. Part 2 has three rules in reserve.
+- **W3:** how to join the proofs of single cases into one (Eifler's thesis), cases that cover everything by construction (Kapur, Sun, Wang), and cubics with several letters without radicals (Weispfenning 1994).
+- **EQUATION-TIDY2:** the rules for merging and shortening conditions (Dolzmann, Sturm).
