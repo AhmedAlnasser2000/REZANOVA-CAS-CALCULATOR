@@ -276,3 +276,24 @@ fn wrong_root_sets_over_c_are_not() {
         assert_eq!(found == Ok(Evidence::Proven), right, "{found:?}");
     }
 }
+
+/// Over ℂ, a root where a denominator is zero is no solution: (x⁵ − a)/x = 0 has every root of x⁵ − a only while 0 is
+/// not one of them, so one root set for every a is wrong at a = 0.
+#[test]
+fn a_root_set_stays_away_from_an_excluded_value() {
+    let json = r#"["Equal",["Divide",["Subtract",["Power","x",5],"a"],"x"],0]"#;
+    let mut p = solve(json, Domain::Complex);
+    let right = p.cases.clone();
+    assert!(right.len() > 1, "a = 0 is a case of its own");
+    assert_eq!(p.check(right), Ok(Evidence::Proven));
+    let set = SolutionSet::RootSet {
+        variables: vec!["x".to_string()],
+        poly: crate::core::test_support::read(&mut p.s, r#"["Subtract",["Power","x",5],"a"]"#),
+    };
+    let one = vec![Case {
+        conditions: Vec::new(),
+        set,
+    }];
+    let found = p.check(one);
+    assert_ne!(found, Ok(Evidence::Proven), "wrong at a = 0");
+}

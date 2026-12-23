@@ -240,13 +240,17 @@ fn a_step_that_is_no_period_is_refused_with_the_member() {
     let SolutionSet::PeriodicSet(mut ps) = set else {
         panic!("one periodic set");
     };
-    ps.period = PointValue::Expression(s.constant("pi").unwrap());
-    rejects(
-        &mut s,
-        &problem,
-        &with(SolutionSet::PeriodicSet(ps), &proof),
-        "a repeated point of the answer",
-    );
+    let pi = s.constant("pi").unwrap();
+    ps.period = PointValue::Expression(pi);
+    let both = with(SolutionSet::PeriodicSet(ps.clone()), &proof);
+    rejects(&mut s, &problem, &both, "a repeated point of the answer");
+    // π/6 alone is right at k = 0; the row repeats after two steps, and the second member is wrong.
+    let sixth = s.fraction(1, 6).unwrap();
+    let sixth = s.mul(&[sixth, pi]).unwrap();
+    ps.components = vec![pt(sixth)];
+    let one = with(SolutionSet::PeriodicSet(ps), &proof);
+    rejects(&mut s, &problem, &one, "a repeated point of the answer");
+    assert_eq!(s.ctx.refutation(), Some("x ≈ 3.665191"));
 
     let json = r#"["Equal",["Exp","x"],-3]"#;
     let mut s = store();

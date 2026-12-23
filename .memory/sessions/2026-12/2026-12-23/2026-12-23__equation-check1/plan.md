@@ -127,4 +127,4 @@ Built 2026-12-23 with Task 4's proof instead of two routes of its own (`cad/prov
 - [x] The four statuses and the 13 sentences, each checked against its checker.
 - [x] The list of answers that change from Verified to Tested goes to the owner. **Stop until the owner agrees,** then re-record.
 - [x] The several-letter problems join the benchmark (14, with answers derived by hand); the growth and letter-name tests run over it.
-- [ ] The Guide's article with examples run on the real engine; Playwright pictures of each status; the completion report and verification summary.
+- [x] The Guide's article with examples run on the real engine; Playwright pictures of each status; the completion report and verification summary.
