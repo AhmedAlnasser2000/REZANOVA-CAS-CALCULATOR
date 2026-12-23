@@ -4959,3 +4959,24 @@
   - **The desktop app:** "Open the browser (Recommended)" with Tauri's official opener plugin. Told it adds 35 Rust crates on Linux, the owner kept it ("option 2"); not chosen: our own small command with no new crates. Scoped to the Patreon and GitHub Sponsors pages only.
   - **The README:** "Badge and section (Recommended)".
   - **Merge:** only after the owner publishes the Patreon page.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] A shared certified-numerics crate: a deliberate exception to the no-shared-math rule (owner).
+  - **The decision:**
+    - Certified arbitrary-precision numerics go in one new crate beside `rezanova-bigint`, not inside it: big binary floats, balls with proved error bounds, π, e, log 2, and exp, log, sin, cos, atan.
+    - The Integration session builds and owns it.
+    - Owner: "new shared crate, built by this Integration session", and "yes i give this new crate an exception and all agents shall pay attention to that".
+  - **Why:**
+    - Equation (W2a's private ball, W4), Graphing (X3b) and Integration 9A (proving quantities nonzero; logarithms for relation finding) each planned their own copy.
+    - Proved error bounds are the hardest numerics to get right.
+    - Bigint stays integers only (BIGINT4's "Not built: floats, intervals" stands for bigint itself).
+  - **Rules:**
+    - No workspace builds its own any-precision floats, balls or elementary functions.
+    - Equation's W2a ball and Graphing's X3b plan are reconciled by their own sessions.
+  - **Arb and FLINT:**
+    - The owner asked for them to be cloned, built, tested live and studied for notes ("never we shall copycat anything since it is our own code").
+    - Clones stay outside the repository; nothing is copied, translated or linked.
+  - **Where recorded:** `AGENTS.md`, under the shared-math rule and the Rust core's **Sharing**.
+  - **What comes next:**
+    - Order: the study, then a literature search, then an outside review.
+    - The crate is its own milestone, planned after that review and before Integration 9A's G1.
+  - **Delivery:** at the owner's choice ("Own small PR now"), this record goes to main in its own pull request, so every agent sees it before 9A merges.

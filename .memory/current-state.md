@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-12-20
+Last updated: 2026-12-23
 
 ## Purpose
 
@@ -223,6 +223,12 @@ Persistence boundary:
 - Older saved data keeps loading: the shell's saved mode and variables are ignored and dropped by the next save (browser and desktop), retired History fields are dropped on load, and old Calculus's History rows are removed and counted in the notice.
 
 ## Workspace Runtime Boundaries
+
+**Shared math between workspaces:** only two things.
+- `rezanova-bigint`.
+- Since 2026-12-23, by the owner's deliberate exception to the no-shared-math rule, one shared certified-numerics crate: balls with proved error bounds, π, e, log 2 and the elementary functions.
+  - The Integration session builds and owns it. It is not built yet; its milestone follows an outside review.
+  - No workspace builds its own any-precision floats, balls or elementary functions (`AGENTS.md`, **Sharing**).
 
 App runtime request-building uses narrow public request facades for guided workspaces:
 
