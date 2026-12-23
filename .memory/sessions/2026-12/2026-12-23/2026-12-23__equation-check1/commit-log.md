@@ -19,4 +19,5 @@ Branch `claude/equation-check1`, from `main` at `33591108`.
 
 - EQUATION-CHECK1 planning: the owner's decisions, the opus-5.6 family and Gemini's review with its evaluation; `b9ae7a31`
 - EQUATION-CHECK1 design: the specification for the owner's approval, with its measurements; `94f6b9eb`
-- EQUATION-CHECK1 design refined with the owner's papers: Part 5, proofs for regions and for degree 3 and above with several letters (this commit)
+- EQUATION-CHECK1 design refined with the owner's papers: Part 5, proofs for regions and for degree 3 and above with several letters; `0f5930c5`
+- EQUATION-CHECK1 implementation plan, and the approval recorded (this commit)
