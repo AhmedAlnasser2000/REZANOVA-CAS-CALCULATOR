@@ -4992,3 +4992,32 @@
   - **Proposed, decided at G0b:** split G9 into G9a (curve and places), G9b (divisors and Riemann–Roch) and G9c (Hermite, residues, the logarithmic part, the proof). If G3 takes Hess's route, the integral-model stack and factoring over Q(c) move into G3.
   - **The owner's decisions 11 and 12** (proved theorems only, Schanuel not assumed; certified numerics from the shared crate) are recorded in the spec.
   - **The handoff** goes to the owner, who sends it to the outside reviewer.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G0b: the outside review checked; two owner decisions; the gate list changed.
+  - **Decision 13 (owner, "Yes, all three"):** decision 5's stated nonzero conditions cover:
+    - every denominator built from assumed-independent constants;
+    - every logarithm's argument;
+    - the leading coefficient and the discriminant behind every formal root sum.
+  - **Decision 14 (owner, "Right after the builder"):** the gate list, renumbered in build order.
+    - G1: exact symbolic constants.
+    - G2: factoring and GCD over Q(c)(α), from the old G8.
+    - G3: the mixed field.
+    - G4: constants by Gao's method.
+    - G5: admission.
+    - G6: the builder.
+    - G7: relations with certified numerics, which waits for the shared crate.
+    - G8–G10: the layers and splitting fields.
+    - G11a–c: curves.
+    - G12: torsion.
+    - G13: the finale.
+    - Pull requests: G1–G7, G8–G12, G13.
+  - **Corrections adopted:**
+    - Baker's hypothesis: the logarithms are Q-independent, not the numbers multiplicatively independent;
+    - Hermite–Lindemann's wording, and the Gel'fond–Schneider row;
+    - the wording of regular extensions;
+    - the builder's order;
+    - G11c's guard.
+  - **Read in full and adopted:** Gao's constants method; torsion by specialization both ways (Masser–Zannier 2020); Ge's complete relation algorithm (the open account by Babai et al.), with the reviewer's version refined (Voutier Cor. 2; rank certificate and HNF saturation).
+  - **Dropped:** Hess's route in the constants gate; FLATTER and BLASTER.
+  - **Fixtures F1–F3, P1, P2 and N3** checked exactly.
+  - **Results:** in the spec's §9.

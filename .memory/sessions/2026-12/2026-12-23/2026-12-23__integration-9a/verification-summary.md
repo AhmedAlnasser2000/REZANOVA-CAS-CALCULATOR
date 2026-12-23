@@ -29,5 +29,11 @@
   - five literature batches read in full.
   - Records: `npm run test:memory-protocol` and `git diff --check`.
 
+- **G0b (2026-12-24), study only, in scratch:**
+  - the reviewer's fixtures F1–F3, P1 and N3 checked exactly (sympy, throwaway environment);
+  - Gao's kernel dimension mod p compared with the true constant degree on G0a's seven curves (agrees);
+  - papers read in full: Gao 2001 preprint, Chèze–Lecerf 2007, Masser–Zannier 2020, Babai et al. 1995, Zheng and Xia 2018, Zheng 2019, Kreuzer–Walsh 2023, Voutier 1996.
+  - Records: `npm run test:memory-protocol` and `git diff --check`.
+
 ## Not checked yet
 - Everything built: G1 on.

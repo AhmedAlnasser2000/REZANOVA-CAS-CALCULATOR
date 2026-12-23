@@ -58,6 +58,22 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
     - G1's proofs that a quantity is nonzero, and its logarithms for relation finding, use it.
     - Those numeric parts wait for the crate's ball core and its exp and log.
 
+2026-12-24 (G0b, after the outside review, checked against the literature):
+13. **Decision 5's conditions are refined.** An answer over constants only assumed independent states three kinds of nonzero condition:
+    - every denominator built from those constants;
+    - every logarithm's argument;
+    - the leading coefficient and the discriminant behind every formal root sum.
+
+    Example: ∫ (c₂ − 2c₁)/((c₂ − 2c₁)x) dx = log((c₂ − 2c₁)x) has no such denominator, yet gives log 0 at c₂ = 2c₁.
+14. **The gate list is reviewed and renumbered in build order (§4):**
+    - factoring and GCD over Q(c)(α) move up to G2, because G4 and the builder need them;
+    - the constants use Gao's method (G4);
+    - finding relations with certified numbers becomes G7, right after the builder, so the first pull request waits for the numerics crate's ball core with exp and log;
+    - the old G9 becomes G11a–c;
+    - three pull requests: G1–G7, G8–G12, G13.
+
+    This supersedes decision 8's numbering.
+
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
 - **The structure theorem with algebraic levels.** Bronstein's book, Theorem 9.3.1 (Risch 1979) and Corollary 9.3.1
@@ -69,13 +85,15 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 - **Constants.** Corollary 3.3.1 (constants of an algebraic extension = algebraic closure of the old constants) and
   monomials keep constants, so a tower's constants are its elements algebraic over its constant base. Chèze–Lecerf
   2007: the same field is the field of definition of the absolute factors.
-- **Regular extensions** (Bronstein 1990, p. 128): each algebraic level needs the algebraic closure of the field
-  below in it (y² = x over Q(x)(eˣ) lives over Q(x)(√x)); 9B–9D assume it.
+- **Regular extensions** (Bronstein 1990, p. 128): for a transcendental level t over k, each algebraic level above it
+  needs the algebraic closure of k (the field *below t*) in the extension. y² = x over Q(x)(eˣ) lives over Q(x)(√x), so the
+  algebraic level moves below t and the new constants are computed again (wording made exact at G0b); 9B–9D assume it.
 - **Blake does not check the constants** (Part II, (T4) "out of scope"): 9A does, with a certificate.
 - **Independence that can be proved.** The full table, with pages, is in `literature-notes.md`.
   - **Exponentials:** e^{α₁}, …, e^{αₙ} with algebraic αᵢ that are linearly independent over Q are algebraically independent (Lindemann–Weierstrass). Baker 1975, Thm 1.4 (p. 6), also decides whether Σβᵢe^{αᵢ} = 0.
-  - **One logarithm:** log α is transcendental for algebraic α ≠ 0, 1 (Hermite–Lindemann), π included.
-  - **Several logarithms:** only linearly independent over Q̄, together with 1, when the αᵢ are multiplicatively independent (Baker 1975, Thm 2.1, p. 10). Also β₀ + Σβᵢ log αᵢ ≠ 0 whenever β₀ ≠ 0 (Thm 2.2, p. 11). So once the multiplicative relations are known (G1), whether a linear form in logarithms is zero is decided exactly.
+  - **One logarithm:** every nonzero logarithm of a nonzero algebraic number is transcendental (Hermite–Lindemann), π included.
+  - **Gel'fond–Schneider:** α^β is transcendental for algebraic α ≠ 0, 1 and algebraic irrational β (2^{√2}; e^π = (−1)^{−i}). Baker's Thm 2.1 implies it.
+  - **Several logarithms:** if log α₁, …, log αₙ are linearly independent **over Q**, then 1, log α₁, …, log αₙ are linearly independent over Q̄ (Baker 1975, Thm 2.1, p. 10). Multiplicative independence of the αᵢ is not the hypothesis. With complex branches the two differ: log 4 − 2·log 2 can be 2πi (corrected at G0b). Also β₀ + Σβᵢ log αᵢ ≠ 0 whenever β₀ ≠ 0 (Thm 2.2, p. 11). So once the multiplicative relations are known (G1), whether a linear form in logarithms is zero is decided exactly.
   - **π with e^{π√d}:** algebraically independent (Nesterenko 1996, Cor. 6, p. 1322; Gramain, ICM 1998, Cor. 5, p. 176).
   - **Gel'fond's α^β, α^{β²} (β cubic):** independent (Baker, Cor. of Thm 12.1, p. 118). These are not met in 9A's integrands.
   - **Open:**
@@ -91,7 +109,17 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
   - Zero comes only from the theorems above or from exact algebra.
 - **Relations (G1).**
   - **Rational arguments:** exact by factoring (logarithms of primes; every e^{p/q} a power of one e^{1/L}).
-  - **Algebraic arguments:** candidates by LLL or PSLQ, each checked exactly in the number field. Proving that no other relations exist needs a complete algorithm: Ge 1993, to which Lenstra–Silverberg 2018 (Prop. 8.2) defer.
+  - **Algebraic arguments:** Ge's complete algorithm, from its only open account (Babai–Beals–Cai–Ivanyos–Luks, DIMACS TR 95-32).
+    1. A coprime-base refinement of the ideals (αᵢ), then the integer kernel. No integer factoring.
+    2. LLL on the units' logarithms. Each relation found is proved by Voutier's bound (Cor. 2, 2/(log 3d)³). Completeness is certified by the rank (one nonzero ball determinant) and an HNF saturation.
+    3. Exact roots of unity.
+  - **Exact fast paths come first:** rationals, exponentials, and roots of one polynomial (Zheng 2019).
+  - **Then the logarithms' own relations:** L_log = {m ∈ L : (1/2πi) Σ mᵢ log αᵢ = 0}. That quantity is an integer for m ∈ L, so a certified ball of radius < ½ decides it. Baker then decides linear forms on a basis of the logarithms.
+- **Constants of a curve over Q(c) (G4):** Gao's method (Gao 2003, Thm 2.3: characteristic 0 and gcd(F, F_y) = 1).
+  - The solution space G maps bijectively onto k′ by g ↦ g/F_y (ours; reviewed at G0b), so dim G = [k′ : k].
+  - k′ = k is certified by kernel dimension 1 at a specialization mod p, since rank only drops. Otherwise r exact kernel vectors, the generator's minimal polynomial checked in K, and the absolute factor's norm checked against F.
+  - The residue-degree divisibility test, [k′ : k] dividing every place's degree, is a sound but incomplete shortcut (y² = −(x² + 1)).
+- **Torsion over Q(c) (G12):** in characteristic 0, specialization at a good point is injective on torsion, isotrivial curves included. The decision runs both ways: non-torsion at c⁰ proves non-torsion; order N at c⁰ calls for ℓ(ND) over the exact constant field. Torsion at a specialization alone never proves torsion (Masser–Zannier 2020; at e = 1/8, P₊ on y² = x³ + e becomes a point of order 6, yet P₊ is non-torsion).
 
 ## 4. The gates (build order; each reported before its commit)
 
@@ -99,47 +127,54 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | --- | --- | --- |
 | C0 (built) | Records: 9A planned (spec, roadmap row reworded, decisions 1–9, journal, current state, dossier); INTEGRATION-TS-REMOVAL (#119) and DEAD-CODE-REMOVAL1 (#142) closed; the 2026-12-20 answer lifecycle in the roadmap. | Memory check green. |
 | G0a (done 2026-12-24, §8) | Study, read-only, before the outside review: where each Rust layer assumes constants in Q or a number field and what it needs over Q(c₁, …), with sizes; the fixture corpus checked exactly (scratch); both constants methods over Q(c₁, …) tried on real cases; the independence table drafted; the review handoff refined with these results. | G0a report; the refined handoff. |
-| G0b | The outside review checked against the literature; the constants method and the independence table settled. | G0 report; the gate list confirmed or changed (recorded the same day). |
-| G1 | Symbolic constants: Q(c₁, …, c_k) and its algebraic extensions as one exact field type; each symbol's source (e^α, log β) and independence certificate or "assumed"; relations found and normalized (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}). | Field laws, relation normal forms, certificates replayed. |
-| G2 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; algebraic levels proved irreducible and separable over their actual parent. | Laws, derivation checks, irreducibility certificates. |
-| G3 | Constants of a mixed tower (the algebraic route) and each algebraic level's regular extension (the algebraic closure of the field below in it). | P4 finds √2; y² = x over Q(x)(eˣ) adds no constant and lives over Q(x)(√x); certificates replayed. |
-| G4 | e^/log admission by the structure theorem: W kept along the tower; the rational-coefficient system with number-field and symbolic constants; a dependent level's invariant (replacement, refined generator θ = θ′ᵈ, or a new constant symbol); branch constants fixed by region. | Every admission replayed with producers refused; dependent cases give their invariants. |
-| G5 | The builder: expression → reduced, certified mixed tower (structure theorem before each new e^/log; fractional refinement; radicals of exponentials absorbed, Blake II Lemma 3.2; Cherry's reducedness; irreducibility over the actual parent); the integrand as an element. | Blake's dependent cases, the review's P1–P9 and N1–N8 built; first pull request. |
-| G6 | The rational and exponential layers (PORT1–2) over symbolic constants. | Frozen vectors unchanged; new constant cases. |
-| G7 | The logarithmic and exponential towers (PORT3) over symbolic constants: each descent to Q classified (rational unknowns stay over Q, constant unknowns over Q(c₁, …)). | Same. |
-| G8 | Number fields over symbolic constants (GCD, norms, factoring, splitting and rupture fields over Q(c₁, …)(α)). | Same, with exact checks. |
-| G9 | Algebraic curves over symbolic constants: integral bases, constants, places, divisors, Riemann–Roch, Hermite reduction, residues. | Same; `records-alg.jsonl` unchanged. |
-| G10 | Torsion and non-torsion over symbolic constants: specialize the constants at a good rational point and reuse PORT4's proofs there (torsion injects under good specialization; non-torsion there proves non-torsion); torsion witnesses by Riemann–Roch over Q(c₁, …); the decision. | Same; second pull request. |
-| G11 | The finale: the corpus end to end (towers built and certified; integrals the existing layers decide, decided over symbolic constants); proof formats and replay; 9A's frozen vectors and canonical records; both WebAssembly builds. | Third pull request. |
+| G0b (done 2026-12-24, §9) | The outside review checked against the literature: three papers' worth of leads read in full, each claim adopted, refined or dropped; the constants method and the independence table settled; the gate list changed (decision 14). | The G0 report (§8, §9); the list recorded the same day. |
+| G1 | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
+| G2 | Factoring and GCD over Q(c₁, …)(α), from the flat view (certified multivariate factoring over Z) (from the old G8). | Exact checks: products, norms, irreducibility certificates. |
+| G3 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; an algebraic level can be inserted below existing transcendental levels; algebraic levels proved irreducible over the algebraic closure of the constants (Capelli) and separable. | Laws, derivation checks, irreducibility certificates. |
+| G4 | Constants of a mixed tower and each algebraic level's regular extension, by Gao's method level by level (§3), with the residue-degree test as a shortcut. | G0a's seven curves (2, 2, 1, 3, 1, 1, 4); P4 finds √2; y² = x over Q(x)(eˣ) moves below eˣ; certificates replayed. |
+| G5 | Exponential and logarithmic admission by the structure theorem: the differentiated system solved first, its constant offset found in the constant field; W kept along the tower; number-field and symbolic constants; a dependent level's invariant (replacement, refined generator θ = θ′ᵈ, or a new constant symbol); results over assumed constants marked; branch constants fixed by region. | Every admission replayed with producers refused. |
+| G6 | The builder: expression → reduced, certified mixed tower, in the reviewed order: constants normalized; exponentials pre-reduced (Cherry; constants into the constant field); logarithm arguments factored; fractional refinement across siblings (Blake's lemmas checked first, preprints); each radical admitted at once (irreducible over the closure of the constants, hidden constants extracted, levels above re-checked after a refinement); then the structure theorem; a well-founded order so it terminates. | Blake's dependent cases, the review's fixtures (F1–F3, P1, P2), canonical towers for reordered inputs. |
+| G7 | Relations among constants with certified numerics: Ge's complete algorithm for algebraic arguments, the logarithms' own relation lattice (branch integers by balls), each relation and the rank certified. Uses the shared certified-numerics crate; waits for its ball core and exp/log. | Relations proved, completeness certified, F3 found; first pull request. |
+| G8 | The rational and exponential layers (PORT1–2) over symbolic constants. | Frozen vectors unchanged; new constant cases. |
+| G9 | The logarithmic and exponential towers (PORT3) over symbolic constants: each descent to Q classified (rational unknowns stay over Q, constant unknowns over Q(c₁, …)). | Same. |
+| G10 | Splitting and rupture fields over Q(c₁, …)(α) for curve residues (the rest of the old G8). | Same, with exact checks. |
+| G11a | Algebraic curves over symbolic constants, I: the curve over C(x), integral bases, places. | Same; `records-alg.jsonl` unchanged. |
+| G11b | II: divisors and Riemann–Roch (Hess's L(0) as an assertion). | Same. |
+| G11c | III: Hermite reduction, residues, the logarithmic part and the proof; it never says "not elementary" before G12 is wired ("undecided, torsion pending"). | Same. |
+| G12 | Torsion and non-torsion over symbolic constants, both ways: a good rational point certified (reduced fibre, no degree drop, δ over every point, covers étale); non-torsion there proves non-torsion; order N there calls for ℓ(ND) over the exact constant field. | Same, with N3 and the e = 1/8 case; second pull request. |
+| G13 | The finale: the corpus end to end (towers built and certified; integrals the existing layers decide, decided over symbolic constants); proof formats and replay; 9A's frozen vectors and canonical records; both WebAssembly builds. | Third pull request. |
 
 ## 5. Why these gates
 
 - **One certified object per gate.** Each gate ends with something that has its own checker and proof replay: a
   field, a constant field, an admission, a builder, one layer over symbolic constants. Gates are reported before
   their commits, and a reportable unit has to be checkable on its own.
-- **Strict dependency order.** G1 before G2: every coefficient lives in the constant field, so the mixed field is
-  built on symbolic constants once instead of being rebuilt on them later. G3 before G4: Theorem 9.3.1 assumes the
-  constants of the tower so far are known. G4 before G5: the builder composes admissions. G6–G10 follow the
-  layers' own dependencies: only the algebraic layer uses number fields (G8 before G9), and torsion comes last
-  because it needs curves and reuses PORT4 at a specialization.
+- **Strict dependency order (renumbered at G0b).**
+  - **G1 before everything:** every coefficient lives in the constant field, so the mixed field is built on symbolic constants once, not rebuilt later.
+  - **G2 next:** G4's constants and G6's irreducibility tests factor over Q(c)(α).
+  - **G3 before G4:** the constants are computed in the mixed field.
+  - **G4 before G5:** Theorem 9.3.1 assumes the tower's constants are known.
+  - **G5 before G6:** the builder composes admissions.
+  - **G7 after the builder** (the owner's choice), so relations are complete before the layers.
+  - **G8–G12 follow the layers' own dependencies:** only the algebraic layer uses splitting fields (G10 before G11). Torsion comes last because it needs curves and reuses PORT4 at a specialization.
 - **Size.** The layers that must work over symbolic constants hold about 55,000 code lines (rational 2.1k,
   exponential 2.4k, towers 8.8k, number fields 5.0k, algebraic curves 27.2k, finite fields and reduction 6.3k). My
   first list put them in three gates; one gate per slice keeps each review bounded and lets each slice's frozen
-  vectors prove nothing changed. G9 is still the largest; if G0 shows it must split, the split is recorded the same
-  day.
+  vectors prove nothing changed. G0a's sizing split the curves into G11a–c (about 6,100, 4,400 and 7,200 lines); G0b moved factoring over Q(c)(α) up to G2 and
+  put numeric relations right after the builder (G7, decision 14).
 - **Not more.** The tower gates are each one object whose parts are only testable together (arithmetic and
   derivation in G2; the system and its invariants in G4).
 - **G0 can change the list.** The constants method over Q(c₁, …) and the review's findings are settled there.
 
 ## 6. Delivery and verification
 
-- Three pull requests (G1–G5, G6–G10, G11), opened when you say. Each gate committed once verified and reported.
+- Three pull requests (G1–G7, G8–G12, G13), opened when you say. The first waits for the certified-numerics crate (G7). Each gate committed once verified and reported.
 - Rust only: the touched modules' tests and their dependents; new vectors from exact computations; every certificate
   replayed with producers refused; the frozen vectors and canonical records unchanged; clippy, fmt, file sizes,
   license headers, the memory check; planted faults and the full check list once on the final code; WebAssembly
   parity where exported.
 
-## 7. The outside review (between G0a and G0b)
+## 7. The outside review (between G0a and G0b; done, §9)
 
 The outside review: a self-contained handoff (claims M1–M8, seven questions, the gate list, the literature status) is
 refined with G0a's results and goes to an outside reviewer through the owner. Each answer is checked against the literature and recorded, with what is
@@ -181,12 +216,45 @@ Read-only study on `main` `33591108d`. Scratch work is in the branch's git-ignor
 - **Fixtures.** 19 cases pass exact differentiation: the seven earlier review cases, hidden constants (√2, √c), dependent exponentials needing refinement, forced symbolic constants (e³, log 2), the reduced-tower rewrite, and the branch case. The branch case gives −2πi at x = −1 without the stated region.
   - Missing: a case where a wrong constants computation gives a false "not elementary".
 - **Literature.** Five batches, read in full with pages recorded. The independence table, zero tests and relation finding are in §3.
-- **Proposed gate change** (decided at G0b):
+- **Proposed gate change** (decided at G0b, decision 14; the old G9 is now G11a–c):
   - **Split G9 in three:**
     - G9a, the curve over C(x) and places: 6,090 lines, 39 places;
     - G9b, divisors and Riemann–Roch: 4,390 lines, 42 places;
     - G9c, Hermite reduction, residues, the logarithmic part and the proof: 7,176 lines, 101 places, holding all the new code.
   - **If G3 takes Hess's route,** the integral-model stack and factoring over Q(c) move into G3.
+
+## 9. G0b results (2026-12-24)
+
+The reviewer's reply was checked point by point. Three helpers read the decisive sources in full. Scratch notes: `.task_tmp/integration-9a/g0b-check.md`, `notes-g0b-gao.md`, `notes-g0b-torsion.md`, `notes-g0b-relations.md`.
+
+- **Adopted, as corrections to this spec:**
+  - Baker's hypothesis: the logarithms are Q-linearly independent, not the numbers multiplicatively independent. Branch integers decide the gap.
+  - Hermite–Lindemann for nonzero logarithms; the Gel'fond–Schneider row.
+  - The exact wording of regular extensions (the closure of the field below t).
+  - Decision 5's conditions refined (decision 13).
+  - The builder's order (G6).
+  - Factoring moved up (G2).
+  - G11c's guard.
+- **Adopted after reading in full:**
+  - **Gao's method for the constants** (Gao's 2001 preprint, pp. 1–28; Chèze–Lecerf 2007, pp. 1–35). Our proof that its solution space is the constant field was reviewed. It agreed with the true degree on all seven G0a curves.
+  - **Torsion by specialization, both ways** (Masser–Zannier, Acta Math. 225, 2020, pp. 227–313; open statements for injectivity).
+  - **Ge's complete relation algorithm** (Babai–Beals–Cai–Ivanyos–Luks, DIMACS TR 95-32; Zheng and Xia, arXiv 1808.02712; Zheng, arXiv 1912.07202; Kreuzer–Walsh, arXiv 2307.09394; Voutier 1996).
+- **Refined:** the reviewer's relation algorithm.
+  - Its quoted Voutier bound fails at degree 2; Cor. 2 is used instead.
+  - Its completeness argument was missing a step: the rank certificate and HNF saturation.
+- **Dropped:**
+  - Hess's L(0) in the constants gate (kept as an assertion in G11b);
+  - FLATTER and BLASTER (sizes too small to need them).
+- **Fixtures added, checked exactly:**
+  - F1: a missed hidden √c gives a false "not elementary";
+  - F2: a hidden √2;
+  - F3: a missed relation, 3 + 2√2 = (1 + √2)²;
+  - P1 and P2;
+  - N3: non-torsion at e = 3, and the e = 1/8 trap.
+- **To bring (optional):**
+  - Ge's thesis (1993), his Math. Comp. 1994 and FOCS 1993 papers;
+  - Gao's published version;
+  - Masser 1988, BLR's *Néron Models*, Katz 1981, Duval 1991, Stichtenoth.
 
 ## Attribution
 
