@@ -5006,3 +5006,27 @@
   - **That arithmetic comes from the shared certified-numerics crate** ("All three from crate, we can pause if needed"): exact dyadic numbers, ANewDsc's fixed-point steps with proved error bounds (shifts and evaluations), and balls (the filter's Graeffe cover and the cascade's first filter). X2 asks the numerics session for them in writing (`x2-numerics-needs.md` in the dossier) and pauses for them if needed. X3a keeps the certified complex roots.
   - **Found and fixed in the prototype:** ANewDsc's deterministic admissible-point search was slow near close pairs (178,321 evaluations for 52 nodes). Moving the node's base polynomial with the node and reading the whole multipoint from it keeps the paper's ¼ rule. The tightest close pair went from over 560 s to 45 s natively, and every result was confirmed by an independent referee.
   - **Recorded in:** the Graphing roadmap (§1, §2.2, §3, §5), the open questions (the hand-over limit, the crate's parts), the journal, the current state and the X2 dossier. The prototypes stay outside git (`.task_tmp/graph-x2/x2-bench/`) until an X2 gate is launched.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Number theory gets one shared crate (working name `rezanova-primes`) with its own session, and the bigint agent does no number theory.
+  - **The exception:** the owner allowed the crate ("i also allow the creation of the new crate"), and asked the session to say sincerely whether every workspace needs it. The session's answer: not every workspace.
+    - **Equation needs it.** Its radical simplification factors by trial division. With the app's own limits, x² = N took 4.5 s for a 20-digit N and 22 s for a 22-digit N, each N a product of two primes. 4 of 12 random quadratics with 11-digit coefficients took 3–14 s. A Pollard–Brent prototype split the 22-digit N in 0.04 s.
+    - **Integration would gain.** It has its own Pollard–Brent factoring and Pratt certificates, with fixed limits.
+    - **Graphing needs nothing from it now.** It has one 246-line file of word-size primes.
+    - The workspaces hold 4 private prime tests and 7 private integer-factoring routines today.
+  - **Scope: the full machinery, built in stages, including parts no workspace uses yet** ("i only accept advanced superior machinery so tell me what we might achive even if not all is used by now but later"). That means:
+    - primality tests and proofs with certificates (up to elliptic-curve proofs);
+    - factoring up to elliptic curves and the quadratic sieve, with the number field sieve later;
+    - modular roots and the multiplicative structure;
+    - sieves and prime counting;
+    - quadratic forms and Diophantine building blocks;
+    - combinatorial integers.
+  - **No Number Theory workspace is made for now** (owner).
+  - **Owner of the crate:** its own session, the primes session ("i want you to focus on the primes crate"). That is the session that reviewed `rezanova-bigint` and the two outside reviews of it on 2026-12-23 and 2026-12-24.
+  - **The split with bigint** revises "number theory first" in this day's entry on the numerics session ("i wont start the things with you from the bigint agent to avoid duplication").
+    - The bigint agent, not started yet, takes the speed and standard-interface items of the two reviews, and no number theory.
+    - The integer building blocks the primes crate needs are asked from bigint in writing, from the crate's spec, as the numerics crate asks. They are Montgomery residues that stay in form, product and remainder trees, a faster small gcd, fast roots and a seeded random integer.
+  - **Graphing:** the owner offered to pause Graphing if its work duplicated this crate's. The session found no duplication, so nothing changes for Graphing.
+  - **The bigint agent's handoff** is recorded in the dossier (`bigint-handoff.md`). It checks the two earlier reviews of `rezanova-bigint` (a Claude handoff and Gemini's reply) claim by claim against live measurements, ranks the measured gains, and lists the owner decisions the agent needs first (`open-questions.md`, 2026-12-24).
+  - **Name:** `rezanova-primes` is the session's proposal; the crate's spec sets the name.
+  - **Delivery:** records only, in its own pull request, on the owner's word ("Open the records PR").
+  - **Recorded in:** `AGENTS.md` (**Sharing**), the current state, the open questions, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/`.

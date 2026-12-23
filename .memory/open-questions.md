@@ -242,3 +242,21 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Dsc's hand-over limit:** when Dsc's work passes a limit set from the polynomial's size, the root-radius filter and ANewDsc finish the job. The limit is a new rule, so it is designed, measured on the benchmark's inputs and on typed ones, and brought to the owner for approval before X2's isolator is built.
   - **The numerics crate's parts for X2:** exact dyadic numbers, the fixed-point polynomial steps with proved error bounds, and balls (`x2-numerics-needs.md` in the X2 dossier). They are asked from the crate's plan once the numerics session writes it. X2 pauses for them if needed (owner).
   - **X3b and the numerics crate:** `AGENTS.md` (Sharing) leaves Graphing's X3b plan, the any-precision elementary functions, to be reconciled by the Graphing session now that the shared crate holds them. That is planned when X3b comes up, or earlier on the owner's word.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Bigint and the primes crate: open after the day's split (`decisions.md`, 2026-12-24, the number-theory exception).
+  - **For the owner, before the bigint agent's first gate** (`bigint-handoff.md` §2 in `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/`):
+    - May a public function's body change when its results stay identical? The biggest measured gains need it: roots up to 11× faster, exact division, the Montgomery product.
+    - Are kernels inside the existing WebAssembly SIMD build CPU-specific code?
+    - Should rule 11 (no public fixed divisor) be re-measured with Graphing? X1c's division timing does not reproduce.
+    - Should the numerics and primes sessions also review bigint interfaces?
+    - Who machine-checks the bigint primitives the numerics crate relies on?
+    - Should `BigInt` implement `Hash`?
+    - Does X2's benchmark meet X1c's trigger for faster WebAssembly multiplication?
+  - **Truncated products:** the numerics crate will ask for high, low and middle products, which bigint's rule forbids in results. This is settled when the written request arrives.
+  - **For the primes crate's spec:**
+    - its name;
+    - its proof standard (proposed: every result carries a certificate, and the certificate checker is machine-checked);
+    - whether workspaces stop writing new number theory of their own, as for the numerics crate (proposed: yes, with existing code moved by its own session when it chooses);
+    - the dependency direction (proposed: the primes crate may later use the numerics crate, never the reverse);
+    - who reviews its interface;
+    - how outside libraries such as PARI/GP, YAFU and GMP-ECM are used (proposed: studied and run live for notes only, never copied, translated or linked, and entering tests only as frozen data, as for the numerics crate).
