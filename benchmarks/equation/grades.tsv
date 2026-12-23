@@ -328,7 +328,7 @@ adv-param-001	pass	1
 adv-param-002	pass	1
 adv-param-003	pass	2
 adv-system-001	pass	1
-adv-system-002	fail	6
+adv-system-002	pass	2
 adv-system-003	weaker form	1
 adv-zero-001	pass	2
 adv-zero-002	pass	1
@@ -361,3 +361,17 @@ w2-cadspeed-005	review	3
 w2-cadspeed-006	review	3
 w2-cadspeed-007	review	3
 w2-cadspeed-008	pass	1
+letters-001	review	1
+letters-002	review	1
+letters-003	review	1
+letters-004	review	1
+letters-005	review	1
+letters-006	review	1
+letters-007	review	1
+letters-008	review	1
+letters-009	review	1
+letters-010	review	1
+letters-011	review	1
+letters-012	review	1
+letters-013	review	1
+letters-014	review	1

@@ -116,7 +116,7 @@ Built 2026-12-23 with Task 4's proof instead of two routes of its own (`cad/prov
 
 - [x] Closed forms put back exactly; repeating answers; families with one integer over ℂ; root sets over ℂ; constants over ℂ; rows that only exclude values.
 - [x] Gemini's second review evaluated; its wrong answers are tests.
-- [ ] The owner agrees to the final list of changed records.
+- [x] The owner agrees to the final list of changed records (2026-12-23: "approve, proof later like next gate if relevant and possible or later").
 
 ## Task 6. The page, the format, the Guide, and the close
 
@@ -125,6 +125,6 @@ Built 2026-12-23 with Task 4's proof instead of two routes of its own (`cad/prov
 **Steps**
 - [ ] `tested` in the format, Rust and TypeScript, with tests that refuse it on a non-answer.
 - [ ] The four statuses and the 13 sentences, each checked against its checker.
-- [ ] The list of answers that change from Verified to Tested goes to the owner. **Stop until the owner agrees,** then re-record.
-- [ ] The several-letter problems join the benchmark; the growth and letter-name tests run over it.
+- [x] The list of answers that change from Verified to Tested goes to the owner. **Stop until the owner agrees,** then re-record.
+- [x] The several-letter problems join the benchmark (14, with answers derived by hand); the growth and letter-name tests run over it.
 - [ ] The Guide's article with examples run on the real engine; Playwright pictures of each status; the completion report and verification summary.

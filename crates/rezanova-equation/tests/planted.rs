@@ -664,3 +664,132 @@ fn one(id: &str, line: &Json) -> Option<Row> {
         proven,
     })
 }
+
+/// `request` with every letter renamed by `to`. A row's letters stay in alphabetical order, as the page sends them.
+fn renamed(request: &Json, to: &BTreeMap<String, String>) -> Json {
+    // The first entry of a row's list is an operation, never a letter.
+    fn math(j: &Json, to: &BTreeMap<String, String>) -> Json {
+        match j {
+            Json::String(s) => Json::String(to.get(s).unwrap_or(s).clone()),
+            Json::Array(a) => Json::Array(
+                a.iter()
+                    .enumerate()
+                    .map(|(i, x)| if i == 0 { x.clone() } else { math(x, to) })
+                    .collect(),
+            ),
+            other => other.clone(),
+        }
+    }
+    fn names(j: &Json, to: &BTreeMap<String, String>, sorted: bool) -> Json {
+        let mut list: Vec<&str> = j.as_array().unwrap_or(&[]).iter().filter_map(Json::as_str).collect();
+        for n in &mut list {
+            *n = to.get(*n).map_or(*n, String::as_str);
+        }
+        if sorted {
+            list.sort_unstable();
+        }
+        Json::Array(list.into_iter().map(Json::str).collect())
+    }
+    let field = |k: &str, v: &Json| match (k, v) {
+        ("rows", Json::Array(rows)) => Json::Array(
+            rows.iter()
+                .map(|row| match row {
+                    Json::Object(fields) => Json::Object(
+                        fields
+                            .iter()
+                            .map(|(k, v)| match k.as_str() {
+                                "json" => (k.clone(), math(v, to)),
+                                "symbols" => (k.clone(), names(v, to, true)),
+                                _ => (k.clone(), v.clone()),
+                            })
+                            .collect(),
+                    ),
+                    other => other.clone(),
+                })
+                .collect(),
+        ),
+        ("targets", v) => names(v, to, false),
+        _ => v.clone(),
+    };
+    let Json::Object(fields) = request else {
+        return request.clone();
+    };
+    // The page's own record of the problem names the letters too, and is not needed to solve it. The typed text stays:
+    // a request needs it, and solving never reads it.
+    let kept = fields.iter().filter(|(k, _)| k != "problem");
+    Json::Object(kept.map(|(k, v)| (k.clone(), field(k, v))).collect())
+}
+
+/// Refused when their letters are reversed: the decomposition takes the letters in alphabetical order, and a case bounded
+/// by a root of degree 3 or more in the earlier letters has no written form yet. x³ + ax + b = 0 is answered and
+/// x³ + bx + a = 0 is not. A limit of the solver, never a wrong answer; for W3.
+const NAMES_MATTER: [&str; 2] = ["plant-k1", "related-c2"];
+
+/// An answer does not depend on what the letters are called (check1-spec.md §7). Every problem with two letters or
+/// more is solved again with its letters in reverse order, and with each letter moved on by one. It must be answered
+/// within the same limit, and as strongly proven: a proof is of the whole answer, so the answers are the same. The two in
+/// `NAMES_MATTER` must still be refused: when they are not, they leave the list.
+#[test]
+#[ignore = "runs optimised, in the vectors lane (tools/run-rust-core.mjs)"]
+fn letter_names_do_not_change_an_answer() {
+    let list = requests();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let (tried, wrong) = (
+        std::sync::atomic::AtomicUsize::new(0),
+        std::sync::Mutex::new(Vec::new()),
+    );
+    let evidence = |request: &Json| {
+        let mut d = decided(request, DECIDE_CAP)?;
+        let outcome = d.outcome.clone();
+        Some(match d.check(&outcome) {
+            None => "stopped".to_string(),
+            Some(Ok(e)) => format!("{e:?}"),
+            Some(Err(e)) => format!("refused: {}", e.reason),
+        })
+    };
+    let workers = std::thread::available_parallelism().map_or(1, usize::from).min(8);
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some((id, line)) = list.get(i) else { break };
+                    let Some(request) = line.get("request") else { continue };
+                    let Some(d) = decided(request, DECIDE_CAP) else {
+                        continue;
+                    };
+                    let mut letters: Vec<String> =
+                        d.problem.targets.iter().chain(&d.problem.parameters).cloned().collect();
+                    letters.sort_unstable();
+                    let n = letters.len();
+                    if n < 2 {
+                        continue;
+                    }
+                    drop(d);
+                    let own = evidence(request);
+                    type Order = fn(usize, usize) -> usize;
+                    let orders: [(&str, Order); 2] = [("reversed", |i, n| n - 1 - i), ("moved on", |i, n| (i + 1) % n)];
+                    for (what, order) in orders {
+                        let to = (0..n)
+                            .map(|i| (letters[i].clone(), letters[order(i, n)].clone()))
+                            .collect();
+                        tried.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let got = evidence(&renamed(request, &to));
+                        let known = what == "reversed" && NAMES_MATTER.contains(&id.as_str());
+                        if if known { got.is_some() } else { got != own } {
+                            wrong
+                                .lock()
+                                .expect("no panic")
+                                .push(format!("{id}, letters {what}: {got:?}, was {own:?}"));
+                        }
+                    }
+                }
+            });
+        }
+    });
+    let mut wrong = wrong.into_inner().expect("no panic");
+    wrong.sort();
+    let tried = tried.into_inner();
+    assert!(tried > 100, "only {tried} renamed problems");
+    assert!(wrong.is_empty(), "{} of {tried}:\n{}", wrong.len(), wrong.join("\n"));
+}

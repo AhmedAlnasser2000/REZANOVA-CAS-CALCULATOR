@@ -178,15 +178,15 @@ The second decomposition stays as independent evidence. If step 2 cannot be deci
 
 **The second outside review** ([evaluation](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation-2.md)) tried to get wrong answers past the check. None passes. Its first example uncovered a fault in the elimination of roots inside roots, now fixed; its growth example led to a search that stops when a case is settled. All its examples are tests (`core/review_tests.rs`).
 
-**Checked:** 467 unit tests; over 356 problems and 4,000 changed answers no wrong answer is proven, and 351 right answers are proven (320 before).
+**Checked:** 467 unit tests; over 356 problems and 4,000 changed answers no wrong answer is proven, and 351 right answers are proven (320 before). With the 14 new benchmark problems: 370 problems, 4,644 changed answers, 365 proven.
 
 ## 7. Tests that keep it fixed
 
 - **Growth:** every kind of check with 1 to 10 letters under a fixed limit.
 - **Right answers never called wrong:** the nine systems, Gemini's five solvable tests, and the whole benchmark.
 - **Wrong answers never verified:** one case, condition, point or sign changed in a right answer, over the benchmark; the planted solver bugs; and every end, point and condition of every benchmark answer moved by 1/1000 in both directions.
-- **Letter names:** each benchmark system with its letters renamed gives the same answer within the same limit.
-- **Benchmark:** the 13 small problems with several letters join it, since only 6 of its 278 ordinary problems have several letters.
+- **Letter names:** each benchmark system, and each problem with two letters or more, is solved again with its letters reversed and moved on by one, within the same limit and as strongly proven (`letter_names_do_not_change_an_answer`). Two problems outside the benchmark are refused when reversed: x³ + ax + b = 0 is answered and x³ + bx + a = 0 is not, because a case bounded by a root of degree 3 in the earlier letters has no written form. A limit of the solver, not of the check; for W3.
+- **Benchmark:** 14 problems with several letters join it (`letters-001` to `letters-014`: 13 small ones and the nine-letter diode), since only 6 of its 278 ordinary problems have several letters. Their answers were derived by hand first, and the engine's agree at every small value of the letters. All 14 are proven, and none of their changed answers is.
 
 ## 8. Risks
 
