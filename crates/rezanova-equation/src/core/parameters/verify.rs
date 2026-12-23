@@ -22,6 +22,7 @@ use crate::core::algebra::polynomial as poly;
 use crate::core::algebra::polynomial_division::{divides, rational_to_primitive};
 use crate::core::algebra::rational::rational;
 use crate::core::algebraic::root_of::{RootOf, sign_at_real};
+use crate::core::cad::prove_region::prove as prove_region;
 use crate::core::decision::rational_form::{CPoly, ExactPoly, LeafPoly, Recognition, exact_polynomial, rational_form};
 use crate::core::decision::real_set::{Piece, pieces, sorted_distinct};
 use crate::core::decision::univariate::zeros_of;
@@ -124,6 +125,14 @@ pub fn verify_parametric_outcome_with(
     if covered && right.len() == cases.len() {
         return Ok(Evidence::Proven);
     }
+    // Polynomial rows over ℝ, of any degree: cell by cell (EQUATION-CHECK1 part 4).
+    let claimed = match outcome {
+        EquationOutcome::Solved { set, .. } => set.clone(),
+        _ => finite_set(&problem.targets, Vec::new())?,
+    };
+    if problem.parameters.len() <= REGION_LETTERS && prove_region(store, problem, &claimed)? {
+        return Ok(Evidence::Proven);
+    }
     let checker = Checker {
         problem,
         cases: &cases,
@@ -181,9 +190,13 @@ pub fn verify_parametric_outcome_with(
 const NO_CASE: &str = "no case covers a sample";
 const TWO_CASES: &str = "cases overlap at a sample";
 
-/// The work the proof that the cases cover everything may take, and the proof of one case.
+/// The most parameters a problem of this route may have for the cell-by-cell proof, whose cells grow very fast with
+/// them.
+const REGION_LETTERS: usize = 3;
+
+/// The work the proof that the cases cover everything may take, and the proofs of all the cases together.
 const COVER_CAP: u64 = 20_000_000;
-const CASE_CAP: u64 = 20_000_000;
+const CASES_CAP: u64 = 20_000_000;
 
 /// A contradiction at these exact values.
 fn refuted<T>(store: &mut ExpressionStore, values: &Values, reason: &'static str) -> Res<T> {
@@ -221,8 +234,10 @@ fn right_cases(
     cases: &[Case],
 ) -> Res<BTreeSet<usize>> {
     let mut right = BTreeSet::new();
+    let start = store.ctx.usage().0;
     for (i, c) in cases.iter().enumerate() {
-        if store.capped(CASE_CAP, |s| prove(s, problem, shape, c))? == Some(true) {
+        let left = CASES_CAP.saturating_sub(store.ctx.usage().0 - start);
+        if store.capped(left, |s| prove(s, problem, shape, c))? == Some(true) {
             right.insert(i);
         }
     }

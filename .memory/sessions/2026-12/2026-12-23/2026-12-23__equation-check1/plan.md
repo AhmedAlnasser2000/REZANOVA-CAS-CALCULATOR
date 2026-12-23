@@ -95,9 +95,9 @@
 **Produces:** `boundaries::prove(store, &RelationProblem, &SolutionSet) -> Res<Evidence>`: walks a decomposition in the answer's own order; every end and condition is a computed boundary in every cell, satisfies its polynomial identically, and is defined over the cell; one exact test per cell.
 
 **Steps**
-- [ ] Measure the identity step first on the 13 problems of the measurements and the 17 of the benchmark. If the total is more than twice the trial's, stop and ask the owner.
-- [ ] Tests: the 232 changed answers are refused with exact values; an end that is right at the sample only (an added multiple of x − x₀) is refused; the right answers are `Proven`.
-- [ ] One letter with a polynomial problem goes through the same walk.
+- [x] Measure the identity step first on the 13 problems of the measurements and the 17 of the benchmark. If the total is more than twice the trial's, stop and ask the owner.
+- [x] Tests: the 232 changed answers are refused with exact values; an end that is right at the sample only (an added multiple of x − x₀) is refused; the right answers are `Proven`.
+- [x] One letter with a polynomial problem goes through the same walk.
 
 ## Task 5. Systems (Part 4 of the spec)
 

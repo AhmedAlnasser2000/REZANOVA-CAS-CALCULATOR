@@ -337,7 +337,13 @@ fn the_verifier_rejects_tampered_case_trees() {
         })
         .collect();
     let o = p.with_cases(wrong_index);
-    rejects(p.verify(&o), &["differs from the decision at a sample"]);
+    rejects(
+        p.verify(&o),
+        &[
+            "differs from the decision at a sample",
+            "a cell end is not defined over its cell",
+        ],
+    );
 
     // Wrong sign choice: the interval's ends swapped.
     let mut w = setup(SQUARE_LESS);
@@ -361,7 +367,10 @@ fn the_verifier_rejects_tampered_case_trees() {
         })
         .collect();
     let o = w.with_cases(swapped);
-    rejects(w.verify(&o), &["differs from the decision at a sample"]);
+    rejects(
+        w.verify(&o),
+        &["differs from the decision at a sample", "the answer misses a point"],
+    );
 
     let mut g = setup(GENERAL);
     let rest: Vec<Case> = g.cases().into_iter().skip(1).collect();

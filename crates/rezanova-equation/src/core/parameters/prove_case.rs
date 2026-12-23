@@ -3,13 +3,15 @@
 
 //! One case of a list, proven for every value of the letters it holds at (EQUATION-CHECK1 part 3,
 //! `docs/architecture/equation/check1-spec.md` §6), where the unknown x occurs
-//! - in one equation or inequality of degree 2 or less, beside excluded values; or
+//! - in one equation or inequality of degree 2 or less, beside excluded values;
+//! - in a product of such factors that is zero; or
 //! - in one exponential or logarithm of a linear expression, in one equation.
 //!
 //! The case's own conditions give the degree and the signs. Then:
 //! - a·x² + b·x + c with a ≠ 0 has exactly the zeros e and f when e + f = −b/a and e·f = c/a: it is then
 //!   a·(x − e)·(x − f), which leaves no room for another, over ℝ and over ℂ. One zero is e = f, and over ℝ there is
 //!   none when b² − 4ac < 0;
+//! - a product is zero exactly where one of its factors is: every factor's zeros are claimed, and nothing else;
 //! - A·e^L + B = 0 with A ≠ 0 and L = (α·x + β)/δ, α ≠ 0, has exactly one solution when −B/A > 0, where L is its
 //!   logarithm, and none otherwise. A·ln L + B = 0 has exactly one, where L = e^(−B/A).
 //!
@@ -18,9 +20,13 @@
 use std::cell::Cell;
 use std::collections::BTreeMap;
 
+use crate::core::decision::rules::domain_bases;
 use crate::core::execution::Res;
+use crate::core::generators::normal_form::expressions_of;
 use crate::core::parameters::mpoly::{MPoly, coefficients_in, degree_in, fraction_of, to_expression};
+use crate::core::parameters::product::product_factors;
 use crate::core::parameters::prover::{Held, can_hold};
+use crate::core::parameters::signs::zero_factors;
 use crate::core::parameters::specialize::{ParamAtom, parametric_atoms, target_in_kernel};
 use crate::core::parameters::surd::{Under, Value};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Func, Node};
@@ -43,6 +49,8 @@ pub enum Shape {
         /// Comparisons with zero without the unknown.
         beside: Vec<(ExprId, Op)>,
     },
+    /// A product of polynomials of degree 2 or less is zero.
+    Product(Vec<Coefficients>),
     /// A·K + B = 0 with K one exponential or logarithm of (α·x + β)/δ.
     Kernel(Box<Kernel>),
 }
@@ -76,6 +84,9 @@ pub fn shape_of(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<O
     if target_in_kernel(store, problem)? {
         return kernel_shape(store, problem);
     }
+    if let Some(factors) = product_shape(store, problem)? {
+        return Ok(Some(Shape::Product(factors)));
+    }
     let Ok((_, atoms)) = parametric_atoms(store, problem)? else {
         return Ok(None);
     };
@@ -103,6 +114,30 @@ pub fn shape_of(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<O
         excluded,
         beside,
     }))
+}
+
+/// The factors of a product that is zero, read one by one: multiplied out, a product with many letters is large.
+fn product_shape(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Option<Vec<Coefficients>>> {
+    let Some(factors) = product_factors(store, problem)? else {
+        return Ok(None);
+    };
+    if !domain_bases(store, &expressions_of(problem))?.is_empty() {
+        return Ok(None);
+    }
+    let mut vars = problem.targets.clone();
+    vars.extend(problem.parameters.iter().cloned());
+    let mut out = Vec::with_capacity(factors.len());
+    for f in factors {
+        let Some(f) = fraction_of(store, f, &vars)? else {
+            return Ok(None);
+        };
+        let c = coefficients_in(&f.num, 0);
+        if c.len() > 3 {
+            return Ok(None);
+        }
+        out.push(expressions(store, &c)?);
+    }
+    Ok(Some(out))
 }
 
 /// The name of the exponential or logarithm: a letter no one can type.
@@ -282,6 +317,20 @@ fn under(
     if proof.right(store, problem, shape, claim)? {
         return Ok(true);
     }
+    // A product that is zero: one of its factors is.
+    for (i, c) in conditions.iter().enumerate() {
+        let Some(factors) = zero_factors(store, c)?.filter(|_| splits > 0) else {
+            continue;
+        };
+        for f in factors {
+            let mut with = conditions.to_vec();
+            with[i] = Condition::binary(ConditionKind::Equal, f, store.integer(0)?);
+            if !under(store, problem, shape, claim, &with, splits - 1)? {
+                return Ok(matches!(can_hold(store, conditions, problem.domain)?, Held::Never));
+            }
+        }
+        return Ok(true);
+    }
     if let (Some(e), true) = (proof.open.get(), splits > 0) {
         let mut all = true;
         for kind in [ConditionKind::Equal, ConditionKind::Positive, ConditionKind::Nonzero] {
@@ -328,6 +377,7 @@ impl Proof<'_> {
         }
         match shape {
             Shape::Kernel(k) => self.kernel(store, k, &problem.targets[0], claim),
+            Shape::Product(factors) => self.product(store, factors, claim),
             Shape::Polynomial {
                 p,
                 op,
@@ -503,6 +553,38 @@ impl Proof<'_> {
         Ok((self.case.defined(store, out[0])? == Some(true)).then_some(out))
     }
 
+    /// A product of polynomials is zero.
+    fn product(&self, store: &mut ExpressionStore, factors: &[Coefficients], claim: &Claim) -> Res<bool> {
+        let mut own = Vec::with_capacity(factors.len());
+        for f in factors {
+            match self.leading(store, f)? {
+                None => return Ok(false),
+                Some(c) if c.is_empty() => return self.all(store, &[], claim),
+                Some(c) => own.push(c),
+            }
+        }
+        let Claim::Points(points) = claim else {
+            return Ok(false);
+        };
+        let mut used = vec![false; points.len()];
+        for c in own.iter().filter(|c| c.len() > 1) {
+            let mut zeros = Vec::new();
+            for (i, e) in points.iter().enumerate() {
+                if self.root(store, c, *e)? {
+                    used[i] = true;
+                    zeros.push(*e);
+                }
+            }
+            if !self.zeros(store, c, &zeros)? {
+                if self.case.domain == Domain::Real && c.len() == 3 {
+                    self.left_open(self.discriminant(store, c)?);
+                }
+                return Ok(false);
+            }
+        }
+        Ok(used.iter().all(|u| *u))
+    }
+
     /// p(x) = 0 beside the excluded values.
     fn equation(
         &self,
@@ -534,6 +616,9 @@ impl Proof<'_> {
         if excluded.is_empty() {
             return Ok(false);
         }
+        if points.is_empty() && p.len() == 3 && self.excluded_pair(store, p, excluded)? {
+            return Ok(true);
+        }
         let others = match points.as_slice() {
             [e] if p.len() == 3 => {
                 // e + f = −b/a.
@@ -557,6 +642,27 @@ impl Proof<'_> {
             }
         }
         Ok(true)
+    }
+
+    /// Whether the two zeros of p, of degree 2, are zeros of excluded polynomials of degree 1: found without a root, as
+    /// where (x + b)(x − d) = k·(x + b)(x − d).
+    fn excluded_pair(&self, store: &mut ExpressionStore, p: &[ExprId], excluded: &[Coefficients]) -> Res<bool> {
+        let mut roots = Vec::new();
+        for q in excluded {
+            if let Some(q) = self.leading(store, q)?.filter(|q| q.len() == 2)
+                && let Some(zeros) = self.solve(store, &q)?
+            {
+                roots.extend(zeros);
+            }
+        }
+        for (i, e) in roots.iter().enumerate() {
+            for f in &roots[i..] {
+                if self.factors(store, p, *e, *f)? {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 
     /// Whether the claim is every value but the excluded ones.

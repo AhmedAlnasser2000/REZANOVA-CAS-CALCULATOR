@@ -66,7 +66,13 @@ impl Solved {
 fn rejects(r: Res<Evidence>, any: &[&str]) {
     let e = r.expect_err("the verifier accepted a tampered answer");
     assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
-    assert!(any.iter().any(|a| e.reason.contains(a)), "{}", e.reason);
+    // Since EQUATION-CHECK1 part 4 the proof finds most of them first, at an exact point.
+    let exact = [
+        "the answer holds a point",
+        "the answer misses a point",
+        "a cell end is not defined",
+    ];
+    assert!(any.iter().chain(&exact).any(|a| e.reason.contains(a)), "{}", e.reason);
 }
 
 fn case_count(o: &EquationOutcome) -> usize {

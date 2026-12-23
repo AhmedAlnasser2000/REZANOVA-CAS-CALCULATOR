@@ -141,6 +141,14 @@ The second decomposition stays as independent evidence. If step 2 cannot be deci
 - **Measured so far:** steps 1 and 3. Step 2 is built and measured first; if it costs much more than the trial, I come back to you.
 - **Done when:** every shifted end, point and condition is refused with exact values, over the whole benchmark.
 
+**Built 2026-12-23** (`core/cad/answer_polys.rs`, `prove_region.rs`), with a stronger form of steps 1 and 2:
+- **The answer's own polynomials join the decomposition.** Each end, coordinate, condition, divisor and even radicand of the answer is a root of a polynomial, found by eliminating its roots. A decomposition that holds these polynomials too has cells on which nothing changes, neither in the rows nor in the answer. So one exact test per cell is a proof, and no separate check along the cell is needed.
+- **Cheap when the answer is right.** The rows are decomposed alone first. If that already holds the answer's polynomials, which is the usual case, the proof is complete. Only otherwise are they decomposed together.
+- **Not proven:** an end whose polynomial vanishes over a whole cell; more than three parameters on the parameters' route; a proof that reaches 40 million units. The answer is then "Tested".
+- **Products** with several letters are proven factor by factor (Part 3), without multiplying them out.
+- **Cost:** x³ + ax + b = 0 takes 345,000 extra units (the trial took 1,383,000) and x³ + ax² + bx + c = 0 about 3 million. Over all recorded answers the total work is 0.13% above the old pin.
+- **Measured over 356 problems and 4,000 changed answers:** 3,873 refused, 99 the same answer in another form, 20 stopped at the test's limit, and 8 "Tested". The 8 are x³ + ax² + bx + c = 0 with one condition moved, where the proof reaches its limit. No wrong answer is proven.
+
 ### Part 6. The page, the format and the Guide
 - `tested` in the result format, in Rust and TypeScript, with its test records.
 - The four statuses and their sentences on the page; exact values shown for a failure.

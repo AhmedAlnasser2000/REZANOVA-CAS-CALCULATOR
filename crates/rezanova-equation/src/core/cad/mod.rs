@@ -4,6 +4,7 @@
 //! Cylindrical algebraic decomposition (mirrors `core/cad/`): the speed spike's resultants and signs, PORT2a's recursive
 //! polynomials, and PORT4's projection, lifting, regions, parameter cases, quantifiers and verifier.
 
+pub mod answer_polys;
 pub mod atoms;
 pub mod cases;
 pub mod decompose;
@@ -13,6 +14,7 @@ pub mod field_roots;
 pub mod homogeneous;
 pub mod locate;
 pub mod projection;
+pub mod prove_region;
 pub mod recursive;
 pub mod region;
 pub mod sign;
@@ -21,6 +23,8 @@ pub mod verify;
 
 #[cfg(test)]
 mod leaf_tests;
+#[cfg(test)]
+mod region_proof_tests;
 #[cfg(test)]
 mod suite_tests;
 

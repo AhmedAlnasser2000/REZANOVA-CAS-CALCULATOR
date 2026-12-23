@@ -24,4 +24,5 @@ Branch `claude/equation-check1`, from `main` at `33591108`.
 - EQUATION-CHECK1 part 1: the better route first, evidence from every checker, and planted errors; `45e81fbd`
 - EQUATION-CHECK1 part 2, unfinished: the sign table and the prover, not connected yet; `2eb8a616`
 - EQUATION-CHECK1 part 2: one prover, and the grid deleted; `8ba9e408`
-- EQUATION-CHECK1 part 3: a list of cases proven for every value (this commit)
+- EQUATION-CHECK1 part 3: a list of cases proven for every value; `54e4d0b5`
+- EQUATION-CHECK1 part 4: regions, one letter of any degree, and higher degrees with several letters proven (this commit)

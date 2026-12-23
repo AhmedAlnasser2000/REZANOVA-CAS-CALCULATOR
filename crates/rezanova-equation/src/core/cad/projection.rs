@@ -13,7 +13,8 @@
 //! in xₙ) reduces the first projection to P_L(E) ∪ {res(e, g) : e ∈ E, g ∈ B \ E}, E the basis elements dividing f
 //! (Nair, Davenport and Sankaran, 2019): over a cell where no element of E is nullified, every g is sign-invariant
 //! on the sections of E, and off them the formula is false. Lifting checks the nullification condition and the
-//! projection is recomputed without the constraint when it fails.
+//! projection is recomputed without the constraint when it fails. The constraint is given by its factors: f·h = 0 is a
+//! constraint too, whatever h is, which keeps h's roots among the sections (EQUATION-CHECK1 part 4).
 
 use std::collections::BTreeSet;
 
@@ -65,10 +66,52 @@ fn sort_into_levels(ctx: &mut Ctx, polys: &[(RPoly, usize)], n: usize) -> Res<Ve
     Ok(levels.into_iter().map(|l| l.polys).collect())
 }
 
+impl Projection {
+    /// Whether the projection already holds every irreducible factor of these polynomials (of level n), so that taking
+    /// them too would change nothing. With an equational constraint, those of the last level must be its factors.
+    pub fn holds(&self, ctx: &mut Ctx, polys: &[RPoly]) -> Res<bool> {
+        let mut pending = sort_into_levels(
+            ctx,
+            &polys.iter().map(|p| (p.clone(), self.n)).collect::<Vec<_>>(),
+            self.n,
+        )?;
+        for k in (1..=self.n).rev() {
+            let mut known = BTreeSet::new();
+            for (i, b) in self.basis[k - 1].iter().enumerate() {
+                if k < self.n || self.equational.as_ref().is_none_or(|e| e.contains(&i)) {
+                    known.insert(key(&canonical(ctx, b, k)?));
+                }
+            }
+            for f in std::mem::take(&mut pending[k - 1]) {
+                ctx.tick(1)?;
+                if k > 1 {
+                    let c = content(ctx, &f, k)?;
+                    for (m, l) in sort_into_levels(ctx, &[(c, k - 1)], k - 1)?.into_iter().enumerate() {
+                        pending[m].extend(l);
+                    }
+                }
+                let pp = primitive(ctx, &f, k)?;
+                if degree(&pp) <= 0 {
+                    continue;
+                }
+                let Some(found) = factor_capped(ctx, &pp, k)? else {
+                    return Ok(false);
+                };
+                for (g, _) in found.factors {
+                    if degree(&g) > 0 && !known.contains(&key(&canonical(ctx, &g, k)?)) {
+                        return Ok(false);
+                    }
+                }
+            }
+        }
+        Ok(true)
+    }
+}
+
 /// Lazard's projection of the inputs (polynomials of level ≤ n), optionally with an equational constraint of level
 /// n (`project`).
 /// W2d profile section (feature `profile` only): the work of `project`.
-pub fn project(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constraint: Option<&RPoly>) -> Res<Projection> {
+pub fn project(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constraint: Option<&[RPoly]>) -> Res<Projection> {
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = ctx.usage().0;
@@ -79,7 +122,12 @@ pub fn project(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constraint: O
     r
 }
 
-fn project_profiled(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constraint: Option<&RPoly>) -> Res<Projection> {
+fn project_profiled(
+    ctx: &mut Ctx,
+    inputs: &[(RPoly, usize)],
+    n: usize,
+    constraint: Option<&[RPoly]>,
+) -> Res<Projection> {
     let mut pending = sort_into_levels(ctx, inputs, n)?;
     let mut basis: Vec<Vec<RPoly>> = vec![Vec::new(); n];
     let mut equational = None;
@@ -118,8 +166,11 @@ fn project_profiled(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constrai
             (true, Some(c)) => {
                 let mut e = Vec::new();
                 for (i, bi) in b.iter().enumerate() {
-                    if degree(&gcd(ctx, bi, c, k)?) > 0 {
-                        e.push(i);
+                    for f in c {
+                        if degree(&gcd(ctx, bi, f, k)?) > 0 {
+                            e.push(i);
+                            break;
+                        }
                     }
                 }
                 demand(

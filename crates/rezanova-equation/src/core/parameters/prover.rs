@@ -7,10 +7,10 @@
 //!
 //! 1. one letter: every sign pattern of the conditions occurs at one of finitely many exact samples;
 //! 2. several letters, signs: no assignment of signs to the conditions' irreducible factors fits (`signs.rs`);
-//! 3. several letters, an example: exact values at which all of them hold, looked for in a fixed order;
-//! 4. roots, exponentials and logarithms: each named by a letter of its own, with what is known of it (r² = a, r ≥ 0);
+//! 3. an equation that gives a letter outright, as c = 1 or a = b + 2: the others with that letter replaced;
+//! 4. several letters, an example: exact values at which all of them hold, looked for in a fixed order;
+//! 5. roots, exponentials and logarithms: each named by a letter of its own, with what is known of it (r² = a, r ≥ 0);
 //!    where that cannot hold, neither can the conditions;
-//! 5. an equation that gives a letter outright, as c = 1 or a = b + 2: the others with that letter replaced;
 //! 6. several real letters: the cylindrical decomposition; several complex ones: whether 1 is a combination of the
 //!    equations and of 1 − tᵢ·qᵢ for each qᵢ ≠ 0 (Hilbert's Nullstellensatz). Each under a work limit of its own.
 //!
@@ -130,23 +130,6 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
         return Ok(Held::Never);
     }
     let letters = table.letters;
-    if let Some(Some(values)) = store.capped(EXAMPLE_CAP, |s| example(s, conditions, &letters, &own, domain))? {
-        return Ok(Held::At(values));
-    }
-    if let Some((names, relaxed)) = named_functions(store, conditions, domain)? {
-        return Ok(match can_hold(store, &relaxed, domain)? {
-            Held::Never => Held::Never,
-            Held::Unknown => Held::Unknown,
-            // More may hold for the names than for what they stand for.
-            Held::At(mut values) => {
-                values.retain(|l, _| !names.contains(l));
-                match all_hold(store, conditions, &values, domain)? {
-                    Some(true) => Held::At(values),
-                    _ => Held::Unknown,
-                }
-            }
-        });
-    }
     if let Some((letter, value, rest)) = given_outright(store, conditions, &letters)? {
         return Ok(match can_hold(store, &rest, domain)? {
             Held::At(mut values) => {
@@ -171,6 +154,23 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
                 }
             }
             other => other,
+        });
+    }
+    if let Some(Some(values)) = store.capped(EXAMPLE_CAP, |s| example(s, conditions, &letters, &own, domain))? {
+        return Ok(Held::At(values));
+    }
+    if let Some((names, relaxed)) = named_functions(store, conditions, domain)? {
+        return Ok(match can_hold(store, &relaxed, domain)? {
+            Held::Never => Held::Never,
+            Held::Unknown => Held::Unknown,
+            // More may hold for the names than for what they stand for.
+            Held::At(mut values) => {
+                values.retain(|l, _| !names.contains(l));
+                match all_hold(store, conditions, &values, domain)? {
+                    Some(true) => Held::At(values),
+                    _ => Held::Unknown,
+                }
+            }
         });
     }
     if domain != Domain::Real {

@@ -92,6 +92,22 @@ struct Written {
     terms: Vec<(Vec<usize>, BigInt)>,
 }
 
+impl Written {
+    fn expression(&self, store: &mut ExpressionStore) -> Res<ExprId> {
+        let mut sum = Vec::with_capacity(self.terms.len());
+        for (e, c) in &self.terms {
+            let mut t = vec![store.integer(c.clone())?];
+            // Without powers of 0: a⁰ has no value at a = 0.
+            for (d, l) in e.iter().zip(&self.letters).filter(|(d, _)| **d > 0) {
+                let (x, k) = (store.symbol(l)?, store.integer(*d as u64)?);
+                t.push(store.pow(x, k)?);
+            }
+            sum.push(store.mul(&t)?);
+        }
+        store.add(&sum)
+    }
+}
+
 /// One irreducible factor of a product.
 #[derive(Debug)]
 struct Part {
@@ -215,6 +231,23 @@ fn without_exponential_of_zero(
         return Ok((e, below));
     }
     Ok((store.replace(e, &ones)?, below))
+}
+
+/// The irreducible factors of a condition that a product is zero, when it has several; `None` otherwise.
+pub fn zero_factors(store: &mut ExpressionStore, c: &Condition) -> Res<Option<Vec<ExprId>>> {
+    if c.kind != ConditionKind::Equal {
+        return Ok(None);
+    }
+    let e = expression_of(store, c)?;
+    let Some(read) = signed(store, e)?.filter(|s| s.num.1.len() > 1 && s.den.1.is_empty() && s.needs.is_empty()) else {
+        return Ok(None);
+    };
+    let factors: Vec<Rc<Written>> = read.num.1.iter().map(|p| Rc::clone(&p.written)).collect();
+    factors
+        .iter()
+        .map(|p| p.expression(store))
+        .collect::<Res<_>>()
+        .map(Some)
 }
 
 /// The irreducible factors of a set of conditions, and the conditions in them.
@@ -353,19 +386,7 @@ impl SignTable {
     pub fn condition(&self, store: &mut ExpressionStore, i: usize, s: Sign) -> Res<Option<Condition>> {
         let e = match &self.factors[i] {
             Factor::Other(e) => *e,
-            Factor::Polynomial(_, p) => {
-                let mut sum = Vec::with_capacity(p.terms.len());
-                for (e, c) in &p.terms {
-                    let mut t = vec![store.integer(c.clone())?];
-                    // Without powers of 0: a⁰ has no value at a = 0.
-                    for (d, l) in e.iter().zip(&p.letters).filter(|(d, _)| **d > 0) {
-                        let (x, k) = (store.symbol(l)?, store.integer(*d as u64)?);
-                        t.push(store.pow(x, k)?);
-                    }
-                    sum.push(store.mul(&t)?);
-                }
-                store.add(&sum)?
-            }
+            Factor::Polynomial(_, p) => p.expression(store)?,
         };
         Ok(Some(match s {
             0 => Condition::binary(ConditionKind::Equal, e, store.integer(0)?),

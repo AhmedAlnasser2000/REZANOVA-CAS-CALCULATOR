@@ -91,6 +91,8 @@ const EQUATIONS: &[&str] = &[
     r#"["Equal",["Add",["Multiply","a",["Power","x",2]],["Multiply","b","x"],"c"],0]"#,
     r#"["Equal",["Multiply","a",["Power","x",2]],["Add","b","c","d"]]"#,
     r#"["Equal",["Multiply",["Subtract","x","a"],["Subtract","x","b"]],0]"#,
+    // A product, whose factors are proven one by one.
+    r#"["Equal",["Multiply",["Subtract",["Power","x",2],"a"],["Subtract","x","b"],["Subtract",["Multiply","c","x"],1]],0]"#,
     r#"["Equal",["Divide",["Add","x","a"],["Add","x","b"]],"c"]"#,
     // The thin lens, where 0 solves the equation without its denominators.
     r#"["Equal",["Divide",1,"f"],["Add",["Divide",1,"x"],["Divide",1,"v"]]]"#,
@@ -186,13 +188,14 @@ fn a_case_with_another_cases_set_is_refused_with_exact_values() {
 }
 
 /// The three bugs of the review, which no value of the old grid {0, ±1, 2, ½} meets: the case where the coefficient
-/// of x is zero and b is not says "every x" in place of "no x", and solving again says the same.
+/// of x is zero and b is not says "every x" in place of "no x", and solving again says the same. For the third the
+/// proof of regions finds a = −1, c = −7, where x = 0 is claimed and does not solve it.
 #[test]
 fn a_wrong_case_between_the_grid_values_is_refused() {
     for (json, at) in [
         (EQUATIONS[1], "a = 5, b = "),
         (EQUATIONS[2], "a ≈ "),
-        (EQUATIONS[3], "a = 7, b = "),
+        (EQUATIONS[3], "x = 0"),
     ] {
         let mut v = solve(json, Domain::Real);
         let none = v

@@ -37,6 +37,7 @@ use crate::core::cad::atoms::{bound_quantifiers, cad_problem, cad_problem_in, qu
 use crate::core::cad::decompose::{CadCell, Quantifier, decompose, first_projection, sector_sample, sotd};
 use crate::core::cad::fiber::fiber_roots;
 use crate::core::cad::locate::locate;
+use crate::core::cad::prove_region::prove;
 use crate::core::cad::recursive::from_mpoly;
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res, measured};
@@ -55,7 +56,7 @@ use crate::core::representation::solution_set::{
     normalize_set,
 };
 
-type Env = BTreeMap<String, ExprId>;
+pub(super) type Env = BTreeMap<String, ExprId>;
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
@@ -72,7 +73,7 @@ fn no_method<T>(reason: &'static str) -> Res<T> {
     })
 }
 
-fn value_expression(store: &mut ExpressionStore, v: &ExactValue) -> Res<ExprId> {
+pub(super) fn value_expression(store: &mut ExpressionStore, v: &ExactValue) -> Res<ExprId> {
     match v {
         ExactValue::Rational(q) => store.number(q.clone()),
         ExactValue::Algebraic(root) => store.algebraic(root),
@@ -186,7 +187,12 @@ pub fn rows_hold(store: &mut ExpressionStore, problem: &RelationProblem, point: 
 /// A cell end (or point coordinate) at a point (`endAt`): `names` is the order of the point's coordinates, `outer`
 /// the values of the names before this one. Closed forms are evaluated by substitution, roots by the decomposition's
 /// fibres.
-fn end_at(store: &mut ExpressionStore, e: &Endpoint, outer: &[ExactValue], names: &[String]) -> Res<Endpoint> {
+pub(super) fn end_at(
+    store: &mut ExpressionStore,
+    e: &Endpoint,
+    outer: &[ExactValue],
+    names: &[String],
+) -> Res<Endpoint> {
     let v = match e {
         Endpoint::Infinity(_) => return Ok(e.clone()),
         Endpoint::Value(v) => v,
@@ -228,7 +234,7 @@ fn end_at(store: &mut ExpressionStore, e: &Endpoint, outer: &[ExactValue], names
     }
 }
 
-fn compare_end(store: &mut ExpressionStore, a: &Endpoint, b: &ExactValue) -> Res<i32> {
+pub(super) fn compare_end(store: &mut ExpressionStore, a: &Endpoint, b: &ExactValue) -> Res<i32> {
     match a {
         Endpoint::Infinity(s) => Ok(i32::from(*s)),
         Endpoint::Value(v) => Ok(ordering(compare_values(store, v, &point_value(b))?)),
@@ -248,7 +254,7 @@ fn inside(
 }
 
 /// Whether a parameter case's conditions hold at the parameters' values, exactly (`conditionsHold`).
-fn conditions_hold(store: &mut ExpressionStore, conditions: &[Condition], env: &Env) -> Res<bool> {
+pub(super) fn conditions_hold(store: &mut ExpressionStore, conditions: &[Condition], env: &Env) -> Res<bool> {
     for c in conditions {
         let e = condition_expr(store, c)?;
         let ok = match sign_at(store, e, env)? {
@@ -365,7 +371,7 @@ pub fn contains(
     Ok(true)
 }
 
-fn exact_end(e: &Endpoint) -> Res<Option<ExactValue>> {
+pub(super) fn exact_end(e: &Endpoint) -> Res<Option<ExactValue>> {
     match e {
         Endpoint::Infinity(_) => Ok(None),
         Endpoint::Value(PointValue::Rational(q)) => Ok(Some(ExactValue::Rational(q.clone()))),
@@ -591,6 +597,9 @@ fn verify_cad_outcome_inner(
         None if n > 0 => finite_set(&problem.targets, Vec::new())?,
         None => return fail("a statement is true or false"),
     };
+    // EQUATION-CHECK1 part 4: a proof, with the exact values where the answer is wrong. The second decomposition below
+    // stays as evidence of its own.
+    let evidence = Evidence::proven_if(n > 0 && prove(store, problem, &claimed)?);
     // Coordinates: the parameters, then the unknowns.
     let mut names = problem.parameters.clone();
     names.extend(problem.targets.iter().cloned());
@@ -690,7 +699,7 @@ fn verify_cad_outcome_inner(
             Ok(())
         })()
     )?;
-    Ok(Evidence::Tested)
+    Ok(evidence)
 }
 
 /// One order of a decomposition: the free names in order, and the bound variables' order (indices into
