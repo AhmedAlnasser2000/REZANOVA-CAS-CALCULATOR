@@ -487,7 +487,8 @@ fn nonlinear_verifier_rejects_tampering() {
         panic!("not a union")
     };
     let o = c.with_set(sets[0].clone());
-    rejects(c.verify(&o), &["differ"]);
+    rejects(c.verify(&o), &["misses a point"]);
+    assert_eq!(c.s.ctx.refutation(), Some("x = 1, y = 0"));
 }
 
 #[test]

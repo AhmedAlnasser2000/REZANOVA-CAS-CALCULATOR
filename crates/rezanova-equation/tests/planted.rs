@@ -22,13 +22,13 @@ use rezanova_equation::core::decide::{decide_equation, verify_equation_outcome};
 use rezanova_equation::core::evidence::Evidence;
 use rezanova_equation::core::execution::{Ctx, Res};
 use rezanova_equation::core::parameters::assume::{assume_outcome, assumption_condition, verify_assumed_outcome};
-use rezanova_equation::core::parameters::prover::all_hold;
+use rezanova_equation::core::parameters::prover::{all_hold, samples_of_one};
 use rezanova_equation::core::parameters::specialize::instantiate;
 use rezanova_equation::core::parameters::verify::{Values, same_set};
 use rezanova_equation::core::representation::enclosure::{Enclosed, enclose};
 use rezanova_equation::core::representation::evaluate::ExactValue;
 use rezanova_equation::core::representation::expression::{ExprId, ExpressionStore, Node};
-use rezanova_equation::core::representation::relation::{Condition, ConditionKind, Relation, RelationProblem};
+use rezanova_equation::core::representation::relation::{Condition, ConditionKind, Domain, Relation, RelationProblem};
 use rezanova_equation::core::representation::solution_set::{
     Case, Endpoint, EquationOutcome, PointValue, RegionCell, SolutionSet, value_expression,
 };
@@ -326,8 +326,11 @@ impl Decided {
     /// Whether two answers say the same wherever the assumptions hold, on the grid (its first 4,096 points): some case
     /// holds, and the set of each case that holds is the other answer's.
     fn say_the_same(&mut self, a: &SolutionSet, b: &SolutionSet) -> bool {
-        if self.problem.targets.len() > 1 {
-            return self.hold_the_same_points(a, b);
+        if self.problem.targets.len() > 1 && self.problem.parameters.is_empty() {
+            return match a {
+                SolutionSet::Cylindrical { .. } => self.hold_the_same_points(a, b),
+                _ => self.have_the_same_solutions(a, b),
+            };
         }
         let (s, domain) = (&mut self.store, self.problem.domain);
         let given: Vec<Condition> = self
@@ -438,6 +441,88 @@ impl Decided {
                 };
                 if p != q {
                     return false;
+                }
+            }
+        }
+        true
+    }
+}
+
+/// A system's piece: its values, its free unknowns, and what restricts them. A point has no free unknown.
+type SystemPiece = (Vec<ExprId>, Vec<String>, Vec<Condition>);
+
+impl Decided {
+    fn pieces(&mut self, set: &SolutionSet) -> Option<Vec<SystemPiece>> {
+        let list = match set {
+            SolutionSet::Union(sets) => sets.clone(),
+            other => vec![other.clone()],
+        };
+        let mut out = Vec::new();
+        for s in list {
+            match s {
+                SolutionSet::Finite { points, .. } => {
+                    for p in points {
+                        let values = p.iter().map(|v| value_expression(&mut self.store, v).expect("a value"));
+                        out.push((values.collect(), Vec::new(), Vec::new()));
+                    }
+                }
+                SolutionSet::Parametric {
+                    values,
+                    free_parameters,
+                    constraints,
+                    ..
+                } => out.push((values, free_parameters, constraints)),
+                _ => return None,
+            }
+        }
+        Some(out)
+    }
+
+    /// Whether two answers of a system have the same solutions: points of every piece of each, at the exact values where
+    /// its constraints change and at the halves from −2 to 2, must be solutions of the other.
+    fn have_the_same_solutions(&mut self, a: &SolutionSet, b: &SolutionSet) -> bool {
+        let (Some(a), Some(b)) = (self.pieces(a), self.pieces(b)) else {
+            return false;
+        };
+        let targets = self.problem.targets.clone();
+        for (of, other) in [(&a, &b), (&b, &a)] {
+            for (values, free, constraints) in of {
+                let mut choices: Vec<Values> = vec![Values::new()];
+                for f in free {
+                    let mut list: Vec<ExprId> =
+                        (-4..=4).map(|k| self.store.fraction(k, 2).expect("a number")).collect();
+                    if free.len() == 1 {
+                        let exact = samples_of_one(&mut self.store, constraints, f, Domain::Real).expect("samples");
+                        list.extend(exact.unwrap_or_default());
+                    }
+                    choices = choices
+                        .iter()
+                        .flat_map(|c| {
+                            list.iter()
+                                .map(|v| c.clone().into_iter().chain([(f.clone(), *v)]).collect())
+                        })
+                        .collect();
+                }
+                for at in choices {
+                    let s = &mut self.store;
+                    if all_hold(s, constraints, &at, Domain::Real).expect("a sign") != Some(true) {
+                        continue;
+                    }
+                    let mut point = Values::new();
+                    for (t, v) in targets.iter().zip(values) {
+                        point.insert(t.clone(), s.substitute(*v, &at).expect("a value"));
+                    }
+                    let held = other.iter().any(|(values, _, constraints)| {
+                        let mut all = constraints.clone();
+                        for (t, v) in targets.iter().zip(values) {
+                            let x = s.symbol(t).expect("an unknown");
+                            all.push(Condition::binary(ConditionKind::Equal, x, *v));
+                        }
+                        all_hold(s, &all, &point, Domain::Real).expect("a sign") == Some(true)
+                    });
+                    if !held {
+                        return false;
+                    }
                 }
             }
         }

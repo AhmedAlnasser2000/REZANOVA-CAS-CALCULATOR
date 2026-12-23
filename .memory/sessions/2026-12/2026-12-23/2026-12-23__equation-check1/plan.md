@@ -54,7 +54,7 @@
 - [x] Test `an_odd_irreducible_equation_is_refused_before_the_work`: the six letter orders of x + 9y = 6z, 6x + y = 9/(xy), x ≠ z − y, y ≠ 0 each finish under 5,000,000 units with today's recorded text (today two of them take 9.2 billion, so the test stops at a limit and fails).
 - [x] In `triangular`, before `decide_parametric_problem`: factor each hard equation over ℚ; refuse with today's words when a factor has odd degree ≥ 3 in the target and is not c·yⁿ + r with r free of the target.
 - [x] The evidence type and the return types. Classify each checker's successful ends by the spec's table (§3); write the inventory of the 15 files into the spec.
-- [ ] `tests/planted.rs`: over the benchmark's requests, no planted change may come back `Proven`. A list `EXPECTED_TODAY` names the kinds that still pass; it must be empty at the end of Task 5.
+- [x] `tests/planted.rs`: over the benchmark's requests, no planted change may come back `Proven`. A list `EXPECTED_TODAY` names the kinds that still pass; it must be empty at the end of Task 5.
 - [x] Sort the checker's rejection messages into contradiction and no method; `NotChecked` for the second kind; the list goes into the spec.
 
 ## Task 2. One prover, and the grid deleted
@@ -104,11 +104,13 @@
 **Files:** change `src/core/systems/verify_split.rs`, `verify.rs`, `verify_nonlinear.rs`, `positive.rs`; create `src/core/systems/real_points.rs`.
 
 **Steps**
-- [ ] Tests: the nine correct systems of the handoff are accepted; y² = x²(x − 1) without (0, 0) and y² = (x − 5)²(x − 6) without (5, 0) are refused with the point.
-- [ ] "No real solution": the statement "there are real values that satisfy the system" decided by the decomposition, under a limit.
-- [ ] A piece satisfies each equation where its constraints hold.
-- [ ] Each dependent unknown's equation is a list of cases in the later unknowns, proven by Task 3 or Task 4.
-- [ ] `EXPECTED_TODAY` in `tests/planted.rs` is empty.
+- [x] Tests: the nine correct systems of the handoff are accepted; y² = x²(x − 1) without (0, 0) and y² = (x − 5)²(x − 6) without (5, 0) are refused with the point.
+- [x] "No real solution": the statement "there are real values that satisfy the system" decided by the decomposition, under a limit.
+- [x] A piece satisfies each equation where its constraints hold.
+- [x] Each dependent unknown's equation is a list of cases in the later unknowns, proven by Task 3 or Task 4.
+- [x] `EXPECTED_TODAY` in `tests/planted.rs` is empty.
+
+Built 2026-12-23 with Task 4's proof instead of two routes of its own (`cad/prove_region.rs` reads a system's pieces and points; no `real_points.rs`). The list `EXPECTED_TODAY` became the pinned table `tests/vectors/planted.tsv`, in which no wrong answer is proven.
 
 ## Task 6. The page, the format, the Guide, and the close
 

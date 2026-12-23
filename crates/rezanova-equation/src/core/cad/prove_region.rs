@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! A proof of an answer whose rows are polynomials over ℝ: regions, points and intervals of one or more unknowns, with
-//! or without cases on the parameters (EQUATION-CHECK1 part 4, `docs/architecture/equation/check1-spec.md` §6,
-//! Part 5).
+//! or without cases on the parameters, and the pieces of a system with infinitely many solutions (EQUATION-CHECK1
+//! parts 4 and 5, `docs/architecture/equation/check1-spec.md` §6).
 //!
 //! The rows are decomposed in the answer's own order, and the projection also takes the answer's own polynomials
 //! (`answer_polys.rs`). On each cell then
@@ -18,6 +18,7 @@
 //! When the answer is right, its polynomials are normally boundaries of the rows already. So the rows are decomposed
 //! alone first: that finds most wrong answers, and proves the right ones whose polynomials it holds
 //! (`Projection::holds`). Only otherwise are the rows decomposed again with the answer's polynomials beside them.
+//! A piece that is one point needs none: its coordinates are compared with the boundaries over it (`Walk::apart`).
 //!
 //! An end that is the root of a polynomial vanishing over a whole cell, or an answer of another kind, is not proven
 //! here: `false`, and the answer stays tested.
@@ -29,8 +30,10 @@ use crate::core::cad::answer_polys::{AnswerPolys, Function};
 use crate::core::cad::atoms::cad_problem;
 use crate::core::cad::decompose::{Beside, CadCell, decompose_beside, sector_sample};
 use crate::core::cad::fiber::sign_exact;
-use crate::core::cad::recursive::{coefficient, degree, is_zero, raise};
-use crate::core::cad::verify::{Env, compare_end, conditions_hold, end_at, exact_end, value_expression};
+use crate::core::cad::recursive::{RPoly, coefficient, degree, is_zero, raise};
+use crate::core::cad::verify::{
+    Env, compare_end, conditions_hold, end_at, exact_end, permutations, rows_hold, value_expression,
+};
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::parameters::prover::written;
 use crate::core::parameters::signs::expression_of;
@@ -38,7 +41,9 @@ use crate::core::parameters::verify::Values;
 use crate::core::representation::evaluate::ExactValue;
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::relation::{Condition, ConditionKind, Domain, RelationProblem};
-use crate::core::representation::solution_set::{Endpoint, PointValue, RegionCell, SolutionSet, set_key};
+use crate::core::representation::solution_set::{
+    Endpoint, PointValue, RegionCell, SolutionSet, set_key, value_expression as point_expression,
+};
 
 /// The work one proof may take, before the answer is tested instead. x³ + ax² + bx + c = 0 takes 3 million.
 const PROOF_CAP: u64 = 40_000_000;
@@ -58,16 +63,36 @@ struct Part {
     children: Option<Vec<Part>>,
 }
 
+/// One of the sets a claimed set is the union of.
+struct Piece {
+    /// What holds for the unknowns up to [`Answer::split`]: a system's piece may give one of them by a formula, or
+    /// restrict them.
+    given: Vec<Given>,
+    /// The cells of the unknowns after them.
+    parts: Vec<Part>,
+    /// Where the piece is one point.
+    point: Option<Single>,
+}
+
+/// A piece that is one point.
+struct Single {
+    /// The unknowns' values in the walk's order.
+    values: Vec<Endpoint>,
+    /// The polynomials of its values and conditions, needed only where it is not found among the cells
+    /// ([`Walk::apart`]).
+    polys: Vec<RPoly>,
+}
+
 /// The set of one case, or of an answer without cases.
 struct Claim {
-    parts: Vec<Part>,
-    /// The set is everything but the parts.
+    pieces: Vec<Piece>,
+    /// The set is everything but the pieces.
     all_but: bool,
 }
 
 struct Given {
     condition: Condition,
-    /// The number of parameters up to its last one.
+    /// The number of variables up to its last one.
     depth: usize,
     function: Function,
 }
@@ -83,6 +108,9 @@ struct Answer<'a> {
     names: &'a [String],
     /// The number of parameters.
     outer: usize,
+    /// The number of variables up to where the pieces' own conditions reach: the parameters, but for a system with
+    /// infinitely many solutions.
+    split: usize,
     cases: Vec<Case>,
 }
 
@@ -90,6 +118,8 @@ struct Answer<'a> {
 enum Over<'s> {
     /// Before the last parameter: the cases still possible.
     Cases(Vec<usize>),
+    /// Before the pieces' last condition: the pieces still possible, and whether the set is everything but them.
+    Pieces(Vec<&'s Piece>, bool),
     /// The parts of the next variable, and whether the set is everything but them.
     Parts(Vec<&'s Part>, bool),
     /// Every value of the rest, or none.
@@ -168,10 +198,11 @@ fn cells_of(set: &SolutionSet) -> Option<(Vec<RegionCell>, bool)> {
 }
 
 impl<'a> Answer<'a> {
+    /// Reads the answer over `names`. `split`: the unknowns whose pieces have conditions of their own reach this far.
     fn read(
         store: &mut ExpressionStore,
         problem: &RelationProblem,
-        names: &'a [String],
+        (names, split): (&'a [String], usize),
         claimed: &SolutionSet,
     ) -> Res<Option<(Answer<'a>, AnswerPolys<'a>)>> {
         let mut polys = AnswerPolys::over(names);
@@ -182,39 +213,287 @@ impl<'a> Answer<'a> {
         };
         let mut cases = Vec::with_capacity(list.len());
         for (conditions, set) in list {
-            let mut given = Vec::with_capacity(conditions.len());
-            for c in conditions {
-                if c.kind == ConditionKind::InDomain {
-                    continue;
-                }
-                let e = expression_of(store, &c)?;
-                let free = store.free_symbols(&[e])?;
-                let depth = names[..outer]
-                    .iter()
-                    .rposition(|n| free.contains(n))
-                    .map_or(0, |i| i + 1);
-                let Some(function) = polys.condition(store, e, depth)? else {
-                    return Ok(None);
-                };
-                given.push(Given {
-                    condition: c,
-                    depth,
-                    function,
-                });
-            }
-            let Some((cells, all_but)) = cells_of(set) else {
+            let Some(given) = read_given(store, &mut polys, names, conditions, 0)? else {
                 return Ok(None);
             };
-            let Some(parts) = parts_of(store, &mut polys, cells, outer)? else {
+            if given.iter().any(|g| g.depth > outer) {
                 return Ok(None);
+            }
+            let claim = if let Some((cells, all_but)) = cells_of(set).filter(|_| split == outer) {
+                let Some(parts) = parts_of(store, &mut polys, cells, outer)? else {
+                    return Ok(None);
+                };
+                let given = Vec::new();
+                Claim {
+                    pieces: vec![Piece {
+                        given,
+                        parts,
+                        point: None,
+                    }],
+                    all_but,
+                }
+            } else {
+                let Some(formulas) = formulas_of(store, set, &problem.targets)? else {
+                    return Ok(None);
+                };
+                let at = (names, outer, split);
+                let Some(pieces) = pieces_of(store, &mut polys, at, &problem.targets, formulas)? else {
+                    return Ok(None);
+                };
+                Claim { pieces, all_but: false }
             };
             cases.push(Case {
                 given,
-                claim: Claim { parts, all_but },
+                claim,
                 key: set_key(store, set)?,
             });
         }
-        Ok(Some((Answer { names, outer, cases }, polys)))
+        Ok(Some((
+            Answer {
+                names,
+                outer,
+                split,
+                cases,
+            },
+            polys,
+        )))
+    }
+}
+
+/// The conditions, each with the number of variables it reaches; `None` when one is not read here.
+fn read_given(
+    store: &mut ExpressionStore,
+    polys: &mut AnswerPolys,
+    names: &[String],
+    conditions: Vec<Condition>,
+    least: usize,
+) -> Res<Option<Vec<Given>>> {
+    let mut out = Vec::with_capacity(conditions.len());
+    for c in conditions {
+        if c.kind == ConditionKind::InDomain {
+            continue;
+        }
+        let e = expression_of(store, &c)?;
+        let free = store.free_symbols(&[e])?;
+        let depth = names.iter().rposition(|n| free.contains(n)).map_or(0, |i| i + 1);
+        let Some(function) = polys.condition(store, e, depth)? else {
+            return Ok(None);
+        };
+        out.push(Given {
+            condition: c,
+            depth: depth.max(least),
+            function,
+        });
+    }
+    Ok(Some(out))
+}
+
+/// A system's piece or point: for each unknown, its value, or `None` where it is free.
+struct Formulas {
+    values: Vec<Option<PointValue>>,
+    constraints: Vec<Condition>,
+}
+
+/// The pieces of a system's answer in the order of `variables`; `None` for another kind of set, or a piece whose free
+/// names are not unknowns standing for themselves.
+fn formulas_of(store: &mut ExpressionStore, set: &SolutionSet, targets: &[String]) -> Res<Option<Vec<Formulas>>> {
+    let mut out = Vec::new();
+    let list: Vec<&SolutionSet> = match set {
+        SolutionSet::Union(sets) => sets.iter().collect(),
+        other => vec![other],
+    };
+    for s in list {
+        match s {
+            SolutionSet::Finite { variables, points } if variables == targets => {
+                for p in points {
+                    out.push(Formulas {
+                        values: p.iter().cloned().map(Some).collect(),
+                        constraints: Vec::new(),
+                    });
+                }
+            }
+            SolutionSet::Parametric {
+                variables,
+                values,
+                free_parameters,
+                constraints,
+            } if variables == targets => {
+                let mut own = Vec::with_capacity(values.len());
+                for (t, v) in targets.iter().zip(values) {
+                    let itself = *v == store.symbol(t)?;
+                    if itself != free_parameters.contains(t) {
+                        return Ok(None);
+                    }
+                    own.push((!itself).then_some(PointValue::Expression(*v)));
+                }
+                if free_parameters.iter().any(|f| !targets.contains(f)) {
+                    return Ok(None);
+                }
+                out.push(Formulas {
+                    values: own,
+                    constraints: constraints.clone(),
+                });
+            }
+            _ => return Ok(None),
+        }
+    }
+    Ok(Some(out))
+}
+
+/// The most unknowns whose orders are tried.
+const ORDERED: usize = 5;
+
+/// An order of the unknowns in which every piece gives each unknown by the ones before it, with the fewest unknowns up
+/// to the last free or restricted one; `None` when there is none. The orders are tried from the given one on.
+fn order_of(store: &mut ExpressionStore, targets: &[String], pieces: &[Formulas]) -> Res<Option<(Vec<String>, usize)>> {
+    if targets.len() > ORDERED {
+        return Ok(None);
+    }
+    // For each piece: which unknowns each value needs, and those that are free or restricted.
+    let mut needs: Vec<(usize, Vec<usize>)> = Vec::new();
+    let mut early = vec![false; targets.len()];
+    for p in pieces {
+        for (i, v) in p.values.iter().enumerate() {
+            match v {
+                None => early[i] = true,
+                Some(v) => {
+                    let e = point_expression(store, v)?;
+                    let free = store.free_symbols(&[e])?;
+                    needs.push((i, (0..targets.len()).filter(|&j| free.contains(&targets[j])).collect()));
+                }
+            }
+        }
+        for c in &p.constraints {
+            let e = expression_of(store, c)?;
+            for f in store.free_symbols(&[e])? {
+                if let Some(i) = targets.iter().position(|t| *t == f) {
+                    early[i] = true;
+                }
+            }
+        }
+    }
+    let mut best: Option<(usize, Vec<usize>)> = None;
+    for order in permutations(targets.len(), usize::MAX) {
+        store.ctx.tick(1)?;
+        let mut at = vec![0; order.len()];
+        for (k, &i) in order.iter().enumerate() {
+            at[i] = k;
+        }
+        if needs.iter().any(|(i, list)| list.iter().any(|j| at[*j] >= at[*i])) {
+            continue;
+        }
+        let reach = order.iter().rposition(|&i| early[i]).map_or(0, |k| k + 1);
+        if best.as_ref().is_none_or(|(r, _)| reach < *r) {
+            best = Some((reach, order));
+        }
+    }
+    Ok(best.map(|(reach, o)| (o.into_iter().map(|i| targets[i].clone()).collect(), reach)))
+}
+
+/// A system's pieces for the walk, over `names` with the first `split` read as conditions.
+fn pieces_of(
+    store: &mut ExpressionStore,
+    polys: &mut AnswerPolys,
+    (names, outer, split): (&[String], usize, usize),
+    targets: &[String],
+    formulas: Vec<Formulas>,
+) -> Res<Option<Vec<Piece>>> {
+    let mut out = Vec::with_capacity(formulas.len());
+    for f in formulas {
+        let value = |name: &String| f.values[targets.iter().position(|t| t == name).expect("an unknown")].clone();
+        let mut conditions = f.constraints.clone();
+        for name in &names[outer..split] {
+            if let Some(v) = value(name) {
+                let (x, e) = (store.symbol(name)?, point_expression(store, &v)?);
+                conditions.push(Condition::binary(ConditionKind::Equal, x, e));
+            }
+        }
+        let values = if outer == 0 {
+            point_of(store, names, split, &conditions, &value)?
+        } else {
+            None
+        };
+        let before = polys.all.len();
+        let Some(mut given) = read_given(store, polys, names, conditions, outer)? else {
+            return Ok(None);
+        };
+        // The unknowns after them, innermost first.
+        let mut cells: Option<Vec<RegionCell>> = None;
+        for name in names[split..].iter().rev() {
+            let (lo, hi, closed) = match value(name) {
+                Some(v) => (Endpoint::Value(v.clone()), Endpoint::Value(v), true),
+                None => (Endpoint::Infinity(-1), Endpoint::Infinity(1), false),
+            };
+            cells = Some(vec![RegionCell {
+                lo,
+                hi,
+                lo_closed: closed,
+                hi_closed: closed,
+                children: cells,
+            }]);
+        }
+        let mut parts = match cells {
+            Some(cells) => match parts_of(store, polys, cells, split)? {
+                Some(p) => p,
+                None => return Ok(None),
+            },
+            None => Vec::new(),
+        };
+        let point = values.map(|values| {
+            given.iter_mut().for_each(|g| g.function.clear());
+            forget(&mut parts);
+            let polys = polys.all.split_off(before);
+            Single { values, polys }
+        });
+        out.push(Piece { given, parts, point });
+    }
+    Ok(Some(out))
+}
+
+/// The value of every unknown in the walk's order, where a piece's conditions and formulas give each by the ones
+/// before it, so that the piece is one point.
+fn point_of(
+    store: &mut ExpressionStore,
+    names: &[String],
+    split: usize,
+    conditions: &[Condition],
+    value: &dyn Fn(&String) -> Option<PointValue>,
+) -> Res<Option<Vec<Endpoint>>> {
+    let mut out = Vec::with_capacity(names.len());
+    for (k, name) in names.iter().enumerate() {
+        if k >= split {
+            match value(name) {
+                Some(v) => out.push(Endpoint::Value(v)),
+                None => return Ok(None),
+            }
+            continue;
+        }
+        let x = store.symbol(name)?;
+        let mut found = None;
+        for c in conditions.iter().filter(|c| c.kind == ConditionKind::Equal) {
+            let Some(other) = c.other else { continue };
+            let e = if c.expr == x { other } else { c.expr };
+            if (c.expr == x || other == x) && !store.free_symbols(&[e])?.iter().any(|f| names[k..].contains(f)) {
+                found = Some(Endpoint::Value(PointValue::Expression(e)));
+                break;
+            }
+        }
+        match found {
+            Some(e) => out.push(e),
+            None => return Ok(None),
+        }
+    }
+    Ok(Some(out))
+}
+
+/// Drops the polynomials of a point's coordinates.
+fn forget(parts: &mut [Part]) {
+    for p in parts {
+        p.lo.function.clear();
+        p.hi.function.clear();
+        if let Some(c) = &mut p.children {
+            forget(c);
+        }
     }
 }
 
@@ -321,14 +600,7 @@ impl<'a> Walk<'a> {
         let mut left = Vec::with_capacity(possible.len());
         let env = self.values(store, point, point.len())?;
         for i in possible {
-            let mut holds = true;
-            for g in answer.cases[i].given.iter().filter(|g| g.depth == point.len()) {
-                if self.vanishes(store, &g.function, point)? {
-                    *shown = false;
-                }
-                holds = holds && conditions_hold(store, std::slice::from_ref(&g.condition), &env)?;
-            }
-            if holds {
+            if self.hold(store, &answer.cases[i].given, point, &env, shown)? {
                 left.push(i);
             }
         }
@@ -342,7 +614,53 @@ impl<'a> Walk<'a> {
             return self.refute(store, point, "cases overlap");
         }
         let claim = &answer.cases[first].claim;
-        Ok(Over::Parts(claim.parts.iter().collect(), claim.all_but))
+        self.pieces(store, claim.pieces.iter().collect(), claim.all_but, point, shown)
+    }
+
+    /// The pieces whose conditions up to this point hold; at the last of them, their cells together.
+    fn pieces(
+        &self,
+        store: &mut ExpressionStore,
+        possible: Vec<&'a Piece>,
+        all_but: bool,
+        point: &[ExactValue],
+        shown: &mut Shown,
+    ) -> Res<Over<'a>> {
+        let env = self.values(store, point, point.len())?;
+        let mut left = Vec::with_capacity(possible.len());
+        for p in possible {
+            if self.hold(store, &p.given, point, &env, shown)? {
+                left.push(p);
+            }
+        }
+        Ok(if left.is_empty() {
+            Over::Constant(all_but)
+        } else if point.len() < self.answer.split {
+            Over::Pieces(left, all_but)
+        } else if self.answer.split == self.answer.names.len() {
+            Over::Constant(!all_but)
+        } else {
+            Over::Parts(left.iter().flat_map(|p| &p.parts).collect(), all_but)
+        })
+    }
+
+    /// Whether the conditions that end with this point hold there.
+    fn hold(
+        &self,
+        store: &mut ExpressionStore,
+        given: &[Given],
+        point: &[ExactValue],
+        env: &Env,
+        shown: &mut Shown,
+    ) -> Res<bool> {
+        let mut holds = true;
+        for g in given.iter().filter(|g| g.depth == point.len()) {
+            if self.vanishes(store, &g.function, point)? {
+                *shown = false;
+            }
+            holds = holds && conditions_hold(store, std::slice::from_ref(&g.condition), env)?;
+        }
+        Ok(holds)
     }
 
     /// The ends of the parts over a point, by value.
@@ -385,6 +703,7 @@ impl<'a> Walk<'a> {
         let (parts, all_but) = match over {
             Over::Constant(c) => return Ok(Over::Constant(*c)),
             Over::Cases(list) => return self.cases(store, list.clone(), point, shown),
+            Over::Pieces(list, all_but) => return self.pieces(store, list.clone(), *all_but, point, shown),
             Over::Parts(parts, all_but) => (parts, *all_but),
         };
         let mut below: Vec<&'a Part> = Vec::new();
@@ -409,6 +728,13 @@ impl<'a> Walk<'a> {
         match over {
             Over::Constant(c) => Some(*c),
             Over::Parts(parts, all_but) => plain(parts).map(|p| p != *all_but),
+            // Some piece without further conditions holds every value of the rest.
+            Over::Pieces(list, all_but) => {
+                let whole = |p: &&Piece| {
+                    p.given.iter().all(|g| g.depth <= depth) && plain(&p.parts.iter().collect::<Vec<_>>()) == Some(true)
+                };
+                list.iter().any(whole).then_some(!*all_but)
+            }
             Over::Cases(list) => {
                 let cases = || list.iter().map(|&i| &self.answer.cases[i]);
                 if cases().any(|c| c.given.iter().any(|g| g.depth > depth)) {
@@ -418,7 +744,13 @@ impl<'a> Walk<'a> {
                 if cases().any(|c| c.key != first.key) {
                     return None;
                 }
-                plain(&first.claim.parts.iter().collect::<Vec<_>>()).map(|p| p != first.claim.all_but)
+                let [piece] = first.claim.pieces.as_slice() else {
+                    return first.claim.pieces.is_empty().then_some(first.claim.all_but);
+                };
+                if !piece.given.is_empty() {
+                    return None;
+                }
+                plain(&piece.parts.iter().collect::<Vec<_>>()).map(|p| p != first.claim.all_but)
             }
         }
     }
@@ -433,6 +765,54 @@ impl<'a> Walk<'a> {
             over = self.next(store, &over, &ends, &point[..=d], shown)?;
         }
         Ok(over)
+    }
+
+    /// The pieces that are one point and not a cell of the decomposition. A point is a cell when every coordinate is
+    /// one of the boundaries over the ones before it, up to where the rows are decided: the answer then changes at
+    /// that cell alone, which is tested like every other, and no polynomial of the point is needed. A point where the
+    /// rows are false is a failure.
+    fn apart(&self, store: &mut ExpressionStore, problem: &RelationProblem, root: &CadCell) -> Res<Vec<&'a Single>> {
+        let mut out = Vec::new();
+        for piece in self.answer.cases.iter().flat_map(|c| &c.claim.pieces) {
+            let Some(single) = &piece.point else { continue };
+            let (mut cell, mut at) = (Some(root), Vec::with_capacity(single.values.len()));
+            for e in &single.values {
+                let v = match end_at(store, e, &at, self.answer.names) {
+                    Ok(v) => v,
+                    // A value that is not defined: the piece is empty, which its conditions must say.
+                    Err(f) if f.code == Code::VerificationFailed => break,
+                    Err(f) => return Err(f),
+                };
+                if let Some(c) = cell
+                    && let Some(children) = &c.children
+                {
+                    cell = None;
+                    for c in children.iter().filter(|c| !c.sections.is_empty()) {
+                        if compare_end(store, &v, c.sample.last().expect("a value"))? == 0 {
+                            cell = Some(c);
+                            break;
+                        }
+                    }
+                }
+                at.extend(exact_end(&v)?);
+            }
+            if cell.is_some() && at.len() == single.values.len() {
+                continue;
+            }
+            out.push(single);
+            if at.len() == single.values.len() {
+                let env = self.values(store, &at, at.len())?;
+                let own: Vec<Condition> = piece.given.iter().map(|g| g.condition).collect();
+                if conditions_hold(store, &own, &env)? {
+                    let place = |t: &String| self.answer.names.iter().position(|n| n == t).expect("an unknown");
+                    let values: Vec<ExactValue> = problem.targets.iter().map(|t| at[place(t)].clone()).collect();
+                    if !rows_hold(store, problem, &values)? {
+                        return self.refute(store, &at, "the answer holds a point where the rows are false");
+                    }
+                }
+            }
+        }
+        Ok(out)
     }
 
     /// Every cell under `cell`: the answer and the rows agree at its sample.
@@ -508,24 +888,65 @@ pub fn prove(store: &mut ExpressionStore, problem: &RelationProblem, claimed: &S
         return Ok(false);
     }
     let mut names = problem.parameters.clone();
-    names.extend(problem.targets.iter().cloned());
-    match store.capped(PROOF_CAP, |s| prove_within(s, problem, claimed, &names)) {
+    let split = match system_order(store, problem, claimed)? {
+        Order::Given => {
+            names.extend(problem.targets.iter().cloned());
+            problem.parameters.len()
+        }
+        Order::Own(order, reach) => {
+            names.extend(order);
+            problem.parameters.len() + reach
+        }
+        Order::None => return Ok(false),
+    };
+    match store.capped(PROOF_CAP, |s| prove_within(s, problem, claimed, (&names, split))) {
         Ok(r) => Ok(r == Some(true)),
         Err(e) if e.code == Code::NotChecked => Ok(false),
         Err(e) => Err(e),
     }
 }
 
+/// The order of the unknowns a proof walks in.
+enum Order {
+    /// As the problem gives them: regions, points and intervals.
+    Given,
+    /// A system's own, with the number of unknowns up to its pieces' last condition.
+    Own(Vec<String>, usize),
+    /// A system whose pieces need different ones.
+    None,
+}
+
+fn system_order(store: &mut ExpressionStore, problem: &RelationProblem, claimed: &SolutionSet) -> Res<Order> {
+    let sets: Vec<&SolutionSet> = match claimed {
+        SolutionSet::CaseTree(cases) => cases.iter().map(|c| &c.set).collect(),
+        other => vec![other],
+    };
+    if problem.targets.len() < 2 || sets.iter().all(|s| cells_of(s).is_some()) {
+        return Ok(Order::Given);
+    }
+    let mut pieces = Vec::new();
+    for s in sets {
+        match formulas_of(store, s, &problem.targets)? {
+            Some(f) => pieces.extend(f),
+            None => return Ok(Order::None),
+        }
+    }
+    Ok(match order_of(store, &problem.targets, &pieces)? {
+        Some((order, reach)) => Order::Own(order, reach),
+        None => Order::None,
+    })
+}
+
 fn prove_within(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     claimed: &SolutionSet,
-    names: &[String],
+    (names, split): (&[String], usize),
 ) -> Res<bool> {
     let Some(rows) = cad_problem(store, problem, names)? else {
         return Ok(false);
     };
-    let Some((answer, polys)) = Answer::read(store, problem, names, claimed)? else {
+    let Some((answer, polys)) = Answer::read(store, problem, (names, split), claimed)? else {
         return Ok(false);
     };
     let walk = Walk { answer: &answer };
@@ -534,19 +955,27 @@ fn prove_within(
         Ok(walk.constant(&over, point.len()).is_some())
     };
     // The bound variables are the last levels: the answer's polynomials do not hold them.
-    let polys: Vec<_> = polys.all.iter().map(|p| raise(p, names.len(), rows.n)).collect();
-    for beside in [&[][..], &polys] {
+    let raised = |list: &[RPoly]| -> Vec<RPoly> { list.iter().map(|p| raise(p, names.len(), rows.n)).collect() };
+    let (mut beside, needed) = (Vec::new(), raised(&polys.all));
+    for second in [false, true] {
         let settled = &settled;
-        let d = decompose_beside(store, &rows, &Beside { polys: beside, settled })?;
+        let d = decompose_beside(
+            store,
+            &rows,
+            &Beside {
+                polys: &beside,
+                settled,
+            },
+        )?;
         let mut shown = true;
         let over = walk.start(store, &mut shown)?;
         walk.cell(store, &d.root, &over, &mut shown)?;
-        if !shown {
-            return Ok(false);
+        let apart = walk.apart(store, problem, &d.root)?;
+        if second || apart.is_empty() && (!shown || d.projection.holds(&mut store.ctx, &needed)?) {
+            return Ok(shown && apart.is_empty());
         }
-        if !beside.is_empty() || d.projection.holds(&mut store.ctx, &polys)? {
-            return Ok(true);
-        }
+        beside.extend(needed.iter().cloned());
+        beside.extend(apart.iter().flat_map(|p| raised(&p.polys)));
     }
     Ok(false)
 }

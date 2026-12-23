@@ -4,6 +4,9 @@
 //! The proof of regions and of polynomials with letters (EQUATION-CHECK1 part 4). The changed answers of the whole
 //! benchmark are in `tests/planted.rs`.
 
+use rezanova_bigint::BigInt;
+
+use crate::core::algebra::rational::rational;
 use crate::core::cad::answer_polys::AnswerPolys;
 use crate::core::cad::prove_region::prove;
 use crate::core::cad::recursive::{key, resultant, terms};
@@ -112,4 +115,153 @@ fn the_roots_of_an_end_are_eliminated() {
         .remove(0);
     let r = resultant(&mut s.ctx, end, &cubic, 3).unwrap();
     assert!(terms(&r, 2).is_empty(), "{}", key(&r));
+}
+
+// ---- systems (EQUATION-CHECK1 part 5) ----
+
+const XYZ: &[&str] = &["x", "y", "z"];
+/// y² = x²(x − 1): the curve x ≥ 1 and the single point (0, 0).
+const NODE: &str = r#"["Equal",["Power","y",2],["Multiply",["Power","x",2],["Add","x",-1]]]"#;
+/// y² = (x − 5)²(x − 6): the curve x ≥ 6 and the single point (5, 0).
+const NODE_AT_5: &str = r#"["Equal",["Power","y",2],["Multiply",["Power",["Add","x",-5],2],["Add","x",-6]]]"#;
+
+/// The systems of the measurements whose right answer was called wrong: no real solution beside infinitely many
+/// complex ones, and a piece that satisfies the equation only where its own condition holds.
+#[test]
+fn right_answers_of_systems_with_infinitely_many_complex_solutions_are_proven() {
+    let square = |v: &str| format!(r#"["Power","{v}",2]"#);
+    let (x2, y2, z2) = (square("x"), square("y"), square("z"));
+    let none = [
+        (format!(r#"["Equal",["Add",{x2},{y2}],-1]"#), &XYZ[..2]),
+        (format!(r#"["Equal",["Add",{x2},{y2},1],0]"#), &XYZ[..2]),
+        (
+            r#"["Equal",["Add",["Power","x",4],["Power","y",4]],-1]"#.into(),
+            &XYZ[..2],
+        ),
+        (r#"["Equal",["Power",["Add","x","y"],2],-1]"#.into(), &XYZ[..2]),
+        (
+            format!(r#"["Equal",["Add",{x2},["Multiply","x","y"],{y2}],-3]"#),
+            &XYZ[..2],
+        ),
+        (
+            format!(r#"["And",["Equal",["Add",{x2},{y2},{z2}],-1],["Equal","x","y"]]"#),
+            XYZ,
+        ),
+        (
+            format!(r#"["And",["Equal",["Add",{x2},{y2},{z2}],1],["Equal",["Add","x","y","z"],5]]"#),
+            XYZ,
+        ),
+        (
+            format!(r#"["And",["Equal",["Add",{x2},{y2},{z2}],0],["Equal",["Add","x","y","z"],1]]"#),
+            XYZ,
+        ),
+    ];
+    for (json, targets) in &none {
+        let (mut s, problem, outcome) = solved(json, targets);
+        assert!(
+            matches!(outcome, EquationOutcome::Empty { .. }),
+            "{json} has no real solution"
+        );
+        let e = verify_equation_outcome(&mut s, &problem, &outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
+        assert_eq!(e, Evidence::Proven, "{json}");
+    }
+    for json in [NODE, NODE_AT_5] {
+        assert_eq!(evidence(json, &XYZ[..2]), Evidence::Proven, "{json}");
+    }
+}
+
+/// "No solution" is refused with a point where there is one.
+#[test]
+fn no_solution_is_refused_where_there_is_one() {
+    let sphere = r#"["Equal",["Add",["Power","x",2],["Power","y",2],["Power","z",2]],1]"#;
+    let cut = format!(r#"["And",{sphere},["Equal","x","y"]]"#);
+    for (json, targets, point) in [
+        (NODE, &XYZ[..2], "x = 0, y = 0"),
+        (
+            r#"["Equal",["Add",["Power","x",2],["Power","y",2]],1]"#,
+            &XYZ[..2],
+            "x = -1, y = 0",
+        ),
+        // One real point beside infinitely many complex ones.
+        (
+            r#"["Equal",["Add",["Power","x",2],["Power","y",2]],0]"#,
+            &XYZ[..2],
+            "x = 0, y = 0",
+        ),
+        (cut.as_str(), XYZ, "x ≈ -0.707107, y ≈ -0.707107, z = 0"),
+    ] {
+        let (mut s, problem, outcome) = solved(json, targets);
+        let EquationOutcome::Solved { proof, .. } = outcome else {
+            panic!("{json} has solutions");
+        };
+        let mut proof = proof.clone();
+        proof.split = None;
+        let e = verify_equation_outcome(&mut s, &problem, &EquationOutcome::Empty { proof }).unwrap_err();
+        assert_eq!(e.code, Code::VerificationFailed, "{json}: {}", e.reason);
+        assert_eq!(s.ctx.refutation(), Some(point), "{json}");
+    }
+}
+
+/// An answer that forgets the single point of the curve is refused, and the point is named.
+#[test]
+fn a_forgotten_point_is_refused_with_its_values() {
+    for (json, point) in [(NODE, "x = 0, y = 0"), (NODE_AT_5, "x = 5, y = 0")] {
+        let (mut s, problem, outcome) = solved(json, &XYZ[..2]);
+        let EquationOutcome::Solved { set, proof } = outcome else {
+            panic!("{json} has solutions");
+        };
+        assert!(prove(&mut s, &problem, &set).unwrap(), "{json}");
+        let SolutionSet::Union(sets) = &set else {
+            panic!("{json}: a curve and a point");
+        };
+        let mut named = 0;
+        for i in 0..sets.len() {
+            let mut rest = sets.clone();
+            rest.remove(i);
+            let set = SolutionSet::Union(rest);
+            let wrong = EquationOutcome::Solved {
+                set,
+                proof: proof.clone(),
+            };
+            let e = verify_equation_outcome(&mut s, &problem, &wrong).unwrap_err();
+            assert_eq!(e.code, Code::VerificationFailed, "{json}: {}", e.reason);
+            named += usize::from(s.ctx.refutation() == Some(point));
+        }
+        assert_eq!(named, 1, "{json}: {point} is named once");
+    }
+}
+
+/// x² + y² = 1 and xy + yz + zx = 11: two curves and the two single points with x = y. A point's coordinates are
+/// compared with the boundaries over it. With its polynomials in the projection this proof took over 3 billion units
+/// of work, and now takes 6 million. A point that is not there is refused with its values, wherever it is.
+#[test]
+fn a_single_point_beside_curves_needs_no_polynomials() {
+    let json = r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],1],["Equal",["Add",["Multiply","x","y"],["Multiply","y","z"],["Multiply","z","x"]],11]]"#;
+    let (mut s, problem, outcome) = solved(json, XYZ);
+    let EquationOutcome::Solved { set, .. } = &outcome else {
+        panic!("{json} has solutions");
+    };
+    let before = s.ctx.usage().0;
+    assert!(prove(&mut s, &problem, set).unwrap());
+    assert!(s.ctx.usage().0 - before < 10_000_000);
+    let SolutionSet::Union(sets) = set else {
+        panic!("curves and points");
+    };
+    for (at, text) in [
+        ([(0, 1), (1, 1), (10, 1)], "x = 0, y = 1, z = 10"),
+        ([(1, 2), (1, 3), (0, 1)], "x = 1/2, y = 1/3, z = 0"),
+    ] {
+        let point = at
+            .iter()
+            .map(|&(n, d)| PointValue::Rational(rational(&mut s.ctx, BigInt::from(n), BigInt::from(d)).unwrap()))
+            .collect();
+        let mut more = sets.clone();
+        more.push(SolutionSet::Finite {
+            variables: XYZ.iter().map(|v| v.to_string()).collect(),
+            points: vec![point],
+        });
+        let e = prove(&mut s, &problem, &SolutionSet::Union(more)).unwrap_err();
+        assert_eq!(e.code, Code::VerificationFailed, "{text}: {}", e.reason);
+        assert_eq!(s.ctx.refutation(), Some(text));
+    }
 }

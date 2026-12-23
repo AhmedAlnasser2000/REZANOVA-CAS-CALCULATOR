@@ -129,6 +129,14 @@ The solver uses it when applying assumptions; the checker uses it to compare the
 3. **Forgotten points:** each unknown of a piece is solved from one equation with the later unknowns as letters. That is a list of cases, so Part 3 proves it, including that nothing is missing.
 - **Done when:** the nine correct systems are accepted, and y² = x²(x − 1) without (0, 0) is refused.
 
+**Built 2026-12-23** (`core/cad/prove_region.rs`, `core/systems/verify.rs`, `verify_split.rs`, `verify_nonlinear.rs`), after Part 5 and with its proof, which replaces step 1's statement and step 3's lists of cases:
+- **One proof for the whole answer.** The pieces and points of a system over ℝ are read in an order in which every unknown is given by the ones before it (up to five unknowns, every order tried). The rows are decomposed in that order, and every cell is tested as in Part 5. "No solution" is the answer without pieces. So a forgotten point, a wrong piece and a wrong "No solution" are refused with their values.
+- **Single points need no polynomials.** A point changes the answer at one cell only, so its coordinates are compared with the boundaries over it. With its polynomials in the decomposition, x² + y² = 1 with xy + yz + zx = 11 passed 3 billion units without an end; now its proof takes 5.7 million (0.1 s). A single point where the rows are false is refused directly.
+- **Pieces with constraints** satisfy the equations where the constraints hold. Where that is not shown, the message is "Not checked", and a failure needs a point.
+- **"A finite answer for an infinite system"** is a failure over ℂ only. Over ℝ it says that this method does not apply.
+- **Not proven, and so "Tested":** more than five unknowns with infinitely many solutions; pieces that need different orders; a proof that reaches 40 million units; answers with infinitely many solutions over ℂ.
+- **Measured:** the right answers of all 15 systems added to the list (`system-…`), and of the nine that used to be called wrong, are proven. Over 356 problems and 4,000 changed answers, 3,868 are refused, 104 say the same as the right answer, 20 stop at the test's limit and 8 are "Tested" (the 8 of Part 5). No wrong answer is proven. The table is pinned in `tests/vectors/planted.tsv`, and the test runs in the vectors lane.
+
 ### Part 5. Regions, and degree 3 and above with several letters
 Today a second decomposition, in another order of the letters, samples the answer once per cell. The ends that the *answer* claims are not among its boundaries, so an end that is slightly wrong falls between two samples.
 
@@ -189,18 +197,18 @@ Six papers arrived on 2026-12-23; what each gives is in the [source list](../../
 
 ## 11. What each checker shows today
 
-After Task 1. "Proven" and "tested" are what an accepted answer carries; the later parts turn "tested" into "proven" where §6 says so. The table is the code's own: `core/evidence.rs` and the end of each checker.
+After Part 5 of the plan. "Proven" and "tested" are what an accepted answer carries. The table is the code's own: `core/evidence.rs` and the end of each checker.
 
 | Checker | For | Accepting means |
 |---|---|---|
 | `decision/verify.rs` | one unknown without letters | proven: the exact method covers every value and runs again; every point is put back |
-| `cad/verify.rs` | regions, several unknowns with inequalities, degree 3 and above with several letters | tested (Part 5 proves it); a statement that is true or false: proven, two decompositions decide it for every value |
+| `cad/verify.rs` | regions, several unknowns with inequalities, degree 3 and above with several letters | proven by `cad/prove_region.rs` (Part 5) or tested; a statement that is true or false: proven, two decompositions decide it for every value |
 | `logic/decide.rs` | rows joined by ∧, ∨, ¬ | as good as the weakest of its parts |
-| `systems/verify.rs` | systems | linear with a full or contradictory rank, and polynomial with finitely many solutions: proven; certified numeric points with a proven cover: proven; everything else tested (Part 4) |
+| `systems/verify.rs` | systems | linear with a full or contradictory rank, and polynomial with finitely many solutions: proven; certified numeric points with a proven cover: proven; over ℝ every other answer is proven cell by cell (Part 4) where that proof is reached, and otherwise tested |
 | `systems/verify_zero_dim.rs` | points of a finite system | a step of the proof above |
 | `systems/verify_nonlinear.rs` | finite and infinite polynomial systems | the count of solutions is a step of the proof above; the samples of an infinite answer are tests |
-| `systems/verify_split.rs` | a system split into pieces | the split is proven; the pieces' own cases are tested (Part 4) |
-| `parameters/verify.rs` | one unknown with letters | tested (Parts 3 and 5) |
+| `systems/verify_split.rs` | a system split into pieces | the split is proven; the pieces are proven by `cad/prove_region.rs` (Part 4) or tested |
+| `parameters/verify.rs` | one unknown with letters | proven (Parts 3 and 5) or tested |
 | `parameters/constants.rs` | π, e, ln 2 … in the coefficients | proven over the reals when every closed form is put back exactly; otherwise tested |
 | `parameters/assume.rs` | assumptions | proven: the shortened answer equals the full one wherever the assumptions hold (Part 2). The whole answer is as good as the full answer's own cases |
 | `periodic/complex_verify.rs` | closed forms over ℂ | proven for finitely many points, each decided exactly; families tested at a few members |

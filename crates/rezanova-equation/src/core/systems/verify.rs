@@ -20,6 +20,7 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::linear::{LinearSolution, solve_linear};
 use crate::core::algebra::rational::{Rational, r_negate, rational};
+use crate::core::cad::prove_region::prove;
 use crate::core::decide::decide_equation;
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
@@ -114,9 +115,17 @@ pub fn verify_system_outcome(
             Some(s) => s.clone(),
             None => finite_set(&problem.targets, Vec::new())?,
         };
+        // EQUATION-CHECK1 part 5: over ℝ, an answer with infinitely many solutions is proven cell by cell; a wrong one
+        // fails there with its point. The split certificate stays, and is the evidence where that proof is not reached.
+        let infinite = proof.split.is_some() || !matches!(s, SolutionSet::Finite { .. });
+        let shown = infinite && prove(store, problem, &s)?;
         // W2e step 4d (decisions 88, 95): a decomposed answer is proven by its split certificate.
         if let Some(claim) = proof.split.as_deref() {
-            return verify_split(store, problem, &atoms, &s, claim);
+            let evidence = verify_split(store, problem, &atoms, &s, claim)?;
+            return Ok(if shown { Evidence::Proven } else { evidence });
+        }
+        if shown {
+            return Ok(Evidence::Proven);
         }
         if let SolutionSet::Finite { points, .. } = &s {
             for (i, p) in points.iter().enumerate() {
@@ -128,15 +137,26 @@ pub fn verify_system_outcome(
             }
             // Complete without re-derivation: distinct claimed solutions, as many as the Hermite count of the
             // (certified) basis's solutions, are all of them.
-            if verify_polynomial_certificate(
+            let certificate = verify_polynomial_certificate(
                 store,
                 problem,
                 &atoms,
                 &s,
                 proof.rur.as_deref(),
                 proof.recipe.as_deref(),
-            )? {
-                return Ok(Evidence::Proven);
+            );
+            match certificate {
+                Ok(true) => return Ok(Evidence::Proven),
+                Ok(false) => {}
+                // Finitely many real solutions, or none, beside infinitely many complex ones.
+                Err(e) if e.code == Code::NotChecked => {
+                    return if prove(store, problem, &s)? {
+                        Ok(Evidence::Proven)
+                    } else {
+                        Err(e)
+                    };
+                }
+                Err(e) => return Err(e),
             }
             for p in points {
                 let mut ids = Vec::with_capacity(p.len());
@@ -301,6 +321,11 @@ pub fn verify_system_outcome(
                 return Ok(Evidence::Proven);
             }
         }
+    }
+    if let Some(s) = set
+        && prove(store, problem, s)?
+    {
+        return Ok(Evidence::Proven);
     }
     rederive(store, problem, outcome)?;
     Ok(Evidence::Tested)

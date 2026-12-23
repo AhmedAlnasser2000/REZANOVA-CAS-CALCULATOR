@@ -19,16 +19,18 @@
 //! 3. **The answer** must be the one the kept parts give: the gated route on each certified J, and steps 1–3 on each
 //!    finite part (`positive::assemble`).
 //! 4. **Soundness on its own:** every piece whose values are rational functions of its free targets satisfies every
-//!    equation identically.
+//!    equation identically, or wherever its constraints hold (EQUATION-CHECK1 part 5: y² = x²(x − 1) at x = 0, y = 0).
 
 use std::collections::BTreeMap;
 
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::parameters::mpoly::{fraction_of, to_expression};
+use crate::core::parameters::prover::{Held, can_hold, written};
 use crate::core::parameters::specialize::ParamAtom;
+use crate::core::parameters::surd::Under;
 use crate::core::representation::expression::{ExprId, ExpressionStore};
-use crate::core::representation::relation::{Op, RelationProblem};
+use crate::core::representation::relation::{Condition, ConditionKind, Domain, Op, RelationProblem};
 use crate::core::representation::solution_set::{SolutionSet, normalize_set, set_key};
 use crate::core::systems::comprehensive::{crowded, replay_group};
 use crate::core::systems::cover::certify_recipe;
@@ -149,6 +151,19 @@ fn replay(store: &mut ExpressionStore, inputs: Vec<Poly>, claim: &SplitClaim, n:
     Ok(parts)
 }
 
+/// An equation whose difference `e` over a piece is not shown to be zero wherever the piece's constraints hold: a
+/// failure where a point says so, and otherwise nothing.
+fn not_everywhere<T>(store: &mut ExpressionStore, constraints: &[Condition], e: ExprId, domain: Domain) -> Res<T> {
+    let mut with = constraints.to_vec();
+    with.push(Condition::unary(ConditionKind::Nonzero, e));
+    if let Held::At(values) = can_hold(store, &with, domain)? {
+        let text = written(store, &values)?;
+        store.ctx.refute(text);
+        return fail("a piece does not satisfy an equation");
+    }
+    no_method("a piece is not shown to satisfy an equation under its conditions")
+}
+
 /// The split certificate (items 1–4) for a decomposed answer `set` (the empty finite set for an empty outcome).
 pub fn verify_split(
     store: &mut ExpressionStore,
@@ -212,19 +227,22 @@ pub fn verify_split(
         let SolutionSet::Parametric {
             values,
             free_parameters,
+            constraints,
             ..
         } = piece
         else {
             continue;
         };
+        let given = Under::new(constraints, problem.domain, free_parameters);
         let env: BTreeMap<String, ExprId> = targets.iter().cloned().zip(values.iter().copied()).collect();
         for a in atoms.iter().filter(|a| a.op == Op::Eq) {
             let e = to_expression(store, &a.poly)?;
             let id = store.substitute(e, &env)?;
             if let Some(f) = fraction_of(store, id, free_parameters)?
                 && !f.num.terms.is_empty()
+                && !given.zero(store, id)?
             {
-                return fail("a piece does not satisfy an equation identically");
+                return not_everywhere(store, constraints, id, problem.domain);
             }
         }
     }

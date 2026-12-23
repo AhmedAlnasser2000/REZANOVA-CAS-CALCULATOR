@@ -751,7 +751,14 @@ fn digits(store: &mut ExpressionStore, v: ExprId) -> Res<String> {
     }
     Ok(match enclose(store, v, 64)? {
         Enclosed::Bounds(b) => {
-            let millionths = &(&b.lo.num * &BigInt::from(1_000_000)) / &b.lo.den;
+            // Rounded to the nearest millionth; the division drops the fraction.
+            let doubled = &b.lo.num * &BigInt::from(2_000_000);
+            let half = if b.lo.num.is_negative() {
+                -&b.lo.den
+            } else {
+                b.lo.den.clone()
+            };
+            let millionths = &(&doubled + &half) / &(&b.lo.den * &BigInt::from(2));
             format!("{:.6}", number_of(&millionths) / 1e6)
         }
         _ => "a value without digits".to_string(),

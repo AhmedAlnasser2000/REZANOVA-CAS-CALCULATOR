@@ -180,7 +180,12 @@ fn finish(
         return Ok(true);
     }
     let Some(q) = quotient(&mut store.ctx, Order::Grevlex, &polys, width)? else {
-        return fail("a finite answer for an infinite system");
+        // Over ℝ that can be right: x² + y² = −1 has no real solution, and x² + y² = 0 has one.
+        return if problem.domain == Domain::Real {
+            no_method("a finite answer for a system with infinitely many complex solutions")
+        } else {
+            fail("a finite answer for an infinite system")
+        };
     };
     #[cfg(feature = "profile")]
     crate::core::systems::zero_dim::note_quotient("verifier", &q);

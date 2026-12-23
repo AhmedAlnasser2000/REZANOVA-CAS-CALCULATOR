@@ -713,7 +713,7 @@ pub struct Order {
 }
 
 /// The permutations of 0…n − 1 in lexicographic order, at most `cap` of them.
-fn permutations(n: usize, cap: usize) -> Vec<Vec<usize>> {
+pub(super) fn permutations(n: usize, cap: usize) -> Vec<Vec<usize>> {
     fn walk(prefix: &mut Vec<usize>, used: &mut [bool], cap: usize, out: &mut Vec<Vec<usize>>) {
         if out.len() >= cap {
             return;

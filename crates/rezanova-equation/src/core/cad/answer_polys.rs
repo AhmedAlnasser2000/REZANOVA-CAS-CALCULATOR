@@ -101,7 +101,9 @@ impl<'a> AnswerPolys<'a> {
     }
 
     fn keep(&mut self, p: &RPoly, level: usize) {
-        self.all.push(raise(p, level, self.names.len()));
+        if level > 0 {
+            self.all.push(raise(p, level, self.names.len()));
+        }
     }
 
     /// An end or coordinate of the variable number d + 1, over the cells of level d. `None` when it is not a function
@@ -188,16 +190,20 @@ impl<'a> AnswerPolys<'a> {
         if !roots.in_roots(p) {
             let q = roots.dense(store, p)?;
             // Without roots: its own polynomial, with the variables of the roots left out.
-            self.keep(&lowered(q, roots.width(), roots.d + 1), roots.d + 1);
+            self.keep(&lowered(q, roots.width(), roots.d), roots.d);
             return Ok(true);
         }
         if let Some(v) = self.beside_one_root(store, roots, p)? {
             let Some(norm) = roots.eliminate(store, p)? else {
                 return Ok(false);
             };
-            self.keep(&norm, roots.d + 1);
-            self.keep(&v, roots.d + 1);
+            self.keep(&lowered(norm, roots.d + 1, roots.d), roots.d);
+            self.keep(&v, roots.d);
             return Ok(true);
+        }
+        if roots.d == self.names.len() {
+            // No variable after the last one to compare in.
+            return Ok(false);
         }
         // As a function of its own, compared with 0: t − p and t.
         let t = variable(&mut store.ctx, &roots.vars, NEXT)?;
@@ -227,7 +233,7 @@ impl<'a> AnswerPolys<'a> {
             return Ok(None);
         }
         let v = roots.dense(store, &coefficients_in(p, i)[1])?;
-        Ok(Some(lowered(v, roots.width(), roots.d + 1)))
+        Ok(Some(lowered(v, roots.width(), roots.d)))
     }
 
     /// The roots in e, with what keeps each defined and continuous.
