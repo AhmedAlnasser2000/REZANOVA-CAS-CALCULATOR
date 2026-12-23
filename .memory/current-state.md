@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 ## Purpose
 
@@ -227,7 +227,7 @@ Persistence boundary:
 **Shared math between workspaces:** only two things.
 - `rezanova-bigint`.
 - Since 2026-12-23, by the owner's deliberate exception to the no-shared-math rule, one shared certified-numerics crate: balls with proved error bounds, π, e, log 2 and the elementary functions.
-  - The Integration session builds and owns it. It is not built yet; its milestone follows an outside review.
+  - Its own session (the numerics session) builds and owns it (owner, 2026-12-24); the Integration session is its first user. It is not built yet. The outside review is in; its milestone is planned next by that session.
   - No workspace builds its own any-precision floats, balls or elementary functions (`AGENTS.md`, **Sharing**).
 
 App runtime request-building uses narrow public request facades for guided workspaces:
