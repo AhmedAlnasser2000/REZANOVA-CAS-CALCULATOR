@@ -4959,3 +4959,11 @@
   - **The desktop app:** "Open the browser (Recommended)" with Tauri's official opener plugin. Told it adds 35 Rust crates on Linux, the owner kept it ("option 2"); not chosen: our own small command with no new crates. Scoped to the Patreon and GitHub Sponsors pages only.
   - **The README:** "Badge and section (Recommended)".
   - **Merge:** only after the owner publishes the Patreon page.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] EQUATION-CHECK1 and what comes before W3 (owner decisions; evidence in `.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation.md`).
+  - **The owner switched from Claude Opus 5.5 to Claude Opus 5.6**, whose records use the family `opus-5.6`. Earlier agents' records stay as they are.
+  - **The order:** EQUATION-CHECK1 (the checker), EQUATION-TIDY2 (the simplifier's tier S1, early, with the root rule), GUIDE-LINKS1 (the 27 Guide links; "After this gates before W3"), then W3. The simplifier's other tiers stay in W5.
+  - **What "Verified" means:** "Proof, or say tested (Recommended)". "Verified exactly" only when every case is proven for all its values; where every case only passed an exact test, the page says "Tested, not proven". Not chosen: one exact test per case under "Verified"; proof only, with everything else "Not checked".
+  - **No method:** "Not checked, with reason (Recommended)". The answer stays visible with the exact reason; "Verification failed" is kept for a concrete contradiction.
+  - **Kept from the discussion:** a stop shows its exact reason, partial results are never shown, and the fixes are general, never for the diode alone. Desktop and web on PC come first, not phones.
+  - **Commits:** pushed to `claude/equation-check1` after each step, with no pull request until the owner asks.

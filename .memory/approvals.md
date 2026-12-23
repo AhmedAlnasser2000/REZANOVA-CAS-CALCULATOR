@@ -179,3 +179,22 @@
   source: chat-2026-12-14-guide-policy1
   canonical_targets: AGENTS.md; .memory/decisions.md
   notes: The user endorsed the full coverage rule and chose direction C for Guide. Notebook work is out of scope.
+
+- approved_at_local: 2026-12-23 +03:00
+  approver: user
+  decision: Approve the attribution family `opus-5.6` for agent `claude` with model `claude-opus-5-6`, from 2026-12-23.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-23-equation-check1
+  canonical_targets: AGENTS.md; .memory/PROTOCOL.md; tools/validate-memory-protocol.mjs; tools/validate-memory-protocol.test.mjs
+  notes: "Reserve your seat as opus 5.6 in agents". Records of earlier agents keep their own attribution.
+- approved_at_local: 2026-12-23 +03:00
+  approver: user
+  decision: Two Equation gates and one Guide change come before W3, in this order: EQUATION-CHECK1, EQUATION-TIDY2, GUIDE-LINKS1.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-23-equation-check1
+  canonical_targets: docs/architecture/equation/equation-phase2-roadmap.md; .memory/decisions.md
+  notes: "if needed will do early whatever is required" for the simplifier's first tier; "After this gates before W3" for the Guide links.
