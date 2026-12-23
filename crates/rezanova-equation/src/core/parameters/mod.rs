@@ -16,6 +16,7 @@ pub mod mpoly;
 pub mod outer_power;
 pub mod product;
 pub mod prove_case;
+mod prove_roots;
 pub mod prover;
 pub mod shift;
 pub mod signs;

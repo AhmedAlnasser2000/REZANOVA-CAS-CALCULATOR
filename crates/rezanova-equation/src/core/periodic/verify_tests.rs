@@ -7,6 +7,7 @@
 
 use crate::core::algebra::rational::{Rational, rational};
 use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Ctx, Stop};
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{Domain, RelationProblem};
@@ -76,7 +77,7 @@ fn rejects_a_wrong_residue_and_a_wrong_period() {
         &mut s,
         &problem,
         &with(SolutionSet::PeriodicSet(Box::new(residues)), &proof),
-        "periodic member does not satisfy a relation exactly",
+        "repeated point of the answer does not satisfy the rows",
     );
     let mut period = (*p).clone();
     period.period = PointValue::Expression(pi);
@@ -84,7 +85,7 @@ fn rejects_a_wrong_residue_and_a_wrong_period() {
         &mut s,
         &problem,
         &with(SolutionSet::PeriodicSet(Box::new(period)), &proof),
-        "periodic member does not satisfy a relation exactly",
+        "repeated point of the answer does not satisfy the rows",
     );
     rejects(&mut s, &problem, &EquationOutcome::Empty { proof }, "claimed empty");
 }
@@ -117,7 +118,7 @@ fn rejects_a_moved_end_a_wrong_range_and_a_dropped_point() {
         &mut s,
         &problem,
         &with(SolutionSet::PeriodicSet(Box::new(from_zero)), &proof),
-        "does not satisfy a relation exactly",
+        "does not satisfy the rows",
     );
 
     let (mut s, problem, outcome) = setup(
@@ -172,7 +173,7 @@ fn rejects_a_pattern_claimed_on_the_whole_line() {
         &mut s,
         &problem,
         &with(SolutionSet::PeriodicSet(Box::new(whole)), &proof),
-        "periodic interval sample does not satisfy",
+        "value inside a repeated part of the answer does not satisfy",
     );
 }
 
@@ -203,4 +204,77 @@ fn reports_typed_work_stops_never_partial_answers() {
     );
     let (_, _, outcome) = setup(t5, store());
     assert_eq!(outcome.kind(), "solved");
+}
+
+/// A repeating answer is proven where every row repeats: over ℝ on the whole line, over ℂ for one integer. Its values
+/// are put back exactly, inverse functions, special angles and powers included (EQUATION-CHECK1 Part 7).
+#[test]
+fn repeating_answers_are_proven() {
+    for (json, domain) in [
+        (r#"["Equal",["Sin","x"],["Rational",1,2]]"#, Domain::Real),
+        (r#"["Equal",["Power",["Sin","x"],2],["Rational",1,4]]"#, Domain::Real),
+        (r#"["Greater",["Sin","x"],["Rational",1,2]]"#, Domain::Real),
+        (r#"["Equal",["Sin",["Cos","x"]],["Rational",1,2]]"#, Domain::Real),
+        (r#"["Equal",["Tan",["Multiply",3,"x"]],2]"#, Domain::Real),
+        (r#"["Equal",["Exp","x"],-3]"#, Domain::Complex),
+        (
+            r#"["Equal",["Add",["Exp",["Divide","x",2]],["Exp","x"]],6]"#,
+            Domain::Complex,
+        ),
+        (r#"["Equal",["Power",9,"x"],27]"#, Domain::Complex),
+        (r#"["Equal",["Sin","x"],2]"#, Domain::Complex),
+    ] {
+        let mut s = store();
+        let problem = problem_in(&mut s, json, domain, &["x"]);
+        let outcome = decide_equation(&mut s, &problem).unwrap();
+        let found = verify_equation_outcome(&mut s, &problem, &outcome).unwrap();
+        assert_eq!(found, Evidence::Proven, "{json}");
+    }
+}
+
+/// Families that are right at k = 0 and wrong elsewhere: a step that is only half a period, over ℝ and ℂ.
+#[test]
+fn a_step_that_is_no_period_is_refused_with_the_member() {
+    let (mut s, problem, outcome) = setup(r#"["Equal",["Sin","x"],["Rational",1,2]]"#, store());
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::PeriodicSet(mut ps) = set else {
+        panic!("one periodic set");
+    };
+    ps.period = PointValue::Expression(s.constant("pi").unwrap());
+    rejects(
+        &mut s,
+        &problem,
+        &with(SolutionSet::PeriodicSet(ps), &proof),
+        "a repeated point of the answer",
+    );
+
+    let json = r#"["Equal",["Exp","x"],-3]"#;
+    let mut s = store();
+    let problem = problem_in(&mut s, json, Domain::Complex, &["x"]);
+    let outcome = decide_equation(&mut s, &problem).unwrap();
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::Periodic {
+        variables,
+        integer_parameters,
+        constraints,
+        ..
+    } = set
+    else {
+        panic!("one family");
+    };
+    let half = crate::core::test_support::read(
+        &mut s,
+        &format!(
+            r#"["Add",["Ln",3],["Multiply","Pi","ImaginaryUnit"],["Multiply","Pi","ImaginaryUnit","{}"]]"#,
+            integer_parameters[0]
+        ),
+    );
+    let wrong = SolutionSet::Periodic {
+        variables,
+        values: vec![half],
+        integer_parameters,
+        constraints,
+    };
+    rejects(&mut s, &problem, &with(wrong, &proof), "family does not satisfy");
+    assert!(s.ctx.refutation().is_some_and(|at| at.starts_with("x ≈ 1.098612")));
 }

@@ -212,3 +212,67 @@ fn a_wrong_case_between_the_grid_values_is_refused() {
         assert!(said.contains(at), "{json}: {said}");
     }
 }
+
+/// Over ℂ, "every root of" a polynomial of any degree (Part 7): proven where it is right in every case, beside single
+/// values, repeated factors and excluded values.
+#[test]
+fn root_sets_over_c_are_proven() {
+    for json in [
+        r#"["Equal",["Add",["Power","x",5],["Multiply","a","x"],1],0]"#,
+        r#"["Equal",["Subtract",["Power","x",7],["Multiply","a",["Power","x",3]]],0]"#,
+        r#"["Equal",["Power",["Subtract","x","a"],3],0]"#,
+        r#"["Equal",["Power",["Add",["Power","x",3],["Multiply","a","x"],"b"],2],0]"#,
+        r#"["Equal",["Add",["Multiply","a",["Power","x",3]],["Multiply","b","x"],"c"],0]"#,
+    ] {
+        let mut p = solve(json, Domain::Complex);
+        let cases = p.cases.clone();
+        assert_eq!(p.check(cases), Ok(Evidence::Proven), "{json}");
+    }
+}
+
+/// A root set with a coefficient moved, without the single value beside it, or of a factor only, is not proven.
+#[test]
+fn wrong_root_sets_over_c_are_not() {
+    let json = r#"["Equal",["Subtract",["Power","x",7],["Multiply","a",["Power","x",3]]],0]"#;
+    let mut p = solve(json, Domain::Complex);
+    let right = p.cases.clone();
+    assert_eq!(p.check(right.clone()), Ok(Evidence::Proven));
+    let SolutionSet::Union(sets) = right[0].set.clone() else {
+        panic!("x = 0, and every root of x⁴ − a");
+    };
+    let root_set = |s: &mut ExpressionStore, json: &str| SolutionSet::RootSet {
+        variables: vec!["x".to_string()],
+        poly: crate::core::test_support::read(s, json),
+    };
+    let moved = root_set(
+        &mut p.s,
+        r#"["Subtract",["Power","x",4],["Multiply",["Rational",1001,1000],"a"]]"#,
+    );
+    let whole = root_set(
+        &mut p.s,
+        r#"["Subtract",["Power","x",7],["Multiply","a",["Power","x",3]]]"#,
+    );
+    let more = root_set(&mut p.s, r#"["Subtract",["Power","x",5],"a"]"#);
+    let point = sets
+        .iter()
+        .find(|s| matches!(s, SolutionSet::Finite { .. }))
+        .expect("x = 0")
+        .clone();
+    let family = sets
+        .iter()
+        .find(|s| matches!(s, SolutionSet::RootSet { .. }))
+        .expect("the roots")
+        .clone();
+    for (set, right) in [
+        (whole, true),
+        (SolutionSet::Union(vec![point.clone(), moved]), false),
+        (SolutionSet::Union(vec![point.clone(), more]), false),
+        (family, false),
+        (point, false),
+    ] {
+        let mut cases = p.cases.clone();
+        cases[0].set = set;
+        let found = p.check(cases);
+        assert_eq!(found == Ok(Evidence::Proven), right, "{found:?}");
+    }
+}

@@ -70,7 +70,7 @@ fn rejects(r: Res<Evidence>, any: &[&str]) {
     let exact = [
         "the answer holds a point",
         "the answer misses a point",
-        "a cell end is not defined",
+        "an end of the answer has no value",
     ];
     assert!(any.iter().chain(&exact).any(|a| e.reason.contains(a)), "{}", e.reason);
 }

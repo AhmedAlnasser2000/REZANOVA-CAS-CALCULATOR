@@ -88,7 +88,7 @@ pub fn verify_outcome(
     let claimed_key = set_key(store, &claimed)?;
     let derived = normalize_set(store, &derived, domain)?;
     if claimed_key != set_key(store, &derived)? {
-        return fail("solution set differs from the re-derived set");
+        return fail("the answer differs from the one the exact method gives when it runs again");
     }
     if let SolutionSet::Finite { points, .. } = &claimed {
         let Ok(atoms) = problem_atoms(store, &leaf)? else {

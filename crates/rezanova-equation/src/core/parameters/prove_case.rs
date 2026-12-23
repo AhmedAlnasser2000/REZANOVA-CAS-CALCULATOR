@@ -15,6 +15,8 @@
 //! - A·e^L + B = 0 with A ≠ 0 and L = (α·x + β)/δ, α ≠ 0, has exactly one solution when −B/A > 0, where L is its
 //!   logarithm, and none otherwise. A·ln L + B = 0 has exactly one, where L = e^(−B/A).
 //!
+//! Over ℂ an equation may have any degree, and its answer may name "every root of" a polynomial (`prove_roots.rs`).
+//!
 //! `false` proves nothing: such a case is tested at a point instead.
 
 use std::cell::Cell;
@@ -25,6 +27,7 @@ use crate::core::execution::Res;
 use crate::core::generators::normal_form::expressions_of;
 use crate::core::parameters::mpoly::{MPoly, coefficients_in, degree_in, fraction_of, to_expression};
 use crate::core::parameters::product::product_factors;
+use crate::core::parameters::prove_roots::zeros_are;
 use crate::core::parameters::prover::{Held, can_hold};
 use crate::core::parameters::signs::zero_factors;
 use crate::core::parameters::specialize::{ParamAtom, parametric_atoms, target_in_kernel};
@@ -38,7 +41,7 @@ type Coefficients = Vec<ExprId>;
 
 /// What the unknown's row says, read once for all the cases.
 pub enum Shape {
-    /// One polynomial of degree 2 or less compared with zero.
+    /// One polynomial compared with zero: of degree 2 or less, or an equation of any degree over ℂ.
     Polynomial {
         /// The polynomial; empty when every value satisfies the row.
         p: Coefficients,
@@ -103,7 +106,8 @@ pub fn shape_of(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<O
         _ => return Ok(None),
     };
     let not: Vec<Vec<MPoly>> = not.iter().map(|a| coefficients_in(&a.poly, 0)).collect();
-    if p.len() > 3 || not.iter().any(|q| q.len() > 3) {
+    let any_degree = problem.domain == Domain::Complex && op == Op::Eq;
+    if !any_degree && (p.len() > 3 || not.iter().any(|q| q.len() > 3)) {
         return Ok(None);
     }
     let p = expressions(store, &p)?;
@@ -205,11 +209,40 @@ enum Claim {
     /// Every value but these.
     AllBut(Vec<ExprId>),
     Intervals(Vec<(End, End)>),
+    /// Every root of each polynomial in the unknown, and single values.
+    Roots(Vec<Coefficients>, Vec<ExprId>),
 }
 
 impl Claim {
-    fn of(store: &mut ExpressionStore, set: &SolutionSet) -> Res<Option<Claim>> {
+    fn of(store: &mut ExpressionStore, problem: &RelationProblem, set: &SolutionSet) -> Res<Option<Claim>> {
         Ok(match set {
+            SolutionSet::RootSet { poly, .. } => {
+                let mut vars = problem.targets.clone();
+                vars.extend(problem.parameters.iter().cloned());
+                let Some(f) = fraction_of(store, *poly, &vars)?.filter(|f| degree_in(&f.den, 0) <= 0) else {
+                    return Ok(None);
+                };
+                let c = expressions(store, &coefficients_in(&f.num, 0))?;
+                Some(Claim::Roots(vec![c], Vec::new()))
+            }
+            SolutionSet::Union(sets) => {
+                let (mut polys, mut points) = (Vec::new(), Vec::new());
+                for s in sets {
+                    match Claim::of(store, problem, s)? {
+                        Some(Claim::Roots(p, v)) => {
+                            polys.extend(p);
+                            points.extend(v);
+                        }
+                        Some(Claim::Points(v)) => points.extend(v),
+                        _ => return Ok(None),
+                    }
+                }
+                Some(if polys.is_empty() {
+                    Claim::Points(points)
+                } else {
+                    Claim::Roots(polys, points)
+                })
+            }
             SolutionSet::Finite { points, .. } => values(store, points)?.map(Claim::Points),
             SolutionSet::Cofinite { except, .. } => values(store, except)?.map(Claim::AllBut),
             SolutionSet::Intervals { intervals, .. } => {
@@ -238,7 +271,7 @@ impl Claim {
     /// Every value it names.
     fn named(&self) -> Vec<ExprId> {
         match self {
-            Claim::Points(p) | Claim::AllBut(p) => p.clone(),
+            Claim::Points(p) | Claim::AllBut(p) | Claim::Roots(_, p) => p.clone(),
             Claim::Intervals(list) => list.iter().flat_map(|(l, h)| [l.0, h.0]).flatten().collect(),
         }
     }
@@ -294,7 +327,7 @@ const SPLITS: usize = 2;
 
 /// Whether `case` is right wherever its conditions hold, or they never do.
 pub fn prove(store: &mut ExpressionStore, problem: &RelationProblem, shape: &Shape, case: &Case) -> Res<bool> {
-    match Claim::of(store, &case.set)? {
+    match Claim::of(store, problem, &case.set)? {
         Some(claim) => under(store, problem, shape, &claim, &case.conditions, SPLITS),
         None => Ok(false),
     }
@@ -596,6 +629,9 @@ impl Proof<'_> {
         if p.is_empty() {
             return self.all(store, excluded, claim);
         }
+        if p.len() > 3 || matches!(claim, Claim::Roots(..)) {
+            return self.any_degree(store, p, excluded, claim);
+        }
         let Claim::Points(points) = claim else {
             return Ok(false);
         };
@@ -642,6 +678,42 @@ impl Proof<'_> {
             }
         }
         Ok(true)
+    }
+
+    /// p(x) = 0 of degree 1 or more over ℂ, by division.
+    fn any_degree(
+        &self,
+        store: &mut ExpressionStore,
+        p: &[ExprId],
+        excluded: &[Coefficients],
+        claim: &Claim,
+    ) -> Res<bool> {
+        let (polys, points) = match claim {
+            Claim::Roots(polys, points) => (polys.as_slice(), points),
+            Claim::Points(points) => (&[][..], points),
+            _ => return Ok(false),
+        };
+        if self.case.domain != Domain::Complex {
+            return Ok(false);
+        }
+        let mut claimed = Vec::with_capacity(polys.len() + points.len());
+        for g in polys {
+            match self.leading(store, g)? {
+                Some(g) if g.len() > 1 => claimed.push(g),
+                _ => return Ok(false),
+            }
+        }
+        for v in points {
+            claimed.push(vec![store.neg(*v)?, store.integer(1)?]);
+        }
+        let mut others = Vec::with_capacity(excluded.len());
+        for q in excluded {
+            match self.leading(store, q)? {
+                Some(q) => others.push(q),
+                None => return Ok(false),
+            }
+        }
+        zeros_are(store, &self.case, p, &others, &claimed)
     }
 
     /// Whether the two zeros of p, of degree 2, are zeros of excluded polynomials of degree 1: found without a root, as

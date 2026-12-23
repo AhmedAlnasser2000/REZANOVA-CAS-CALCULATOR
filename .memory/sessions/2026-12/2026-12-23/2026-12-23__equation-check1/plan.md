@@ -112,6 +112,12 @@
 
 Built 2026-12-23 with Task 4's proof instead of two routes of its own (`cad/prove_region.rs` reads a system's pieces and points; no `real_points.rs`). The list `EXPECTED_TODAY` became the pinned table `tests/vectors/planted.tsv`, in which no wrong answer is proven.
 
+## Task 5b. The common kinds (decision 7, Part 7 of the spec)
+
+- [x] Closed forms put back exactly; repeating answers; families with one integer over ℂ; root sets over ℂ; constants over ℂ; rows that only exclude values.
+- [x] Gemini's second review evaluated; its wrong answers are tests.
+- [ ] The owner agrees to the final list of changed records.
+
 ## Task 6. The page, the format, the Guide, and the close
 
 **Files:** change `src/result.rs`, `src/result_read.rs`, `src/lib/result-contract/current/equation-schema.ts`, `src/types/calculator/canonical-result-equation.ts`, `src/lib/new-equation/verification.ts`, `src/app/new-equation/NewEquationAnswer.tsx`, `src/app/runtime/useNewEquationRuntime.ts`, their tests, the Guide's article on verification, `benchmarks/equation/`.

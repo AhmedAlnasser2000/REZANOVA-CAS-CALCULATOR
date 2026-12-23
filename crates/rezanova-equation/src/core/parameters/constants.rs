@@ -26,6 +26,7 @@ use crate::core::execution::{Code, Ctx, EqError, Res, demand};
 use crate::core::insertion::InsertionMap;
 use crate::core::js_sort::js_sort_by;
 use crate::core::parameters::prover::refute_at;
+use crate::core::periodic::complex_verify;
 use crate::core::representation::enclosure::{Bounds, Enclosed, enclose};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, NotExactReason, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node, is_symbol_name};
@@ -1143,7 +1144,7 @@ fn check_root(store: &mut ExpressionStore, v: &RootValue) -> Res<()> {
 ///   the bounds);
 /// - at rational samples before, between and after the claimed ends, membership in the claimed set equals the truth
 ///   of the problem there (certified signs);
-/// - every claimed closed form satisfies the problem exactly (`put_back`);
+/// - every claimed closed form satisfies the problem exactly (`put_back`; over ℂ that of `complex_verify`);
 /// - re-deriving gives the same set.
 pub fn verify_constant_outcome(
     store: &mut ExpressionStore,
@@ -1238,16 +1239,19 @@ pub fn verify_constant_outcome(
             }
         }
         evidence = put_back(store, problem, &set)?;
+    } else if matches!(set, SolutionSet::Finite { .. }) {
+        let found = store.capped(PUT_BACK_CAP, |s| complex_verify::put_back(s, problem, &set))?;
+        evidence = found.unwrap_or(Evidence::Tested);
     }
     let again = decide_constant_problem(store, problem)?;
     if again.kind() != outcome.kind() {
-        return fail("re-derivation gives a different outcome");
+        return fail("the exact method differs from the answer when it runs again");
     }
     if let (EquationOutcome::Solved { set: a, .. }, EquationOutcome::Solved { set: b, .. }) = (&again, outcome) {
         let na = normalize_set(store, a, problem.domain)?;
         let nb = normalize_set(store, b, problem.domain)?;
         if set_key(store, &na)? != set_key(store, &nb)? {
-            return fail("the set differs from the re-derived set");
+            return fail("the answer differs from the one the exact method gives when it runs again");
         }
     }
     Ok(evidence)

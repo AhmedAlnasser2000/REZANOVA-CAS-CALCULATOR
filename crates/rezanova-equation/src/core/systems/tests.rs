@@ -15,7 +15,7 @@ use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Ctx, Res, Stop};
 use crate::core::parameters::verify::{Values, case_at};
 use crate::core::representation::expression::ExpressionStore;
-use crate::core::representation::relation::{Domain, RelationProblem};
+use crate::core::representation::relation::{Condition, ConditionKind, Domain, RelationProblem};
 use crate::core::representation::solution_set::{EquationOutcome, PointValue, SolutionSet};
 use crate::core::test_support::{TEST_BUDGET, describe, describe_set, lowered_with, problem_in, store};
 
@@ -843,4 +843,40 @@ fn a_pure_power_keeps_its_closed_form() {
         run(r#"["Equal",["Power","x",3],["Multiply",2,"y"]]"#),
         r#"{(["Multiply",["Power","y",["Rational",1,3]],["Power",2,["Rational",1,3]]], "y") : y free}"#
     );
+}
+
+/// Rows that only exclude values: proven over ℝ and ℂ, denominators included; a condition too few, too many or moved is
+/// not proven.
+#[test]
+fn unequal_rows_are_proven_by_their_factors() {
+    for domain in [Domain::Real, Domain::Complex] {
+        for json in [
+            r#"["NotEqual",["Subtract","x","y"],0]"#,
+            r#"["NotEqual",["Divide",1,["Multiply",15,"x",["Add","x","y"]]],0]"#,
+            r#"["And",["NotEqual",["Multiply","x","y"],1],["NotEqual","x",2]]"#,
+        ] {
+            let mut p = setup_with(store(), json, &["x", "y"], domain);
+            let o = p.outcome.clone();
+            assert_eq!(p.verify(&o).unwrap(), Evidence::Proven, "{json}");
+            let SolutionSet::Parametric {
+                variables,
+                values,
+                free_parameters,
+                constraints,
+            } = solved(&p.outcome).0.clone()
+            else {
+                panic!("{json}: every unknown free");
+            };
+            let more = Condition::unary(ConditionKind::Nonzero, p.s.symbol("y").unwrap());
+            for wrong in [constraints[1..].to_vec(), [constraints.clone(), vec![more]].concat()] {
+                let o = p.with_set(SolutionSet::Parametric {
+                    variables: variables.clone(),
+                    values: values.clone(),
+                    free_parameters: free_parameters.clone(),
+                    constraints: wrong,
+                });
+                assert!(p.verify(&o).is_err(), "{json}");
+            }
+        }
+    }
 }

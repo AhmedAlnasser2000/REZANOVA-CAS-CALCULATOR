@@ -6,6 +6,7 @@
 
 pub mod angles;
 pub mod arc_unit;
+pub mod closed_zero;
 pub mod defined_folds;
 pub mod digest;
 pub mod enclosure;

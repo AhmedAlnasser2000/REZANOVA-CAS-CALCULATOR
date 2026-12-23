@@ -43,6 +43,7 @@ use crate::core::systems::verify_nonlinear::{
     holds_at, verify_elimination_samples, verify_infinite_samples, verify_polynomial_certificate,
 };
 use crate::core::systems::verify_split::verify_split;
+use crate::core::systems::verify_unequal::unequal_rows_are;
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
@@ -111,6 +112,11 @@ pub fn verify_system_outcome(
         Err(_) => return no_method("the rows are not polynomials"),
         Ok((_, atoms)) => atoms,
     };
+    if let Some(s) = set
+        && unequal_rows_are(store, &atoms, s, &problem.targets)?
+    {
+        return Ok(Evidence::Proven);
+    }
     if !atoms.iter().filter(|a| a.op == Op::Eq).all(|a| is_linear(a, n)) {
         let s = match set {
             Some(s) => s.clone(),
@@ -342,14 +348,14 @@ fn rederive(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &Eq
     let domain = problem.domain;
     let again = decide_system(store, problem)?;
     if again.kind() != outcome.kind() {
-        return fail("re-derivation gives a different outcome");
+        return fail("the exact method differs from the answer when it runs again");
     }
     if let (EquationOutcome::Solved { set: a, .. }, EquationOutcome::Solved { set: b, .. }) = (&again, outcome) {
         let na = normalize_set(store, a, domain)?;
         let ka = set_key(store, &na)?;
         let nb = normalize_set(store, b, domain)?;
         if ka != set_key(store, &nb)? {
-            return fail("the set differs from the re-derived set");
+            return fail("the answer differs from the one the exact method gives when it runs again");
         }
     }
     Ok(())

@@ -28,6 +28,8 @@ pub mod periodic;
 pub mod profile;
 pub mod real_restriction;
 pub mod representation;
+#[cfg(test)]
+mod review_tests;
 pub mod systems;
 #[cfg(test)]
 pub(crate) mod test_support;

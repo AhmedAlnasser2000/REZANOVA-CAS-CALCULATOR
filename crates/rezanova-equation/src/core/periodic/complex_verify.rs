@@ -26,6 +26,7 @@ use crate::core::representation::transform::verify_proof_log;
 use super::complex::{ComplexDecision, decide_complex_leaf};
 use super::complex_rules::COMPLEX_PIPELINE;
 use super::rectangular::{ZeroTest, complex_bounds, complex_is_zero};
+use super::repeats::{slope_of, steps_to_repeat};
 
 const RESIDUAL_BITS: u64 = 192;
 
@@ -204,6 +205,29 @@ impl Members {
                 constraints,
                 ..
             } => {
+                // One integer k, c + k·T, and every row repeats after m steps: k = 0, …, m − 1 are all of them.
+                if let [k] = integer_parameters.as_slice()
+                    && constraints.is_empty()
+                    && let Some(step) = slope_of(store, values[0], k)?
+                {
+                    let rows: Vec<ExprId> = self.atoms.iter().map(|a| a.0).collect();
+                    if let Some(m) = steps_to_repeat(store, &rows, &self.x, step)? {
+                        for j in 0..m {
+                            let at = BTreeMap::from([(k.clone(), store.integer(j)?)]);
+                            let member = store.substitute(values[0], &at)?;
+                            let checks = self.at(store, member)?;
+                            if checks.contains(&Check::Fails) {
+                                return self.refuted(
+                                    store,
+                                    member,
+                                    "a member of the answer's family does not satisfy the rows",
+                                );
+                            }
+                            found = found.and(Evidence::proven_if(!checks.contains(&Check::Unknown)));
+                        }
+                        return Ok(found);
+                    }
+                }
                 for assignment in assignments(integer_parameters.len()) {
                     let mut map = BTreeMap::new();
                     for (i, n) in integer_parameters.iter().enumerate() {
@@ -227,6 +251,13 @@ impl Members {
             _ => no_method("there is no check for this kind of answer over the complex numbers"),
         }
     }
+}
+
+/// The points of an answer over ℂ put back into the problem: proven when each is decided exactly.
+pub fn put_back(store: &mut ExpressionStore, problem: &RelationProblem, set: &SolutionSet) -> Res<Evidence> {
+    let atoms = problem_atoms(store, problem)?;
+    let x = problem.targets[0].clone();
+    Members { atoms, x }.visit(store, set)
 }
 
 /// Checks a complex closed-form outcome; a failure is `verification-failed` naming the broken property.
@@ -263,12 +294,7 @@ pub fn verify_complex_outcome(
         return Ok(Evidence::Proven);
     };
     let claimed = normalize_set(store, set, Domain::Complex)?;
-    let atoms = problem_atoms(store, problem)?;
-    let members = Members {
-        atoms,
-        x: problem.targets[0].clone(),
-    };
-    let evidence = members.visit(store, &claimed)?;
+    let evidence = put_back(store, problem, &claimed)?;
     let decided = match decide_complex_leaf(store, &leaf)? {
         ComplexDecision::Refused { .. } => return no_method("a row could not be decided a second time"),
         ComplexDecision::Empty => return fail("claimed solutions, but the leaf is empty"),
@@ -276,7 +302,7 @@ pub fn verify_complex_outcome(
     };
     let again = normalize_set(store, &decided, Domain::Complex)?;
     if set_key(store, &claimed)? != set_key(store, &again)? {
-        return fail("solution set differs from the re-derived set");
+        return fail("the answer differs from the one the exact method gives when it runs again");
     }
     Ok(evidence)
 }

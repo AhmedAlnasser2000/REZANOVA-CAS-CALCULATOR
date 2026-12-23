@@ -99,9 +99,13 @@ impl Walk<'_> {
         if left.is_empty() {
             return self.ask(store, at);
         }
+        // One set is left, and a case with it holds whatever the other signs are.
+        let one = left.iter().all(|&i| self.keys[i] == self.keys[left[0]]);
+        if one && left.iter().any(|&i| self.rows[i].iter().all(|c| c.last() <= at.len())) {
+            return Ok(None);
+        }
         if at.len() == self.possible.len() {
-            let one = left.iter().all(|&i| self.keys[i] == self.keys[left[0]]);
-            return if one { Ok(None) } else { self.ask(store, at) };
+            return self.ask(store, at);
         }
         for s in self.possible[at.len()].clone() {
             at.push(s);

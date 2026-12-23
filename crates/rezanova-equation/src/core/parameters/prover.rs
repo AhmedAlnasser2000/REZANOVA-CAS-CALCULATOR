@@ -34,7 +34,8 @@ use crate::core::insertion::InsertionMap;
 use crate::core::parameters::mpoly::{MPoly, coefficients_in, degree_in, exps, fraction_of, minus_one, to_expression};
 use crate::core::parameters::signs::{Sign, SignTable, expression_of};
 use crate::core::parameters::verify::{Values, condition_holds};
-use crate::core::representation::enclosure::{Enclosed, enclose};
+use crate::core::periodic::rectangular::complex_bounds;
+use crate::core::representation::enclosure::{Bounds, Enclosed, enclose};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, ExactValue, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Func, Node};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain, condition_key, condition_negation};
@@ -757,18 +758,27 @@ fn digits(store: &mut ExpressionStore, v: ExprId) -> Res<String> {
         let sign = if im.starts_with('-') { "" } else { "+" };
         return Ok(format!("{re}{sign}{im}i"));
     }
-    Ok(match enclose(store, v, 64)? {
-        Enclosed::Bounds(b) => {
-            // Rounded to the nearest millionth; the division drops the fraction.
-            let doubled = &b.lo.num * &BigInt::from(2_000_000);
-            let half = if b.lo.num.is_negative() {
-                -&b.lo.den
-            } else {
-                b.lo.den.clone()
-            };
-            let millionths = &(&doubled + &half) / &(&b.lo.den * &BigInt::from(2));
-            format!("{:.6}", number_of(&millionths) / 1e6)
+    if let Enclosed::Bounds(b) = enclose(store, v, 64)? {
+        return Ok(rounded(&b));
+    }
+    Ok(match complex_bounds(store, v, 64)? {
+        Some((re, im)) => {
+            let im = rounded(&im);
+            let sign = if im.starts_with('-') { "" } else { "+" };
+            format!("{}{sign}{im}i", rounded(&re))
         }
-        _ => "a value without digits".to_string(),
+        None => "a value without digits".to_string(),
     })
+}
+
+/// The nearest millionth; the division drops the fraction.
+fn rounded(b: &Bounds) -> String {
+    let doubled = &b.lo.num * &BigInt::from(2_000_000);
+    let half = if b.lo.num.is_negative() {
+        -&b.lo.den
+    } else {
+        b.lo.den.clone()
+    };
+    let millionths = &(&doubled + &half) / &(&b.lo.den * &BigInt::from(2));
+    format!("{:.6}", number_of(&millionths) / 1e6)
 }

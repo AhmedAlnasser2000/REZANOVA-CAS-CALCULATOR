@@ -341,7 +341,7 @@ fn the_verifier_rejects_tampered_case_trees() {
         p.verify(&o),
         &[
             "is not the solution of the rows",
-            "a cell end is not defined over its cell",
+            "an end of the answer has no value here",
         ],
     );
 

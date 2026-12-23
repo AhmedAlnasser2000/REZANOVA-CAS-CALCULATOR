@@ -407,7 +407,10 @@ fn the_verifier_rejects_a_wrong_set() {
         set: SolutionSet::Finite { variables, points },
     };
     let e = verify_outcome(&mut s, &problem, &wrong).unwrap_err();
-    assert_eq!(e.reason, "solution set differs from the re-derived set");
+    assert_eq!(
+        e.reason,
+        "the answer differs from the one the exact method gives when it runs again"
+    );
 }
 
 /// Decides `json` over ℝ and returns the store, the problem and the outcome (verified).

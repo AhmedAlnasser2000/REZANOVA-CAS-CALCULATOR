@@ -164,6 +164,22 @@ The second decomposition stays as independent evidence. If step 2 cannot be deci
 - The Guide's article on verification, with worked examples run on the real engine.
 - Playwright pictures of each status at desktop size, and the usual narrow check.
 
+### Part 7. The common kinds (decision 7)
+
+**Built 2026-12-23,** before the records change. Of 1,777 different recorded problems with an answer, 427 would have said "Tested, not proven"; now 82 do.
+
+- **Closed forms** (`core/representation/closed_zero.rs`). A value put back into its row is shown to be exactly zero by the engine's own identities, and by rules for logarithms, Lambert W, powers such as 10^(ln 7/ln 10), absolute values, and sines of inverse functions. One-sided: when no rule applies, it says nothing.
+- **Repeating answers over ℝ, and families with one integer over ℂ** (`core/periodic/repeats.rs`). When every row repeats after m steps of the family, the members k = 0, …, m − 1 are all of them, and each is put back exactly. That none is missing rests on the exact method running again, as for one unknown without letters.
+- **Every root of a polynomial with letters, over ℂ** (`core/parameters/prove_roots.rs`). The equation is divided by each claimed polynomial and value. The proof is complete when a constant is left that is not zero in the case, and no claimed zero is an excluded one.
+- **Rows that only exclude values,** such as a − c ≠ 0 (`core/systems/verify_unequal.rs`): the rows and the conditions have the same irreducible factors.
+- **Constants over ℂ,** such as x = e − 1: put back exactly.
+
+**What stays "Tested":** functions inside functions, letters under a root or a sine, a repeating answer without one value, roots given by digits, and letters over ℂ with roots in the conditions ([list](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/changed-records.md)).
+
+**The second outside review** ([evaluation](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation-2.md)) tried to get wrong answers past the check. None passes. Its first example uncovered a fault in the elimination of roots inside roots, now fixed; its growth example led to a search that stops when a case is settled. All its examples are tests (`core/review_tests.rs`).
+
+**Checked:** 467 unit tests; over 356 problems and 4,000 changed answers no wrong answer is proven, and 351 right answers are proven (320 before).
+
 ## 7. Tests that keep it fixed
 
 - **Growth:** every kind of check with 1 to 10 letters under a fixed limit.
@@ -209,11 +225,11 @@ After Part 5 of the plan. "Proven" and "tested" are what an accepted answer carr
 | `systems/verify_zero_dim.rs` | points of a finite system | a step of the proof above |
 | `systems/verify_nonlinear.rs` | finite and infinite polynomial systems | the count of solutions is a step of the proof above; the samples of an infinite answer are tests |
 | `systems/verify_split.rs` | a system split into pieces | the split is proven; the pieces are proven by `cad/prove_region.rs` (Part 4) or tested |
-| `parameters/verify.rs` | one unknown with letters | proven (Parts 3 and 5) or tested |
-| `parameters/constants.rs` | π, e, ln 2 … in the coefficients | proven over the reals when every closed form is put back exactly; otherwise tested |
+| `parameters/verify.rs` | one unknown with letters | proven (Parts 3, 5 and 7) or tested |
+| `parameters/constants.rs` | π, e, ln 2 … in the coefficients | proven when every closed form is put back exactly; otherwise tested |
 | `parameters/assume.rs` | assumptions | proven: the shortened answer equals the full one wherever the assumptions hold (Part 2). The whole answer is as good as the full answer's own cases |
-| `periodic/complex_verify.rs` | closed forms over ℂ | proven for finitely many points, each decided exactly; families tested at a few members |
-| `generators/verify.rs` | exp, ln, sin, roots, absolute values … | proven for points and intervals when every point is put back exactly; periods and families tested at a few members |
+| `periodic/complex_verify.rs` | closed forms over ℂ | proven for finitely many points, each decided exactly, and for a family with one integer whose rows repeat (Part 7); other families tested at a few members |
+| `generators/verify.rs` | exp, ln, sin, roots, absolute values … | proven for points, intervals and answers that repeat on the whole line, when every point is put back exactly (Part 7); other families tested at a few members |
 | `real_restriction.rs` | the constant i in Real mode | as good as the complex answer it comes from |
 | `numeric/cover.rs` | certified numeric roots of one equation | proven when the cover shows that nothing is missing; otherwise tested |
 | `numeric/cover_box.rs` | certified numeric points of a system | a step of the proof above |

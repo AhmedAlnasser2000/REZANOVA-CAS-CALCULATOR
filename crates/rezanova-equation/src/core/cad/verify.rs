@@ -221,7 +221,7 @@ pub(super) fn end_at(
             let a = from_mpoly(&mut store.ctx, &f.num, &levels, k)?;
             match fiber_roots(store, &a, k, outer)? {
                 Some(roots) if r.index <= roots.len() => Ok(Endpoint::Value(point_value(&roots[r.index - 1]))),
-                _ => fail("a cell end is not defined over its cell"),
+                _ => fail("an end of the answer has no value here"),
             }
         }
         PointValue::Expression(_) => {
@@ -231,14 +231,14 @@ pub(super) fn end_at(
                 values.insert(names[i].clone(), x);
             }
             let Some(name) = names.get(outer.len()) else {
-                return fail("a cell end is not defined over its cell");
+                return fail("an end of the answer has no value here");
             };
             let one = finite_set(std::slice::from_ref(name), vec![vec![v.clone()]])?;
             match instantiate(store, &one, &values, Domain::Real)? {
                 Some(SolutionSet::Finite { mut points, .. }) if points.len() == 1 => {
                     Ok(Endpoint::Value(points.remove(0).remove(0)))
                 }
-                _ => fail("a cell end is not defined over its cell"),
+                _ => fail("an end of the answer has no value here"),
             }
         }
     }

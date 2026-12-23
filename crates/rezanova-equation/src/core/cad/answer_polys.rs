@@ -78,7 +78,8 @@ impl Roots {
 
     /// p with the roots taken out, over the outer variables and the next one; `None` when nothing is left.
     fn eliminate(&self, store: &mut ExpressionStore, p: &MPoly) -> Res<Option<RPoly>> {
-        let mut out = self.dense(store, p)?;
+        // While the roots are read, only the inner ones have their relation; p does not hold the later ones.
+        let mut out = lowered(self.dense(store, p)?, self.width(), self.d + 1 + self.relations.len());
         for (i, relation) in self.relations.iter().enumerate().rev() {
             let level = self.d + 2 + i;
             out = if degree(&out) <= 0 {

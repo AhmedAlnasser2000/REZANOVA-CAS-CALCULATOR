@@ -79,17 +79,12 @@ fn rejects_the_unconfirmed_candidate_by_exact_substitution() {
     let spurious = PointValue::Expression(s.div(difference, two).unwrap());
     let mut more = points.clone();
     more.push(vec![spurious.clone()]);
-    rejects(
-        &mut s,
-        &problem,
-        &finite(more, &proof),
-        &["does not satisfy a relation exactly"],
-    );
+    rejects(&mut s, &problem, &finite(more, &proof), &["does not satisfy the rows"]);
     rejects(
         &mut s,
         &problem,
         &finite(vec![vec![spurious]], &proof),
-        &["does not satisfy a relation exactly"],
+        &["does not satisfy the rows"],
     );
     rejects(&mut s, &problem, &EquationOutcome::Empty { proof }, &["claimed empty"]);
 }
@@ -104,7 +99,7 @@ fn rejects_a_point_outside_the_radical_domain() {
         &mut r,
         &root_problem,
         &finite(vec![vec![integer(-1)]], &proof),
-        &["outside the domain"],
+        &["where a row is not defined"],
     );
     let _ = verify_equation_outcome(&mut s, &problem, &outcome).unwrap();
     assert_eq!(describe(&mut s, &outcome), "{-1, 1}");
@@ -126,7 +121,7 @@ fn rejects_a_wrong_zero_interval_end_and_a_dropped_piece() {
         &mut s,
         &problem,
         &intervals(vec![widened], &proof),
-        &["closed endpoint does not satisfy a relation exactly"],
+        &["end of the answer does not satisfy the rows"],
     );
     let shrunk = Interval {
         lo: Endpoint::Value(integer(1)),
@@ -156,7 +151,7 @@ fn rejects_a_wrong_zero_interval_end_and_a_dropped_piece() {
         &mut p,
         &problem,
         &intervals(vec![closed, found[1].clone()], &proof),
-        &["closed endpoint does not satisfy a relation exactly"],
+        &["end of the answer does not satisfy the rows"],
     );
 }
 

@@ -174,14 +174,14 @@ pub fn verify_parametric_outcome_with(
         });
     }
     if again.kind() != outcome.kind() {
-        return fail("re-derivation gives a different outcome");
+        return fail("the exact method differs from the answer when it runs again");
     }
     if let (EquationOutcome::Solved { set: a, .. }, EquationOutcome::Solved { set: b, .. }) = (outcome, &again) {
         let na = normalize_set(store, a, domain)?;
         let ka = set_key(store, &na)?;
         let nb = normalize_set(store, b, domain)?;
         if ka != set_key(store, &nb)? {
-            return fail("case tree differs from the re-derived tree");
+            return fail("the list of cases differs from the one the exact method gives when it runs again");
         }
     }
     Ok(Evidence::Tested)

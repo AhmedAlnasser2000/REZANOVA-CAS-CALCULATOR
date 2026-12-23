@@ -680,7 +680,12 @@ impl<'a> Walk<'a> {
                 }
                 two.push(match end_at(store, &e.end, point, self.answer.names) {
                     Ok(v) => v,
-                    Err(f) if f.code == Code::VerificationFailed => return self.refute(store, point, f.reason),
+                    Err(f) if f.code == Code::VerificationFailed => {
+                        let values: Values = self.values(store, point, point.len())?;
+                        let text = written(store, &values)?;
+                        store.ctx.refute(text);
+                        return Err(f);
+                    }
                     Err(f) => return Err(f),
                 });
             }
