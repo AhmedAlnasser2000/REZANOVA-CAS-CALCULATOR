@@ -1,0 +1,457 @@
+# Recorded answers that would say "Tested, not proven"
+
+Measured on 2026-12-23, before anything is re-recorded. Of 1,777 different answered problems in `tests/vectors/responses.tsv`, 427 would say "Tested, not proven". Nothing else in any recorded answer changes: only the word in its verification field.
+
+| Kind | Problems | What is missing for a proof |
+|---|---|---|
+| Repeating answers over ℝ | 86 | sin x = 1/2: one period is solved exactly, and members of a few periods are put back. |
+| Families over ℂ | 119 | eˣ = −3 gives ln 3 + iπ + 2πki: a few values of k are put back. |
+| All roots of a polynomial with letters, over ℂ | 72 | x⁵ + ax + 1 = 0: the answer is "every root of this polynomial"; it is tested at a few values of a. |
+| Closed forms over ℝ | 42 | ln(x − 1) = 4 gives e⁴ + 1: put back, the difference is only shown to be extremely small, not zero. |
+| Constants over ℂ | 16 | x = e − 1: the same. |
+| Everything else | 92 | functions inside functions such as sin(cos eˣ) = 1/2, roots and trigonometry with letters, systems over ℂ. |
+
+## Repeating answers over ℝ
+
+- `\sin x=\frac{1}{2}`
+- `3\sin^2x+2\sin x-1=0`
+- `\sin^4x-5\sin^2x+4=0`
+- `\sin x+\cos x=1`
+- `\sin(2x)=\cos x`
+- `\sin x=0`
+- `\sin\left(\cos\left(x\right)\right)=\frac{1}{2}`
+- `\sin\left(\sin\left(\sin\left(\sin\left(x\right)\right)\right)\right)=\frac{1}{10}`
+- `e^{\sin x}=2`
+- `\sin(\theta)=1`
+- `\sin(z)=0`
+- `\tan(z+1)=0`
+- `\tan(z)=0`
+- `\sin(x)=1`
+- `\cos(2x)=0`
+- `\sin(2x)=0`
+- `\tan(2x)=1`
+- `\cos\left(\frac{x}{2}\right)=0`
+- `\sin(x)>\frac{1}{2}`
+- `\cos(2x)\le0`
+- `\tan(x)>1`
+- `\sin(\cos(x))>\frac{1}{2}`
+- `\cos(2\sin(x))\le0`
+- `\tan(\sin(x))>1`
+- `\sin(\tan(x))<2`
+- `\ln\left(\sin\left(x\right)\right)=0`
+- `\cos\left(\arcsin\left(\sin\left(x\right)\right)\right)=\frac{1}{2}`
+- `\cot\left(x\right)=0`
+- `\arctan\left(\tan\left(\cos\left(x\right)\right)\right)=1`
+- `\sin\left(\cos\left(x\right)\right)=0`
+- `\sec\left(\cos\left(x\right)\right)=1`
+- `\sin\left(x\right)=\frac{1}{2}`
+- `2\sin^2\left(x\right)-3\sin\left(x\right)+1=0`
+- `\sin\left(x+30\right)=\frac{1}{2}`
+- `2\sin\left(x\right)+2\cos\left(x\right)=2`
+- `2\tan^2\left(3x\right)+\tan\left(3x\right)-1=0`
+- `\sin\left(4x\right)+\sin\left(6x\right)=0`
+- `\sin\left(x\right)=0`
+- `\frac{\sin\left(x\right)}{x}=0`
+- `\tan(x)=1`
+- `\sin\left(x\right)^2-5\sin\left(x\right)+4=0`
+- `\sin\left(x\right)+\cos\left(x\right)=1`
+- `\sin\left(2x\right)=0`
+- `\cos\left(2x-\frac{\pi}{3}\right)=0`
+- `\sin\left(x\right)\cos\left(x\right)=\frac{1}{2}`
+- `\cos^2\left(x\right)=\frac{1}{4}`
+- `\cos\left(4x\right)-\cos\left(2x\right)=0`
+- `\sin\left(x\right)=1`
+- `\tan\left(3x\right)=\frac{1}{2}`
+- `\tan\left(3x\right)=-1`
+- `2\sin^2\left(x+30\right)-3\sin\left(x+30\right)+1=0`
+- `\sin\left(x+30\right)=1`
+- `\sin{x}=0`
+- `\sin(x)=0`
+- `2\cos^2(x)-1=0`
+- `\sin(x)^2=\frac{1}{4}`
+- `\sin(x)=\cos(x)`
+- `2\sin(x)\cos(x)=1`
+- `\sin^2(x)-\cos^2(x)=0`
+- `\sin(x)\cos(x)=0`
+- `\cos^2(x)-\sin^2(x)=1`
+- `\sin(2x)=\cos(x)`
+- `\sin\left(z\right)+\cos\left(z\right)=1`
+- `\sin\left(z\right)+\cos\left(2z\right)=1`
+- `\cos\left(x\right)\ne0`
+- `\sin(x)=\frac{1}{2}`
+- `2\sin(x)-1=0`
+- `\sin(x)^2-\cos(x)^2=0`
+- `\sin(x)=\frac{\sqrt{2}}{2}`
+- `\tan(x)=-\sqrt{3}`
+- `\sin(x)=\frac{1}{3}`
+- `\tan(x)=\frac{1}{2}`
+- `2\sin^2(x)-1=0`
+- `\tan^2(x)-3=0`
+- `\sin(x)+\cos(x)=0`
+- `\frac{\sin(x)}{x}=0`
+- `\cos\left(x\right)\ne 0`
+- `\frac{\sin(z)}{z}=0`
+- `\sin(z)+\cos(z)=0`
+- `\tan(z)=1`
+- `\cos\left(z\right) \ne0`
+- `\sin(x)+\cos(x)=1`
+- `\sin(50x)=0`
+- `\sin^2\left(x\right)=\frac{1}{4}`
+- `\sin((x+5)^{\circ})=\frac{1}{2}`
+- `\sin(x+5^{\circ})=\frac{1}{2}`
+
+## Families over ℂ
+
+- `e^{2x}-5e^x+6=0` (ℂ)
+- `e^{4x}-5e^{2x}+4=0` (ℂ)
+- `e^{x/2}+e^x=6` (ℂ)
+- `e^{3x}-4e^{2x}+5e^x-2=0` (ℂ)
+- `2^x+4^x=6` (ℂ)
+- `e^x=-3` (ℂ)
+- `\sin x=\frac{1}{2}` (ℂ)
+- `3\sin^2x+2\sin x-1=0` (ℂ)
+- `\sin^4x-5\sin^2x+4=0` (ℂ)
+- `\sin x+\cos x=1` (ℂ)
+- `\sin(2x)=\cos x` (ℂ)
+- `\sin x=0` (ℂ)
+- `\sin x=2` (ℂ)
+- `\sin(\theta)=1` (ℂ)
+- `\sin(z)=0` (ℂ)
+- `e^z-1=0` (ℂ)
+- `\tan(z+1)=0` (ℂ)
+- `\tan(z)=0` (ℂ)
+- `\sin(x)=1` (ℂ)
+- `\exp(x)=1` (ℂ)
+- `\exp(2x+1)=i` (ℂ)
+- `\sin(x)=i` (ℂ)
+- `\tan(x)=1+i` (ℂ)
+- `\cos(2x+1)=i` (ℂ)
+- `\cos(2x)=0` (ℂ)
+- `\sin(2x)=0` (ℂ)
+- `\tan(2x)=1` (ℂ)
+- `\cos\left(\frac{x}{2}\right)=0` (ℂ)
+- `\ln\left(\sin\left(x\right)\right)=0` (ℂ)
+- `\cot\left(x\right)=0` (ℂ)
+- `\sin\left(x\right)=\frac{1}{2}` (ℂ)
+- `2\sin^2\left(x\right)-3\sin\left(x\right)+1=0` (ℂ)
+- `\exp\left(2x\right)-5\exp\left(x\right)+6=0` (ℂ)
+- `5e^{x+1}-10=0` (ℂ)
+- `\sin\left(x+30\right)=\frac{1}{2}` (ℂ)
+- `2\sin\left(x\right)+2\cos\left(x\right)=2` (ℂ)
+- `2\tan^2\left(3x\right)+\tan\left(3x\right)-1=0` (ℂ)
+- `\sin\left(4x\right)+\sin\left(6x\right)=0` (ℂ)
+- `\sin\left(x\right)=0` (ℂ)
+- `\frac{\sin\left(x\right)}{x}=0` (ℂ)
+- `e^x+1=0` (ℂ)
+- `\tan(x)=1` (ℂ)
+- `\sin\left(x\right)^2-5\sin\left(x\right)+4=0` (ℂ)
+- `\sin\left(z\right)=2` (ℂ)
+- `2\cos^2\left(x\right)-1=3` (ℂ)
+- `-2\cos\left(x\right)+4=10` (ℂ)
+- `e^x=-1` (ℂ)
+- `\sin\left(x\right)+\cos\left(x\right)=1` (ℂ)
+- `\sin\left(2x\right)=0` (ℂ)
+- `\cos\left(2x-\frac{\pi}{3}\right)=0` (ℂ)
+- `\sin\left(x\right)\cos\left(x\right)=\frac{1}{2}` (ℂ)
+- `\cos^2\left(x\right)=\frac{1}{4}` (ℂ)
+- `\sin^2\left(x\right)=2` (ℂ)
+- `\cos\left(4x\right)-\cos\left(2x\right)=0` (ℂ)
+- `\sin\left(x\right)=1` (ℂ)
+- `\tan\left(3x\right)=\frac{1}{2}` (ℂ)
+- `\tan\left(3x\right)=-1` (ℂ)
+- `2\sin^2\left(x+30\right)-3\sin\left(x+30\right)+1=0` (ℂ)
+- `\sin\left(x+30\right)=1` (ℂ)
+- `e^x=3` (ℂ)
+- `e^x=2` (ℂ)
+- `\sin{x}=0` (ℂ)
+- `\sin(x)=0` (ℂ)
+- `2\cos^2(x)-1=0` (ℂ)
+- `\sin(x)^2=\frac{1}{4}` (ℂ)
+- `\sin(x)=\cos(x)` (ℂ)
+- `2\sin(x)\cos(x)=1` (ℂ)
+- `\sin^2(x)-\cos^2(x)=0` (ℂ)
+- `\sin(x)\cos(x)=0` (ℂ)
+- `\cos^2(x)-\sin^2(x)=1` (ℂ)
+- `\sin(2x)=\cos(x)` (ℂ)
+- `9^x=27` (ℂ)
+- `10^{x}=7` (ℂ)
+- `16^{x}=8` (ℂ)
+- `2^x=7` (ℂ)
+- `3^{2x}=11` (ℂ)
+- `5^{x-1}=17` (ℂ)
+- `6^{x+2}=13` (ℂ)
+- `10^{3x-4}=2` (ℂ)
+- `4^x=9` (ℂ)
+- `9^{x-2}=5` (ℂ)
+- `12^{2x+1}=19` (ℂ)
+- `9^z=27` (ℂ)
+- `2e^{z-1}+1=3` (ℂ)
+- `2e^z+1=3+2\imaginaryI` (ℂ)
+- `2\sin\left(z\right)+1=1+\imaginaryI` (ℂ)
+- `2\cos\left(2z+1\right)+1=1+\imaginaryI` (ℂ)
+- `e^z=1` (ℂ)
+- `\sin\left(z\right)+\cos\left(z\right)=1` (ℂ)
+- `\sin\left(z\right)\cos\left(z\right)=1` (ℂ)
+- `\sin\left(z\right)+\cos\left(2z\right)=1` (ℂ)
+- `e^x=5` (ℂ)
+- `\exponentialE^x=5` (ℂ)
+- `e^{x-2}=5` (ℂ)
+- `4e^{-x}=9` (ℂ)
+- `\sin(x)=\frac{1}{2}` (ℂ)
+- `2\sin(x)-1=0` (ℂ)
+- `\sin(x)^2-\cos(x)^2=0` (ℂ)
+- `\sin(x)=\frac{\sqrt{2}}{2}` (ℂ)
+- `\tan(x)=-\sqrt{3}` (ℂ)
+- `\sin(x)=\frac{1}{3}` (ℂ)
+- `\tan(x)=\frac{1}{2}` (ℂ)
+- `2\sin^2(x)-1=0` (ℂ)
+- `\tan^2(x)-3=0` (ℂ)
+- `\sin(x)+\cos(x)=0` (ℂ)
+- `\ln(e^x+1)=2` (ℂ)
+- `\frac{\sin(x)}{x}=0` (ℂ)
+- `\frac{\sin(z)}{z}=0` (ℂ)
+- `\sin(z)+\cos(z)=0` (ℂ)
+- `\tan(z)=1` (ℂ)
+- `\sin(x)+\cos(x)=1` (ℂ)
+- `\sin(50x)=0` (ℂ)
+- `\sin\left(x\right)=2` (ℂ)
+- `\sin^2\left(x\right)=\frac{1}{4}` (ℂ)
+- `\sin(x)+\pi=0` (ℂ)
+- `\sin((x+5)^{\circ})=\frac{1}{2}` (ℂ)
+- `\sin(x+5^{\circ})=\frac{1}{2}` (ℂ)
+- `\sin\left(z\right)+\cos\left(z\right)=3` (ℂ)
+- `\sin\left(x\right)+\cos\left(x\right)=3` (ℂ)
+
+## All roots of a polynomial with letters, over ℂ
+
+- `x^5+ax+1=0` (ℂ)
+- `z^3+a=0` (ℂ)
+- `x^{13}=a` (ℂ)
+- `a x^3+b x+c=0` (ℂ)
+- `x^3+q=0` (ℂ)
+- `x^4=a` (ℂ)
+- `x^5=a` (ℂ)
+- `x^5+a=0` (ℂ)
+- `(x+c)^3=a` (ℂ)
+- `(2*x-1)^4=a` (ℂ)
+- `(x+c)^5=a` (ℂ)
+- `(2*x-1)^6=a` (ℂ)
+- `a*x^5=b` (ℂ)
+- `x^6-a*x^3+b=0` (ℂ)
+- `z^3+z+1=(a+c)^3` (ℂ)
+- `z^4+z+1=b^4` (ℂ)
+- `34x^3-z^2=25` (ℂ)
+- `(x+a)^3=b` (ℂ)
+- `(x+a)^4=b` (ℂ)
+- `(x+a)^5=b` (ℂ)
+- `(x+a)^{12}=b` (ℂ)
+- `(x+a)^{13}=b` (ℂ)
+- `\frac{34x^3-z^2}{a}=25` (ℂ)
+- `(x^2+a)^2-b*(x^2+a)+4=0` (ℂ)
+- `(x^7+a)^2-5(x^7+a)+4=0` (ℂ)
+- `(z-a)^3=b` (ℂ)
+- `z^3+z+1=b` (ℂ)
+- `z^3+z+1=-b` (ℂ)
+- `z^4+z+1=b` (ℂ)
+- `z^4+z+1=-b` (ℂ)
+- `y^3+y+1=b^2` (ℂ)
+- `\left(z^3+z+1\right)^2=b` (ℂ)
+- `\left(z^4+z+1\right)^2=b` (ℂ)
+- `\left(z^3+z+1\right)^2=a+c` (ℂ)
+- `\left(z^3+z+1\right)^3=b` (ℂ)
+- `\left(z^3+z+1\right)^4=b` (ℂ)
+- `z^3+z+1=b^3` (ℂ)
+- `z^3+z+1=(a+c)^5` (ℂ)
+- `z^3+z+1=b^6` (ℂ)
+- `x^3+p*x+q=0` (ℂ)
+- `x^3+p*x+2=0` (ℂ)
+- `x^7-a*x^3=0` (ℂ)
+- `a*z^3+b*z+c=0` (ℂ)
+- `z^5+a=0` (ℂ)
+- `x^4+p*x^2+r=0` (ℂ)
+- `x^4+m*x+2=0` (ℂ)
+- `x^3+a=0` (ℂ)
+- `\frac{x^3+x+1}{x-m}=0` (ℂ)
+- `\frac{x^5+x+1}{x-m}=0` (ℂ)
+- `u=x^{3}` (ℂ)
+- `(x+a)^6-5(x+a)^3+4=0` (ℂ)
+- `x^6-a x^3+b=0` (ℂ)
+- `x^{12}-a x^6+b=0` (ℂ)
+- `x^6-x*x^3+b=0` (ℂ)
+- `y=x^{13}` (ℂ)
+- `y=x^2\quad+\quad 4x` (ℂ)
+- `\left(x^3+x+1\right)^5=b` (ℂ)
+- `(x+a)^{13}=32` (ℂ)
+- `(z^2+1)^5=a` (ℂ)
+- `a*(z^2+1)^3+c=d` (ℂ)
+- `((z-1)/(z+2))^3=a` (ℂ)
+- `(z^3+z+1)^5=a` (ℂ)
+- `(z^2+1)^7=a` (ℂ)
+- `(z+c)^5=a` (ℂ)
+- `z^3+z+1=b^4` (ℂ)
+- `z^3+z+1=b^2` (ℂ)
+- `z^3+z+1=-\left(b^2\right)` (ℂ)
+- `\left(y^3+y+1\right)^2=b` (ℂ)
+- `(z-a)^3=0` (ℂ)
+- `(z-a)^{12}=0` (ℂ)
+- `4/x^2+1/y^2=24` (ℂ)
+- `5/x^2-2/y^2+4=0` (ℂ)
+
+## Closed forms over ℝ
+
+- `xe^x=1`
+- `e^z+z=0`
+- `\ln(x-1)=4`
+- `\ln((x-1)/(x+2))=4`
+- `\ln\left(\sqrt{\log_{3}\left((x+1)^2\right)}\right)=2`
+- `\ln\left(\ln\left(\sqrt{\log_{3}\left((x+1)^2\right)}\right)\right)=0`
+- `\log(x^2+9x-5)=\log(8x+\ln 4)`
+- `2\log\left(x\right)-1=0`
+- `\ln\left(x\right)+\ln\left(x+1\right)=2`
+- `\log_{4}\left(4x\right)+\log\left(6x\right)=5`
+- `\ln\left(x^2+1\right)=3`
+- `\sqrt{\ln\left(x+1\right)}=2`
+- `e^{x^2-1}=5`
+- `\ln(x-1)+\frac{1}{x-2}=3`
+- `\left|x+1\right|=e^x`
+- `\ln\left(\left|x\right|+1\right)=2`
+- `\ln\left(\sqrt{\left|x-1\right|+1}\right)=2`
+- `\ln\left(2x+1\right)=3`
+- `\log_{4}\left(4x\right)+\log_{4}\left(6x\right)=5`
+- `10^{x}=7`
+- `2^x=7`
+- `3^{2x}=11`
+- `5^{x-1}=17`
+- `6^{x+2}=13`
+- `10^{3x-4}=2`
+- `4^x=9`
+- `9^{x-2}=5`
+- `12^{2x+1}=19`
+- `2\ln\left(z-1\right)+1=5`
+- `\ln\left(\frac{z-1}{z+2}\right)+1=5`
+- `\ln(e^x+1)=2`
+- `\ln(z-1)+\frac{1}{z-2}=3`
+- `e^{-x}=x`
+- `\ln(x)+x=2`
+- `\log_{e}(2x+1)=3`
+- `\log_{\exponentialE}(2x+1)=3`
+- `\sin(z)+\log(z)+2^z=0`
+- `\ln\left(x-1\right)+\frac{1}{x-2}=3`
+- `\ln(x-1)+1/(x-2)=3`
+- `\sin\left((2x+1)^3\right)=0`
+- `\sin\left((x+1)^2\right)=0`
+- `\sin(x^2)=0`
+
+## Constants over ℂ
+
+- `x=\sqrt{13}\left(\cos\left(\arctan\left(\frac{3}{2}\right)\right)+i\sin\left(\arctan\left(\frac{3}{2}\right)\right)\right)` (ℂ)
+- `x=\exponentialE^{4}-1` (ℂ)
+- `x=\frac{1}{2}(\sqrt{1+4\exponentialE^{2}})-\frac{1}{2}` (ℂ)
+- `x=\exponentialE-1` (ℂ)
+- `x+1=\ln\left(2\right)` (ℂ)
+- `2x+1=e^{3}` (ℂ)
+- `\left(x\right)\left(x+1\right)=e^{2}` (ℂ)
+- `x=\frac{\ln(7)}{\ln(2)}` (ℂ)
+- `x=2+\ln(5)` (ℂ)
+- `x=-\ln(\frac{9}{4})` (ℂ)
+- `x=\frac{\ln(11)}{2\ln(3)}` (ℂ)
+- `x=\ln(e^{2}-1)` (ℂ)
+- `(2x+10)^{\circ}+(3x-20)^{\circ}=180^{\circ}` (ℂ)
+- `1/2^{\circ}=y` (ℂ)
+- `\omega_{1}=\cos\left(\frac{2\pi}{5}\right)+i\sin\left(\frac{2\pi}{5}\right)` (ℂ)
+- `\omega_{1}=\cos\left(\frac{2\pi}{5}\right)` (ℂ)
+
+## Everything else
+
+- `\exp((x-1)/(x+2))=1` (ℂ)
+- `\exp(x^2)=1` (ℂ)
+- `\exp\left(\frac{x^2+1}{x-2}\right)=\imaginaryI` (ℂ)
+- `\sin\left(x^2\right)=\frac{1}{2}` (ℂ)
+- `\sin\left((x+1)^2\right)=0` (ℂ)
+- `\sin\left(x^2+x\right)=\frac{1}{2}` (ℂ)
+- `\sin\left(x^2\right)=5` (ℂ)
+- `e^{x^2-1}=5` (ℂ)
+- `2e^{z^2}+1=3` (ℂ)
+- `e^{x^2}=5` (ℂ)
+- `\sin(x^2)=0` (ℂ)
+- `\sin(x^2)>0`
+- `\tan\left(\sqrt{\ln\left(\frac{1}{x^2}\right)}\right)\le1`
+- `\sqrt{\left|\ln(\sqrt{x^2-1})\right|}\le2`
+- `\sin\left(\cos\left(e^{x}\right)\right)=\frac{1}{2}`
+- `\sin\left(x^2\right)=\frac{1}{2}`
+- `\tan\left(\ln\left(x+1\right)\right)=1`
+- `\sin\left(e^x\right)=\frac{1}{2}`
+- `\sin\left(x^2+x\right)=\frac{1}{2}`
+- `\sin\left(\sqrt{x+1}-2\right)=\frac{1}{2}`
+- `\sin\left(\left|x-1\right|\right)=\frac{1}{2}`
+- `\sin\left(x^{\frac{1}{3}}-1\right)=\frac{1}{2}`
+- `\sin\left(\ln\left(x+1\right)-2\right)=\frac{1}{2}`
+- `\sin\left(\ln\left(x+1\right)\right)=\frac{1}{2}`
+- `\arcsin\left(\sin\left(\sqrt{x+1}-2\right)\right)=\frac{1}{2}`
+- `\sin\left((2x+1)^3+5\right)=0`
+- `\sin\left((x+1)^4+5\right)=0`
+- `\sin\left(x^3\right)^2-5\sin\left(x^3\right)+4=0`
+- `\left|\sin\left(x^2+x\right)\right|^2=\frac{1}{4}`
+- `\tan(\sin(\ln(x)+1))=1`
+- `\tan\left(\sin\left(\ln(z)+1\right)\right)=1`
+- `\tan\left(\sin\left(\ln(x)+1\right)\right)=1`
+- `g+v\ne0` (ℂ)
+- `c+d\ne0` (ℂ)
+- `z-a\ne0` (ℂ)
+- `z-b\ne0` (ℂ)
+- `z-m\ne0` (ℂ)
+- `x-m\ne0` (ℂ)
+- `z-c\ne0` (ℂ)
+- `c+z\ne1` (ℂ)
+- `a-c\ne0` (ℂ)
+- `b+z\ne0` (ℂ)
+- `-a+z+1\ne0` (ℂ)
+- `z^2+bc+bz+cz\ne0` (ℂ)
+- `d+z\ne0` (ℂ)
+- `K-k\ne0` (ℂ)
+- `\left(15x\left(x+z\right)\right)^{-1}\ne0` (ℂ)
+- `\frac{1}{15x\left(x+z\right)}\ne0` (ℂ)
+- `\left(a+b\right)^{-1}\ne0` (ℂ)
+- `\frac{1}{a+b}\ne0` (ℂ)
+- `ab-1\ne0` (ℂ)
+- `z^4+z+1=b^4`
+- `u=\sqrt[3]{a}`
+- `\sqrt{a+x}=4`
+- `\sqrt{a+x}=1`
+- `\left|z-a\right|=b`
+- `2\left|z-a\right|+c=d`
+- `\sqrt{z+a}=b`
+- `\sqrt{z-a}+c=b`
+- `\left(z^3+z+1\right)^2=a+c`
+- `R=-\frac{q}{2}+\sqrt{\Delta}`
+- `\sqrt{z+a}+\frac{1}{b}=c`
+- `z^4+z+1=b^6`
+- `t = |x|`
+- `\sqrt{x+a}=b`
+- `2\left|z-1\right|+c=d`
+- `(x+a)^{13}=32`
+- `\sqrt{x+c}-t=v^2`
+- `\left|az\right|=b`
+- `\sin\left(A z+B\right)=c`
+- `\sin\left(az\right)=b`
+- `a\sin\left(z\right)+c=d`
+- `\cos(z^2+x)=100+400n`
+- `\sin\left(x\right)=a`
+- `\sin\left(z\right)=a`
+- `\cos\left(z+a\right)=b`
+- `2\sin\left(z+a\right)+c=d`
+- `\sin(z+a)=b`
+- `\frac{\sin(x)}{c}=0`
+- `\sin(x)+c=0`
+- `x=\sqrt{13}\left(\cos\left(\arctan\left(\frac{3}{2}\right)\right)+i\sin\left(\arctan\left(\frac{3}{2}\right)\right)\right)`
+- `\exp(2x+1)=i`
+- `\sin(x)=i`
+- `\tan(x)=1+i`
+- `\cos(2x+1)=i`
+- `2e^z+1=3+2\imaginaryI`
+- `2\sin\left(z\right)+1=1+\imaginaryI`
+- `2\cos\left(2z+1\right)+1=1+\imaginaryI`
+- `\omega_{1}=\cos\left(\frac{2\pi}{5}\right)+i\sin\left(\frac{2\pi}{5}\right)`
+- `y=\sin x ; x+e^y=2`
+- `x+e^y=2 ; y=\sin x ; z=x+y`
+- `x^2+y^2=4 ; e^x=y`

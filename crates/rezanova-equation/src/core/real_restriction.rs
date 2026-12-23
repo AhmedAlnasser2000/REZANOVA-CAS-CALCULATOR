@@ -123,7 +123,7 @@ pub fn verify_real_restriction(
     let complex = complex_problem_of(store, problem)?;
     let out = decide(store, &complex)?;
     if !matches!(out, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-        return no_method("the complex problem is not decided");
+        return no_method("the problem over the complex numbers could not be decided");
     }
     let evidence = verify(store, &complex, &out)?;
     let real = match &out {
@@ -131,7 +131,7 @@ pub fn verify_real_restriction(
         _ => Real::Empty,
     };
     if matches!(real, Real::Unknown) {
-        return no_method("the real members cannot be separated");
+        return no_method("the real solutions could not be separated from the complex ones");
     }
     let claimed = match outcome {
         EquationOutcome::Solved { set, .. } => set,

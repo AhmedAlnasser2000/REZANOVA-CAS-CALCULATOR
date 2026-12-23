@@ -23,6 +23,7 @@ use rezanova_display::equation_math_latex::equation_math_latex;
 
 use crate::core::algebraic::root_of::RootOf;
 use crate::core::decide::verify_equation_outcome;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res, Stop};
 use crate::core::parameters::assume::verify_assumed_outcome;
 use crate::core::representation::expression::{Constant, ExprId, ExpressionStore, Func, Node};
@@ -627,6 +628,15 @@ fn is_answer(outcome: &Json) -> bool {
 }
 
 /// The document (`document`): built within the shared bounds, or the builder's refusal.
+/// How far an answer was verified, as the document says it (EQUATION-CHECK1): `independent` when it is proven, `tested`
+/// when it passed every exact test and part of it has no proof.
+fn verification_name(evidence: Evidence) -> &'static str {
+    match evidence {
+        Evidence::Proven => "independent",
+        Evidence::Tested => "tested",
+    }
+}
+
 fn document(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
@@ -634,6 +644,7 @@ fn document(
     outcome: Json,
     rules: &[String],
     assumptions: &[Relation],
+    evidence: Evidence,
 ) -> Result<Json, ResultError> {
     let answer = is_answer(&outcome);
     let kind = outcome.get("kind").and_then(Json::as_str).unwrap_or("").to_string();
@@ -656,7 +667,7 @@ fn document(
         "provenance",
         if answer {
             Json::object(vec![
-                ("verification", Json::str("independent")),
+                ("verification", Json::str(verification_name(evidence))),
                 ("rules", strings(rules)),
             ])
         } else {
@@ -697,7 +708,8 @@ pub fn preview_equation_document(
 ) -> Result<Json, ResultError> {
     let mut p = Projector::new(problem);
     let o = document_outcome(store, &mut p, outcome)?;
-    document(store, problem, &mut p, o, &[], assumptions)
+    // Not verified yet: only its presentation is shown, never the document. It claims the least.
+    document(store, problem, &mut p, o, &[], assumptions, Evidence::Tested)
 }
 
 /// Assumptions (relations on the parameters only) and the full outcome they were applied to: the full outcome is
@@ -728,7 +740,8 @@ pub fn project_equation_outcome(
                 ("kind", Json::str("stopped")),
                 ("stop", Json::str(stop_name(stop))),
             ]);
-            Ok(finish(document(store, problem, &mut p, o, &[], assumptions)?))
+            let evidence = Evidence::Tested;
+            Ok(finish(document(store, problem, &mut p, o, &[], assumptions, evidence)?))
         }
         other => other,
     }
@@ -741,8 +754,7 @@ fn project(
     assumed: Option<EquationAssumed>,
 ) -> Result<EquationResult, ResultError> {
     let assumptions = assumed.map_or(&[][..], |a| a.assumptions);
-    // EQUATION-CHECK1: written into the document by the gate's last part, with its one change of the recorded outputs.
-    let _evidence = match assumed {
+    let evidence = match assumed {
         Some(a) if !a.assumptions.is_empty() => {
             let full = verify_equation_outcome(store, problem, a.full)?;
             full.and(verify_assumed_outcome(store, problem, a.assumptions, a.full, outcome)?)
@@ -760,7 +772,7 @@ fn project(
         _ => Vec::new(),
     };
     let o = document_outcome(store, &mut p, outcome)?;
-    let d = document(store, problem, &mut p, o, &rules, assumptions)?;
+    let d = document(store, problem, &mut p, o, &rules, assumptions, evidence)?;
     replay_equation_document(store, problem, outcome, &d, assumptions)?;
     Ok(finish(d))
 }

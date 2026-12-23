@@ -135,7 +135,7 @@ pub fn verify_certified_system(
         in_bound.push(store.substitute(f, &bound)?);
     }
     let Some(sys) = square_system(store, &fs, &vars)? else {
-        return no_method("the system has no derivative here");
+        return no_method("an expression of the system has no derivative here");
     };
     let mut boxes: Vec<Vec<Iv>> = Vec::new();
     for p in points {
@@ -175,7 +175,7 @@ pub fn verify_certified_system(
         }
         match found {
             Some(b) => boxes.push(b),
-            None => return no_method("an exact claimed solution is not isolated by the Krawczyk test"),
+            None => return no_method("a solution was not shown to be the only one near it"),
         }
     }
     let ranges = system_ranges(store, &problem.relations, &vars)?.ranges;
@@ -219,7 +219,7 @@ pub fn verify_certified_system(
     for v in &vars {
         match from_range(&start[v]) {
             Some(b) => x0.push(b),
-            None => return no_method("the search box is unbounded"),
+            None => return no_method("the range is not bounded on both sides"),
         }
     }
     let mut work = vec![x0];
@@ -285,14 +285,16 @@ pub fn verify_certified_system(
                         return fail("an unclaimed solution");
                     }
                     if in_range.iter().any(Option::is_none) {
-                        return no_method("an unclaimed solution may lie on a range boundary");
+                        return no_method("a solution could lie exactly on an end of the range");
                     }
                     continue;
                 }
             }
         }
         if tiny(store, &x)? {
-            return no_method("the cover cannot exclude a part of the box (a tangent solution)");
+            return no_method(
+                "a part of the range could not be shown to hold no solution (two solutions may meet there)",
+            );
         }
         let (a, b) = split(store, &x)?;
         work.push(a);

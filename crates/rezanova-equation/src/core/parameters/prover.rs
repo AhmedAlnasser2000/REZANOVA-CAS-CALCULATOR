@@ -741,6 +741,14 @@ pub fn written(store: &mut ExpressionStore, values: &Values) -> Res<String> {
     Ok(out.join(", "))
 }
 
+/// Keeps the values of `names` at which a checker found a contradiction, beside the failure's reason.
+pub fn refute_at(store: &mut ExpressionStore, names: &[String], at: &[ExprId]) -> Res<()> {
+    let values: Values = names.iter().cloned().zip(at.iter().copied()).collect();
+    let text = written(store, &values)?;
+    store.ctx.refute(text);
+    Ok(())
+}
+
 fn digits(store: &mut ExpressionStore, v: ExprId) -> Res<String> {
     if let Evaluation::Exact(ExactValue::Algebraic(RootOf::Complex(c))) =
         evaluate_exact(store, v, EvaluationDomain::Complex)?

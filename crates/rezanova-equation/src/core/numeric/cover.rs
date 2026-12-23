@@ -271,7 +271,7 @@ fn exclude(store: &mut ExpressionStore, f: ExprId, x: &str, a: End, b: End) -> R
             End::Q(q) => Ok(Some(q.clone())),
             End::C(id) => match enclose(store, *id, bits)? {
                 Enclosed::Bounds(b) => Ok(Some(if side < 0 { b.lo } else { b.hi })),
-                _ => no_method("a range bound is not a real number"),
+                _ => no_method("an end of the range is not a real number"),
             },
         }
     };

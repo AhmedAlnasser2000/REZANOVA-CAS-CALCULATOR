@@ -26,6 +26,7 @@ use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::numeric::cover_box::verify_certified_system;
 use crate::core::parameters::mpoly::{exps, fraction_of, key, to_expression};
+use crate::core::parameters::prover::refute_at;
 use crate::core::parameters::specialize::{ParamAtom, parametric_atoms};
 use crate::core::parameters::verify::verify_parametric_outcome_with;
 use crate::core::representation::evaluate::{Evaluation, ExactValue, evaluate_exact};
@@ -107,7 +108,7 @@ pub fn verify_system_outcome(
         return Ok(Evidence::Tested);
     }
     let atoms = match parametric_atoms(store, problem)? {
-        Err(_) => return no_method("the problem has no polynomial atoms"),
+        Err(_) => return no_method("the rows are not polynomials"),
         Ok((_, atoms)) => atoms,
     };
     if !atoms.iter().filter(|a| a.op == Op::Eq).all(|a| is_linear(a, n)) {
@@ -164,7 +165,8 @@ pub fn verify_system_outcome(
                     ids.push(value_expression(store, v)?);
                 }
                 if !holds_at(store, problem, &ids)? {
-                    return fail("a point does not satisfy the system");
+                    refute_at(store, &problem.targets, &ids)?;
+                    return fail("a point of the answer does not satisfy the rows");
                 }
             }
             // As many distinct solutions as the certified count, each put back exactly.
@@ -189,7 +191,7 @@ pub fn verify_system_outcome(
         }
         let id = store.substitute(e, &env)?;
         let Evaluation::Exact(v) = evaluate_exact(store, id, domain)? else {
-            return no_method("an atom is not exactly evaluable at a point");
+            return no_method("a row could not be evaluated exactly at a solution");
         };
         let zero = matches!(v, ExactValue::Rational(q) if q.num.is_zero());
         Ok(if atom.op == Op::Eq { zero } else { !zero })
@@ -205,7 +207,12 @@ pub fn verify_system_outcome(
     if let Some(SolutionSet::Finite { points, .. }) = set {
         for p in points {
             if !all_at(store, p)? {
-                return fail("a point does not satisfy the system");
+                let mut at = Vec::with_capacity(p.len());
+                for v in p {
+                    at.push(value_expression(store, v)?);
+                }
+                refute_at(store, &problem.targets, &at)?;
+                return fail("a point of the answer does not satisfy the rows");
             }
         }
     }
@@ -228,7 +235,7 @@ pub fn verify_system_outcome(
     if let Some(s) = set
         && !matches!(s, SolutionSet::Finite { .. } | SolutionSet::Parametric { .. })
     {
-        return no_method("unexpected set for a system");
+        return no_method("there is no check for this kind of answer to a system");
     }
     let equations: Vec<&ParamAtom> = atoms.iter().filter(|a| a.op == Op::Eq).collect();
     if equations.iter().all(|a| is_linear(a, n)) {

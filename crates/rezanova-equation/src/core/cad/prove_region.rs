@@ -608,10 +608,10 @@ impl<'a> Walk<'a> {
             return Ok(Over::Cases(left));
         }
         let Some(&first) = left.first() else {
-            return self.refute(store, point, "no case covers a parameter value");
+            return self.refute(store, point, "no case covers these values");
         };
         if left.iter().any(|&i| answer.cases[i].key != answer.cases[first].key) {
-            return self.refute(store, point, "cases overlap");
+            return self.refute(store, point, "two cases with different answers hold for these values");
         }
         let claim = &answer.cases[first].claim;
         self.pieces(store, claim.pieces.iter().collect(), claim.all_but, point, shown)

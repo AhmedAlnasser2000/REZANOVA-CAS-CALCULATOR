@@ -41,6 +41,7 @@ The evidence is in the [evaluation of Gemini's review](../../../.memory/sessions
 4. **What this gate can prove:** degree 2 with any number of letters, one exponential or logarithm of the unknown (the diode), and one-letter equations of any degree. **Added the same day,** after the owner's papers led to the last fault of §1: regions and inequalities in several unknowns, and degree 3 and above with several letters, wherever the solver answers them (Part 5).
 5. **Order:** this gate, EQUATION-TIDY2, GUIDE-LINKS1, then W3.
 6. **Standing:** fixes are general; partial results are never shown; a stop shows its exact reason.
+7. **The common kinds are proven before anything is re-recorded** (added after Part 5, from the list of recorded answers that would change): of 1,777 different answered problems, 427 would say "Tested, not proven", among them sin x = 1/2, eˣ = −3 over ℂ, ln(x − 1) = 4 and x⁵ + ax + 1 = 0 over ℂ ([list](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/changed-records.md)). Repeating answers over ℝ, families over ℂ, all roots of a polynomial with letters over ℂ, and closed forms get proofs in this gate (Part 7). The owner then sees the final list.
 
 ## 3. The four statuses
 
@@ -135,7 +136,7 @@ The solver uses it when applying assumptions; the checker uses it to compare the
 - **Pieces with constraints** satisfy the equations where the constraints hold. Where that is not shown, the message is "Not checked", and a failure needs a point.
 - **"A finite answer for an infinite system"** is a failure over ℂ only. Over ℝ it says that this method does not apply.
 - **Not proven, and so "Tested":** more than five unknowns with infinitely many solutions; pieces that need different orders; a proof that reaches 40 million units; answers with infinitely many solutions over ℂ.
-- **Measured:** the right answers of all 15 systems added to the list (`system-…`), and of the nine that used to be called wrong, are proven. Over 356 problems and 4,000 changed answers, 3,868 are refused, 104 say the same as the right answer, 20 stop at the test's limit and 8 are "Tested" (the 8 of Part 5). No wrong answer is proven. The table is pinned in `tests/vectors/planted.tsv`, and the test runs in the vectors lane.
+- **Measured:** the right answers of the 12 systems added to the list (`system-…`), of the 3 in the benchmark (`adv-system-…`) and of the nine that used to be called wrong are proven. Over 356 problems and 4,000 changed answers, 3,868 are refused, 104 say the same as the right answer, 20 stop at the test's limit and 8 are "Tested" (the 8 of Part 5). No wrong answer is proven. The table is pinned in `tests/vectors/planted.tsv`, and the test runs in the vectors lane.
 
 ### Part 5. Regions, and degree 3 and above with several letters
 Today a second decomposition, in another order of the letters, samples the answer once per cell. The ends that the *answer* claims are not among its boundaries, so an end that is slightly wrong falls between two samples.

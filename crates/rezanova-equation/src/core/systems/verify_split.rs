@@ -161,7 +161,7 @@ fn not_everywhere<T>(store: &mut ExpressionStore, constraints: &[Condition], e: 
         store.ctx.refute(text);
         return fail("a piece does not satisfy an equation");
     }
-    no_method("a piece is not shown to satisfy an equation under its conditions")
+    no_method("a piece of the answer was not shown to satisfy every row under its own conditions")
 }
 
 /// The split certificate (items 1–4) for a decomposed answer `set` (the empty finite set for an empty outcome).
@@ -208,10 +208,10 @@ pub fn verify_split(
     }
     // Item 3: the answer the kept parts give.
     let SystemResult::Cases(cases) = assemble(store, targets, problem.domain, &kept, &nes, &exclusions)? else {
-        return no_method("the verifier cannot write the decomposed answer's parts");
+        return no_method("a part of the answer could not be written for the check");
     };
     let [case] = cases.as_slice() else {
-        return no_method("a decomposed answer has one case");
+        return no_method("the answer is a list of cases where one answer was expected");
     };
     let a = normalize_set(store, &case.set, problem.domain)?;
     let b = normalize_set(store, set, problem.domain)?;

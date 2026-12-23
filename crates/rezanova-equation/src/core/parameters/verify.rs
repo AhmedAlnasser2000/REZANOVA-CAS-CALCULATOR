@@ -158,7 +158,7 @@ pub fn verify_parametric_outcome_with(
             }
             Held::Unknown => {
                 store.ctx.refute(format!("case {}", i + 1));
-                return no_method("a case is never sampled");
+                return no_method("no exact value of the letters was found inside a case");
             }
         }
     }
@@ -187,8 +187,8 @@ pub fn verify_parametric_outcome_with(
     Ok(Evidence::Tested)
 }
 
-const NO_CASE: &str = "no case covers a sample";
-const TWO_CASES: &str = "cases overlap at a sample";
+const NO_CASE: &str = "no case covers these values";
+const TWO_CASES: &str = "two cases with different answers hold for these values";
 
 /// The most parameters a problem of this route may have for the cell-by-cell proof, whose cells grow very fast with
 /// them.
@@ -283,7 +283,7 @@ impl Checker<'_> {
             return refuted(store, sample, TWO_CASES);
         }
         let decided = match decide_at(store, self.problem, sample)? {
-            Specialized::Refused(_) => return no_method("a sample is not decidable"),
+            Specialized::Refused(_) => return no_method("the problem could not be decided at a test value"),
             Specialized::Set(s) => s,
         };
         let same = match instantiate(store, &self.cases[first].set, sample, domain)? {
@@ -294,7 +294,11 @@ impl Checker<'_> {
             }
         };
         if !same {
-            return refuted(store, sample, "a case set differs from the decision at a sample");
+            return refuted(
+                store,
+                sample,
+                "the answer for these values is not the solution of the rows",
+            );
         }
         Ok(matching)
     }
@@ -396,7 +400,7 @@ pub fn condition_holds(store: &mut ExpressionStore, c: &Condition, values: &Valu
         }
         Evaluation::NotExact(NotExactReason::Transcendental, _) if real => Some(i32::from(real_sign(store, e)?)),
         Evaluation::Undefined(_) => return Ok(false),
-        _ => return no_method("a condition is not evaluable at a sample"),
+        _ => return no_method("a condition could not be decided at a test value"),
     };
     Ok(holds(c.kind, sign))
 }

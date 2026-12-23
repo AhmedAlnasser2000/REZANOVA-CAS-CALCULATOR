@@ -312,7 +312,7 @@ fn the_verifier_rejects_tampered_case_trees() {
         }
     }
     let o = q.with_cases(moved);
-    rejects(q.verify(&o), &["no case covers", "differs from the decision"]);
+    rejects(q.verify(&o), &["no case covers", "is not the solution"]);
     // Missing a = 0 case.
     let missing: Vec<Case> = tree
         .iter()
@@ -320,7 +320,7 @@ fn the_verifier_rejects_tampered_case_trees() {
         .cloned()
         .collect();
     let o = q.with_cases(missing);
-    rejects(q.verify(&o), &["no case covers a sample"]);
+    rejects(q.verify(&o), &["no case covers these values"]);
 
     let mut p = setup(QUINTIC);
     let wrong_index: Vec<Case> = p
@@ -340,7 +340,7 @@ fn the_verifier_rejects_tampered_case_trees() {
     rejects(
         p.verify(&o),
         &[
-            "differs from the decision at a sample",
+            "is not the solution of the rows",
             "a cell end is not defined over its cell",
         ],
     );
@@ -369,13 +369,13 @@ fn the_verifier_rejects_tampered_case_trees() {
     let o = w.with_cases(swapped);
     rejects(
         w.verify(&o),
-        &["differs from the decision at a sample", "the answer misses a point"],
+        &["is not the solution of the rows", "the answer misses a point"],
     );
 
     let mut g = setup(GENERAL);
     let rest: Vec<Case> = g.cases().into_iter().skip(1).collect();
     let o = g.with_cases(rest);
-    rejects(g.verify(&o), &["no case covers a sample"]);
+    rejects(g.verify(&o), &["no case covers these values"]);
 }
 
 #[test]
@@ -531,7 +531,10 @@ fn the_verifier_rejects_a_wrong_range_case_and_a_negative_period() {
         })
         .collect();
     let o = e.with_cases(widened);
-    rejects(e.verify(&o), &["overlap", "differs", "undefined", "no case"]);
+    rejects(
+        e.verify(&o),
+        &["two cases", "is not the solution", "undefined", "no case"],
+    );
     let mut p = setup(SIN_AX_HALF);
     let mut flipped = Vec::new();
     for mut c in p.cases() {
@@ -543,7 +546,7 @@ fn the_verifier_rejects_a_wrong_range_case_and_a_negative_period() {
         flipped.push(c);
     }
     let o = p.with_cases(flipped);
-    rejects(p.verify(&o), &["differs"]);
+    rejects(p.verify(&o), &["is not the solution"]);
 }
 
 #[test]
@@ -695,7 +698,7 @@ fn assumptions_reject_a_tampered_pruning() {
         set: SolutionSet::CaseTree(cases[..1].to_vec()),
         proof: proof.clone(),
     };
-    rejects(s.verify(&dropped), &["no assumed case covers a value"]);
+    rejects(s.verify(&dropped), &["which the assumptions allow"]);
     let swapped = EquationOutcome::Solved {
         set: SolutionSet::CaseTree(
             cases
@@ -709,7 +712,10 @@ fn assumptions_reject_a_tampered_pruning() {
         ),
         proof,
     };
-    rejects(s.verify(&swapped), &["an assumed case differs from the full answer"]);
+    rejects(
+        s.verify(&swapped),
+        &["the answer under the assumptions differs from the full answer"],
+    );
     let set = solved(&s.outcome).0.clone();
     assert!(!set_key(&mut s.s, &set).unwrap().is_empty());
 }

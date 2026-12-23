@@ -27,6 +27,7 @@ use crate::core::decision::radical_forms::form_matches;
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::numeric::cover::verify_numeric_answer;
+use crate::core::parameters::prover::refute_at;
 use crate::core::representation::enclosure::{Bounds, Enclosed, enclose};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
@@ -327,7 +328,7 @@ pub fn verify_generator_outcome(
     found = found.and(verify_numeric_answer(store, problem, &claimed)?);
 
     let decided = match decide_closed_form(store, &leaf)? {
-        ClosedDecision::Refused(_) => return no_method("leaf is not decidable by this slice"),
+        ClosedDecision::Refused(_) => return no_method("a row could not be decided a second time"),
         ClosedDecision::Empty => return fail("claimed solutions, but the leaf is empty"),
         ClosedDecision::Set(s) => s,
     };
@@ -339,7 +340,7 @@ pub fn verify_generator_outcome(
         return Ok(found);
     }
     let atoms = match closed_atoms(store, &leaf)? {
-        Err(_) => return no_method("leaf atoms are not decidable"),
+        Err(_) => return no_method("a row could not be decided a second time"),
         Ok(atoms) => atoms,
     };
     let x = leaf.targets[0].clone();
@@ -348,7 +349,8 @@ pub fn verify_generator_outcome(
             for p in points {
                 let id = id_of(store, &p[0])?;
                 if !all_hold(store, &atoms, &x, id)? {
-                    return fail("a point does not satisfy the leaf");
+                    refute_at(store, &leaf.targets, &[id])?;
+                    return fail("a point of the answer does not satisfy the rows");
                 }
             }
         }
@@ -358,7 +360,8 @@ pub fn verify_generator_outcome(
             for i in ivs {
                 let s = sample_between(store, &i.lo, &i.hi)?;
                 if !all_hold(store, &atoms, &x, s)? {
-                    return fail("an interval sample does not satisfy the leaf");
+                    refute_at(store, &leaf.targets, &[s])?;
+                    return fail("a value inside the answer does not satisfy the rows");
                 }
             }
             let mut gaps: Vec<(Endpoint, Endpoint)> = Vec::new();
@@ -380,7 +383,8 @@ pub fn verify_generator_outcome(
                 }
                 let s = sample_between(store, &lo, &hi)?;
                 if all_hold(store, &atoms, &x, s)? {
-                    return fail("a gap sample satisfies the leaf");
+                    refute_at(store, &leaf.targets, &[s])?;
+                    return fail("a value outside the answer satisfies the rows");
                 }
             }
         }
@@ -456,7 +460,7 @@ fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -
                             }
                         };
                         if !ok {
-                            return no_method("a periodic set for a relation without a matching period");
+                            return no_method("the answer repeats, and no matching period was found in the rows");
                         }
                     }
                 }

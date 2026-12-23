@@ -110,6 +110,26 @@ fn stop_message(stop: Stop) -> &'static str {
     }
 }
 
+/// What the checker found instead of accepting the answer (EQUATION-CHECK1), beside the failed run's document:
+/// `failed`, a contradiction with the exact values where the answer and the rows disagree (`at`; without them it is a
+/// broken certificate of the engine's own), or `not-checked`, where no method applies, and `at` names the part of the
+/// answer.
+fn with_check(mut response: Json, code: Code, reason: &str, at: Option<&str>) -> Json {
+    let status = match code {
+        Code::VerificationFailed => "failed",
+        Code::NotChecked => "not-checked",
+        _ => return response,
+    };
+    let mut check = vec![("status", Json::str(status)), ("reason", Json::str(reason))];
+    if let Some(at) = at {
+        check.push(("at", Json::str(at)));
+    }
+    if let Json::Object(pairs) = &mut response {
+        pairs.push(("check".to_string(), Json::object(check)));
+    }
+    response
+}
+
 /// `executeEquation` with the product's refinement (quadratic).
 pub fn execute_equation(request: &Json, on_preview: &mut dyn FnMut(&Json)) -> Json {
     execute_equation_with(request, on_preview, Refinement::Quadratic)
@@ -143,12 +163,17 @@ pub fn execute_equation_with(request: &Json, on_preview: &mut dyn FnMut(&Json), 
                     None,
                     ctx,
                 ),
-                Failure::Core(e) => failed(
-                    request,
-                    &format!("{}: {}", code_name(e.code), e.reason),
-                    None,
-                    None,
-                    ctx,
+                Failure::Core(e) => with_check(
+                    failed(
+                        request,
+                        &format!("{}: {}", code_name(e.code), e.reason),
+                        None,
+                        None,
+                        ctx,
+                    ),
+                    e.code,
+                    e.reason,
+                    store.ctx.refutation(),
                 ),
                 Failure::Message(m) => failed(request, &m, None, None, ctx),
             }

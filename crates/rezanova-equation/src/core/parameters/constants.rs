@@ -25,6 +25,7 @@ use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Ctx, EqError, Res, demand};
 use crate::core::insertion::InsertionMap;
 use crate::core::js_sort::js_sort_by;
+use crate::core::parameters::prover::refute_at;
 use crate::core::representation::enclosure::{Bounds, Enclosed, enclose};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, NotExactReason, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node, is_symbol_name};
@@ -989,7 +990,7 @@ fn bounds_of(store: &mut ExpressionStore, v: &PointValue, bits: u64) -> Res<(Rat
         match enclose(store, id, b)? {
             Enclosed::Bounds(e) => return Ok((e.lo, e.hi)),
             Enclosed::Unknown => {}
-            _ => return no_method("a value cannot be enclosed"),
+            _ => return no_method("a value could not be computed to enough digits"),
         }
         b = b.saturating_mul(2);
     }
@@ -1055,7 +1056,10 @@ fn put_back(store: &mut ExpressionStore, problem: &RelationProblem, set: &Soluti
         let x = value_expression(store, v)?;
         match store.capped(PUT_BACK_CAP, |s| holds_at(s, problem, x))? {
             Some(true) => {}
-            Some(false) => return fail("a claimed point does not satisfy the problem"),
+            Some(false) => {
+                refute_at(store, &problem.targets, &[x])?;
+                return fail("a point of the answer does not satisfy the rows");
+            }
             None => evidence = Evidence::Tested,
         }
     }
@@ -1172,7 +1176,7 @@ pub fn verify_constant_outcome(
                     Endpoint::Infinity(_) => None,
                 })
                 .collect(),
-            _ => return no_method("unexpected set kind"),
+            _ => return no_method("there is no check for this kind of answer"),
         };
         for v in &ends {
             if let PointValue::Root(r) = v {
@@ -1229,7 +1233,8 @@ pub fn verify_constant_outcome(
             let claimed = contains(store, &set, &PointValue::Rational(q.clone()))?;
             let x = store.number(q)?;
             if claimed != holds_at(store, problem, x)? {
-                return fail("the claimed set differs from the problem at a sample");
+                refute_at(store, &problem.targets, &[x])?;
+                return fail("the answer and the rows disagree at a value");
             }
         }
         evidence = put_back(store, problem, &set)?;

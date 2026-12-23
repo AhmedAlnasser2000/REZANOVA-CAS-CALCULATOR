@@ -504,10 +504,10 @@ impl Assumed<'_> {
                 {
                     return Ok(true);
                 }
-                "an assumed case differs from the full answer"
+                "the answer under the assumptions differs from the full answer"
             }
-            [] => "no assumed case covers a value the assumptions allow",
-            _ => "assumed cases overlap",
+            [] => "no case covers these values, which the assumptions allow",
+            _ => "two cases with different answers hold for these values",
         };
         let values = written(store, at)?;
         store.ctx.refute(values);

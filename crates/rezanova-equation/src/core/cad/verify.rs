@@ -42,6 +42,7 @@ use crate::core::cad::recursive::from_mpoly;
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res, measured};
 use crate::core::parameters::mpoly::fraction_of;
+use crate::core::parameters::prover::refute_at;
 use crate::core::parameters::specialize::instantiate;
 use crate::core::parameters::verify::proven_as_cases;
 use crate::core::representation::evaluate::{Evaluation, ExactValue, evaluate_exact};
@@ -80,6 +81,15 @@ pub(super) fn value_expression(store: &mut ExpressionStore, v: &ExactValue) -> R
     }
 }
 
+/// Keeps a point at which the answer and the rows disagree.
+fn refute_point(store: &mut ExpressionStore, names: &[String], point: &[ExactValue]) -> Res<()> {
+    let mut at = Vec::with_capacity(point.len());
+    for v in point {
+        at.push(value_expression(store, v)?);
+    }
+    refute_at(store, names, &at)
+}
+
 fn point_value(v: &ExactValue) -> PointValue {
     PointValue::from(v.clone())
 }
@@ -97,7 +107,7 @@ fn sign_at(store: &mut ExpressionStore, e: ExprId, env: &Env) -> Res<Option<i8>>
     let at = store.substitute(e, env)?;
     match evaluate_exact(store, at, Domain::Real)? {
         Evaluation::Undefined(_) => Ok(None),
-        Evaluation::NotExact(..) => no_method("a row could not be evaluated exactly at a sample"),
+        Evaluation::NotExact(..) => no_method("a row could not be evaluated exactly at a test value"),
         Evaluation::Exact(v) => Ok(Some(exact_sign(&mut store.ctx, &v)?)),
     }
 }
@@ -134,7 +144,7 @@ fn formula_holds(store: &mut ExpressionStore, f: &Formula, env: &Env) -> Res<boo
             }
             Ok(false)
         }
-        _ => no_method("a quantifier in a decomposition answer"),
+        _ => no_method("there is no check for this kind of row with a quantifier"),
     }
 }
 
@@ -318,9 +328,9 @@ pub fn contains(
         }
         if holding.len() != 1 {
             return fail(if holding.is_empty() {
-                "no case covers a parameter value"
+                "no case covers these values"
             } else {
-                "cases overlap"
+                "two cases with different answers hold for these values"
             });
         }
         return contains(store, problem, &holding[0].set, point, names, problem.parameters.len());
@@ -346,7 +356,7 @@ pub fn contains(
         return Ok(false);
     }
     let Some(mut cells) = as_cells(set).map(Some) else {
-        return no_method("a decomposition answer is never this kind of set");
+        return no_method("there is no check for this kind of answer to a problem about regions");
     };
     for d in start..point.len() {
         store.ctx.tick(1)?;
@@ -376,7 +386,7 @@ pub(super) fn exact_end(e: &Endpoint) -> Res<Option<ExactValue>> {
         Endpoint::Infinity(_) => Ok(None),
         Endpoint::Value(PointValue::Rational(q)) => Ok(Some(ExactValue::Rational(q.clone()))),
         Endpoint::Value(PointValue::Algebraic { root, .. }) => Ok(Some(ExactValue::Algebraic((**root).clone()))),
-        _ => no_method("a cell end did not evaluate exactly"),
+        _ => no_method("an end of the answer could not be computed exactly"),
     }
 }
 
@@ -443,7 +453,7 @@ fn claimed_samples(
                 match v {
                     PointValue::Rational(q) => row.push(ExactValue::Rational(q.clone())),
                     PointValue::Algebraic { root, .. } => row.push(ExactValue::Algebraic((**root).clone())),
-                    _ => return no_method("a point of a decomposition answer is not exact"),
+                    _ => return no_method("a point of the answer could not be computed exactly"),
                 }
             }
             out.push(row);
@@ -451,7 +461,7 @@ fn claimed_samples(
         return Ok(out);
     }
     let Some(cells) = as_cells(set) else {
-        return no_method("a decomposition answer is never this kind of set");
+        return no_method("there is no check for this kind of answer to a problem about regions");
     };
     let mut s = Samples {
         names: &problem.targets,
@@ -654,7 +664,7 @@ fn verify_cad_outcome_inner(
                     let fixed = at_rational_point(store, problem, pt)?;
                     match cad_problem(store, &fixed, &[])? {
                         Some(q) => decompose(store, &q, false)?.root.truth == Some(true),
-                        None => return no_method("a sample statement is not polynomial"),
+                        None => return no_method("a row is not a polynomial at a test value"),
                     }
                 } else {
                     let at: Vec<ExactValue> = order
@@ -664,7 +674,8 @@ fn verify_cad_outcome_inner(
                     locate(store, &second, &at)?.1
                 };
                 if !holds {
-                    return fail("a claimed cell does not satisfy the rows at its sample");
+                    refute_point(store, &problem.targets, pt)?;
+                    return fail("a point of the answer does not satisfy the rows");
                 }
             }
             Ok(())
@@ -693,6 +704,7 @@ fn verify_cad_outcome_inner(
                     .map(|t| sample[index(&order, t).expect("a name")].clone())
                     .collect();
                 if contains(store, problem, &claimed, &point, &names, start)? != (leaf.truth == Some(true)) {
+                    refute_point(store, &names, &point)?;
                     return fail("the answer differs from a decomposition in another variable order");
                 }
             }

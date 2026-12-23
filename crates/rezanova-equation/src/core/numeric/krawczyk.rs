@@ -225,7 +225,7 @@ pub fn certify_point(
     bx: &[PointBound],
 ) -> Res<SquareSystem> {
     let Some(sys) = square_system(store, system, vars)? else {
-        return fail("the system has no derivative here");
+        return fail("an expression of the system has no derivative here");
     };
     let b: Vec<Iv> = bx.iter().map(to_iv).collect();
     let bits = bits_for(&b);

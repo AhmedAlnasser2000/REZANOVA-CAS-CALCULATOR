@@ -15,6 +15,7 @@ use rezanova_bigint::BigInt;
 
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
+use crate::core::parameters::prover::refute_at;
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain, Op, RelationProblem};
 use crate::core::representation::solution_set::{
@@ -160,6 +161,12 @@ impl Members {
         Ok(out)
     }
 
+    /// A contradiction at the value p.
+    fn refuted<T>(&self, store: &mut ExpressionStore, p: ExprId, reason: &'static str) -> Res<T> {
+        refute_at(store, std::slice::from_ref(&self.x), &[p])?;
+        fail(reason)
+    }
+
     /// The members put back into the problem: proven when every point is decided exactly; a family with infinitely many
     /// members is tested at a few of them.
     fn visit(&self, store: &mut ExpressionStore, set: &SolutionSet) -> Res<Evidence> {
@@ -170,7 +177,7 @@ impl Members {
                     let id = value_expression(store, &p[0])?;
                     let checks = self.at(store, id)?;
                     if checks.contains(&Check::Fails) {
-                        return fail("a point does not satisfy the problem");
+                        return self.refuted(store, id, "a point of the answer does not satisfy the rows");
                     }
                     found = found.and(Evidence::proven_if(!checks.contains(&Check::Unknown)));
                 }
@@ -180,7 +187,7 @@ impl Members {
                 for p in except {
                     let id = value_expression(store, &p[0])?;
                     if !self.at(store, id)?.contains(&Check::Fails) {
-                        return fail("an excluded point satisfies the problem");
+                        return self.refuted(store, id, "a value the answer leaves out satisfies the rows");
                     }
                 }
                 Ok(found)
@@ -205,15 +212,19 @@ impl Members {
                     let member = store.substitute(values[0], &map)?;
                     if constraints_hold(store, constraints, &map)? {
                         if self.at(store, member)?.contains(&Check::Fails) {
-                            return fail("a family member does not satisfy the problem");
+                            return self.refuted(
+                                store,
+                                member,
+                                "a member of the answer's family does not satisfy the rows",
+                            );
                         }
                     } else if !self.at(store, member)?.contains(&Check::Fails) {
-                        return fail("a member excluded by a constraint satisfies the problem");
+                        return self.refuted(store, member, "a value the answer leaves out satisfies the rows");
                     }
                 }
                 Ok(Evidence::Tested)
             }
-            _ => no_method("unexpected set kind over ℂ"),
+            _ => no_method("there is no check for this kind of answer over the complex numbers"),
         }
     }
 }
@@ -259,7 +270,7 @@ pub fn verify_complex_outcome(
     };
     let evidence = members.visit(store, &claimed)?;
     let decided = match decide_complex_leaf(store, &leaf)? {
-        ComplexDecision::Refused { .. } => return no_method("leaf is not decidable by this slice"),
+        ComplexDecision::Refused { .. } => return no_method("a row could not be decided a second time"),
         ComplexDecision::Empty => return fail("claimed solutions, but the leaf is empty"),
         ComplexDecision::Set(s) => s,
     };

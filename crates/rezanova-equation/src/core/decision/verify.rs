@@ -14,11 +14,12 @@
 
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
+use crate::core::parameters::prover::refute_at;
 use crate::core::representation::evaluate::ExactValue;
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::relation::RelationProblem;
 use crate::core::representation::solution_set::{
-    Endpoint, EquationOutcome, PointValue, SolutionSet, assert_outcome, normalize_set, set_key,
+    Endpoint, EquationOutcome, PointValue, SolutionSet, assert_outcome, normalize_set, set_key, value_expression,
 };
 use crate::core::representation::transform::{MoveToZero, TransformRule, verify_proof_log};
 
@@ -71,7 +72,7 @@ pub fn verify_outcome(
     }
     let decision = decide_leaf(store, &leaf)?;
     if let LeafDecision::Refused { .. } = decision {
-        return no_method("leaf is not decidable by this slice");
+        return no_method("a row could not be decided a second time");
     }
     let domain = problem.domain;
     let Some(set) = set else {
@@ -91,16 +92,18 @@ pub fn verify_outcome(
     }
     if let SolutionSet::Finite { points, .. } = &claimed {
         let Ok(atoms) = problem_atoms(store, &leaf)? else {
-            return no_method("leaf is not decidable by this slice");
+            return no_method("a row could not be decided a second time");
         };
         for p in points {
             let v = match &p[0] {
                 PointValue::Rational(r) => ExactValue::Rational(r.clone()),
                 PointValue::Algebraic { root, .. } => ExactValue::Algebraic((**root).clone()),
-                _ => return fail("a point does not satisfy the leaf"),
+                _ => return fail("a point of the answer does not satisfy the rows"),
             };
             if !satisfies_all(store, &atoms, &v, domain)? {
-                return fail("a point does not satisfy the leaf");
+                let id = value_expression(store, &p[0])?;
+                refute_at(store, &leaf.targets, &[id])?;
+                return fail("a point of the answer does not satisfy the rows");
             }
         }
     }

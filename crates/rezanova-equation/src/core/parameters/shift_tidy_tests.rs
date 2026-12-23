@@ -337,7 +337,7 @@ fn the_verifier_rejects_a_kept_condition_that_is_not_equivalent() {
     let e = s.verify(&tampered).expect_err("accepted");
     assert!(
         e.reason
-            .contains("no assumed case covers a value the assumptions allow"),
+            .contains("no case covers these values, which the assumptions allow"),
         "{}",
         e.reason
     );
