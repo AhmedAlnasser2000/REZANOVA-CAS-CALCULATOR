@@ -329,6 +329,17 @@ test('validator accepts user-approved Fable 5.2 attribution across prospective a
   await assert.doesNotReject(() => validateRepo(root));
 });
 
+test('validator accepts user-approved Opus 5.6 attribution across prospective artifacts', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'calcwiz-memory-protocol-opus-5-6-'));
+  await seedRepo(root, {
+    artifactDate: '2026-12-23',
+    includeFamilies: true,
+    useJournalPrefix: true,
+    agentFamily: 'opus-5.6',
+  });
+  await assert.doesNotReject(() => validateRepo(root));
+});
+
 test('validator fails when a prospective current state omits a required family field', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'calcwiz-memory-protocol-family-state-'));
   await seedRepo(root, {

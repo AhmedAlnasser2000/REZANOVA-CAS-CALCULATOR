@@ -4959,3 +4959,10 @@
   - **The desktop app:** "Open the browser (Recommended)" with Tauri's official opener plugin. Told it adds 35 Rust crates on Linux, the owner kept it ("option 2"); not chosen: our own small command with no new crates. Scoped to the Patreon and GitHub Sponsors pages only.
   - **The README:** "Badge and section (Recommended)".
   - **Merge:** only after the owner publishes the Patreon page.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] INTEGRATION 9A planned (owner decisions of 2026-12-15, 2026-12-16 and 2026-12-23; spec `docs/architecture/calculus/integration-mixed-9a-spec.md` §2).
+  - **2026-12-15:** transcendental constants "Full support in 9A, proved only"; a mixed tower's constants by the "Algebraic route"; "Yes, builder in 9A"; an outside review of the plan "Yes, before building".
+  - **2026-12-16:** assumed independence blocks "negatives only"; branch constants "Fix by a stated region"; reduced towers ("option 1"), which bring no special functions in (his rule of 2026-10-12 stands); "12 gates, 3 PRs".
+  - **2026-12-23:** the plan "approved, start C0"; the owner sends the handoff to the reviewer.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The attribution family `opus-5.6` is approved for agent `claude` with model `claude-opus-5-6` (owner: "i approve you, reserve your seat"), as `opus-5.5` was on 2026-09-27: AGENTS.md, `.memory/PROTOCOL.md` and the memory validator list it.
