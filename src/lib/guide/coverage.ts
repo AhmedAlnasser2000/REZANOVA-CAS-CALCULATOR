@@ -137,6 +137,7 @@ export const GUIDE_AUDIT = {
     reviewed('Logic keys, conjunction, disjunction, negation and quantifiers','logic-rows/syntax','logic-rows/combine','LOGIC_SYMBOLS','positive','witness'),
     reviewed('Exact, Decimal, Both, Copy text and Copy LaTeX','answer/display','answer/residual','NewEquationAnswer','growth'),
     reviewed('Verification, preview, failed checks, conditions, technical reason','answer/status','answer/checks','NewEquationAnswer','exclusion'),
+    reviewed('Verified exactly, Certified, Tested not proven','answer/proof','answer/checks','NewEquationAnswer','every-parameter','nested-sine'),
     reviewed('Problems, counts, row navigation, Explain, hide, Undo, show','equation-help/repair','input-help/repair','ProblemsPanel'),
     reviewed('Retry, unknown selection, syntax and unsupported input','equation-help/names','equation-help/refusal','useBoundProblem'),
     reviewed('Advanced limits, Work and Memory','equation-help/budget','equation-help/limits',equation),

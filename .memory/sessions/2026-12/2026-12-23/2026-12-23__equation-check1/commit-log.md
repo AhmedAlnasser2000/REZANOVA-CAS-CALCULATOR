@@ -31,4 +31,5 @@ Branch `claude/equation-check1`, from `main` at `33591108`.
 - EQUATION-CHECK1: the second handoff for Gemini, on closed forms and repeating answers `c8632931`
 - EQUATION-CHECK1 part 7: the common kinds proven, and the second review evaluated `d401cae9`
 - EQUATION-CHECK1 part 6: the approved records, 14 benchmark problems with several letters, the letter-name test `40b5f9bc`
-- EQUATION-CHECK1 part 6: the page shows the four statuses, with a sentence per kind (this commit)
+- EQUATION-CHECK1 part 6: the page shows the four statuses, with a sentence per kind `e485eb25`
+- EQUATION-CHECK1 part 6: the Guide explains the statuses, with two worked examples (this commit)

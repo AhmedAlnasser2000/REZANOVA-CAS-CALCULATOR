@@ -125,6 +125,8 @@ export type GuideExample = {
   explanation: string;
   steps: string[];
   expected: string;
+  /** The status an Equation answer must reach; "Verified exactly" when left out. */
+  status?: 'tested';
   /** What the workspace must show: answer fragments for Equation and Integration (an error's title when it refuses), each row's item kind for Graphing. */
   shows: readonly string[];
 };

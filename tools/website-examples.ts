@@ -59,7 +59,7 @@ const equation = EQUATIONS.map((example) => {
   if (response.document.outcomeKind === 'error') fail(`${example.id}: ${response.document.title}`);
   const summary = verificationSummary(response.document as CanonicalEquationDocument);
   const exact = response.presentations?.exact, both = response.presentations?.both;
-  if (!summary || !exact) fail(`${example.id}: not verified`);
+  if (summary?.status !== 'verified' || !exact) fail(`${example.id}: not verified`);
   return {
     id: example.id, title: example.title, rows: example.rows, domain: example.domain ?? 'real',
     answer: exact.copyLatex, answerWithDigits: both?.copyLatex ?? exact.copyLatex, plainText: exact.plainText,
