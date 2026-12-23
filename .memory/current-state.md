@@ -224,11 +224,13 @@ Persistence boundary:
 
 ## Workspace Runtime Boundaries
 
-**Shared math between workspaces:** only two things.
-- `rezanova-bigint`.
+**Shared math between workspaces:** only three things.
+- `rezanova-bigint`. Since 2026-12-24 another agent, the bigint agent (not started yet), extends its speed and standard integer interface and does no number theory. Its handoff is in `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/bigint-handoff.md`.
 - Since 2026-12-23, by the owner's deliberate exception to the no-shared-math rule, one shared certified-numerics crate: balls with proved error bounds, π, e, log 2 and the elementary functions.
   - Its own session (the numerics session) builds and owns it (owner, 2026-12-24); the Integration session is its first user. It is not built yet. The outside review is in; its milestone is planned next by that session.
   - No workspace builds its own any-precision floats, balls or elementary functions (`AGENTS.md`, **Sharing**).
+- Since 2026-12-24, by the owner's exception, one shared number-theory crate (working name `rezanova-primes`): primality proofs with certificates, factoring, modular roots, sieves and prime counting, quadratic forms, combinatorial integers. The full machinery is built in stages, including parts no workspace uses yet.
+  - Its own session (the primes session) builds and owns it; Equation and Integration are its first users. It is not built yet; its spec comes next (`AGENTS.md`, **Sharing**).
 
 App runtime request-building uses narrow public request facades for guided workspaces:
 
