@@ -11,6 +11,7 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::rational::rational;
 use crate::core::cad::feasible::conditions_satisfiable;
 use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Res};
 use crate::core::parameters::assume::assume_outcome;
 use crate::core::representation::expression::ExpressionStore;
@@ -40,13 +41,13 @@ fn solve(key: &str) -> Solved {
 }
 
 impl Solved {
-    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+    fn verify(&mut self, o: &EquationOutcome) -> Res<Evidence> {
         verify_equation_outcome(&mut self.s, &self.problem, o)
     }
 
     fn verified(mut self) -> Solved {
         let o = self.outcome.clone();
-        self.verify(&o).unwrap_or_else(|e| panic!("{}: {e:?}", self.text));
+        let _ = self.verify(&o).unwrap_or_else(|e| panic!("{}: {e:?}", self.text));
         self
     }
 
@@ -62,7 +63,7 @@ impl Solved {
 }
 
 /// A failure whose reason contains one of `any`.
-fn rejects(r: Res<()>, any: &[&str]) {
+fn rejects(r: Res<Evidence>, any: &[&str]) {
     let e = r.expect_err("the verifier accepted a tampered answer");
     assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
     assert!(any.iter().any(|a| e.reason.contains(a)), "{}", e.reason);
@@ -136,7 +137,7 @@ fn opposite_cases_with_one_answer_join_into_nonzero() {
             .iter()
             .any(|c| c.conditions.iter().any(|k| k.kind == ConditionKind::Nonzero))
     );
-    verify_equation_outcome(&mut s, &problem, &outcome).unwrap();
+    let _ = verify_equation_outcome(&mut s, &problem, &outcome).unwrap();
 }
 
 #[test]
@@ -329,7 +330,7 @@ fn bound_levels_by_sectors_give_the_same_answers() {
             // cell of a bound level.
             for verifier in [on, off] {
                 s.ctx.set_cad(verifier);
-                verify_equation_outcome(&mut s, &problem, &o).unwrap_or_else(|e| panic!("{key}: {e:?}"));
+                let _ = verify_equation_outcome(&mut s, &problem, &o).unwrap_or_else(|e| panic!("{key}: {e:?}"));
             }
         }
         assert_eq!(answers[0], answers[1], "{key}");

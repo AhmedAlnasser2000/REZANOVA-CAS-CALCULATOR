@@ -106,7 +106,7 @@ fn rejects_a_point_outside_the_radical_domain() {
         &finite(vec![vec![integer(-1)]], &proof),
         &["outside the domain"],
     );
-    verify_equation_outcome(&mut s, &problem, &outcome).unwrap();
+    let _ = verify_equation_outcome(&mut s, &problem, &outcome).unwrap();
     assert_eq!(describe(&mut s, &outcome), "{-1, 1}");
 }
 

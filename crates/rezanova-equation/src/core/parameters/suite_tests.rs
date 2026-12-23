@@ -10,6 +10,7 @@ use rezanova_contract::json::parse;
 
 use crate::core::algebra::rational::rational;
 use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Ctx, Res, Stop};
 use crate::core::parameters::assume::{assume_outcome, assumptions_satisfiable, verify_assumed_outcome};
 use crate::core::parameters::verify::{Values, case_at};
@@ -40,7 +41,7 @@ fn setup(json: &str) -> Setup {
 /// Decide, verify independently, and read the answer at parameter values (`run`).
 fn run_for(json: &str, domain: Domain, target: &str) -> Setup {
     let mut r = setup_with(store(), json, domain, target);
-    verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
+    let _ = verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
     r
 }
 
@@ -88,13 +89,13 @@ impl Setup {
         }
     }
 
-    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+    fn verify(&mut self, o: &EquationOutcome) -> Res<Evidence> {
         verify_equation_outcome(&mut self.s, &self.problem, o)
     }
 }
 
 /// A verification failure whose reason contains one of `any`.
-fn rejects(r: Res<()>, any: &[&str]) {
+fn rejects(r: Res<Evidence>, any: &[&str]) {
     let e = r.expect_err("the verifier accepted a tampered answer");
     assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
     assert!(any.iter().any(|a| e.reason.contains(a)), "{}", e.reason);
@@ -233,7 +234,7 @@ fn root_order_and_cubics_go_through_the_decomposition() {
         let mut r = setup(json);
         assert!(matches!(solved(&r.outcome).0, SolutionSet::CaseTree(_)), "{json}");
         let o = r.outcome.clone();
-        r.verify(&o).unwrap();
+        let _ = r.verify(&o).unwrap();
     }
 }
 
@@ -580,7 +581,7 @@ fn assumed(json: &str, given: &[&str]) -> Assumed {
 }
 
 impl Assumed {
-    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+    fn verify(&mut self, o: &EquationOutcome) -> Res<Evidence> {
         verify_assumed_outcome(&mut self.s, &self.problem, &self.assumptions, &self.full, o)
     }
 }
@@ -611,7 +612,7 @@ fn assumptions_drop_ruled_out_cases_and_implied_conditions() {
     ));
     assert!(s.complete);
     let o = s.outcome.clone();
-    s.verify(&o).unwrap();
+    let _ = s.verify(&o).unwrap();
 }
 
 #[test]
@@ -619,7 +620,7 @@ fn assumptions_keep_the_cases_they_allow() {
     let mut s = assumed(SQ, &[r#"["Greater","a",-1]"#]);
     assert_eq!(case_count(&s.outcome), 2);
     let o = s.outcome.clone();
-    s.verify(&o).unwrap();
+    let _ = s.verify(&o).unwrap();
 }
 
 #[test]
@@ -627,7 +628,7 @@ fn assumptions_leaving_only_empty_cases_give_no_solution() {
     let mut s = assumed(SQ, &[r#"["Less","a",0]"#]);
     assert!(matches!(s.outcome, EquationOutcome::Empty { .. }));
     let o = s.outcome.clone();
-    s.verify(&o).unwrap();
+    let _ = s.verify(&o).unwrap();
 }
 
 #[test]
@@ -645,7 +646,7 @@ fn assumptions_decide_monomials_over_several_parameters_by_signs() {
     ));
     assert!(s.complete);
     let o = s.outcome.clone();
-    s.verify(&o).unwrap();
+    let _ = s.verify(&o).unwrap();
 }
 
 #[test]

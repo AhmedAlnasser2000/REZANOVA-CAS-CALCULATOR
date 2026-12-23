@@ -23,6 +23,7 @@ use crate::core::cad::feasible::conditions_satisfiable;
 use crate::core::decision::rational_form::{ExactPoly, LeafPoly, Recognition, exact_polynomial, rational_form};
 use crate::core::decision::real_set::{Piece, pieces, sorted_distinct};
 use crate::core::decision::univariate::zeros_of;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::insertion::InsertionMap;
 use crate::core::parameters::solve::simplify_cases;
@@ -590,13 +591,13 @@ pub fn verify_assumed_outcome(
     assumptions: &[Relation],
     full: &EquationOutcome,
     assumed: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     let domain = problem.domain;
     if !matches!(full, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
         if !unchanged(full, assumed) {
             return fail("an assumed outcome changes a non-answer");
         }
-        return Ok(());
+        return Ok(Evidence::Proven);
     }
     if !matches!(assumed, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
         return fail("assumptions turned an answer into a non-answer");
@@ -746,5 +747,5 @@ pub fn verify_assumed_outcome(
     if differs {
         return fail("re-deriving the assumed outcome differs");
     }
-    Ok(())
+    Ok(Evidence::Tested)
 }

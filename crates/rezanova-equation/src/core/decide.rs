@@ -13,6 +13,7 @@ use crate::core::cad::solve::{decide_by_cad, routes_to_cad};
 use crate::core::cad::verify::verify_cad_outcome;
 use crate::core::decision::solve::decide_polynomial_problem;
 use crate::core::decision::verify::verify_outcome as verify_polynomial_outcome;
+use crate::core::evidence::Evidence;
 use crate::core::execution::Res;
 use crate::core::generators::solve::decide_generator_problem;
 use crate::core::generators::verify::verify_generator_outcome;
@@ -189,7 +190,7 @@ pub fn verify_equation_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     let mut decide = decide_equation;
     let mut verify = verify_equation_outcome;
     if problem.domain == Domain::Real && has_imaginary_unit(store, problem)? {

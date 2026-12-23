@@ -18,6 +18,7 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::Rational;
 use crate::core::algebraic::root_of::RootOf;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::periodic::rectangular::{ZeroTest, complex_is_zero, rect};
 use crate::core::representation::angles::expand_constant;
@@ -35,7 +36,7 @@ use crate::core::representation::transform::ProofLogBuilder;
 /// A decision procedure for a relation problem.
 pub type Decide<'a> = dyn FnMut(&mut ExpressionStore, &RelationProblem) -> Res<EquationOutcome> + 'a;
 /// A verifier of an outcome.
-pub type Verify<'a> = dyn FnMut(&mut ExpressionStore, &RelationProblem, &EquationOutcome) -> Res<()> + 'a;
+pub type Verify<'a> = dyn FnMut(&mut ExpressionStore, &RelationProblem, &EquationOutcome) -> Res<Evidence> + 'a;
 
 fn stop(detail: &str) -> EquationOutcome {
     EquationOutcome::Unsupported(format!("in Real mode, {detail}"))
@@ -44,6 +45,14 @@ fn stop(detail: &str) -> EquationOutcome {
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -107,22 +116,22 @@ pub fn verify_real_restriction(
     outcome: &EquationOutcome,
     decide: &mut Decide,
     verify: &mut Verify,
-) -> Res<()> {
+) -> Res<Evidence> {
     if !matches!(outcome, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-        return Ok(());
+        return Ok(Evidence::Proven);
     }
     let complex = complex_problem_of(store, problem)?;
     let out = decide(store, &complex)?;
     if !matches!(out, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-        return fail("the complex problem is not decided");
+        return no_method("the complex problem is not decided");
     }
-    verify(store, &complex, &out)?;
+    let evidence = verify(store, &complex, &out)?;
     let real = match &out {
         EquationOutcome::Solved { set, .. } => real_part(store, set)?,
         _ => Real::Empty,
     };
     if matches!(real, Real::Unknown) {
-        return fail("the real members cannot be separated");
+        return no_method("the real members cannot be separated");
     }
     let claimed = match outcome {
         EquationOutcome::Solved { set, .. } => set,
@@ -130,7 +139,7 @@ pub fn verify_real_restriction(
             if !matches!(real, Real::Empty) {
                 return fail("claimed empty, but real solutions exist");
             }
-            return Ok(());
+            return Ok(evidence);
         }
     };
     let Real::Set(real) = real else {
@@ -143,7 +152,7 @@ pub fn verify_real_restriction(
     if ka != kb {
         return fail("the real solutions differ from the re-derived ones");
     }
-    Ok(())
+    Ok(evidence)
 }
 
 /// The real part of a complex answer: a set, ∅, or not separable exactly.

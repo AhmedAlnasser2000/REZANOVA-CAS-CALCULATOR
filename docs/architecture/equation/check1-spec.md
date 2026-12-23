@@ -59,9 +59,9 @@ The evidence is in the [evaluation of Gemini's review](../../../.memory/sessions
 | An exact method that covers every value runs again, and every point is put back into the problem | one unknown without letters | Verified. It uses the solver's own code, see §8 |
 | Exact tests at chosen points only | several letters, regions, families of solutions, free unknowns, exponentials in systems | Tested, unless Parts 2 to 5 prove it |
 
-The first build step writes this table out for each of the 15 checker files and tests it with planted errors. That table becomes part of this document.
+The table for each of the 15 checker files, and the sorted messages, are in §11.
 
-**Every rejection message in the checker** is sorted into "contradiction" or "no method". The sorted list becomes part of this document. A message may stay under "Failed" only if it comes with exact values, or from a broken certificate of our own; the second kind is named as an internal fault. The engine has 233 messages with the failure code today; part of them are outside the checker and stay.
+**Every rejection message in the checker** is sorted into "contradiction" or "no method". A message may stay under "Failed" only if it comes with exact values, or from a broken certificate of our own; the second kind is named as an internal fault. The engine has 233 messages with the failure code today; part of them are outside the checker and stay.
 
 **The sentence under the headline** says what was done. Today's "Each case was checked exactly at parameter values covering every case" is false for some answers. All 13 sentences are checked against the code that produces them.
 
@@ -91,7 +91,7 @@ Inputs and results are in the [measurements](../../../.memory/sessions/2026-12/2
 ## 6. The work, in six parts
 
 ### Part 1. The better route first
-The old route tries the unknowns in a fixed order. When its equation contains an irreducible factor of odd degree 3 or more that is not of the form c·yⁿ + r, the route is certain to refuse at the end. It will now refuse before the work. The general route, which already picks its free unknown by degree, then runs.
+The old route tries the unknowns in a fixed order. When its equation contains an irreducible factor of odd degree 3 or more that is not of the form c·(y + s)ⁿ + r, the route is certain to refuse at the end. It will now refuse before the work. The general route, which already picks its free unknown by degree, then runs.
 - **Done when:** the six ways of naming the letters of the 46-second system all finish within the same small work limit, and no recorded answer changes.
 
 ### Part 2. One prover, cheapest method first
@@ -170,3 +170,43 @@ Six papers arrived on 2026-12-23; what each gives is in the [source list](../../
 - **This gate:** Part 5 is new. Part 3 names the critical values exactly. Part 2 has three rules in reserve.
 - **W3:** how to join the proofs of single cases into one (Eifler's thesis), cases that cover everything by construction (Kapur, Sun, Wang), and cubics with several letters without radicals (Weispfenning 1994).
 - **EQUATION-TIDY2:** the rules for merging and shortening conditions (Dolzmann, Sturm).
+
+## 11. What each checker shows today
+
+After Task 1. "Proven" and "tested" are what an accepted answer carries; the later parts turn "tested" into "proven" where §6 says so. The table is the code's own: `core/evidence.rs` and the end of each checker.
+
+| Checker | For | Accepting means |
+|---|---|---|
+| `decision/verify.rs` | one unknown without letters | proven: the exact method covers every value and runs again; every point is put back |
+| `cad/verify.rs` | regions, several unknowns with inequalities, degree 3 and above with several letters | tested (Part 5 proves it); a statement that is true or false: proven, two decompositions decide it for every value |
+| `logic/decide.rs` | rows joined by ∧, ∨, ¬ | as good as the weakest of its parts |
+| `systems/verify.rs` | systems | linear with a full or contradictory rank, and polynomial with finitely many solutions: proven; certified numeric points with a proven cover: proven; everything else tested (Part 4) |
+| `systems/verify_zero_dim.rs` | points of a finite system | a step of the proof above |
+| `systems/verify_nonlinear.rs` | finite and infinite polynomial systems | the count of solutions is a step of the proof above; the samples of an infinite answer are tests |
+| `systems/verify_split.rs` | a system split into pieces | the split is proven; the pieces' own cases are tested (Part 4) |
+| `parameters/verify.rs` | one unknown with letters | tested (Parts 3 and 5) |
+| `parameters/constants.rs` | π, e, ln 2 … in the coefficients | proven over the reals when every closed form is put back exactly; otherwise tested |
+| `parameters/assume.rs` | assumptions | tested (Part 2) |
+| `periodic/complex_verify.rs` | closed forms over ℂ | proven for finitely many points, each decided exactly; families tested at a few members |
+| `generators/verify.rs` | exp, ln, sin, roots, absolute values … | proven for points and intervals when every point is put back exactly; periods and families tested at a few members |
+| `real_restriction.rs` | the constant i in Real mode | as good as the complex answer it comes from |
+| `numeric/cover.rs` | certified numeric roots of one equation | proven when the cover shows that nothing is missing; otherwise tested |
+| `numeric/cover_box.rs` | certified numeric points of a system | a step of the proof above |
+
+**"No method"** (43 places, shown as "Not checked" with the reason). Every other message in these files names a contradiction or a broken certificate of our own.
+
+| Checker | Messages |
+|---|---|
+| `decision/verify.rs` | leaf is not decidable by this slice |
+| `cad/verify.rs` | a row could not be evaluated exactly at a sample; a quantifier in a decomposition answer; a decomposition answer is never this kind of set; a cell end did not evaluate exactly; a point of a decomposition answer is not exact; the problem is not polynomial; a sample statement is not polynomial |
+| `logic/decide.rs` | a disjunct is not decided |
+| `systems/verify.rs` | the problem has no polynomial atoms; an atom is not exactly evaluable at a point; unexpected set for a system |
+| `systems/verify_nonlinear.rs` | the system is too wide for the recipe; an exponent overflows; expected a finite set; a value with a certified numeric root is not decided exactly; a value has no zero test; unexpected set for a system with kernels; unexpected piece; pieces share no free target; a sample is not decidable |
+| `systems/verify_split.rs` | the verifier cannot write the decomposed answer's parts; a decomposed answer has one case |
+| `parameters/verify.rs` | a sample is not decidable; a case is never sampled; a condition is not evaluable at a sample |
+| `parameters/constants.rs` | a value cannot be enclosed; unexpected set kind |
+| `periodic/complex_verify.rs` | unexpected set kind over ℂ; leaf is not decidable by this slice |
+| `generators/verify.rs` | leaf is not decidable by this slice; leaf atoms are not decidable; a periodic set for a relation without a matching period |
+| `real_restriction.rs` | the complex problem is not decided; the real members cannot be separated |
+| `numeric/cover.rs` | a range bound is not a real number |
+| `numeric/cover_box.rs` | the system has no derivative here; an exact claimed solution is not isolated by the Krawczyk test; the search box is unbounded; an unclaimed solution may lie on a range boundary; the cover cannot exclude a part of the box (a tangent solution) |

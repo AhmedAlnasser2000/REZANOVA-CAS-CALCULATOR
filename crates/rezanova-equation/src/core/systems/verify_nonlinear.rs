@@ -49,6 +49,14 @@ fn fail<T>(reason: &'static str) -> Res<T> {
     })
 }
 
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
+        reason,
+    })
+}
+
 /// Completeness of a finite answer; whether the claimed points were also proven solutions (in one number field)
 /// (`verifyPolynomialCertificate`).
 /// W2d profile section (feature `profile` only): the work of `verify_polynomial_certificate`.
@@ -86,7 +94,7 @@ fn verify_polynomial_certificate_profiled(
     let polys = match recipe {
         Some(steps) => {
             let Some(k) = Packing::new(width) else {
-                return fail("the system is too wide for the recipe");
+                return no_method("the system is too wide for the recipe");
             };
             // W2e step 3 sections (feature `profile` only).
             let certified = match measured!("v_rebuild", store.ctx, rebuild(&mut store.ctx, k, &extended, steps))? {
@@ -99,7 +107,7 @@ fn verify_polynomial_certificate_profiled(
                 reduced_over_q(&mut store.ctx, &k, &certified.minimal)
             )? {
                 Some(b) => b,
-                None => return fail("an exponent overflows"),
+                None => return no_method("an exponent overflows"),
             }
         }
         None => {
@@ -162,7 +170,7 @@ fn finish(
     polys: Vec<Poly>,
 ) -> Res<bool> {
     let SolutionSet::Finite { points, .. } = set else {
-        return fail("expected a finite set");
+        return no_method("expected a finite set");
     };
     let claimed = points.len();
     if polys.len() == 1 && polys[0].len() == 1 && polys[0][0].e.iter().all(|v| *v == 0) {
@@ -243,7 +251,7 @@ fn sign_at(
         }
         return match quick_sign(store, id)? {
             Some(s) => Ok(Some(i32::from(s))),
-            None => fail("a value with a certified numeric root is not decided exactly"),
+            None => no_method("a value with a certified numeric root is not decided exactly"),
         };
     }
     if problem.domain == Domain::Real {
@@ -252,7 +260,7 @@ fn sign_at(
     match complex_is_zero(store, id)? {
         ZeroTest::Zero => Ok(Some(0)),
         ZeroTest::Nonzero => Ok(Some(1)),
-        _ => fail("a value has no zero test"),
+        _ => no_method("a value has no zero test"),
     }
 }
 
@@ -360,7 +368,7 @@ pub fn verify_elimination_samples(
                 verify_elimination_samples(store, problem, s)?;
             }
         }
-        _ => return fail("unexpected set for a system with kernels"),
+        _ => return no_method("unexpected set for a system with kernels"),
     }
     Ok(())
 }
@@ -393,7 +401,7 @@ pub fn verify_infinite_samples(
             constraints,
         } = s
         else {
-            return fail("unexpected piece");
+            return no_method("unexpected piece");
         };
         pieces.push(Piece {
             variables: variables.clone(),
@@ -409,7 +417,7 @@ pub fn verify_infinite_samples(
         .cloned()
         .collect();
     if free.is_empty() {
-        return fail("pieces share no free target");
+        return no_method("pieces share no free target");
     }
     let dependents: Vec<String> = targets.iter().filter(|t| !free.contains(t)).cloned().collect();
     // Samples: small rationals.
@@ -448,7 +456,7 @@ pub fn verify_infinite_samples(
         let decided = match decide(store, &fixed)? {
             EquationOutcome::Empty { .. } => finite_set(&dependents, Vec::new())?,
             EquationOutcome::Solved { set, .. } => canonical(store, &set, problem.domain)?,
-            _ => return fail("a sample is not decidable"),
+            _ => return no_method("a sample is not decidable"),
         };
         let claimed = restrict(store, &pieces, &free, &env, &dependents, problem.domain)?;
         let ok = match claimed {

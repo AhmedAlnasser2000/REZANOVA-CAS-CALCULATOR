@@ -40,6 +40,14 @@ fn fail<T>(reason: &'static str) -> Res<T> {
     })
 }
 
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
+        reason,
+    })
+}
+
 /// The isolated point behind a tuple whose coordinates are exactly its coordinates, in order (`bareSource`): its
 /// system and box.
 fn bare_source(store: &ExpressionStore, p: &Point) -> Option<(Vec<ExprId>, Vec<PointBound>)> {
@@ -127,7 +135,7 @@ pub fn verify_certified_system(
         in_bound.push(store.substitute(f, &bound)?);
     }
     let Some(sys) = square_system(store, &fs, &vars)? else {
-        return fail("the system has no derivative here");
+        return no_method("the system has no derivative here");
     };
     let mut boxes: Vec<Vec<Iv>> = Vec::new();
     for p in points {
@@ -167,7 +175,7 @@ pub fn verify_certified_system(
         }
         match found {
             Some(b) => boxes.push(b),
-            None => return fail("an exact claimed solution is not isolated by the Krawczyk test"),
+            None => return no_method("an exact claimed solution is not isolated by the Krawczyk test"),
         }
     }
     let ranges = system_ranges(store, &problem.relations, &vars)?.ranges;
@@ -211,7 +219,7 @@ pub fn verify_certified_system(
     for v in &vars {
         match from_range(&start[v]) {
             Some(b) => x0.push(b),
-            None => return fail("the search box is unbounded"),
+            None => return no_method("the search box is unbounded"),
         }
     }
     let mut work = vec![x0];
@@ -277,14 +285,14 @@ pub fn verify_certified_system(
                         return fail("an unclaimed solution");
                     }
                     if in_range.iter().any(Option::is_none) {
-                        return fail("an unclaimed solution may lie on a range boundary");
+                        return no_method("an unclaimed solution may lie on a range boundary");
                     }
                     continue;
                 }
             }
         }
         if tiny(store, &x)? {
-            return fail("the cover cannot exclude a part of the box (a tangent solution)");
+            return no_method("the cover cannot exclude a part of the box (a tangent solution)");
         }
         let (a, b) = split(store, &x)?;
         work.push(a);

@@ -13,6 +13,7 @@ pub mod groebner;
 pub mod linear;
 pub mod modular_rur;
 pub mod monomial;
+pub mod odd_root;
 pub mod polynomial;
 pub mod positive;
 pub mod rur_check;

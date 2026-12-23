@@ -55,7 +55,8 @@ pub(crate) fn run_for(json: &str, domain: Domain, target: &str) -> Run {
     let mut s = store();
     let problem = problem_in(&mut s, json, domain, &[target]);
     let outcome = decide_equation(&mut s, &problem).unwrap_or_else(|e| panic!("{json}: {e:?}"));
-    verify_equation_outcome(&mut s, &problem, &outcome).unwrap_or_else(|e| panic!("{json}: the verifier: {e:?}"));
+    let _ =
+        verify_equation_outcome(&mut s, &problem, &outcome).unwrap_or_else(|e| panic!("{json}: the verifier: {e:?}"));
     let text = describe(&mut s, &outcome);
     Run {
         store: s,

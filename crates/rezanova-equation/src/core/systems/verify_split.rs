@@ -23,6 +23,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::parameters::mpoly::{fraction_of, to_expression};
 use crate::core::parameters::specialize::ParamAtom;
@@ -40,6 +41,14 @@ use crate::core::systems::positive::{Node, Part, SplitClaim, assemble, contained
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -147,7 +156,7 @@ pub fn verify_split(
     atoms: &[ParamAtom],
     set: &SolutionSet,
     claim: &SplitClaim,
-) -> Res<()> {
+) -> Res<Evidence> {
     let targets = &problem.targets;
     let n = targets.len();
     let (plain, _, _) = system_polys(store, n, atoms, Order::Grevlex)?;
@@ -184,10 +193,10 @@ pub fn verify_split(
     }
     // Item 3: the answer the kept parts give.
     let SystemResult::Cases(cases) = assemble(store, targets, problem.domain, &kept, &nes, &exclusions)? else {
-        return fail("the verifier cannot write the decomposed answer's parts");
+        return no_method("the verifier cannot write the decomposed answer's parts");
     };
     let [case] = cases.as_slice() else {
-        return fail("a decomposed answer has one case");
+        return no_method("a decomposed answer has one case");
     };
     let a = normalize_set(store, &case.set, problem.domain)?;
     let b = normalize_set(store, set, problem.domain)?;
@@ -219,5 +228,8 @@ pub fn verify_split(
             }
         }
     }
-    Ok(())
+    // The split is proven; the cases of each piece's own unknowns come from the solver's route (part 4 proves them).
+    Ok(Evidence::proven_if(
+        parts.iter().all(|part| matches!(part, Part::Finite(_))),
+    ))
 }

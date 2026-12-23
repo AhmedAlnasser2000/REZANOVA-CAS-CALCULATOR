@@ -70,6 +70,7 @@ fn code_name(code: Code) -> &'static str {
         Code::NonexactDivision => "nonexact-division",
         Code::Resource(_) => "resource",
         Code::VerificationFailed => "verification-failed",
+        Code::NotChecked => "not-checked",
     }
 }
 

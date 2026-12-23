@@ -34,6 +34,7 @@ use crate::core::representation::solution_set::{
 use crate::core::representation::transform::RurClaim;
 use crate::core::systems::cover::certified_basis;
 use crate::core::systems::groebner::{Order, Poly, Term, groebner};
+use crate::core::systems::odd_root::has_open_odd_root;
 use crate::core::systems::positive::{SplitClaim, decompose_system};
 use crate::core::systems::signature::Step;
 use crate::core::systems::zero_dim::{quotient, zero_dimensional_points};
@@ -291,6 +292,9 @@ pub fn exclusions_of(
     Ok((nes, exclusions))
 }
 
+/// Why a dependent unknown cannot be written: its value is a root without a closed form.
+const OPEN_ROOT: &str = "a dependent target given by a root of degree ≥ 3";
+
 fn refuse(detail: &str) -> SystemResult {
     SystemResult::Refused(format!("{}: {detail} (follow-up ledger)", owners::SYSTEMS))
 }
@@ -430,6 +434,12 @@ fn triangular(store: &mut ExpressionStore, problem: &RelationProblem, atoms: &[P
     let mut input = ProblemInput::new(problem.domain, relations, vec![targets[d].clone()]);
     input.conditions = own;
     let sub = relation_problem(store, input)?;
+    // EQUATION-CHECK1 part 1: refused before the work where the refusal below is certain.
+    if let [p] = hard.as_slice()
+        && has_open_odd_root(&mut store.ctx, p, d, n)?
+    {
+        return Ok(refuse(OPEN_ROOT));
+    }
     let outcome = if hard.is_empty() {
         None
     } else {
@@ -499,7 +509,7 @@ fn triangular(store: &mut ExpressionStore, problem: &RelationProblem, atoms: &[P
         };
         for p in points {
             if matches!(p[0], PointValue::Root(_)) {
-                return Ok(refuse("a dependent target given by a root of degree ≥ 3"));
+                return Ok(refuse(OPEN_ROOT));
             }
             let v = value_expression(store, &p[0])?;
             t.build(store, &c.conditions, Some(v), &[])?;

@@ -126,7 +126,7 @@ fn run(json: &str, domain: Domain) -> (String, Vec<String>, EquationOutcome) {
     let mut s = ExpressionStore::new(Ctx::unbounded());
     let problem = problem_of(&mut s, json, domain);
     let outcome = decide_polynomial_problem(&mut s, &problem).unwrap();
-    verify_outcome(&mut s, &problem, &outcome).unwrap();
+    let _ = verify_outcome(&mut s, &problem, &outcome).unwrap();
     (describe(&mut s, &outcome), forms(&mut s, &outcome), outcome)
 }
 
@@ -313,7 +313,7 @@ fn problem_conditions_are_constraints() {
     input.conditions = vec![Condition::unary(ConditionKind::Positive, x)];
     let problem = relation_problem(&mut s, input).unwrap();
     let outcome = decide_polynomial_problem(&mut s, &problem).unwrap();
-    verify_outcome(&mut s, &problem, &outcome).unwrap();
+    let _ = verify_outcome(&mut s, &problem, &outcome).unwrap();
     assert_eq!(describe(&mut s, &outcome), "{2}");
 }
 
@@ -415,7 +415,7 @@ fn solved(json: &str) -> (ExpressionStore, RelationProblem, EquationOutcome) {
     let mut s = ExpressionStore::new(Ctx::unbounded());
     let problem = problem_of(&mut s, json, Domain::Real);
     let outcome = decide_polynomial_problem(&mut s, &problem).unwrap();
-    verify_outcome(&mut s, &problem, &outcome).unwrap();
+    let _ = verify_outcome(&mut s, &problem, &outcome).unwrap();
     (s, problem, outcome)
 }
 

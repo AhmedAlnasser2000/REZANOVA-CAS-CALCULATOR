@@ -335,6 +335,13 @@ impl ExpressionStore {
         &self.entries[id.0 as usize]
     }
 
+    /// [`Ctx::capped`] for work on the store itself (EQUATION-CHECK1).
+    pub fn capped<T>(&mut self, cap: u64, f: impl FnOnce(&mut ExpressionStore) -> Res<T>) -> Res<Option<T>> {
+        let outer = self.ctx.open_cap(cap);
+        let r = f(self);
+        self.ctx.close_cap(outer, r)
+    }
+
     /// A node.
     pub fn node(&self, id: ExprId) -> &Node {
         &self.entry(id).node

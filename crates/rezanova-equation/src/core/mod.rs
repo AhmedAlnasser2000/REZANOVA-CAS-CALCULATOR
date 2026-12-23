@@ -10,6 +10,7 @@ pub mod composition;
 pub mod constraints;
 pub mod decide;
 pub mod decision;
+pub mod evidence;
 pub mod execution;
 pub mod float;
 pub mod generators;

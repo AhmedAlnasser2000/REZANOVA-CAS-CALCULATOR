@@ -37,7 +37,7 @@ fn run(json: &str, targets: &[&str], domain: Domain) -> Run {
 /// The verified answer's text.
 fn solved(json: &str, targets: &[&str], domain: Domain) -> String {
     let mut r = run(json, targets, domain);
-    verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
+    let _ = verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
     describe(&mut r.s, &r.outcome)
 }
 

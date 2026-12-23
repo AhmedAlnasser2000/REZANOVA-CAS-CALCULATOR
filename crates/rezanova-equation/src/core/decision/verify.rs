@@ -9,7 +9,10 @@
 //! - every attached radical form evaluates exactly to its root.
 //!
 //! Refusal outcomes carry no certificate and are only shape-checked.
+//!
+//! Evidence: proven. The decision is an exact method over every value of the one unknown, run again on the leaf.
 
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::representation::evaluate::ExactValue;
 use crate::core::representation::expression::ExpressionStore;
@@ -30,13 +33,25 @@ fn fail<T>(reason: &'static str) -> Res<T> {
     })
 }
 
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
+        reason,
+    })
+}
+
 /// Checks `outcome` against `problem`; a failure is `verification-failed` naming the broken property.
-pub fn verify_outcome(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<()> {
+pub fn verify_outcome(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    outcome: &EquationOutcome,
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let (proof, set) = match outcome {
         EquationOutcome::Solved { set, proof } => (proof, Some(set)),
         EquationOutcome::Empty { proof } => (proof, None),
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     if proof.root != problem.hash {
         return fail("proof does not start from the problem");
@@ -56,14 +71,14 @@ pub fn verify_outcome(store: &mut ExpressionStore, problem: &RelationProblem, ou
     }
     let decision = decide_leaf(store, &leaf)?;
     if let LeafDecision::Refused { .. } = decision {
-        return fail("leaf is not decidable by this slice");
+        return no_method("leaf is not decidable by this slice");
     }
     let domain = problem.domain;
     let Some(set) = set else {
         if !matches!(decision, LeafDecision::Empty) {
             return fail("claimed empty, but the leaf has solutions");
         }
-        return Ok(());
+        return Ok(Evidence::Proven);
     };
     let LeafDecision::Set(derived) = decision else {
         return fail("claimed solutions, but the leaf is empty");
@@ -76,7 +91,7 @@ pub fn verify_outcome(store: &mut ExpressionStore, problem: &RelationProblem, ou
     }
     if let SolutionSet::Finite { points, .. } = &claimed {
         let Ok(atoms) = problem_atoms(store, &leaf)? else {
-            return fail("leaf is not decidable by this slice");
+            return no_method("leaf is not decidable by this slice");
         };
         for p in points {
             let v = match &p[0] {
@@ -96,7 +111,8 @@ pub fn verify_outcome(store: &mut ExpressionStore, problem: &RelationProblem, ou
             return fail("radical form does not match its root");
         }
     }
-    Ok(())
+    // One unknown without letters: the exact method covers every value, and every point was put back exactly.
+    Ok(Evidence::Proven)
 }
 
 fn values(set: &SolutionSet) -> Vec<PointValue> {

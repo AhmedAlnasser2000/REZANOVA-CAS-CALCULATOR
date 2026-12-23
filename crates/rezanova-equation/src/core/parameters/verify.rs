@@ -24,6 +24,7 @@ use crate::core::algebraic::root_of::{RootOf, sign_at_real};
 use crate::core::decision::rational_form::{CPoly, ExactPoly, LeafPoly, Recognition, exact_polynomial, rational_form};
 use crate::core::decision::real_set::{Piece, pieces, sorted_distinct};
 use crate::core::decision::univariate::zeros_of;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res, Stop};
 use crate::core::parameters::mpoly::fraction_of;
 use crate::core::parameters::solve::decide_parametric_problem;
@@ -43,6 +44,14 @@ use crate::core::representation::transform::verify_proof_log;
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -76,7 +85,7 @@ pub fn verify_parametric_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     let mut rederive = |s: &mut ExpressionStore, p: &RelationProblem| decide_parametric_problem(s, p);
     verify_parametric_outcome_with(store, problem, outcome, &mut rederive)
 }
@@ -87,11 +96,11 @@ pub fn verify_parametric_outcome_with(
     problem: &RelationProblem,
     outcome: &EquationOutcome,
     rederive: &mut Rederive,
-) -> Res<()> {
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let proof = match outcome {
         EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => proof,
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     let domain = problem.domain;
     if proof.root != problem.hash {
@@ -120,7 +129,7 @@ pub fn verify_parametric_outcome_with(
         }
         hit.insert(matching[0]);
         let decided = match decide_at(store, problem, &sample)? {
-            Specialized::Refused(_) => return fail("a sample is not decidable"),
+            Specialized::Refused(_) => return no_method("a sample is not decidable"),
             Specialized::Set(s) => s,
         };
         let claimed = instantiate(store, &cases[matching[0]].set, &sample, domain)?;
@@ -150,7 +159,7 @@ pub fn verify_parametric_outcome_with(
                 }
             }
             if all {
-                return fail("a case is never sampled");
+                return no_method("a case is never sampled");
             }
         }
     }
@@ -176,7 +185,7 @@ pub fn verify_parametric_outcome_with(
             return fail("case tree differs from the re-derived tree");
         }
     }
-    Ok(())
+    Ok(Evidence::Tested)
 }
 
 fn all_hold(store: &mut ExpressionStore, conditions: &[Condition], values: &Values, domain: Domain) -> Res<bool> {
@@ -275,7 +284,7 @@ pub fn condition_holds(store: &mut ExpressionStore, c: &Condition, values: &Valu
         }
         Evaluation::NotExact(NotExactReason::Transcendental, _) if real => Some(i32::from(real_sign(store, e)?)),
         Evaluation::Undefined(_) => return Ok(false),
-        _ => return fail("a condition is not evaluable at a sample"),
+        _ => return no_method("a condition is not evaluable at a sample"),
     };
     Ok(holds(c.kind, sign))
 }

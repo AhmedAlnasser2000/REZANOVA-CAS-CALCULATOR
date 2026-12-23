@@ -741,13 +741,14 @@ fn project(
     assumed: Option<EquationAssumed>,
 ) -> Result<EquationResult, ResultError> {
     let assumptions = assumed.map_or(&[][..], |a| a.assumptions);
-    match assumed {
+    // EQUATION-CHECK1: written into the document by the gate's last part, with its one change of the recorded outputs.
+    let _evidence = match assumed {
         Some(a) if !a.assumptions.is_empty() => {
-            verify_equation_outcome(store, problem, a.full)?;
-            verify_assumed_outcome(store, problem, a.assumptions, a.full, outcome)?;
+            let full = verify_equation_outcome(store, problem, a.full)?;
+            full.and(verify_assumed_outcome(store, problem, a.assumptions, a.full, outcome)?)
         }
         _ => verify_equation_outcome(store, problem, outcome)?,
-    }
+    };
     let mut p = Projector::new(problem);
     let rules: Vec<String> = match outcome {
         EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => {
