@@ -5021,3 +5021,14 @@
   - **Dropped:** Hess's route in the constants gate; FLATTER and BLASTER.
   - **Fixtures F1–F3, P1, P2 and N3** checked exactly.
   - **Results:** in the spec's §9.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G1 planned; three owner decisions.
+  - **Decision 15 ("Yes, per-step proofs"):** "not elementary" is given when every nonzero step the run used is proved. Equalities in the formal field hold for the true numbers by specialization; only nonzero steps need proof. Otherwise the answer is "undecided", naming the unproved steps. Refines decisions 5 and 13.
+  - **Decision 16 ("Yes, typed π is a symbol"):** π typed by the user is a symbolic constant. Decision 6 (no π for branch constants) stands.
+  - **Decision 17:** logarithms of negative constants follow the region rule, with no iπ, in 9A's real setting. iπ as a complex constant comes with Phase 2's complex domain (owner: "we can have option 2 when complex comes in right?").
+  - **G1's plan** is in the spec's §10.
+    - `SymbolicConstants` is the twin of `RationalFunctions`, on the flat element; algebraic constants factor first and keep a primitive element, splitting in place (D5) if needed.
+    - A growable symbol table.
+    - Exact relations: rational logarithms by a coprime base, with no integer factoring; exponentials by Q-linear algebra; Zheng's exact branch.
+    - The per-step certifier.
+    - About 2,400 new lines.

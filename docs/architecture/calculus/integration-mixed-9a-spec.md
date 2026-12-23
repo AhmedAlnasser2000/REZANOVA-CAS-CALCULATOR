@@ -74,6 +74,19 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 
     This supersedes decision 8's numbering.
 
+2026-12-24 (G1's plan):
+15. **"Not elementary" by per-step proofs** (refines decisions 5 and 13).
+    - Equalities found in the formal field always hold for the true numbers, since specialization is a homomorphism. Only the nonzero steps a run takes need proof.
+    - "Not elementary" is given when every nonzero step the run used is proved by a named theorem or an exact argument. Otherwise the answer is "undecided", naming the unproved steps.
+16. **π typed by the user is a symbolic constant.**
+    - π alone is proved transcendental; with e^{π√d} it is proved independent (Nesterenko).
+    - With other exponentials or logarithms it is assumed, and decision 15's per-step proofs still apply.
+    - Decision 6 stands: no π for branch constants.
+17. **Logarithms of negative constants: the region rule, no iπ, in 9A's real setting.**
+    - log(−2) alone is refused.
+    - log(−2x) = log 2 + log(−x) only on a stated region (x < 0).
+    - iπ as a complex constant comes with Phase 2's complex domain.
+
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
 - **The structure theorem with algebraic levels.** Bronstein's book, Theorem 9.3.1 (Risch 1979) and Corollary 9.3.1
@@ -255,6 +268,55 @@ The reviewer's reply was checked point by point. Three helpers read the decisive
   - Ge's thesis (1993), his Math. Comp. 1994 and FOCS 1993 papers;
   - Gao's published version;
   - Masser 1988, BLR's *Néron Models*, Katz 1981, Duval 1991, Stichtenoth.
+
+## 10. G1's plan (2026-12-24)
+
+Sources: `.task_tmp/integration-9a/g1/rust-study.md` and `g1/literature-notes.md`, read in full. Pages are recorded there: Bernstein 2005, Bach–Driscoll–Shallit 1990, Zheng 2019, the D5 note of 1985, the Karimov et al. 2025 survey on Schanuel, and Corless–Jeffrey–Stoutemyer 2020.
+
+- **The field Q(c₁, …, c_k): `SymbolicConstants`,** the twin of `RationalFunctions` (Q(x)).
+  - Its element is the flat `tower::Element` at arity k, with the constants as innermost variables, so towers embed them by padding.
+  - It implements `Ring`, `IntegralDomain`, `Field`, `AlgebraicBase`, `TragerBase`, `ConditionBase`, `DerivationBase` (derivative zero) and `Wire`.
+  - It also implements `PresentBase`: reduction mod p substitutes a value mod p for each cᵢ, and only a squarefree image counts as proof.
+  - Not `RealField`.
+  - Small entry points let `tower`, `tower_factor` and `coefficients` run with no tower levels.
+- **Algebraic constants Q(c)(α): `AlgebraicField<'_, SymbolicConstants>`.**
+  - Factor first: each new algebraic constant's polynomial is factored over Q(c) by the certified multivariate factoring, and a primitive element is kept.
+  - If a zero divisor appears anyway, that level is split in place (D5).
+  - Towers of several algebraic constants, and factoring over them, are G2's.
+- **Symbols.** A growable table; elements embed by padding when a symbol is added mid-build.
+  - Each symbol has a kind: e^α with α algebraic, log β with β > 0 algebraic, or π (typed).
+  - Each symbol also has its source expression and a provenance.
+- **Exact relations, normalized as symbols are added:**
+  - **logarithms of positive rationals:** over a coprime base, with no integer factoring (Bach–Driscoll–Shallit refinement; Bernstein's Thm 6.7: the exponents are unique). Pairwise coprime integers > 1 have Q-independent logarithms, and Baker then gives independence over Q̄ with 1. Example: log 4 = 2·log 2.
+  - **exponentials:** Q-linear relations among the exponents in a number-field basis, with rational exponents scaled to one e^{1/L}. Examples: e⁶ = (e³)², e^{3/2} = (e^{1/2})³. Lindemann–Weierstrass proves the basis independent.
+  - **roots of one polynomial:** Zheng's exact branch either proves independence or says nothing. What it can't decide waits for G7.
+  - **logarithms of negative constants:** decision 17.
+- **The per-step certifier (decision 15).** For each nonzero step it tries, in order:
+  1. a nonzero element of Q or of a number field;
+  2. a monomial in nonzero symbols;
+  3. a nonzero polynomial in one proved-transcendental symbol;
+  4. a linear form in logarithms on a Q-independent basis (Baker, Thm 2.1);
+  5. a polynomial in the exponentials of a Lindemann–Weierstrass group;
+  6. a sign certificate (e^{real} > 0; log q > 0 for q > 1);
+  7. otherwise "assumed", recorded with the step.
+
+  Decision 13's conditions are collected with their status.
+- **Zero test:** canonical form. Formal zero is true zero; formal nonzero goes to the certifier.
+- **Q-coordinate map:** a common denominator in Z[c], then the monomial coefficients, by reusing `coefficients::descend_evidence`.
+- **Not in G1:**
+  - factoring over towers of algebraic constants (G2);
+  - the mixed field (G3);
+  - relations among logarithms of non-rational algebraic numbers, and certified numerics (G7).
+- **Size:** about 2,400 new production lines in 8–10 modules, plus about 60 lines of entry-point edits.
+- **Exit evidence:**
+  - field laws as property tests;
+  - relation normal forms (the examples above, F3's base case, coprime-base cases with large integers);
+  - every certificate replayed with its producer refused, and the certifier's proofs replayed;
+  - the existing frozen vectors and canonical records unchanged;
+  - clippy, fmt, file sizes, license headers, the memory check;
+  - planted faults on the final code.
+
+  Reported before its commit.
 
 ## Attribution
 
