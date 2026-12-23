@@ -211,6 +211,7 @@
       - Who owns it: its own session, the numerics session, builds and owns it (owner, 2026-12-24; first assigned to the Integration session on 2026-12-23). The Integration session is its first user and reviews its interface.
       - Proofs: every part has a written proof, and every part, each function's error bound included, is machine-checked before its first release (owner, 2026-12-24).
       - No outside math library at run time or in its automated tests: MPFR and FLINT values enter only as frozen data generated once (owner, 2026-12-24).
+      - Findings behind it (measurements, methods, the correctness plan, open design points): `.memory/research/architecture/certified-numerics-findings-2026-12.md`.
       - No workspace builds its own any-precision floats, balls or elementary functions; each asks the owning session for what it needs, as with bigint.
       - Equation's existing W2a ball and Graphing's X3b plan are reconciled by their own sessions.
       - The crate is our own code: Arb and FLINT are studied and tested live for notes only, never copied, translated or linked.

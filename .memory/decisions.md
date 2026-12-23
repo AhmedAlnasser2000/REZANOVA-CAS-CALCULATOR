@@ -4988,4 +4988,4 @@
   - **Outside libraries in tests:** frozen data only ("Frozen data only"). MPFR and FLINT never run in automation; their values are generated once and frozen.
   - **Tables:** about 240 KiB of ready-made tables shipped (up to about 4,600 bits). The owner tells the Graphing agent, the main beneficiary.
   - **Bigint, decided the same week:** no hand-tuned CPU-specific code and no per-machine tuned switch points. Switch points stay measured once per platform and fixed in the source. The crate's own switch points are one fixed set in bits for every platform.
-  - **Recorded in:** `AGENTS.md` (Sharing), the current state and the journal.
+  - **Recorded in:** `AGENTS.md` (Sharing), the current state and the journal. The findings behind the decisions are in `.memory/research/architecture/certified-numerics-findings-2026-12.md`, written in our own words with sources cited, no outside code; the full notes stay local in `.task_tmp/certified-numerics/`.
