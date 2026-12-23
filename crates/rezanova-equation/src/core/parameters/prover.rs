@@ -24,6 +24,7 @@ use crate::core::decision::rational_form::{ExactPoly, LeafPoly, Recognition, exa
 use crate::core::decision::real_set::{Piece, pieces, sorted_distinct};
 use crate::core::decision::univariate::zeros_of;
 use crate::core::execution::{Code, Res};
+use crate::core::float::number_of;
 use crate::core::insertion::InsertionMap;
 use crate::core::parameters::mpoly::{degree_in, exps, fraction_of, to_expression};
 use crate::core::parameters::signs::{Sign, SignTable, expression_of};
@@ -62,12 +63,6 @@ const EXAMPLE_CAP: u64 = 5_000_000;
 const TRIES: usize = 300;
 /// The work one decomposition may take.
 const CAD_CAP: u64 = 20_000_000;
-
-/// The letters of `c`.
-fn letters_of(store: &mut ExpressionStore, c: &Condition) -> Res<Vec<String>> {
-    let e = expression_of(store, c)?;
-    store.free_symbols(&[e])
-}
 
 /// Whether every condition holds at `values`; `None` where one cannot be evaluated exactly.
 pub fn all_hold(
@@ -305,7 +300,17 @@ fn letter_signs(store: &mut ExpressionStore, letter: &str, own: &[Condition], do
 }
 
 /// The rationals tried for a letter, simplest first.
-const SIMPLE: [(i64, i64); 9] = [(1, 1), (-1, 1), (2, 1), (-2, 1), (0, 1), (1, 2), (3, 1), (-3, 1), (5, 1)];
+const SIMPLE: [(i64, i64); 9] = [
+    (1, 1),
+    (-1, 1),
+    (2, 1),
+    (-2, 1),
+    (0, 1),
+    (1, 2),
+    (3, 1),
+    (-3, 1),
+    (5, 1),
+];
 
 /// Exact values at which every condition holds, or `None` where the fixed list of tries holds none. An equation that
 /// is linear in some letter fixes that letter from the others.
@@ -316,7 +321,7 @@ fn example(
     own: &[Vec<Condition>],
     domain: Domain,
 ) -> Res<Option<Values>> {
-    let fixed = dependents(store, conditions, letters)?;
+    let fixed = dependents(store, conditions, letters, own)?;
     // Each free letter's values: the simple rationals its own conditions allow, then the exact samples they allow.
     let mut free: Vec<(String, Vec<ExprId>)> = Vec::new();
     for (letter, own) in letters.iter().zip(own) {
@@ -367,6 +372,7 @@ fn dependents(
     store: &mut ExpressionStore,
     conditions: &[Condition],
     letters: &[String],
+    own: &[Vec<Condition>],
 ) -> Res<Vec<(String, ExprId)>> {
     let mut out: Vec<(String, ExprId)> = Vec::new();
     let mut used: Vec<String> = Vec::new();
@@ -379,8 +385,11 @@ fn dependents(
         let Some(f) = fraction_of(store, e, letters)? else {
             continue;
         };
-        let found = (0..letters.len())
-            .find(|&i| degree_in(&f.num, i) == 1 && !used.contains(&letters[i]) && here.contains(&letters[i]));
+        // A letter with no condition of its own first: the others may be kept from the value found.
+        let linear = |i: &usize| degree_in(&f.num, *i) == 1 && !used.contains(&letters[*i]);
+        let candidates: Vec<usize> = (0..letters.len()).filter(linear).collect();
+        let free = candidates.iter().copied().find(|&i| own[i].is_empty());
+        let found = free.or(candidates.first().copied());
         if let Some(i) = found {
             out.push((letters[i].clone(), to_expression(store, &f.num)?));
         }
@@ -390,12 +399,7 @@ fn dependents(
 }
 
 /// The value of `letter` at which `e`, linear in it, is zero, with the other letters at `values`.
-fn solve_linear_at(
-    store: &mut ExpressionStore,
-    e: ExprId,
-    letter: &str,
-    values: &Values,
-) -> Res<Option<ExprId>> {
+fn solve_linear_at(store: &mut ExpressionStore, e: ExprId, letter: &str, values: &Values) -> Res<Option<ExprId>> {
     let at = store.substitute(e, values)?;
     let mut f = Vec::with_capacity(2);
     for n in [0, 1] {
@@ -471,11 +475,18 @@ pub fn written(store: &mut ExpressionStore, values: &Values) -> Res<String> {
             Some(q) if q.den.is_one() => format!("{}", q.num),
             Some(q) => format!("{}/{}", q.num, q.den),
             None => match enclose(store, v, 64)? {
-                Enclosed::Bounds(b) => format!("≈ {:.6}", crate::core::float::to_f64(&b.lo)),
+                Enclosed::Bounds(b) => {
+                    let millionths = &(&b.lo.num * &BigInt::from(1_000_000)) / &b.lo.den;
+                    format!("≈ {:.6}", number_of(&millionths) / 1e6)
+                }
                 _ => "a value without digits".to_string(),
             },
         };
-        out.push(if text.starts_with('≈') { format!("{name} {text}") } else { format!("{name} = {text}") });
+        out.push(if text.starts_with('≈') {
+            format!("{name} {text}")
+        } else {
+            format!("{name} = {text}")
+        });
     }
     Ok(out.join(", "))
 }

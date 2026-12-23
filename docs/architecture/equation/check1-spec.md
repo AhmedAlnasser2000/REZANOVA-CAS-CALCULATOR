@@ -101,7 +101,7 @@ The old route tries the unknowns in a fixed order. When its equation contains an
 3. **CAD,** as today, under its own work limit.
 4. Otherwise "cannot decide".
 
-The solver uses it when applying assumptions; the checker uses it to compare the full and the shortened answer. The grid is deleted.
+The solver uses it when applying assumptions; the checker uses it to compare the full and the shortened answer. The grid is deleted. **Built 2026-12-23:** `core/parameters/signs.rs` and `prover.rs`. Each expression is factored once per run, and an example first solves an equation for a letter that has no condition of its own; without these two, ax² = b + c + … with 10 letters and only a > 0 took ten times the work.
 - **What the checker proves:** each full case is impossible under the assumptions, or implies a shortened case with the same solutions; and cases with different solutions never hold together. A condition that could be undefined must also be proven defined.
 - **In reserve:** three more cheap rules from Dolzmann and Sturm (1997): two factors that differ by a constant have a known order (a − 2 > a − 5); a sum of terms of one sign is zero only if each term is; and other conditions may be reduced by the case's own equations. None of the measured problems needs them, eight with related conditions included. A rule is added only with a problem that needs it.
 - **Done when:** the diode is verified in the browser, and sums and squares with 1 to 10 letters finish under one fixed limit of work and memory.
@@ -186,7 +186,7 @@ After Task 1. "Proven" and "tested" are what an accepted answer carries; the lat
 | `systems/verify_split.rs` | a system split into pieces | the split is proven; the pieces' own cases are tested (Part 4) |
 | `parameters/verify.rs` | one unknown with letters | tested (Parts 3 and 5) |
 | `parameters/constants.rs` | π, e, ln 2 … in the coefficients | proven over the reals when every closed form is put back exactly; otherwise tested |
-| `parameters/assume.rs` | assumptions | tested (Part 2) |
+| `parameters/assume.rs` | assumptions | proven: the shortened answer equals the full one wherever the assumptions hold (Part 2). The whole answer is as good as the full answer's own cases |
 | `periodic/complex_verify.rs` | closed forms over ℂ | proven for finitely many points, each decided exactly; families tested at a few members |
 | `generators/verify.rs` | exp, ln, sin, roots, absolute values … | proven for points and intervals when every point is put back exactly; periods and families tested at a few members |
 | `real_restriction.rs` | the constant i in Real mode | as good as the complex answer it comes from |

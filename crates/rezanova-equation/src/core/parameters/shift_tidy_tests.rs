@@ -333,11 +333,17 @@ fn the_verifier_rejects_a_kept_condition_that_is_not_equivalent() {
         set: SolutionSet::CaseTree(tampered_cases),
         proof,
     };
-    // Rejected by the equivalence check itself, before the grid and re-derivation checks.
+    // Rejected by the proof itself, with the exact values it fails at, before the re-derivation.
     let e = s.verify(&tampered).expect_err("accepted");
     assert!(
-        e.reason.contains("a kept case is not a case of the full outcome"),
+        e.reason
+            .contains("no assumed case covers a value the assumptions allow"),
         "{}",
         e.reason
+    );
+    assert!(
+        s.s.ctx.refutation().is_some_and(|v| v.contains("c = ")),
+        "{:?}",
+        s.s.ctx.refutation()
     );
 }

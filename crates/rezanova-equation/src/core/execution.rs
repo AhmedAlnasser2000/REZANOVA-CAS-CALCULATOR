@@ -118,6 +118,9 @@ pub struct Ctx {
     pub(crate) factor_cache: BTreeMap<Vec<(BigInt, BigInt)>, Factorization>,
     /// W2d: the decomposition's settings.
     cad: crate::core::cad::CadSettings,
+    /// EQUATION-CHECK1: expressions in the letters as signed products of irreducible factors, by expression. The
+    /// prover reads the same conditions many times over; each is factored once.
+    pub(crate) signed: BTreeMap<u32, Option<std::rc::Rc<crate::core::parameters::signs::Signed>>>,
     /// EQUATION-CHECK1: the exact values at which a checker found the answer and the problem to disagree.
     refutation: Option<String>,
 }
@@ -139,6 +142,7 @@ impl Ctx {
             factoring: Factoring::default(),
             factor_cache: BTreeMap::new(),
             cad: crate::core::cad::CadSettings::default(),
+            signed: BTreeMap::new(),
             refutation: None,
         }
     }

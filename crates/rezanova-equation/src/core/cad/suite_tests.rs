@@ -9,7 +9,7 @@
 use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::rational;
-use crate::core::cad::feasible::conditions_satisfiable;
+use crate::core::cad::feasible::feasible_point;
 use crate::core::decide::{decide_equation, verify_equation_outcome};
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Res};
@@ -155,7 +155,7 @@ fn conjunctions_in_several_parameters_are_decided_exactly() {
         Condition::unary(ConditionKind::Positive, nd),
         Condition::unary(ConditionKind::Positive, b),
     ];
-    assert_eq!(conditions_satisfiable(&mut s, &all).unwrap(), Some(true));
+    assert_eq!(feasible_point(&mut s, &all).unwrap().map(|p| p.is_some()), Some(true));
     // a·b > 0, a > 0 and b < 0 cannot hold together.
     let ab = s.mul(&[a, b]).unwrap();
     let nb = s.neg(b).unwrap();
@@ -164,7 +164,7 @@ fn conjunctions_in_several_parameters_are_decided_exactly() {
         Condition::unary(ConditionKind::Positive, a),
         Condition::unary(ConditionKind::Positive, nb),
     ];
-    assert_eq!(conditions_satisfiable(&mut s, &none).unwrap(), Some(false));
+    assert_eq!(feasible_point(&mut s, &none).unwrap().map(|p| p.is_some()), Some(false));
 }
 
 // ---- cad/quantifiers.test.ts ----

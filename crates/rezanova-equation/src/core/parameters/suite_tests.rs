@@ -685,7 +685,7 @@ fn assumptions_reject_a_tampered_pruning() {
         set: SolutionSet::CaseTree(cases[..1].to_vec()),
         proof: proof.clone(),
     };
-    rejects(s.verify(&dropped), &["no assumed case covers a sample", "re-deriving"]);
+    rejects(s.verify(&dropped), &["no assumed case covers a value"]);
     let swapped = EquationOutcome::Solved {
         set: SolutionSet::CaseTree(
             cases
@@ -699,7 +699,7 @@ fn assumptions_reject_a_tampered_pruning() {
         ),
         proof,
     };
-    rejects(s.verify(&swapped), &["kept case", "differs"]);
+    rejects(s.verify(&swapped), &["an assumed case differs from the full answer"]);
     let set = solved(&s.outcome).0.clone();
     assert!(!set_key(&mut s.s, &set).unwrap().is_empty());
 }

@@ -22,4 +22,5 @@ Branch `claude/equation-check1`, from `main` at `33591108`.
 - EQUATION-CHECK1 design refined with the owner's papers: Part 5, proofs for regions and for degree 3 and above with several letters; `0f5930c5`
 - EQUATION-CHECK1 implementation plan, and the approval recorded; `03821b61`
 - EQUATION-CHECK1 part 1: the better route first, evidence from every checker, and planted errors; `45e81fbd`
-- EQUATION-CHECK1 part 2, unfinished: the sign table and the prover, not connected yet (this commit)
+- EQUATION-CHECK1 part 2, unfinished: the sign table and the prover, not connected yet; `2eb8a616`
+- EQUATION-CHECK1 part 2: one prover, and the grid deleted (this commit)

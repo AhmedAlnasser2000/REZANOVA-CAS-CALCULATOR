@@ -33,7 +33,7 @@ const OWN: &str = include_str!("vectors/planted-requests.jsonl");
 const PINNED: &str = include_str!("vectors/planted.tsv");
 
 /// The work one check of a changed answer may take. A check that stops accepts nothing.
-const CHECK_CAP: u64 = 400_000_000;
+const CHECK_CAP: u64 = 60_000_000;
 
 /// The changes of a set, one at a time: the walk counts the places a change can be made at and makes the `at`-th.
 struct Change<'s> {

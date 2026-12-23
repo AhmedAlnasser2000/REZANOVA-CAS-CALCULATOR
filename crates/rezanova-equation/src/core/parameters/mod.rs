@@ -14,7 +14,9 @@ pub mod kernels;
 pub mod mpoly;
 pub mod outer_power;
 pub mod product;
+pub mod prover;
 pub mod shift;
+pub mod signs;
 pub mod solve;
 pub mod specialize;
 pub mod tidy;
@@ -23,6 +25,8 @@ pub mod verify;
 
 #[cfg(test)]
 mod constants_tests;
+#[cfg(test)]
+mod prover_tests;
 #[cfg(test)]
 mod shift_tidy_tests;
 #[cfg(test)]
