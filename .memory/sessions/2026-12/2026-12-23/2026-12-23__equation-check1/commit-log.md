@@ -27,4 +27,5 @@ Branch `claude/equation-check1`, from `main` at `33591108`.
 - EQUATION-CHECK1 part 3: a list of cases proven for every value; `54e4d0b5`
 - EQUATION-CHECK1 part 4: regions, one letter of any degree, and higher degrees with several letters proven; `75f4e9d7`
 - EQUATION-CHECK1 part 5: systems with infinitely many solutions proven, and the changed answers pinned; `c84f9997`
-- EQUATION-CHECK1 part 6, unfinished: `tested` in the document, and a refusal with its reason and exact values (this commit)
+- EQUATION-CHECK1 part 6, unfinished: `tested` in the document, and a refusal with its reason and exact values `fc532f6f`
+- EQUATION-CHECK1: the second handoff for Gemini, on closed forms and repeating answers (this commit)
