@@ -4967,3 +4967,5 @@
   - **No method:** "Not checked, with reason (Recommended)". The answer stays visible with the exact reason; "Verification failed" is kept for a concrete contradiction.
   - **Kept from the discussion:** a stop shows its exact reason, partial results are never shown, and the fixes are general, never for the diode alone. Desktop and web on PC come first, not phones.
   - **Commits:** pushed to `claude/equation-check1` after each step, with no pull request until the owner asks.
+  - **The stored format:** "Add 'tested' (Recommended)": one new value of the answer's verification field in schema 7, beside `independent` and `not-applicable`. The changed recorded outputs are shown to the owner before they are re-recorded.
+  - **What the gate can prove:** "Common shapes and the diode (Recommended)": degree 2 with any number of letters, one exponential or logarithm of the unknown, one-letter equations of any degree. Everything else says "Tested, not proven" until W3.

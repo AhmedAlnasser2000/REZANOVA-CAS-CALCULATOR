@@ -17,4 +17,5 @@
 
 Branch `claude/equation-check1`, from `main` at `33591108`.
 
-- EQUATION-CHECK1 planning: the owner's decisions, the opus-5.6 family and Gemini's review with its evaluation (this commit)
+- EQUATION-CHECK1 planning: the owner's decisions, the opus-5.6 family and Gemini's review with its evaluation; `b9ae7a31`
+- EQUATION-CHECK1 design: the specification for the owner's approval, with its measurements (this commit)
