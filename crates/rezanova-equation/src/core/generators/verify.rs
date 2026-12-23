@@ -349,7 +349,7 @@ pub fn verify_generator_outcome(
 
     let decided = match decide_closed_form(store, &leaf)? {
         ClosedDecision::Refused(_) => return no_method("a row could not be decided a second time"),
-        ClosedDecision::Empty => return fail("claimed solutions, but the leaf is empty"),
+        ClosedDecision::Empty => return fail("the answer has solutions where the exact method finds none"),
         ClosedDecision::Set(s) => s,
     };
     let again = normalize_set(store, &decided, Domain::Real)?;

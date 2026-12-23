@@ -114,7 +114,7 @@ pub fn verify_formula_outcome(
     for sub in disjunct_problems(store, problem)? {
         let o = decide(store, &sub)?;
         if !matches!(o, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-            return no_method("a disjunct is not decided");
+            return no_method("one of the parts joined by “or” could not be decided a second time");
         }
         evidence = evidence.and(verify(store, &sub, &o)?);
         if let EquationOutcome::Solved { set, .. } = o {

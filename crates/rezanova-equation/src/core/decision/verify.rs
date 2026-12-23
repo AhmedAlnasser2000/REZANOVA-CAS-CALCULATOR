@@ -82,7 +82,7 @@ pub fn verify_outcome(
         return Ok(Evidence::Proven);
     };
     let LeafDecision::Set(derived) = decision else {
-        return fail("claimed solutions, but the leaf is empty");
+        return fail("the answer has solutions where the exact method finds none");
     };
     let claimed = normalize_set(store, set, domain)?;
     let claimed_key = set_key(store, &claimed)?;

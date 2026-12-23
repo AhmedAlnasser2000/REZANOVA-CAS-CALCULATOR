@@ -61,6 +61,7 @@
 .ne-answer details {border-top: 1px solid var(--border-2); padding: 10px 0;}
 .ne-rows-out details {border-top-color: var(--border-math);}
 .ne-verified summary {color: var(--status-verified-fg);}
+.ne-verified[data-status='tested'] summary {color: var(--diag-warning);}
 .ne-note {color: var(--ink-secondary); font-size: .92rem;}
 .ne-usage {margin: 6px 0 0; font-size: .8rem; color: var(--ink-muted);}
 @media (max-width: 640px) {

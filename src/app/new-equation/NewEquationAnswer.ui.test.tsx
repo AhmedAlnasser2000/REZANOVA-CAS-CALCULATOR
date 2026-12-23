@@ -7,6 +7,7 @@ import { NewEquationAnswer } from './NewEquationAnswer';
 import { executeEquationWithRust as executeEquation } from '../../lib/new-equation/engine-node';
 import { DEFAULT_EQUATION_LIMITS, type EquationPreview } from '../../lib/new-equation/types';
 import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';
+import { equationError } from '../../lib/new-equation/error';
 import { equationRows } from '../../lib/new-equation/testing/latex-rows';
 
 vi.mock('../../lib/clipboard/system-clipboard', () => ({ writeTextClipboard: vi.fn(async () => true) }));
@@ -71,4 +72,23 @@ it('keeps the solver rows beside an explicit refutation', () => {
   expect(screen.queryByTestId('new-equation-verified')).toBeNull();
   expect(screen.getByRole('button', { name: 'Copy text' })).toBeTruthy();
   expect(screen.getByTestId('new-equation-answer').getAttribute('data-checked')).toBe('failed');
+});
+
+it('says "Tested, not proven" for an answer whose check has no proof, and when it is copied', async () => {
+  render(<NewEquationAnswer response={solve(['\\sin(x^2)=\\frac{1}{2}'])} style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
+  expect(screen.getByRole('heading', { name: 'Answer' })).toBeTruthy();
+  expect(screen.getByTestId('new-equation-answer').getAttribute('data-checked')).toBe('tested');
+  const line = screen.getByTestId('new-equation-verified');
+  expect(line.getAttribute('data-status')).toBe('tested');
+  expect(line.querySelector('summary')?.textContent).toBe('Tested, not proven');
+  expect(line.textContent).toContain('no proof');
+  expect(line.textContent).not.toContain('✓');
+  fireEvent.click(screen.getByRole('button', { name: 'Copy text' }));
+  await waitFor(() => expect(screen.getByText('Text copied — tested, not proven.')).toBeTruthy());
+});
+
+it('gives the reason when a decided answer could not be laid out and its check failed', () => {
+  const failure = { ...solve(['x^2=4']), document: equationError('verification-failed: raw') };
+  render(<NewEquationAnswer response={{ ...failure, check: { status: 'failed', reason: 'a solution does not satisfy the rows', at: 'x = 3' } }} style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
+  expect(screen.getByRole('alert').textContent).toContain('Verification failed — At x = 3: a solution does not satisfy the rows.');
 });

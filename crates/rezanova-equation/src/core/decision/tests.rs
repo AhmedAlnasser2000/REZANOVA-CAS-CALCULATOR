@@ -539,7 +539,7 @@ fn the_verifier_rejects_a_broken_log_and_a_foreign_problem() {
         },
         proof,
     };
-    rejected(&mut s, &problem, &claim, "leaf is empty");
+    rejected(&mut s, &problem, &claim, "the exact method finds none");
     let other = problem_of(&mut s, r#"["Equal","x",3]"#, Domain::Real);
     rejected(&mut s, &other, &outcome, "does not start from the problem");
 }

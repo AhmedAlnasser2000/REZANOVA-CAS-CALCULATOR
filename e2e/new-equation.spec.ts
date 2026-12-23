@@ -32,7 +32,7 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
   await solve(page);
   await expect(answer(page)).toContainText('Answer');
   await workspace.getByText('Verified exactly').click();
-  await expect(workspace.getByText(/substituted back into the original rows exactly/)).toBeVisible();
+  await expect(workspace.getByText(/put back into the original rows exactly/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('quadratic.png'), fullPage: true });
   await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toBe('x = 2\nx = 3');

@@ -161,6 +161,7 @@ The second decomposition stays as independent evidence. If step 2 cannot be deci
 ### Part 6. The page, the format and the Guide
 - `tested` in the result format, in Rust and TypeScript, with its test records.
 - The four statuses and their sentences on the page; exact values shown for a failure.
+- **Built:** the page reads the engine's own verdict (`check` in the response), never the text of an error. Each kind of answer has two sentences, one for "Verified exactly" and one for "Tested, not proven" (`src/lib/new-equation/verification.ts`). They are tested on the real engine, one problem per kind. A failure without values says that the fault may also be in the check itself.
 - The Guide's article on verification, with worked examples run on the real engine.
 - Playwright pictures of each status at desktop size, and the usual narrow check.
 

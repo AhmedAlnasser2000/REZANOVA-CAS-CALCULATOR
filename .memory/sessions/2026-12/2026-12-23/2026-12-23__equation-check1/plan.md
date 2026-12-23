@@ -123,8 +123,8 @@ Built 2026-12-23 with Task 4's proof instead of two routes of its own (`cad/prov
 **Files:** change `src/result.rs`, `src/result_read.rs`, `src/lib/result-contract/current/equation-schema.ts`, `src/types/calculator/canonical-result-equation.ts`, `src/lib/new-equation/verification.ts`, `src/app/new-equation/NewEquationAnswer.tsx`, `src/app/runtime/useNewEquationRuntime.ts`, their tests, the Guide's article on verification, `benchmarks/equation/`.
 
 **Steps**
-- [ ] `tested` in the format, Rust and TypeScript, with tests that refuse it on a non-answer.
-- [ ] The four statuses and the 13 sentences, each checked against its checker.
+- [x] `tested` in the format, Rust and TypeScript, with tests that refuse it on a non-answer.
+- [x] The four statuses and the 13 sentences, each checked against its checker.
 - [x] The list of answers that change from Verified to Tested goes to the owner. **Stop until the owner agrees,** then re-record.
 - [x] The several-letter problems join the benchmark (14, with answers derived by hand); the growth and letter-name tests run over it.
 - [ ] The Guide's article with examples run on the real engine; Playwright pictures of each status; the completion report and verification summary.

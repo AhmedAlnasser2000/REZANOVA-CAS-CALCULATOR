@@ -185,7 +185,7 @@ fn finish(
         return if problem.domain == Domain::Real {
             no_method("counting the solutions does not apply, because the system has infinitely many complex ones")
         } else {
-            fail("a finite answer for an infinite system")
+            fail("the answer has finitely many solutions, and the system has infinitely many")
         };
     };
     #[cfg(feature = "profile")]

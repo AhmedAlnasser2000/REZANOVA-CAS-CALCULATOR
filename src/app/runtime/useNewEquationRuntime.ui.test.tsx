@@ -123,7 +123,7 @@ it('shows the preview while checking, then the verified answer; keeps a failed o
   const id = h.result.current.workspaces.activeInstanceId;
   act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows: math('x^2=4') }));
   const view = () => h.result.current.equation.views[id];
-  for (const ending of ['verified', 'failed', 'memory', 'stopped'] as const) {
+  for (const ending of ['verified', 'failed', 'not-checked', 'memory', 'stopped'] as const) {
     await act(async () => { void h.result.current.equation.run(id); });
     expect(view()).toMatchObject({ preview, running: true, response: undefined });
     if (ending === 'stopped') {
@@ -132,10 +132,17 @@ it('shows the preview while checking, then the verified answer; keeps a failed o
       expect(view()).toMatchObject({ preview, unchecked: 'cancelled', running: false });
       continue;
     }
-    const reason = ending === 'failed' ? 'verification-failed: substitution' : 'Stopped: the engine ran out of memory.';
-    await act(async () => deliver(ending === 'verified' ? verified : equationFailure(request, reason)));
+    // The check's verdict comes in its own field; the document's text never decides the status (EQUATION-CHECK1).
+    const failure = equationFailure(request, ending === 'memory' ? 'Stopped: the engine ran out of memory.' : 'verification-failed: any text');
+    await act(async () => deliver(ending === 'verified' ? verified
+      : ending === 'failed' ? { ...failure, check: { status: 'failed', reason: 'a solution does not satisfy the rows', at: 'x = 3' } }
+        : ending === 'not-checked' ? { ...failure, check: { status: 'not-checked', reason: 'the rows are not polynomials' } } : failure));
     if (ending === 'verified') expect(view()).toMatchObject({response: verified, preview: undefined});
-    else expect(view()).toMatchObject({preview, running:false, response:undefined, unchecked:{kind:ending === 'failed' ? 'failed' : 'interrupted', reason: ending === 'failed' ? 'substitution' : 'Verification ran out of memory.'}});
+    else expect(view()).toMatchObject({preview, running:false, response:undefined, unchecked: {
+      failed: { kind: 'failed', reason: 'At x = 3: a solution does not satisfy the rows.' },
+      'not-checked': { kind: 'interrupted', reason: 'The rows are not polynomials.' },
+      memory: { kind: 'interrupted', reason: 'Verification ran out of memory.' },
+    }[ending] });
   }
 });
 

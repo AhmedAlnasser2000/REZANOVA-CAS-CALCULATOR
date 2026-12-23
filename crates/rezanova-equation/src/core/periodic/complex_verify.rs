@@ -297,7 +297,7 @@ pub fn verify_complex_outcome(
     let evidence = put_back(store, problem, &claimed)?;
     let decided = match decide_complex_leaf(store, &leaf)? {
         ComplexDecision::Refused { .. } => return no_method("a row could not be decided a second time"),
-        ComplexDecision::Empty => return fail("claimed solutions, but the leaf is empty"),
+        ComplexDecision::Empty => return fail("the answer has solutions where the exact method finds none"),
         ComplexDecision::Set(s) => s,
     };
     let again = normalize_set(store, &decided, Domain::Complex)?;

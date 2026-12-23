@@ -8,7 +8,7 @@ import { MathStatic } from '../../components/MathStatic';
 import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';
 import type { EquationPresentationSnapshot, EquationPreview, EquationResponse } from '../../lib/new-equation/types';
 import type { UncheckedReason } from '../runtime/useNewEquationRuntime';
-import { verificationSummary } from '../../lib/new-equation/verification';
+import { TESTED, checkMessage, verificationSummary } from '../../lib/new-equation/verification';
 import { GuideExplain } from '../shell/GuideExplain';
 
 const FAILED = 'Verification failed';
@@ -67,33 +67,34 @@ function UncheckedAnswer({ preview, unchecked, style, outdated, onStyle, onSolve
 }
 
 function CheckedAnswer({ response, style, outdated, onStyle, onSolve }: Shared & { response: EquationResponse }) {
-  const { notice, copy } = useCopy('');
   const doc = response.document;
+  const summary = doc.primary?.kind === 'equation-outcome' ? verificationSummary(doc as CanonicalEquationDocument) : undefined;
+  const { notice, copy } = useCopy(summary?.status === 'tested' ? ` — ${TESTED.toLowerCase()}` : '');
   if (doc.primary?.kind !== 'equation-outcome') {
     return <section className="ne-panel ne-answer" data-testid="new-equation-answer" data-outdated={outdated} aria-label="Answer">
       {outdated && <Outdated onSolve={onSolve} />}
       <h2>{doc.title}</h2>
-      <p role="alert" className="ne-message">{doc.error}</p>
+      <p role="alert" className="ne-message">{response.check
+        ? <><strong>{response.check.status === 'failed' ? FAILED : 'Not checked'}</strong> — {checkMessage(response.check)}{response.check.status === 'failed' && <> <GuideExplain message={FAILED} scope="equation" /></>}</> : doc.error}</p>
     </section>;
   }
   const v6 = doc as CanonicalEquationDocument, outcome = v6.primary.outcome;
   const shown = response.presentations?.[style];
-  const verified = verificationSummary(v6);
   const later = outcome.kind === 'incomplete' ? LATER[outcome.owner] ?? 'Not solved yet: this kind of problem is coming in a later update.' : undefined;
-  return <section className="ne-panel ne-answer" data-testid="new-equation-answer" data-outdated={outdated} data-outcome={outcome.kind} data-checked={verified ? 'yes' : undefined} aria-label="Answer">
+  return <section className="ne-panel ne-answer" data-testid="new-equation-answer" data-outdated={outdated} data-outcome={outcome.kind} data-checked={summary && (summary.status === 'tested' ? 'tested' : 'yes')} aria-label="Answer">
     {outdated && <Outdated onSolve={onSolve} />}
     <div className="ne-answer-head">
-      <h2>{verified ? 'Answer' : 'No answer'}</h2>
-      {verified && <StyleToggle style={style} onStyle={onStyle} />}
+      <h2>{summary ? 'Answer' : 'No answer'}</h2>
+      {summary && <StyleToggle style={style} onStyle={onStyle} />}
     </div>
     {later ? <div className="ne-rows-out"><p className="ne-message ne-plain">{later}</p>
       {outcome.kind === 'incomplete' && <details className="ne-technical"><summary>Technical reason</summary><p>{outcome.reason} ({outcome.owner})</p></details>}</div> : <Rows shown={shown} />}
     {!response.assumptionsComplete && <AssumptionsNote />}
-    {verified && <details className="ne-verified" data-testid="new-equation-verified">
-      <summary><span aria-hidden="true">✓</span> {verified.headline}</summary>
-      <p>{verified.detail}</p>
+    {summary && <details className="ne-verified" data-testid="new-equation-verified" data-status={summary.status}>
+      <summary>{summary.status === 'verified' && <span aria-hidden="true">✓ </span>}{summary.headline}</summary>
+      <p>{summary.detail}</p>
     </details>}
-    {verified && <details className="ne-conditions">
+    {summary && <details className="ne-conditions">
       <summary>Conditions used</summary>
       {response.domainConditions.length === 0 ? <p>No restrictions: every expression is defined everywhere.</p>
         : <>
@@ -101,7 +102,7 @@ function CheckedAnswer({ response, style, outdated, onStyle, onSolve }: Shared &
           {response.domainConditions.map((c, i) => <MathStatic key={i} className="ne-math" latex={c.latex} block normalizeDisplay={false} />)}
         </>}
     </details>}
-    {verified && shown && <CopyButtons shown={shown} copy={copy} />}
+    {summary && shown && <CopyButtons shown={shown} copy={copy} />}
     {notice && <p role="status">{notice}</p>}
     <p className="ne-usage">{response.elapsedMs.toFixed(0)} ms · {response.usage.work.toLocaleString()} work units</p>
   </section>;
