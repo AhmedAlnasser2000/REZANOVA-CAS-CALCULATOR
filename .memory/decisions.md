@@ -4963,6 +4963,32 @@
 - 2026-12-23 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] INTEGRATION 9A planned (owner decisions of 2026-12-15, 2026-12-16 and 2026-12-23; spec `docs/architecture/calculus/integration-mixed-9a-spec.md` §2).
   - **2026-12-15:** transcendental constants "Full support in 9A, proved only"; a mixed tower's constants by the "Algebraic route"; "Yes, builder in 9A"; an outside review of the plan "Yes, before building".
   - **2026-12-16:** assumed independence blocks "negatives only"; branch constants "Fix by a stated region"; reduced towers ("option 1"), which bring no special functions in (his rule of 2026-10-12 stands); "12 gates, 3 PRs".
-  - **2026-12-23:** the plan "approved, start C0"; the owner sends the handoff to the reviewer.
+  - **2026-12-23:** the plan "approved, start C0"; the owner sends the handoff to the reviewer. Later the same day he proposed studying first ("why dont we start G0 and then refine the handoff", then "yes switch the order and start G0"): G0a before the review, G0b after it.
 
 - 2026-12-23 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The attribution family `opus-5.6` is approved for agent `claude` with model `claude-opus-5-6` (owner: "i approve you, reserve your seat"), as `opus-5.5` was on 2026-09-27: AGENTS.md, `.memory/PROTOCOL.md` and the memory validator list it.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Integration may use Equation's CAD and quantifier elimination (owner: "i allow integration to get CAD and QE capabilities from equation, my second permision i grant to integration"; the first was Equation's ODEs reusing Integration's indefinite integration). When: asked whether to wait for Equation's W3 (real QE and parametric systems) or borrow now. 9A needs neither (its symbolic constants are fixed numbers such as e³ and log 2, whose nonzero conditions are stated, not decided; its branch regions are sign conditions in x). The places that will: G4's branch regions beyond one variable (W4's unwinding numbers), stage 10's free parameters (∫ dx/(x² + a)), Phase 2's absolute values. How Integration's crate reaches Equation's (a dependency or a shared crate) changes PORT-DESIGN1's "no shared algebra layer" and is decided when first needed.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] 9A stays on proved theorems only; the December 2026 claimed proof of Schanuel's conjecture is not used (owner).
+  - **The claim:**
+    - OpenAI posted an AI-generated manuscript claiming to prove Schanuel's conjecture, on 11–12 Dec 2026, in its `openai/math` repository.
+    - OpenAI calls the batch "raw research data" and "did not run the proof checkers".
+    - No mathematician's assessment was found (live search, 2026-12-23).
+  - **FLINT already relies on it:** FLINT's development head (3.7.0-dev) cites it as [OAI2026] and treats Schanuel as proved. Its new tower module declares e with π, π with a logarithm, and several logarithms independent.
+  - **The owner's choice:** "Proved only".
+    - 9A uses Lindemann–Weierstrass, Hermite–Lindemann, Baker, Nesterenko and Gel'fond.
+    - Every case adjoining two or more of e^{a}, log b, π stays undecided.
+    - FLINT's tower decisions are never imported.
+    - Revisit only if the proof is refereed or checked formally, and only with the owner.
+  - **Where noted:** 9A's literature notes.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G0a is done; the refined review handoff is written.
+  - **Results:** in the spec's §8.
+    - The curve layer's constant types, pointed at a stand-in for Q(c₁, …), break in 386 crate places: 232 only types, 110 need G8's machinery, 10 need new code (a Q-coordinate map for Q(c)(α), from the flat view), and 34 specialize c for torsion.
+    - About 7,000 curve lines compile unchanged.
+    - The constants of a curve over Q(c): the residue-degree bound held in 21 of 21 trials but is often not tight; the certifiable route is a question for the review.
+    - 19 fixtures pass exact differentiation.
+    - The independence table, zero tests and relation finding are sourced in §3.
+  - **Proposed, decided at G0b:** split G9 into G9a (curve and places), G9b (divisors and Riemann–Roch) and G9c (Hermite, residues, the logarithmic part, the proof). If G3 takes Hess's route, the integral-model stack and factoring over Q(c) move into G3.
+  - **The owner's decisions 11 and 12** (proved theorems only, Schanuel not assumed; certified numerics from the shared crate) are recorded in the spec.
+  - **The handoff** goes to the owner, who sends it to the outside reviewer.

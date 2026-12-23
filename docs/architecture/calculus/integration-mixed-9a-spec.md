@@ -1,7 +1,7 @@
 # Integration stage 9A: mixed towers
 
 **Status (2026-12-23):** plan approved by the owner; C0 (these records) built on `claude/integration-9a` from `main`
-`33591108d`. The outside review is out (§7); G0 starts once its answers are checked. No engine code yet. Dossier:
+`33591108d`; G0a (the study before the outside review) is under way. No engine code yet. Dossier:
 `.memory/sessions/2026-12/2026-12-23/2026-12-23__integration-9a/`. Papers and reading notes (`literature-notes.md`)
 stay in the branch's git-ignored `.task_tmp/integration-9a/`.
 
@@ -46,7 +46,17 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
    finale).
 
 2026-12-23:
-9. **The plan is approved,** and C0 is done while the outside review is out.
+9. **The plan is approved.**
+10. **The study comes before the review** (the owner's proposal): G0 is split, G0a before the outside review and G0b
+    after it, so the handoff states what the repository has and what was measured. It still comes before any building
+    (decision 4).
+11. **Proved theorems only; Schanuel's conjecture is not assumed.**
+    - A claimed proof posted in December 2026 is unreviewed.
+    - Independence is certified only by the theorems in §3.
+    - Where only Schanuel would give independence, the constants count as assumed under decision 5: an antiderivative is still returned, verified by differentiation; "not elementary" becomes "undecided".
+12. **Certified numerics come from the shared certified-numerics crate,** a deliberate exception to the no-shared-math rule, built and owned by its own session (owner, 2026-12-23 and 2026-12-24). Integration is its first user.
+    - G1's proofs that a quantity is nonzero, and its logarithms for relation finding, use it.
+    - Those numeric parts wait for the crate's ball core and its exp and log.
 
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
@@ -62,17 +72,34 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 - **Regular extensions** (Bronstein 1990, p. 128): each algebraic level needs the algebraic closure of the field
   below in it (y² = x over Q(x)(eˣ) lives over Q(x)(√x)); 9B–9D assume it.
 - **Blake does not check the constants** (Part II, (T4) "out of scope"): 9A does, with a certificate.
-- **Independence that can be proved:** e^{α₁}, …, e^{α_k} for algebraic αᵢ linearly independent over Q
-  (Lindemann–Weierstrass); one logarithm of an algebraic number, π included (Hermite–Lindemann); π with e^{π√d}
-  (Nesterenko 1996). Two independent logarithms, or eᵅ with a logarithm, are open (Schanuel's conjecture). Completed
-  from the newest literature in G0.
+- **Independence that can be proved.** The full table, with pages, is in `literature-notes.md`.
+  - **Exponentials:** e^{α₁}, …, e^{αₙ} with algebraic αᵢ that are linearly independent over Q are algebraically independent (Lindemann–Weierstrass). Baker 1975, Thm 1.4 (p. 6), also decides whether Σβᵢe^{αᵢ} = 0.
+  - **One logarithm:** log α is transcendental for algebraic α ≠ 0, 1 (Hermite–Lindemann), π included.
+  - **Several logarithms:** only linearly independent over Q̄, together with 1, when the αᵢ are multiplicatively independent (Baker 1975, Thm 2.1, p. 10). Also β₀ + Σβᵢ log αᵢ ≠ 0 whenever β₀ ≠ 0 (Thm 2.2, p. 11). So once the multiplicative relations are known (G1), whether a linear form in logarithms is zero is decided exactly.
+  - **π with e^{π√d}:** algebraically independent (Nesterenko 1996, Cor. 6, p. 1322; Gramain, ICM 1998, Cor. 5, p. 176).
+  - **Gel'fond's α^β, α^{β²} (β cubic):** independent (Baker, Cor. of Thm 12.1, p. 118). These are not met in 9A's integrands.
+  - **Open:**
+    - two logarithms, algebraically;
+    - e^{a} with log b (e with log 2);
+    - e with π;
+    - log π, even its transcendence (Baker, p. 119).
+
+    Each would follow from Schanuel's conjecture.
+  - **Schanuel is not assumed** (owner, 2026-12-23). The December 2026 AI-generated claimed proof is unreviewed. FLINT's development head relies on it; 9A does not.
+- **Zero tests (decision 5's split).**
+  - Numerics prove only that a quantity is nonzero: a certified ball that excludes 0. The balls come from the shared certified-numerics crate, owned by the numerics session (owner, 2026-12-23/24).
+  - Zero comes only from the theorems above or from exact algebra.
+- **Relations (G1).**
+  - **Rational arguments:** exact by factoring (logarithms of primes; every e^{p/q} a power of one e^{1/L}).
+  - **Algebraic arguments:** candidates by LLL or PSLQ, each checked exactly in the number field. Proving that no other relations exist needs a complete algorithm: Ge 1993, to which Lenstra–Silverberg 2018 (Prop. 8.2) defer.
 
 ## 4. The gates (build order; each reported before its commit)
 
 | Gate | Content | Exit evidence |
 | --- | --- | --- |
 | C0 (built) | Records: 9A planned (spec, roadmap row reworded, decisions 1–9, journal, current state, dossier); INTEGRATION-TS-REMOVAL (#119) and DEAD-CODE-REMOVAL1 (#142) closed; the 2026-12-20 answer lifecycle in the roadmap. | Memory check green. |
-| G0 | Study, read-only: where each Rust layer assumes constants in Q or a number field and what it needs over Q(c₁, …); the fixture corpus checked exactly (scratch); the constants method over Q(c₁, …) settled; the independence table; the outside review validated. | G0 report; the gate list confirmed or changed (recorded the same day). |
+| G0a (done 2026-12-24, §8) | Study, read-only, before the outside review: where each Rust layer assumes constants in Q or a number field and what it needs over Q(c₁, …), with sizes; the fixture corpus checked exactly (scratch); both constants methods over Q(c₁, …) tried on real cases; the independence table drafted; the review handoff refined with these results. | G0a report; the refined handoff. |
+| G0b | The outside review checked against the literature; the constants method and the independence table settled. | G0 report; the gate list confirmed or changed (recorded the same day). |
 | G1 | Symbolic constants: Q(c₁, …, c_k) and its algebraic extensions as one exact field type; each symbol's source (e^α, log β) and independence certificate or "assumed"; relations found and normalized (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}). | Field laws, relation normal forms, certificates replayed. |
 | G2 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; algebraic levels proved irreducible and separable over their actual parent. | Laws, derivation checks, irreducibility certificates. |
 | G3 | Constants of a mixed tower (the algebraic route) and each algebraic level's regular extension (the algebraic closure of the field below in it). | P4 finds √2; y² = x over Q(x)(eˣ) adds no constant and lives over Q(x)(√x); certificates replayed. |
@@ -112,11 +139,54 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
   license headers, the memory check; planted faults and the full check list once on the final code; WebAssembly
   parity where exported.
 
-## 7. Before G0
+## 7. The outside review (between G0a and G0b)
 
-The outside review: a self-contained handoff (claims M1–M8, seven questions, the gate list, the literature status) goes
-to an outside reviewer through the owner. Each answer is checked against the literature and recorded, with what is
-adopted, refined or dropped, before G0 starts.
+The outside review: a self-contained handoff (claims M1–M8, seven questions, the gate list, the literature status) is
+refined with G0a's results and goes to an outside reviewer through the owner. Each answer is checked against the literature and recorded, with what is
+adopted, refined or dropped, in G0b.
+
+## 8. G0a results (2026-12-23 and 2026-12-24)
+
+Read-only study on `main` `33591108d`. Scratch work is in the branch's git-ignored `.task_tmp/integration-9a/`.
+
+- **Size.** 71,904 code lines in 176 modules, test harness left out.
+- **Towers (PORT3) are flat:** fractions of polynomials over Z (`tower.rs`, `zmv.rs`).
+  - Independent transcendental constants can be extra innermost variables with derivative zero. Z[c, x, t] is still a unique factorization domain, so canonical forms, equality and GCD carry over.
+  - The descent to Q (`coefficients.rs`) then gives exactly the rational solutions. Unknowns that are themselves constants need monomials in x and t only, with coefficients in Z[c].
+  - Towers have no algebraic constants today.
+  - `AlgebraicTower<B>` is generic over its base, so the mixed field can be a finite extension of Q(c)(x, t₁, …).
+- **The curve layer over Q(c₁, …),** by a compiler experiment repeated on 2026-12-24.
+  - **Method:** its constant-field aliases were pointed at a stand-in field that has only the generic field traits (no reduction mod p, no ordering).
+  - **Errors:** 470 in the library (386 in the crate, 84 in the harness), plus 92 in tests only.
+  - **The crate's 386 places by class:**
+    - 232 change only types;
+    - 110 need G8's machinery (factoring, GCD, norms, splitting fields over Q(c)(α)): 52 functions, 2,235 lines, calling into G8;
+    - 10 need new code over Q(c);
+    - 34 can specialize c at a good rational point: 29 functions, 990 lines, plus 10,182 reused lines. Non-torsion carries over, and in characteristic 0 torsion injects.
+  - **What compiles unchanged:** about 7,000 curve lines (Hermite reduction, Riemann–Roch, ideals, valuations, maximality).
+  - **The new code:**
+    - a Q-coordinate map for Q(c)(α): a common denominator in Z[c], then the numerators' monomial coefficients (about 400 lines);
+    - integer row units (47 lines);
+    - a Round 2 residue-field seam (63 lines).
+  - **All three come from the flat view,** by reusing `mv_factor`'s certified multivariate factoring and `zmv`. New mathematics is needed only in G8 (fast GCD over Q(c)(α)) and in G10 (choosing and certifying a good specialization point).
+  - **Limits:** the compiler hides follow-up errors, and code that type-checks is not yet code that works.
+- **The constants of a curve over Q(c)** (exact trials on 7 curves).
+  - **Fixing c can break the field:** √c splits at c = 4. It can also add constants: √2 appears at c = 2.
+  - **Fixing x (and t) and keeping c bounds the constant degree** by the residue degree. The bound held in 21 of 21 trials but was often too high. Closing the gap needs one of:
+    - a lifted generator whose degree meets the bound;
+    - intersecting residue fields at several points;
+    - a place of degree one.
+  - **Hess's route** gives the constants directly, but needs integral bases over Q(c)[x], about 2,500 lines of the curve layer, in G3.
+  - The certifiable route is a question for the review.
+- **Fixtures.** 19 cases pass exact differentiation: the seven earlier review cases, hidden constants (√2, √c), dependent exponentials needing refinement, forced symbolic constants (e³, log 2), the reduced-tower rewrite, and the branch case. The branch case gives −2πi at x = −1 without the stated region.
+  - Missing: a case where a wrong constants computation gives a false "not elementary".
+- **Literature.** Five batches, read in full with pages recorded. The independence table, zero tests and relation finding are in §3.
+- **Proposed gate change** (decided at G0b):
+  - **Split G9 in three:**
+    - G9a, the curve over C(x) and places: 6,090 lines, 39 places;
+    - G9b, divisors and Riemann–Roch: 4,390 lines, 42 places;
+    - G9c, Hermite reduction, residues, the logarithmic part and the proof: 7,176 lines, 101 places, holding all the new code.
+  - **If G3 takes Hess's route,** the integral-model stack and factoring over Q(c) move into G3.
 
 ## Attribution
 

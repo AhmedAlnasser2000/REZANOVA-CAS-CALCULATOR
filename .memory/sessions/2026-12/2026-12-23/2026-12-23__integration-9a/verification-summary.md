@@ -16,10 +16,18 @@
 - The research and the plan are by claude / claude-opus-5-5 / opus-5.5 (2026-12-15 and 2026-12-16), in the branch's
   git-ignored `.task_tmp/integration-9a/`; claude / claude-opus-5-6 / opus-5.6 continues from 2026-12-23.
 - The outside review handoff was reread against `main` `33591108d` on 2026-12-23: Integration's Rust code has not changed
-  since it was written, so it stands. The owner sends it.
+  since it was written. The owner then put the study first: it is held, and refined with G0a's results before it is sent.
 
 ## backend
 - **C0 (2026-12-23), records only:** `npm run test:memory-protocol`, and `git diff --check`.
 
+- **G0a (2026-12-23 and 2026-12-24), study only, in scratch:**
+  - the survey of code sizes;
+  - the compiler experiment on a scratch copy (470 library errors; 386 crate places classified);
+  - the constants of 7 curves over Q(c), checked exactly (sympy, throwaway environment);
+  - 19 fixtures checked by exact differentiation (all pass);
+  - five literature batches read in full.
+  - Records: `npm run test:memory-protocol` and `git diff --check`.
+
 ## Not checked yet
-- Everything mathematical: G0 on.
+- Everything built: G1 on.

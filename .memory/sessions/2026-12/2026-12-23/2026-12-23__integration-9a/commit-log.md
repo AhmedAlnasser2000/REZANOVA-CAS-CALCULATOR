@@ -16,5 +16,5 @@
 - committed_by_agent_family: opus-5.6
 
 ## Commits (branch `claude/integration-9a`, from `main` `33591108d`)
-1. C0 (2026-12-23): the 9A spec and records, #119 and #142 closed, the family `opus-5.6`. Its hash is recorded with the
-   next commit.
+1. C0 (2026-12-23): the 9A spec and records, #119 and #142 closed, the family `opus-5.6`: `072ef8768`.
+2. G0a (2026-12-24, committed by claude / claude-opus-5-5 / opus-5.5): the study before the outside review. Its results are in the spec's §8. Also recorded: the sourced independence table, decisions 11 and 12, and the proposed split of G9. Hash: this commit.
