@@ -64,5 +64,5 @@ Nanoseconds for one product a·b·2ᵉ in a sum of 256 (second of two runs; the 
 
 ## Open, for others
 
-- **The gcd charge that is no longer computed** in Integration's fractions hides a gain from its budget. Changing it moves the points where problems stop, so it is for the Integration session, with a new version of its counts.
+- **The gcd charge that is no longer computed** in Integration's fractions: settled. The Integration session keeps the charge, because its frozen data record work counts (2026-12-24).
 - **The 18 real polynomials** should be looked at before the numerics session fixes its block lengths.

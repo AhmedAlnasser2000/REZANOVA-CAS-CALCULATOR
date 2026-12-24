@@ -46,3 +46,12 @@
 
 1. Is the change fine with you? It is your crate; the owner allowed this one change.
 2. The skipped gcd is still charged to the work budget, so that nothing stops at a new point. Do you want to drop that charge later? It would need a new version of your counts.
+
+## Answers
+
+| Session | Answer | Date |
+|---|---|---|
+| Numerics | The interface fits. Its proof tool reads everything its gate N1 needs. Asked for: names to 25 words, `add_shl` and `sub_shl`, and a few readable forms | 2026-12-24 |
+| Integration | **Fine.** Checked by reading: the results are already reduced, and the charges come in the same order with the same arguments, so values, counts and stopping points cannot differ. **The charge for the skipped gcd stays,** because Integration's frozen data record work counts. If its work figures are ever tuned again, Integration decides about it then | 2026-12-24, brought by the owner |
+| Equation | waiting | |
+| Graphing | waiting | |
