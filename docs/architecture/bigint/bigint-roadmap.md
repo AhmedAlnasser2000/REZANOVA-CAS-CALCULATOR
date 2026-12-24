@@ -11,7 +11,7 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 | 1 | **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration, in place of SPIKE1. How to use it: `benchmarks/core/README.md`. | merged, 2026-12-24 (#159, `66fdb7a5`) |
 | 2 | **CORE-ALLOC1** | A fast allocator for small memory blocks, and a warm first solve. Typed Equation problems are 1.39× faster, Integration 1.21–1.22×. Not bigint code. `docs/architecture/engine/core-alloc1-spec.md` | merged, 2026-12-24 (#161, `ecd21865`; tests #162) |
 | 3 | **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results. | **closed, 2026-12-24: measured, not built.** See §3 |
-| 4 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. Measured first, with CORE-ALLOC1's allocator in place. | **next** (owner, 2026-12-24). Built the same day; the pull request waits for the owner's word. Its part B brings back BIGINT5's add and subtract loops (§2). Spec: `bigint8-spec.md`; plan and measurements: dossier `2026-12-24__bigint8` |
+| 4 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. Measured first, with CORE-ALLOC1's allocator in place. | merged, 2026-12-24 (#167, `4d3fd6c2`). Its part B brings back BIGINT5's add and subtract loops (§2). Spec: `bigint8-spec.md`; plan and measurements: dossier `2026-12-24__bigint8` |
 
 **After BIGINT8 the order is open.** The owner decides it from what the benchmark shows and from what the other sessions wait for:
 
