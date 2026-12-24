@@ -268,6 +268,13 @@ fn a_letter_is_cancelled_only_where_it_is_not_zero() {
     value(&[m], sum, r#"["Add","a","k"]"#);
     value(&[], zero, zero);
     value(&[], sum, sum);
+    // What is left is made shorter too: (1 − a)/(1 − a²) is first −1/(−1 − a).
+    let square = r#"["Subtract",1,["Power","a",2]]"#;
+    value(
+        &[(Nonzero, square)],
+        &format!(r#"["Divide",["Subtract",1,"a"],{square}]"#),
+        r#"["Divide",1,["Add",1,"a"]]"#,
+    );
 }
 
 #[test]

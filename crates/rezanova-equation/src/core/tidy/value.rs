@@ -35,6 +35,20 @@ const ROOTS: u64 = 8;
 
 /// The value `e` in a shorter form, or `e` itself.
 pub fn shorter_value(store: &mut ExpressionStore, e: ExprId, case: &Under) -> Res<ExprId> {
+    let e = shorter_parts(store, e, case)?;
+    // Letters common to the two sides of a quotient.
+    if divides(store, e)?
+        && case.defined(store, e)? == Some(true)
+        && let Some(reduced) = kernel_normal_form(store, e, None)?
+        && shorter(store, reduced, e)?
+    {
+        return shorter_parts(store, reduced, case);
+    }
+    Ok(e)
+}
+
+/// Every part of `e` in a shorter form, from the inside out.
+fn shorter_parts(store: &mut ExpressionStore, e: ExprId, case: &Under) -> Res<ExprId> {
     let mut by: BTreeMap<ExprId, ExprId> = BTreeMap::new();
     for n in store.postorder(&[e])? {
         store.ctx.tick(1)?;
@@ -59,16 +73,7 @@ pub fn shorter_value(store: &mut ExpressionStore, e: ExprId, case: &Under) -> Re
         };
         by.insert(n, next);
     }
-    let e = by[&e];
-    // Letters common to the two sides of a quotient.
-    if divides(store, e)?
-        && case.defined(store, e)? == Some(true)
-        && let Some(reduced) = kernel_normal_form(store, e, None)?
-        && shorter(store, reduced, e)?
-    {
-        return Ok(reduced);
-    }
-    Ok(e)
+    Ok(by[&e])
 }
 
 fn shorter(store: &mut ExpressionStore, a: ExprId, b: ExprId) -> Res<bool> {
