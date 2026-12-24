@@ -33,3 +33,6 @@ On branch `claude/numerics-n1`, made from `claude/numerics-n0` at `f1183ab7`. Th
   - **For N4:** X2 needs cost figures that follow real time, with a version of their own. Whether they live in bigint or in this crate is the owner's decision, not made yet.
 - **Integration reviewed the work meter: fine** (2026-12-24, through the owner). Its notes for N2 are in `integration-g2b.md`. Of N0's two reviews, only Graphing's is open.
 - **Graphing reviewed the meter and the exact numbers: fine, with one change** (2026-12-24, through the owner; `review-request-graphing.md`): the plain-integer figures become public. It also wishes for a midpoint. Both of N0's reviews are in. BIGINT8 is on `main` (#167), so step B1 can go into the repository.
+- `main` with BIGINT8 is merged, and the crate uses bigint's shared meter.
+- **Graphing's changes:** the four cost figures for plain integers are public and answer for every size, and there is a `midpoint` at the cost of the sum. Both are proved, and tested with 237 new golden cases from Python.
+- **The proofs of N1's own code are complete:** 46 theorems, all 32 public functions. 31 mistakes were planted in the Rust one at a time, and the proofs caught every one, among them "charged after the work", which no test can see (before Graphing's changes). `golden-cases.py.txt` is the generator as it is now.

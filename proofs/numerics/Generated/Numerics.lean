@@ -258,13 +258,15 @@ def cost.plus
 def cost.fixed : Result rezanova_bigint.cost.Cost := do
   ok { work := cost.CALL, words := 0#u64 }
 
-/-- [rezanova_numerics::cost::one_pass]: -/
+/-- [rezanova_numerics::cost::one_pass]:
+    Visibility: public -/
 def cost.one_pass (bits : Std.U64) : Result rezanova_bigint.cost.Cost := do
   let w ← cost.words_of_bits bits
   let i ← cost.CALL + w
   ok { work := i, words := w }
 
-/-- [rezanova_numerics::cost::sum]: -/
+/-- [rezanova_numerics::cost::sum]:
+    Visibility: public -/
 def cost.sum (span : Std.U64) : Result rezanova_bigint.cost.Cost := do
   let w ← cost.words_of_bits span
   let i ← 2#u64 * w
@@ -322,53 +324,63 @@ def cost.square_root (x : Std.U64) : Result Std.U64 := do
   let bit ← 1#u64 <<< 15#i32
   cost.square_root_loop x 0#u64 bit
 
+/-- [rezanova_numerics::cost::MAX_WORDS] -/
+@[global_simps, irreducible]
+def cost.MAX_WORDS : Result Std.U64 := 1#u64 <<< 22#i32
+
 /-- [rezanova_numerics::cost::product_work]: -/
 def cost.product_work (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
   let (a1, b1) ← if a >= b
                    then ok (a, b)
                    else ok (b, a)
-  if b1 <= 56#u64
-  then a1 * b1
+  let i ← cost.MAX_WORDS
+  if a1 > i
+  then ok core.num.U64.MAX
   else
-    let i ← 15#u64 * a1
-    let i1 ← 256#u64 * b1
-    let i2 ← cost.square_root i1
-    let i3 ← i * i2
-    let split ← i3 / 32#u64
-    let length ← a1 + b1
-    let i4 ← 33#u64 * length
-    let i5 ← lift (core.num.U64.leading_zeros length)
-    let i6 ← 64#u32 - i5
-    let i7 ← lift (core.convert.num.FromU64U32.from i6)
-    let i8 ← i4 * i7
-    let transform ← i8 / 4#u64
-    if split <= transform
-    then ok split
-    else ok transform
+    if b1 <= 56#u64
+    then a1 * b1
+    else
+      let i1 ← 15#u64 * a1
+      let i2 ← 256#u64 * b1
+      let i3 ← cost.square_root i2
+      let i4 ← i1 * i3
+      let split ← i4 / 32#u64
+      let length ← a1 + b1
+      let i5 ← 33#u64 * length
+      let i6 ← lift (core.num.U64.leading_zeros length)
+      let i7 ← 64#u32 - i6
+      let i8 ← lift (core.convert.num.FromU64U32.from i7)
+      let i9 ← i5 * i8
+      let transform ← i9 / 4#u64
+      if split <= transform
+      then ok split
+      else ok transform
 
-/-- [rezanova_numerics::cost::product]: -/
+/-- [rezanova_numerics::cost::product]:
+    Visibility: public -/
 def cost.product
   (a : Std.U64) (b : Std.U64) : Result rezanova_bigint.cost.Cost := do
   let a1 ← cost.words_of_bits a
   let b1 ← cost.words_of_bits b
   let i ← cost.product_work a1 b1
-  let i1 ← cost.CALL + i
+  let i1 ← lift (core.num.U64.saturating_add cost.CALL i)
   let i2 ← a1 + b1
   ok { work := i1, words := i2 }
 
-/-- [rezanova_numerics::cost::exact_division]: -/
+/-- [rezanova_numerics::cost::exact_division]:
+    Visibility: public -/
 def cost.exact_division
   (a : Std.U64) (b : Std.U64) : Result rezanova_bigint.cost.Cost := do
   let a1 ← cost.words_of_bits a
   let b1 ← cost.words_of_bits b
+  let product ← cost.product_work a1 b1
   let i ← cost.CALL + a1
   let i1 ← i + b1
-  let i2 ← cost.product_work a1 b1
-  let i3 ← 2#u64 * i2
-  let i4 ← i1 + i3
-  let i5 ← a1 + b1
-  let i6 ← 2#u64 * i5
-  ok { work := i4, words := i6 }
+  let i2 ← lift (core.num.U64.saturating_add i1 product)
+  let i3 ← lift (core.num.U64.saturating_add i2 product)
+  let i4 ← a1 + b1
+  let i5 ← 2#u64 * i4
+  ok { work := i3, words := i5 }
 
 /-- [rezanova_numerics::dyadic::MAX_BITS]
     Visibility: public -/
@@ -757,6 +769,56 @@ def dyadic.Dyadic.sub
     | core.ops.control_flow.ControlFlow.Continue _ =>
       let d ← dyadic.Dyadic.combine self other true
       ok (core.result.Result.Ok d, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          dyadic.Dyadic meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        dyadic.Dyadic (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::midpoint_cost]:
+    Visibility: public -/
+def dyadic.Dyadic.midpoint_cost
+  (self : dyadic.Dyadic) (other : dyadic.Dyadic) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let i ← dyadic.EXP_LIMIT
+  let i1 ← 1#i64 - i
+  if self.exp = i1
+  then ok (core.result.Result.Err meter.Refusal.Range)
+  else
+    let i2 ← 1#i64 - i
+    if other.exp = i2
+    then ok (core.result.Result.Err meter.Refusal.Range)
+    else dyadic.Dyadic.add_cost self other
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::midpoint]:
+    Visibility: public -/
+def dyadic.Dyadic.midpoint
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : dyadic.Dyadic) (other : dyadic.Dyadic) (budget : M) :
+  Result ((core.result.Result dyadic.Dyadic meter.Refusal) × M)
+  := do
+  let r ← dyadic.Dyadic.midpoint_cost self other
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let sum ← dyadic.Dyadic.combine self other false
+      let b ← dyadic.Dyadic.is_zero sum
+      if b
+      then let d ← dyadic.Dyadic.ZERO
+           ok (core.result.Result.Ok d, budget1)
+      else
+        let i ← sum.exp - 1#i64
+        ok (core.result.Result.Ok { sum with exp := i }, budget1)
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r2 ←
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual

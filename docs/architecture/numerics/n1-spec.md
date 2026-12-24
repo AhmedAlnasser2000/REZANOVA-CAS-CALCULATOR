@@ -29,6 +29,7 @@ The refusals are our own type `Refusal`: `Work` and `Memory` come from the meter
 | `new(m, e)` | m ≠ 0, and: bits(m) > `MAX_BITS`, or e ≤ −2^62, or m is odd and e ≥ 2^62, or m is even and e + bits(m) − 1 ≥ 2^62 | m·2^e. Zero for m = 0 and every e |
 | `from_ratio(n, d)` | bits(n) or bits(d) > `MAX_BITS` | `None` when d = 0 or n/d is not a dyadic number; otherwise n/d. The fraction need not be in lowest terms |
 | `add`, `sub` | both nonzero, and: exponents differ and max(bits(hi) + gap, bits(lo)) + 1 > `MAX_BITS`; or exponents are equal and e + max(bits) ≥ 2^62 | a ± b |
+| `midpoint` | as for `add`; or e_a or e_b is the lowest exponent, 1 − 2^62 | (a + b) / 2 |
 | `mul` | both nonzero, and: bits(a) + bits(b) > `MAX_BITS`, or \|e_a + e_b\| ≥ 2^62 | a · b |
 | `mul_int(a, k)` | a, k ≠ 0, and: bits(a) + 64 > `MAX_BITS`, or e + 63 ≥ 2^62 | a · k, for every k of 64 bits |
 | `mul_pow2(a, k)` | a ≠ 0 and \|e + k\| ≥ 2^62 | a · 2^k |
@@ -53,13 +54,18 @@ W(b) = max(1, ⌈b / 64⌉). Provisional until gate N4 sets version 1 in Chrome.
 | `new`, `mul_pow2` | 16 + W(bits) | W(bits) |
 | `add`, `sub` with a zero | 16 + W(bits of the other) | the same W |
 | `add`, `sub` | 16 + 2w, with w = W(max(top) − min(e) + 1) | 2w |
+| `midpoint` | as `add` | as `add` |
 | `mul` | 16 + P(W(a), W(b)) | W(a) + W(b) |
 | `mul_int` | 16 + W(a) | W(a) + 1 |
 | `compare` | 16; with a digit comparison 16 + w, with a shift too 16 + 2w, w = W(longer) | 0; w with a shift |
 | `to_ratio` | 16 + w, w the words of both results | w |
 | `from_ratio` | 16 + W(n) + W(d) + 2·P(W(n), W(d)) | 2·(W(n) + W(d)) |
 
-**Products,** for words a ≥ b: P = a·b for b ≤ 56, otherwise the smaller of ⌊15·a·⌊√(256·b)⌋ / 32⌋ and ⌊33·(a + b)·bitlen(a + b) / 4⌋. The two parts are textbook bounds for Karatsuba-like and transform products (Brent and Zimmermann), fitted together by us. On our Chrome table (53 to 120,000 bits) the time per unit stays within 1.17 times; the first draft's a·b drifted by 10 times. Above 1.5 million bits the fit is unknown, and published timings of large products jump (Gaudry, Kruppa, Zimmermann 2007).
+**Products,** for words a ≥ b: P = a·b for b ≤ 56, otherwise the smaller of ⌊15·a·⌊√(256·b)⌋ / 32⌋ and ⌊33·(a + b)·bitlen(a + b) / 4⌋. The two parts are textbook bounds for Karatsuba-like and transform products (Brent and Zimmermann), fitted together by us. On our Chrome table (53 to 120,000 bits) the time per unit stays within 1.17 times; the first draft's a·b drifted by 10 times. Graphing measured the figure in Chrome at X2's sizes (2026-12-24): it holds up to 2^18 words, and above that time grows faster, by up to 1.62 times at 2^20 words (`review-request-graphing.md` in the N1 dossier). Published timings of large products jump too (Gaudry, Kruppa, Zimmermann 2007).
+
+**For plain integers** (Graphing's review, 2026-12-24): `one_pass`, `sum`, `product` and `exact_division` in `cost.rs` are public. One of X2's two routes works on `BigInt`, and both must charge in the same unit and the same version. These functions answer for every size: above 2^28 bits the work of a product or a division is `u64::MAX`, which no budget covers.
+
+**The words are a running total** of the memory asked for, not the memory in use at one time.
 
 ## 5. What is proved
 

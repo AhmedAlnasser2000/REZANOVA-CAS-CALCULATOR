@@ -177,6 +177,34 @@ impl Dyadic {
         Ok(self.combine(other, true))
     }
 
+    /// The cost of [`midpoint`](Self::midpoint): that of the sum.
+    ///
+    /// # Errors
+    /// `Range` as for [`add_cost`](Self::add_cost), and when an exponent is the lowest one, which cannot be lowered.
+    pub fn midpoint_cost(&self, other: &Dyadic) -> Result<Cost, Refusal> {
+        // Zero has the exponent 0, so it never ends here.
+        if self.exp == 1 - EXP_LIMIT || other.exp == 1 - EXP_LIMIT {
+            return Err(Refusal::Range);
+        }
+        self.add_cost(other)
+    }
+
+    /// `(self + other) / 2`.
+    ///
+    /// # Errors
+    /// See [`midpoint_cost`](Self::midpoint_cost), and the meter's refusals.
+    pub fn midpoint<M: Meter + ?Sized>(&self, other: &Dyadic, budget: &mut M) -> Result<Dyadic, Refusal> {
+        budget.charge(self.midpoint_cost(other)?)?;
+        let sum = self.combine(other, false);
+        if sum.is_zero() {
+            return Ok(Dyadic::ZERO);
+        }
+        Ok(Dyadic {
+            exp: sum.exp - 1,
+            mant: sum.mant,
+        })
+    }
+
     /// `self − other` or `self + other`, already in range and paid for.
     fn combine(&self, other: &Dyadic, minus: bool) -> Dyadic {
         if other.is_zero() {

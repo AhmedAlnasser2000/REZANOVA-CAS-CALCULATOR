@@ -82,13 +82,6 @@ def Priced (p : Option Price) (out : Result (core.result.Result rezanova_bigint.
 
 /-! ### Constants and small steps -/
 
-/-- A program that meets a postcondition returns a result that meets it. -/
-theorem of_spec {α : Type} {x : Result α} {p : α → Prop} (h : x ⦃ v => p v ⦄) : ∃ v, x = ok v ∧ p v := by
-  cases x with
-  | ret v => exact ⟨v, rfl, (WP.spec_ok v).mp h⟩
-  | vis i k => exact absurd h (by simp)
-  | div => exact absurd h (by simp)
-
 theorem max_bits : dyadic.MAX_BITS = ok 268435456#u64 := by
   unfold dyadic.MAX_BITS
   obtain ⟨v, hv, h⟩ := of_spec (x := (1#u64 <<< 28#i32 : Result U64)) (p := fun v => v.val = 268435456) (by
@@ -341,7 +334,7 @@ theorem new_cost_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (e : I64
   split
   · next h =>
     have h0 : H.val x = 0 := by apply hz.mp; rw [← hv, h]; rfl
-    step with (one_pass_spec 0#u64 (by norm_num)) as ⟨c, hc⟩
+    step with (one_pass_spec 0#u64) as ⟨c, hc⟩
     rw [h0, show newPrice 0 e.val = some (onePass 0) from by simp [newPrice]]
     exact ⟨c, rfl, hc⟩
   · next h =>
@@ -389,7 +382,7 @@ theorem new_cost_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (e : I64
           rfl
         · next h3 =>
           have h3 : e.val < 2^62 - room.val := by scalar_tac
-          step with (one_pass_spec n (by omega)) as ⟨c, hc⟩
+          step with (one_pass_spec n) as ⟨c, hc⟩
           rw [show newPrice (H.val x) e.val = some (onePass n.val) from by
             rw [hr] at h3; rw [hv]; split at h3 <;> same_branch newPrice]
           exact ⟨c, rfl, hc⟩

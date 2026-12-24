@@ -32,17 +32,19 @@ theorem W_pos (n : ℕ) : 1 ≤ W n := by unfold W; omega
 
 theorem fixed_spec : cost.fixed ⦃ c => Is c ⟨16, 0⟩ ⦄ := by simp [cost.fixed, cost.CALL, Is]
 
-theorem one_pass_spec (n : U64) (h : n.val < 2^60) : cost.one_pass n ⦃ c => Is c (onePass n.val) ⦄ := by
+theorem one_pass_spec (n : U64) : cost.one_pass n ⦃ c => Is c (onePass n.val) ⦄ := by
   unfold cost.one_pass
-  have := W_le (n := n.val) (k := 2^54) (by omega) (by norm_num)
+  have hn : n.val < 2^64 := n.hBounds
+  have := W_le (n := n.val) (k := 2^58) (by omega) (by norm_num)
   step with words_spec as ⟨w, hw⟩
   step as ⟨i, hi⟩
   · simp [cost.CALL]; scalar_tac
   simp_all [Is, onePass, cost.CALL]
 
-theorem sum_spec (n : U64) (h : n.val < 2^60) : cost.sum n ⦃ c => Is c (sumPrice n.val) ⦄ := by
+theorem sum_spec (n : U64) : cost.sum n ⦃ c => Is c (sumPrice n.val) ⦄ := by
   unfold cost.sum
-  have := W_le (n := n.val) (k := 2^54) (by omega) (by norm_num)
+  have hn : n.val < 2^64 := n.hBounds
+  have := W_le (n := n.val) (k := 2^58) (by omega) (by norm_num)
   step with words_spec as ⟨w, hw⟩
   step as ⟨i, hi⟩
   step as ⟨j, hj⟩
@@ -157,110 +159,182 @@ private theorem leading_zeros_spec {n : U64} (h : n.val ≠ 0) :
     exact (BitVec.toNat_ofNat _ _).trans w
   · omega
 
-/-- The work of a product, for at most 2^22 words each. -/
-theorem product_work_spec (a b : U64) (ha : a.val ≤ 2^22) (hb : b.val ≤ 2^22) (ha1 : 1 ≤ a.val) :
-    cost.product_work a b ⦃ r => r.val = P a.val b.val ∧ r.val ≤ 2^44 ⦄ := by
-  have main : ∀ x y : U64, x.val = max a.val b.val → y.val = min a.val b.val →
-      (if y ≤ 56#u64 then x * y
-        else do
-          let i ← 15#u64 * x
-          let i1 ← 256#u64 * y
-          let i2 ← cost.square_root i1
-          let i3 ← i * i2
-          let split ← i3 / 32#u64
-          let length ← x + y
-          let i4 ← 33#u64 * length
-          let i5 ← lift (core.num.U64.leading_zeros length)
-          let i6 ← 64#u32 - i5
-          let i7 ← lift (core.convert.num.FromU64U32.from i6)
-          let i8 ← i4 * i7
-          let transform ← i8 / 4#u64
-          if split ≤ transform then ok split else ok transform : Result U64)
-        ⦃ r => r.val = P a.val b.val ∧ r.val ≤ 2^44 ⦄ := by
-    intro x y hx hy
-    have hxl : x.val ≤ 2^22 := by omega
-    have hyl : y.val ≤ 2^22 := by omega
-    have hsum : a.val + b.val = x.val + y.val := by omega
-    have hmul : a.val * b.val = x.val * y.val := by rw [hx, hy, mul_comm (max _ _), min_mul_max]
-    unfold P
-    rw [← hx, ← hy, hsum, hmul]
-    split
-    · next hs =>
-      have hs' : y.val ≤ 56 := by scalar_tac
-      have : x.val * y.val ≤ 2^22 * 2^22 := Nat.mul_le_mul hxl hyl
-      step as ⟨r, hr⟩
-      rw [ite_eq_left hs']
-      exact ⟨hr, by omega⟩
-    · next hs =>
-      have hs' : ¬ y.val ≤ 56 := by scalar_tac
-      rw [ite_eq_right hs']
-      step as ⟨i, hi⟩
-      step as ⟨i1, hi1⟩
-      step with square_root_spec as ⟨i2, hi2⟩
-      have hroot : i2.val ≤ 2^15 := by
-        rw [hi2, hi1, ← Nat.lt_succ_iff, Nat.sqrt_lt]; omega
-      have : i.val * i2.val ≤ (15 * 2^22) * 2^15 := Nat.mul_le_mul (by omega) hroot
-      step as ⟨i3, hi3⟩
-      step as ⟨sp, hsp⟩
-      step as ⟨len, hlen⟩
-      step as ⟨i4, hi4⟩
-      obtain ⟨hz, hl⟩ := leading_zeros_spec (n := len) (by omega)
-      have hl2 : Nat.log2 len.val < 24 := (Nat.log2_lt (by omega)).mpr (by omega)
-      simp only [lift, bind_ok]
-      step as ⟨i6, hi6⟩
-      have hi7 : (core.convert.num.FromU64U32.from i6).val = Nat.log2 len.val + 1 := by
-        rw [core.convert.num.FromU64U32.from_val_eq]; omega
-      have : i4.val * (core.convert.num.FromU64U32.from i6).val ≤ (33 * 2^23) * 24 :=
-        Nat.mul_le_mul (by omega) (by omega)
-      step as ⟨i8, hi8⟩
-      step as ⟨tr, htr⟩
-      have e1 : sp.val = 15 * x.val * Nat.sqrt (256 * y.val) / 32 := by rw [hsp, hi3, hi, hi2, hi1]
-      have e2 : tr.val = 33 * (x.val + y.val) * (Nat.log2 (x.val + y.val) + 1) / 4 := by
-        rw [htr, hi8, hi4, hi7, hlen]
-      rw [← e1, ← e2]
-      split
-      · next hc => simp only [WP.spec_ok]; constructor <;> [skip; skip] <;> scalar_tac
-      · next hc => simp only [WP.spec_ok]; constructor <;> [skip; skip] <;> scalar_tac
-  unfold cost.product_work
-  split
-  · next h => simp only [bind_ok]; exact main a b (by scalar_tac) (by scalar_tac)
-  · next h => simp only [bind_ok]; exact main b a (by scalar_tac) (by scalar_tac)
+theorem max_words : cost.MAX_WORDS ⦃ m => m.val = 2^22 ⦄ := by
+  unfold cost.MAX_WORDS
+  step as ⟨m, h⟩; rw [h]; simp [U64.size, U64.numBits]
 
-/-- `product`: the price of `mul`, for numbers of at most 2^28 bits. -/
+/-- The three methods' work, for the longer factor `x` and the shorter one `y`. -/
+private def ordered (x y : U64) : Result U64 :=
+  if y ≤ 56#u64 then x * y
+  else do
+    let i ← 15#u64 * x
+    let i1 ← 256#u64 * y
+    let i2 ← cost.square_root i1
+    let i3 ← i * i2
+    let split ← i3 / 32#u64
+    let length ← x + y
+    let i4 ← 33#u64 * length
+    let i5 ← lift (core.num.U64.leading_zeros length)
+    let i6 ← 64#u32 - i5
+    let i7 ← lift (core.convert.num.FromU64U32.from i6)
+    let i8 ← i4 * i7
+    let transform ← i8 / 4#u64
+    if split ≤ transform then ok split else ok transform
+
+private theorem ordered_spec {a b : U64} (x y : U64) (ha1 : 1 ≤ a.val) (hx : x.val = max a.val b.val)
+    (hy : y.val = min a.val b.val) (hxl : x.val ≤ 2^22) : ordered x y ⦃ r => r.val = P a.val b.val ∧ r.val ≤ 2^44 ⦄ := by
+  unfold ordered
+  have hyl : y.val ≤ 2^22 := by omega
+  have hsum : a.val + b.val = x.val + y.val := by omega
+  have hmul : a.val * b.val = x.val * y.val := by rw [hx, hy, mul_comm (max _ _), min_mul_max]
+  unfold P
+  rw [← hx, ← hy, hsum, hmul]
+  split
+  · next hs =>
+    have hs' : y.val ≤ 56 := by scalar_tac
+    have : x.val * y.val ≤ 2^22 * 2^22 := Nat.mul_le_mul hxl hyl
+    step as ⟨r, hr⟩
+    rw [ite_eq_left hs']
+    exact ⟨hr, by omega⟩
+  · next hs =>
+    have hs' : ¬ y.val ≤ 56 := by scalar_tac
+    rw [ite_eq_right hs']
+    step as ⟨i, hi⟩
+    step as ⟨i1, hi1⟩
+    step with square_root_spec as ⟨i2, hi2⟩
+    have hroot : i2.val ≤ 2^15 := by
+      rw [hi2, hi1, ← Nat.lt_succ_iff, Nat.sqrt_lt]; omega
+    have : i.val * i2.val ≤ (15 * 2^22) * 2^15 := Nat.mul_le_mul (by omega) hroot
+    step as ⟨i3, hi3⟩
+    step as ⟨sp, hsp⟩
+    step as ⟨len, hlen⟩
+    step as ⟨i4, hi4⟩
+    obtain ⟨hz, hl⟩ := leading_zeros_spec (n := len) (by omega)
+    have hl2 : Nat.log2 len.val < 24 := (Nat.log2_lt (by omega)).mpr (by omega)
+    simp only [lift, bind_ok]
+    step as ⟨i6, hi6⟩
+    have hi7 : (core.convert.num.FromU64U32.from i6).val = Nat.log2 len.val + 1 := by
+      rw [core.convert.num.FromU64U32.from_val_eq]; omega
+    have : i4.val * (core.convert.num.FromU64U32.from i6).val ≤ (33 * 2^23) * 24 :=
+      Nat.mul_le_mul (by omega) (by omega)
+    step as ⟨i8, hi8⟩
+    step as ⟨tr, htr⟩
+    have e1 : sp.val = 15 * x.val * Nat.sqrt (256 * y.val) / 32 := by rw [hsp, hi3, hi, hi2, hi1]
+    have e2 : tr.val = 33 * (x.val + y.val) * (Nat.log2 (x.val + y.val) + 1) / 4 := by
+      rw [htr, hi8, hi4, hi7, hlen]
+    rw [← e1, ← e2]
+    split
+    · next hc => simp only [WP.spec_ok]; constructor <;> [skip; skip] <;> scalar_tac
+    · next hc => simp only [WP.spec_ok]; constructor <;> [skip; skip] <;> scalar_tac
+
+/-- The work of a product: the reference's up to 2^22 words, and the most a `u64` holds above that. -/
+theorem product_work_spec (a b : U64) (ha1 : 1 ≤ a.val) :
+    cost.product_work a b ⦃ r => (max a.val b.val ≤ 2^22 → r.val = P a.val b.val ∧ r.val ≤ 2^44) ∧
+      (2^22 < max a.val b.val → r.val = 2^64 - 1) ⦄ := by
+  have h : cost.product_work a b = (do
+      let (x, y) ← if a ≥ b then ok (a, b) else ok (b, a)
+      let m ← cost.MAX_WORDS
+      if x > m then ok core.num.U64.MAX else ordered x y) := rfl
+  obtain ⟨m, hm, hm2⟩ := Bigint.of_spec max_words
+  have both : ∀ x y : U64, x.val = max a.val b.val → y.val = min a.val b.val →
+      (if x > m then ok core.num.U64.MAX else ordered x y) ⦃ r =>
+        (max a.val b.val ≤ 2^22 → r.val = P a.val b.val ∧ r.val ≤ 2^44) ∧
+        (2^22 < max a.val b.val → r.val = 2^64 - 1) ⦄ := by
+    intro x y hx hy
+    split
+    · next h =>
+      have h : 2^22 < x.val := by scalar_tac
+      rw [WP.spec_ok]
+      exact ⟨fun h' => absurd h' (by omega), fun _ => rfl⟩
+    · next h =>
+      have h : x.val ≤ 2^22 := by scalar_tac
+      apply WP.spec_mono (ordered_spec x y ha1 hx hy h)
+      intro r hr
+      exact ⟨fun _ => hr, fun h' => absurd h' (by omega)⟩
+  rw [h, hm]
+  split
+  · next h => simp only [bind_ok]; exact both a b (by scalar_tac) (by scalar_tac)
+  · next h => simp only [bind_ok]; exact both b a (by scalar_tac) (by scalar_tac)
+
+/-- `product`, for every size: the price of `mul` up to 2^28 bits, and more than any budget above. -/
+theorem product_figure (a b : U64) : cost.product a b ⦃ c => Is c (productFigure a.val b.val) ⦄ := by
+  unfold cost.product
+  have ha : a.val < 2^64 := a.hBounds
+  have hb : b.val < 2^64 := b.hBounds
+  have h1 := W_le (n := a.val) (k := 2^58) (by omega) (by norm_num)
+  have h2 := W_le (n := b.val) (k := 2^58) (by omega) (by norm_num)
+  have h3 := W_pos a.val
+  have hW : max (W a.val) (W b.val) ≤ 2^22 ↔ max a.val b.val ≤ 2^28 := by unfold W; omega
+  have hB : B = 2^28 := rfl
+  step with words_spec as ⟨v, hv⟩
+  step with words_spec as ⟨w, hw⟩
+  step with (product_work_spec v w (by omega)) as ⟨p, hp, hf⟩
+  simp only [lift, bind_ok]
+  step as ⟨j, hj⟩
+  have hs := Meter.saturating_add_val cost.CALL p
+  have hc : cost.CALL.val = 16 := by simp [cost.CALL]
+  rw [hv, hw] at hp hf
+  unfold productFigure Is
+  split
+  · next h =>
+    obtain ⟨h4, h5⟩ := hp (hW.mpr (hB ▸ h))
+    refine ⟨?_, by simp only [productPrice]; omega⟩
+    show (core.num.U64.saturating_add cost.CALL p).val = 16 + P (W a.val) (W b.val)
+    rw [hs, hc, Meter.top]; omega
+  · next h =>
+    have h4 := hf (by by_contra h'; exact h (hB ▸ hW.mp (not_lt.mp h')))
+    refine ⟨?_, by show j.val = W a.val + W b.val; omega⟩
+    show (core.num.U64.saturating_add cost.CALL p).val = 2^64 - 1
+    rw [hs, hc, Meter.top]; omega
+
+/-- The same, for the sizes this crate's numbers have. -/
 theorem product_spec (a b : U64) (ha : a.val ≤ 2^28) (hb : b.val ≤ 2^28) :
     cost.product a b ⦃ c => Is c (productPrice a.val b.val) ⦄ := by
-  unfold cost.product
-  have h1 := W_le (n := a.val) (k := 2^22) (by omega) (by norm_num)
-  have h2 := W_le (n := b.val) (k := 2^22) (by omega) (by norm_num)
-  have h3 := W_pos a.val
-  step with words_spec as ⟨v, hv⟩
-  step with words_spec as ⟨w, hw⟩
-  step with (product_work_spec v w (by omega) (by omega) (by omega)) as ⟨p, hp, hl⟩
-  step as ⟨i, hi⟩
-  · simp [cost.CALL]; scalar_tac
-  step as ⟨j, hj⟩
-  simp_all [Is, productPrice, cost.CALL]
+  have h := product_figure a b
+  have hB : B = 2^28 := rfl
+  unfold productFigure at h
+  rwa [ite_eq_left (by omega)] at h
 
-/-- `exact_division`: the price of `from_ratio`. -/
-theorem exact_division_spec (a b : U64) (ha : a.val ≤ 2^28) (hb : b.val ≤ 2^28) :
-    cost.exact_division a b ⦃ c =>
-      Is c ⟨16 + W a.val + W b.val + 2 * P (W a.val) (W b.val), 2 * (W a.val + W b.val)⟩ ⦄ := by
+/-- `exact_division`, for every size: the price of `from_ratio` up to 2^28 bits, and more than any budget above. -/
+theorem exact_division_figure (a b : U64) : cost.exact_division a b ⦃ c => Is c (divisionFigure a.val b.val) ⦄ := by
   unfold cost.exact_division
-  have h1 := W_le (n := a.val) (k := 2^22) (by omega) (by norm_num)
-  have h2 := W_le (n := b.val) (k := 2^22) (by omega) (by norm_num)
+  have ha : a.val < 2^64 := a.hBounds
+  have hb : b.val < 2^64 := b.hBounds
+  have h1 := W_le (n := a.val) (k := 2^58) (by omega) (by norm_num)
+  have h2 := W_le (n := b.val) (k := 2^58) (by omega) (by norm_num)
   have h3 := W_pos a.val
+  have hW : max (W a.val) (W b.val) ≤ 2^22 ↔ max a.val b.val ≤ 2^28 := by unfold W; omega
+  have hB : B = 2^28 := rfl
+  have hc : cost.CALL.val = 16 := by simp [cost.CALL]
   step with words_spec as ⟨v, hv⟩
   step with words_spec as ⟨w, hw⟩
+  step with (product_work_spec v w (by omega)) as ⟨p, hp, hf⟩
   step as ⟨i, hi⟩
-  · simp [cost.CALL]; scalar_tac
   step as ⟨j, hj⟩
-  · simp [cost.CALL] at hi; scalar_tac
-  step with (product_work_spec v w (by omega) (by omega) (by omega)) as ⟨p, hp, hl⟩
+  simp only [lift, bind_ok]
   step as ⟨k, hk⟩
-  step as ⟨l, hl'⟩
-  · simp [cost.CALL] at hi; scalar_tac
-  step as ⟨m, hm⟩
-  step as ⟨n, hn⟩
-  simp_all [Is, cost.CALL]
+  step as ⟨l, hl⟩
+  have hs1 := Meter.saturating_add_val j p
+  have hs2 := Meter.saturating_add_val (core.num.U64.saturating_add j p) p
+  rw [hv, hw] at hp hf
+  unfold divisionFigure Is
+  split
+  · next h =>
+    obtain ⟨h4, h5⟩ := hp (hW.mpr (hB ▸ h))
+    refine ⟨?_, by simp only [divisionPrice]; omega⟩
+    show (core.num.U64.saturating_add (core.num.U64.saturating_add j p) p).val = 16 + W a.val + W b.val + 2 * P (W a.val) (W b.val)
+    rw [hs2, hs1, Meter.top]; omega
+  · next h =>
+    have h4 := hf (by by_contra h'; exact h (hB ▸ hW.mp (not_lt.mp h')))
+    refine ⟨?_, by show l.val = 2 * (W a.val + W b.val); omega⟩
+    show (core.num.U64.saturating_add (core.num.U64.saturating_add j p) p).val = 2^64 - 1
+    rw [hs2, hs1, Meter.top]; omega
+
+theorem exact_division_spec (a b : U64) (ha : a.val ≤ 2^28) (hb : b.val ≤ 2^28) :
+    cost.exact_division a b ⦃ c => Is c (divisionPrice a.val b.val) ⦄ := by
+  have h := exact_division_figure a b
+  have hB : B = 2^28 := rfl
+  unfold divisionFigure at h
+  rwa [ite_eq_left (by omega)] at h
 
 end Costs

@@ -17,6 +17,10 @@ import Proofs.FromRatio
 #proved numerics.cost.words_of_bits by Meter.words_of_bits_spec
 #proved numerics.cost.words by Meter.words_spec
 #proved numerics.cost.plus by Meter.plus_spec
+#proved numerics.cost.one_pass by Costs.one_pass_spec
+#proved numerics.cost.sum by Costs.sum_spec
+#proved numerics.cost.product by Costs.product_figure
+#proved numerics.cost.exact_division by Costs.exact_division_figure
 #proved numerics.meter.Refusal.Insts.CoreConvertFromStop.from by Dyadics.refusal_from
 
 -- `Dyadic`, gate N1.
@@ -32,6 +36,8 @@ import Proofs.FromRatio
 #proved numerics.dyadic.Dyadic.add_cost by Dyadics.add_cost_spec
 #proved numerics.dyadic.Dyadic.add by Dyadics.add_spec
 #proved numerics.dyadic.Dyadic.sub by Dyadics.sub_spec
+#proved numerics.dyadic.Dyadic.midpoint_cost by Dyadics.midpoint_cost_spec
+#proved numerics.dyadic.Dyadic.midpoint by Dyadics.midpoint_spec
 #proved numerics.dyadic.Dyadic.mul_cost by Dyadics.mul_cost_spec
 #proved numerics.dyadic.Dyadic.mul by Dyadics.mul_spec
 #proved numerics.dyadic.Dyadic.mul_int_cost by Dyadics.mul_int_cost_spec

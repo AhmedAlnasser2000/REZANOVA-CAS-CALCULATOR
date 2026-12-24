@@ -48,6 +48,12 @@ def onePass (n : ℕ) : Price := ⟨16 + W n, W n⟩
 def sumPrice (span : ℕ) : Price := ⟨16 + 2 * W span, 2 * W span⟩
 def productPrice (a b : ℕ) : Price := ⟨16 + P (W a) (W b), W a + W b⟩
 
+def divisionPrice (a b : ℕ) : Price := ⟨16 + W a + W b + 2 * P (W a) (W b), 2 * (W a + W b)⟩
+
+/-- The public figures for plain integers, for every size a `u64` holds. Above 2^28 bits no budget covers the work. -/
+def productFigure (a b : ℕ) : Price := if max a b ≤ B then productPrice a b else ⟨2^64 - 1, W a + W b⟩
+def divisionFigure (a b : ℕ) : Price := if max a b ≤ B then divisionPrice a b else ⟨2^64 - 1, 2 * (W a + W b)⟩
+
 /-! ### When an operation refuses (`none`) and what it charges (§3, §4) -/
 
 /-- `new(m, e)`. -/
@@ -68,6 +74,10 @@ def addPrice (x y : Num) : Option Price :=
   else if x.e = y.e then
     if X ≤ x.e + max (bits x.m) (bits y.m) then none else some (sumPrice (max (bits x.m) (bits y.m) + 1))
   else if B < span x y then none else some (sumPrice (span x y).toNat)
+
+/-- `midpoint`: the sum, whose exponent must have room for one step down. -/
+def midpointPrice (x y : Num) : Option Price :=
+  if x.e = 1 - X ∨ y.e = 1 - X then none else addPrice x y
 
 /-- `mul`. -/
 def mulPrice (x y : Num) : Option Price :=
@@ -92,7 +102,7 @@ def comparePrice (x y : Num) : Price :=
 /-- `from_ratio(n, d)`. -/
 def fromRatioPrice (n d : ℤ) : Option Price :=
   if B < bits n ∨ B < bits d then none
-  else some ⟨16 + W (bits n) + W (bits d) + 2 * P (W (bits n)) (W (bits d)), 2 * (W (bits n) + W (bits d))⟩
+  else some (divisionPrice (bits n) (bits d))
 
 /-- `to_ratio`: the words of both results. -/
 def toRatioPrice (x : Num) : Option Price :=

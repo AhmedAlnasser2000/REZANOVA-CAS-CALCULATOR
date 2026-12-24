@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Golden cases for the exact numbers of gate N1, from Python's integers and the text of n1-spec.md. No Rust code is used.
+"""Golden cases for the exact numbers of gate N1, and for what its proofs assume about bigint (`facts`), from Python's integers and the text of n1-spec.md. No Rust code is used.
 Usage: golden.py <golden folder>: replaces the lines of these operations at the end of cases.txt and expected.txt."""
 import random, sys
 from math import isqrt
@@ -52,6 +52,20 @@ def answer(line):
             if span > MAX: return RANGE
         low, w = min(e, f), W(span)
         return show(short((m << (e - low)) + (n << (f - low)), low)), 16 + 2 * w, 2 * w
+    if op == 'mid':
+        if 1 - LIMIT in (number(a[0])[1], number(a[1])[1]): return RANGE
+        total, *cost = answer(f'add {a[0]} {a[1]}')
+        if total == 'range': return RANGE
+        (m, e), (n, f) = number(a[0]), number(a[1]); low = min(e, f) if m and n else e if m else f
+        x = (m << (e - low) if m else 0) + (n << (f - low) if n else 0)
+        return show(short(x, low - 1)), *cost
+    if op == 'price':  # the figures for plain integers, for every size a u64 holds
+        w = [W(int(b)) for b in a[1:]]; top = (1 << 64) - 1
+        if a[0] == 'pass': return f'{16 + w[0]}:{w[0]}', 0, 0
+        if a[0] == 'sum': return f'{16 + 2 * w[0]}:{2 * w[0]}', 0, 0
+        far = max(w) > 1 << 22; p = 0 if far else P(*w)
+        if a[0] == 'product': return f'{top if far else 16 + p}:{sum(w)}', 0, 0
+        return f'{top if far else 16 + sum(w) + 2 * p}:{2 * sum(w)}', 0, 0
     if op == 'mul':
         (m, e), (n, f) = number(a[0]), number(a[1])
         if m and n and (bits(m) + bits(n) > MAX or abs(e + f) >= LIMIT): return RANGE
@@ -89,6 +103,14 @@ def answer(line):
         return f'{written(n)}/{written(d)}', 16 + w, w
     if op == 'log':
         m, e = number(a[0]); return (str(e + bits(m) - 1) if m else 'none'), 0, 0
+    if op == 'facts':  # A1 to A6 of proofs/numerics/ASSUMPTIONS.md, all from the two numbers and the shift
+        x, y, k = integer(a[0]), integer(a[1]), int(a[2])
+        q, r = divmod(abs(x), abs(y)) if y else (0, 0)
+        q, r = (q if (x < 0) == (y < 0) else -q), (-r if x < 0 else r)
+        yes = lambda c: 'yes' if c else 'no'
+        parts = [yes(x == 0), yes(x & 1), (x > 0) - (x < 0), bits(x), zeros(x) if x else 'none', yes(x == y), 'less' if x < y else 'equal' if x == y else 'greater',
+                 *map(written, (x, k, x << k, x >> k, -x, x + y, x - y, x * y)), *(map(written, (q, r)) if y else ('none',))]
+        return ' '.join(map(str, parts)), 0, 0
     raise ValueError(line)
 
 cases = []
@@ -99,7 +121,7 @@ LARGE = [12160, 12161, 24320, 40000, 61505, 66000, 120000]
 for b in SIZES + LARGE:
     a, c = f'{mant(b)}@{random.randrange(-200, 200)}', f'{mant(max(1, b - random.randrange(0, 40)))}@{random.randrange(-200, 200)}'
     same = a.split('@')[1]
-    cases += [f'{op} {a} {c}' for op in ('add', 'sub', 'mul')] + [f'cmp {a} {c}', f'add {a} {mant(b)}@{same}', f'sub {a} {mant(b)}@{same}', f'sub {a} {a}', f'cmp {a} {a}', f'eq {a} {a}',
+    cases += [f'{op} {a} {c}' for op in ('add', 'sub', 'mul', 'mid')] + [f'cmp {a} {c}', f'add {a} {mant(b)}@{same}', f'sub {a} {mant(b)}@{same}', f'sub {a} {a}', f'cmp {a} {a}', f'eq {a} {a}',
               f'muli {a} {random.randrange(-1 << 63, 1 << 63)}', f'mul2 {a} {random.randrange(-1000, 1000)}', f'log {a}', f'frac {a}']
     if b <= 4096: cases += [f'mul {a} {mant(4097 - b)}@7', f'add {a} {mant(7)}@{random.randrange(-3000, 3000)}']
 # Full or nearly full cancellation, and carries through every digit: neighbours of powers of two.
@@ -115,20 +137,33 @@ cases += ['ratio 0 7', 'ratio 7 0', 'ratio 0 0', 'ratio -6 -3', 'ratio 6 -3', 'r
 # Zero in every place.
 Z, B = '0@0', f'1@{LIMIT-1}'
 for x in (Z, '5@-3', B, f'-7@{1-LIMIT}'):
-    for op in ('add', 'sub', 'mul', 'cmp', 'eq'): cases += [f'{op} {Z} {x}', f'{op} {x} {Z}']
+    for op in ('add', 'sub', 'mul', 'cmp', 'eq', 'mid'): cases += [f'{op} {Z} {x}', f'{op} {x} {Z}']
     cases += [f'muli {x} 0', f'mul2 {x} 0', f'log {x}']
 cases += [f'new 0 {e}' for e in (0, (1 << 63) - 1, -(1 << 63), LIMIT)]
 # Every limit of the range, from both sides.
 T = LIMIT - 1
 cases += [f'new {m} {e}' for m in (1, -3, 2, -6, 1 << 40) for e in (T, T - 1, T - 2, T - 39, T - 40, T - 41, LIMIT, -T, -LIMIT, (1 << 63) - 1, -(1 << 63))]
 for m, e, n, f in [(1, T, 1, T), (1, T-1, 1, T-1), (3, T-2, 1, T-2), (3, T-1, 1, T-1), (1, T, 1, -T), (1, MAX-2, 1, 0), (1, MAX-1, 1, 0), (1, MAX, 1, 0), (1, MAX+1, 1, 0), (1, 0, -1, MAX-1), (-1, -T, 1, MAX-2-T), (7, 1 << 40, 7, 0)]:
-    cases += [f'{op} {m}@{e} {n}@{f}' for op in ('add', 'sub', 'cmp')] if max(e, f) - min(e, f) != MAX - 2 else [f'cmp {m}@{e} {n}@{f}']
+    cases += [f'{op} {m}@{e} {n}@{f}' for op in ('add', 'sub', 'cmp', 'mid')] if max(e, f) - min(e, f) != MAX - 2 else [f'cmp {m}@{e} {n}@{f}']
 for e, f in [(T, 0), (T, 1), (T-1, 1), (-T, 0), (-T, -1), (T, -T), (-T, -T), (T, T)]: cases += [f'mul 3@{e} -5@{f}', f'mul2 3@{e} {f}']
 cases += [f'muli 3@{T-d} {k}' for d in (62, 63, 64) for k in (1, -2, -(1 << 63), (1 << 63) - 1)]
 cases += [f'mul2 {m}@{e} {k}' for m, e in ((3, 5), (-3, -5), (1, T), (1, -T)) for k in ((1 << 63) - 1, -(1 << 63), 1, -1)]
 cases += [f'frac 1@{e}' for e in (MAX, MAX + 1, -MAX, T, -T)]
+# What the proofs assume about bigint: sizes around the digits and around each method for products, and special forms.
+def fact(x, y, k): cases.append(f'facts {x} {y} {k}')
+for b in SIZES + LARGE:
+    fact(mant(b), mant(b), random.randrange(0, 200)); fact(mant(b), mant(max(1, b // 2)), 64); fact(mant(max(1, b // 3)), mant(b), 32); fact(f'~{b}:9', f'~{b}:9', b)
+for k in (0, 1, 31, 32, 33, 63, 64, 65, 96, 128, 192, 1000):
+    p = 1 << k
+    for x, y in ((p, p - 1), (p - 1, -p), (-p, p + 1), (-p - 1, -p), (p, -1), (1 - p, 1)): fact(x, y, k)
+for x, y in ((0, 0), (0, 5), (-5, 0), (1, 1), (-7, 2), (7, -2), (-7, -2), (-(1 << 63), -1)): fact(x, y, 3)
+# Midpoints: of neighbours, of a number and its negative, and at the lowest exponent, which cannot be halved.
+for x, y in (('3@0', '4@0'), ('3@0', '3@0'), ('-7@2', '7@2'), ('1@40', '1@-40'), (f'1@{1-LIMIT}', '0@0'), (f'1@{2-LIMIT}', '0@0'), (f'3@{2-LIMIT}', f'1@{2-LIMIT}'), (f'3@{2-LIMIT}', f'1@{1-LIMIT}')): cases += [f'mid {x} {y}', f'mid {y} {x}']
+# The figures for plain integers: around each switch, at X2's largest products, at this crate's limit and far above it.
+EDGES = [0, 1, 64, 65, 3584, 3585, 120000, 1 << 26, 64129152, (1 << 28) - 1, 1 << 28, (1 << 28) + 1, 1 << 40, (1 << 64) - 1]
+cases += [f'price {k} {b}' for k in ('pass', 'sum') for b in EDGES] + [f'price {k} {b} {c}' for k in ('product', 'division') for b in EDGES for c in (1, 3585, 44877888, 1 << 28, (1 << 28) + 1)]
 cases = list(dict.fromkeys(cases))
-folder = sys.argv[1]; OPS = ('new', 'add', 'sub', 'mul', 'muli', 'mul2', 'cmp', 'eq', 'ratio', 'frac', 'log')
+folder = sys.argv[1]; OPS = ('new', 'add', 'sub', 'mul', 'muli', 'mul2', 'cmp', 'eq', 'ratio', 'frac', 'log', 'facts', 'mid', 'price')
 old_c, old_e = (open(f'{folder}/{f}.txt').read().splitlines() for f in ('cases', 'expected'))
 keep = [(c, e) for c, e in zip(old_c, old_e) if c.split(' ')[0] not in OPS]
 new = [(c, '\t'.join(map(str, answer(c)))) for c in cases]

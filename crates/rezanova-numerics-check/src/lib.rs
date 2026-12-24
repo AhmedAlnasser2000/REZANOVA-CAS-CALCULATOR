@@ -8,7 +8,7 @@
 //! result line, and 2 with no output for input that is not UTF-8.
 
 use rezanova_bigint::BigInt;
-use rezanova_numerics::cost::{COST_MODEL_VERSION, Cost, words, words_of_bits};
+use rezanova_numerics::cost::{self, COST_MODEL_VERSION, Cost, words, words_of_bits};
 use rezanova_numerics::{Budget, Counting, Dyadic, Meter, Refusal, Stop, Unmetered};
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -24,10 +24,11 @@ use std::cmp::Ordering;
 /// - `budget <work>:<words> <work>:<words> …`: a budget, then the charges on it, each `ok`, `work` or `memory`, then
 ///   what is left.
 ///
-/// - `new <integer> <exponent>`, `add`, `sub`, `mul`, `cmp`, `eq` `<number> <number>`, `muli` and `mul2`
+/// - `new <integer> <exponent>`, `add`, `sub`, `mid`, `mul`, `cmp`, `eq` `<number> <number>`, `muli` and `mul2`
 ///   `<number> <machine integer>`, `ratio <integer> <integer>`, `frac <number>`, `log <number>`: the operations of
 ///   `Dyadic`. A refusal by the range is `range`, with nothing charged.
 ///
+/// - `price pass|sum <bits>`, `price product|division <bits> <bits>`: the figures for plain integers, `<work>:<words>`;
 /// - `facts <integer> <integer> <shift>`: every operation of `BigInt` our proofs assume something about (A1 to A6 of
 ///   `ASSUMPTIONS.md`), in one line ([`facts`]).
 ///
@@ -46,6 +47,7 @@ pub fn run_case(line: &str) -> String {
         "count" => count_case(&args[1..]),
         "budget" => budget_case(&args[1..]),
         "facts" => facts(&args[1..]),
+        "price" => price(&args[1..]),
         op => dyadic_case(op, &args[1..]),
     };
     result.unwrap_or_else(|reason| format!("error: {reason}\t0\t0"))
@@ -152,11 +154,12 @@ fn dyadic_case(op: &str, args: &[&str]) -> Result<String, &'static str> {
             let (mant, exp) = (integer(two()?.0)?, word(two()?.1)?);
             metered(|m| Dyadic::new(mant, exp, m).map(|x| shown(&x)))
         }
-        "add" | "sub" | "mul" | "cmp" | "eq" => {
+        "add" | "sub" | "mid" | "mul" | "cmp" | "eq" => {
             let (a, b) = (dyadic(two()?.0)?, dyadic(two()?.1)?);
             match op {
                 "add" => metered(|m| a.add(&b, m).map(|x| shown(&x))),
                 "sub" => metered(|m| a.sub(&b, m).map(|x| shown(&x))),
+                "mid" => metered(|m| a.midpoint(&b, m).map(|x| shown(&x))),
                 "mul" => metered(|m| a.mul(&b, m).map(|x| shown(&x))),
                 "eq" => plain(if a == b { "yes" } else { "no" }),
                 _ => metered(|m| a.compare(&b, m).map(|answer| order(answer).to_owned())),
@@ -187,6 +190,17 @@ fn dyadic_case(op: &str, args: &[&str]) -> Result<String, &'static str> {
         }
         _ => return Err("unknown operation"),
     })
+}
+
+fn price(args: &[&str]) -> Result<String, &'static str> {
+    let cost = match args {
+        ["pass", bits] => cost::one_pass(number(bits)?),
+        ["sum", bits] => cost::sum(number(bits)?),
+        ["product", a, b] => cost::product(number(a)?, number(b)?),
+        ["division", a, b] => cost::exact_division(number(a)?, number(b)?),
+        _ => return Err("unknown figure"),
+    };
+    Ok(plain(format!("{}:{}", cost.work, cost.words)))
 }
 
 fn order(order: Ordering) -> &'static str {
@@ -234,7 +248,7 @@ fn facts(args: &[&str]) -> Result<String, &'static str> {
     )))
 }
 
-fn cost(text: &str) -> Result<Cost, &'static str> {
+fn amount(text: &str) -> Result<Cost, &'static str> {
     let (work, words) = text.split_once(':').ok_or("bad cost")?;
     Ok(Cost {
         work: number(work)?,
@@ -246,7 +260,7 @@ fn cost(text: &str) -> Result<Cost, &'static str> {
 fn charge_all(meter: &mut dyn Meter, args: &[&str]) -> Result<String, &'static str> {
     let mut answers = Vec::new();
     for text in args {
-        answers.push(match meter.charge(cost(text)?) {
+        answers.push(match meter.charge(amount(text)?) {
             Ok(()) => "ok",
             Err(Stop::Work) => "work",
             Err(Stop::Memory) => "memory",
@@ -263,7 +277,7 @@ fn count_case(args: &[&str]) -> Result<String, &'static str> {
 
 fn budget_case(args: &[&str]) -> Result<String, &'static str> {
     let (first, charges) = args.split_first().ok_or("missing budget")?;
-    let start = cost(first)?;
+    let start = amount(first)?;
     let mut meter = Budget {
         work_left: start.work,
         words_left: start.words,

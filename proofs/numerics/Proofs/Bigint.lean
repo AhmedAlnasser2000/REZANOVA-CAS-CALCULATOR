@@ -82,6 +82,13 @@ structure Facts (O : Ops) where
     ∃ q r, O.div_rem x y = ok (some (q, r)) ∧ fine q ∧ fine r ∧
       val q = Int.tdiv (val x) (val y) ∧ val r = Int.tmod (val x) (val y)
 
+/-- A program that meets a postcondition returns a result that meets it. -/
+theorem of_spec {α : Type} {x : Result α} {p : α → Prop} (h : x ⦃ v => p v ⦄) : ∃ v, x = ok v ∧ p v := by
+  cases x with
+  | ret v => exact ⟨v, rfl, (WP.spec_ok v).mp h⟩
+  | vis i k => exact absurd h (by simp)
+  | div => exact absurd h (by simp)
+
 /-! ### Bit lengths -/
 
 theorem bits_zero : bits 0 = 0 := rfl

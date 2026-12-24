@@ -1,6 +1,10 @@
 numerics.cost.words_of_bits | Meter.words_of_bits_spec | Classical.choice, Quot.sound, propext | always
 numerics.cost.words | Meter.words_spec | Classical.choice, Quot.sound, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.bit_len, propext | Eq
 numerics.cost.plus | Meter.plus_spec | Classical.choice, Quot.sound, propext | always
+numerics.cost.one_pass | Costs.one_pass_spec | Classical.choice, Quot.sound, propext | always
+numerics.cost.sum | Costs.sum_spec | Classical.choice, Quot.sound, propext | always
+numerics.cost.product | Costs.product_figure | Classical.choice, Quot.sound, propext | always
+numerics.cost.exact_division | Costs.exact_division_figure | Classical.choice, Quot.sound, propext | always
 numerics.meter.Refusal.Insts.CoreConvertFromStop.from | Dyadics.refusal_from | Quot.sound, propext | always
 numerics.dyadic.Dyadic.ZERO | Dyadics.zero_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
 numerics.dyadic.Dyadic.ONE | Dyadics.one_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
@@ -14,6 +18,8 @@ numerics.dyadic.Dyadic.floor_log2_abs | Dyadics.floor_log2_abs_spec | Bigint.Fac
 numerics.dyadic.Dyadic.add_cost | Dyadics.add_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
 numerics.dyadic.Dyadic.add | Dyadics.add_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
 numerics.dyadic.Dyadic.sub | Dyadics.sub_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.midpoint_cost | Dyadics.midpoint_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.midpoint | Dyadics.midpoint_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
 numerics.dyadic.Dyadic.mul_cost | Dyadics.mul_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
 numerics.dyadic.Dyadic.mul | Dyadics.mul_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
 numerics.dyadic.Dyadic.mul_int_cost | Dyadics.mul_int_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good

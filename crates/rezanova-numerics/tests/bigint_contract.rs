@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! What our proofs assume about `rezanova-bigint` (A1 to A6 of `proofs/numerics/ASSUMPTIONS.md`), tested here with 64-bit
-//! and with 32-bit digits, against machine integers. The `facts` cases of `rezanova-numerics-check`'s golden files test
+//! What our proofs assume about `rezanova-bigint` (A1 to A6; n1-spec.md §5), tested here with 64-bit and with 32-bit
+//! digits, against machine integers. The `facts` cases of `rezanova-numerics-check`'s golden files test
 //! large numbers, in WebAssembly too, against Python's integers. A test is not a proof: each assumption goes when its
 //! proof arrives.
 

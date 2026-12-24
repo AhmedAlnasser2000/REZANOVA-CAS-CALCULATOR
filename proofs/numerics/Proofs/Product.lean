@@ -257,7 +257,7 @@ theorem mul_pow2_cost_spec {a : dyadic.Dyadic} (ha : Good H a) (k : I64) :
   have accept : ¬ ((num H a).m ≠ 0 ∧ X ≤ |(num H a).e + k.val|) →
       cost.one_pass n ⦃ c => Answer (mulPow2Price (num H a) k.val) (.Ok c) ⦄ := by
     intro h
-    step with (one_pass_spec n (by omega)) as ⟨c, hc⟩
+    step with (one_pass_spec n) as ⟨c, hc⟩
     unfold mulPow2Price; rw [ite_eq_right h, hba]; exact ⟨c, rfl, hc⟩
   have reject : H.val a.mant ≠ 0 → 2^62 ≤ |a.exp.val + k.val| →
       Answer (mulPow2Price (num H a) k.val) (.Err .Range) := by

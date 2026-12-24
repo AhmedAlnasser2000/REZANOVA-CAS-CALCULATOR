@@ -1,11 +1,12 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Copyright (c) 2026 Ahmed Faisal Alnasser
 
-/- `add` and `sub` of `Dyadic` do what `Exact.addPrice` says and give a ± b in its one form. -/
+/- `add`, `sub` and `midpoint` of `Dyadic` do what `Exact.addPrice` says and give a ± b in its one form. -/
 import Aeneas
 import Mathlib.Tactic
 import Generated.Numerics
 import Proofs.Dyadic
+import Proofs.SumPrice
 open Aeneas Aeneas.Std Result
 open numerics Bigint Exact Costs
 
@@ -14,127 +15,6 @@ set_option maxRecDepth 8192
 namespace Dyadics
 
 variable (H : Facts ops)
-
-/-! ### The price -/
-
-theorem add_cost_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
-    Priced (addPrice (num H a) (num H b)) (dyadic.Dyadic.add_cost a b) := by
-  apply priced_of_spec
-  unfold dyadic.Dyadic.add_cost
-  have hla := ha.bits_le; have hlb := hb.bits_le
-  have hea := ha.exp_lt; have heb := hb.exp_lt
-  have hma : (num H a).m = H.val a.mant := rfl
-  have hmb : (num H b).m = H.val b.mant := rfl
-  have hxa : (num H a).e = a.exp.val := rfl
-  have hxb : (num H b).e = b.exp.val := rfl
-  have hba : bits (num H a).m = bits (H.val a.mant) := rfl
-  have hbb : bits (num H b).m = bits (H.val b.mant) := rfl
-  step with (bit_len_spec H ha.fine) as ⟨n, hn, _⟩
-  step with (bit_len_spec H hb.fine) as ⟨k, hk, _⟩
-  split
-  · next h =>
-    have h0 := (word_zero hn).mp h
-    step with (one_pass_spec k (by omega)) as ⟨c, hc⟩
-    rw [show addPrice (num H a) (num H b) = some (onePass k.val) from by rw [hk, ← hmb]; same_branch addPrice]
-    exact ⟨c, rfl, hc⟩
-  · next h =>
-    have h0 : H.val a.mant ≠ 0 := fun h' => h ((word_zero hn).mpr h')
-    split
-    · next h' =>
-      have h1 := (word_zero hk).mp h'
-      step with (one_pass_spec n (by omega)) as ⟨c, hc⟩
-      rw [show addPrice (num H a) (num H b) = some (onePass n.val) from by rw [hn, ← hma]; same_branch addPrice]
-      exact ⟨c, rfl, hc⟩
-    · next h' =>
-      have h1 : H.val b.mant ≠ 0 := fun h2 => h' ((word_zero hk).mpr h2)
-      have hpa := bits_pos h0; have hpb := bits_pos h1
-      split
-      · next he =>
-        have he : a.exp.val = b.exp.val := by rw [he]
-        have hl : (if n ≥ k then ok n else ok k : Result U64) ⦃ l => l.val = max n.val k.val ⦄ := by
-          split <;> simp <;> scalar_tac
-        step with hl as ⟨l, hl⟩
-        have hc := cast_up (k := l) (by omega)
-        step as ⟨i, hi⟩
-        rw [← hi] at hc
-        simp only [exp_limit, bind_ok]
-        step as ⟨i2, hi2⟩
-        have hi2 : i2.val = 2^62 - l.val := by scalar_tac
-        split
-        · next h2 =>
-          have h2 : 2^62 - (l.val : ℤ) ≤ a.exp.val := by scalar_tac
-          rw [show addPrice (num H a) (num H b) = none from by same_branch addPrice, WP.spec_ok]
-          rfl
-        · next h2 =>
-          have h2 : a.exp.val < 2^62 - (l.val : ℤ) := by scalar_tac
-          step as ⟨i3, hi3⟩
-          step with (sum_spec i3 (by omega)) as ⟨c, hc'⟩
-          rw [show addPrice (num H a) (num H b) = some (sumPrice i3.val) from by
-            rw [hi3, hl, hn, hk, ← hma, ← hmb]; same_branch addPrice]
-          exact ⟨c, rfl, hc'⟩
-      · next he =>
-        have he : a.exp.val ≠ b.exp.val := fun h => he (IScalar.eq_of_val_eq h)
-        have hg : (if a.exp > b.exp then do
-              let i ← a.exp - b.exp
-              ok (i, n, k)
-            else do
-              let i ← b.exp - a.exp
-              ok (i, k, n) : Result (I64 × U64 × U64))
-            ⦃ r => r.1.val = |a.exp.val - b.exp.val| ∧
-              r.1.val + r.2.1.val + min a.exp.val b.exp.val = max a.exp.val b.exp.val + r.2.1.val ∧
-              (max (r.1.val + r.2.1.val) r.2.2.val : ℤ) =
-                max (a.exp.val + n.val) (b.exp.val + k.val) - min a.exp.val b.exp.val ∧ r.2.1.val ≤ 2^28 ∧
-              r.2.2.val ≤ 2^28 ⦄ := by
-          split
-          · next h2 =>
-            have h2 : b.exp.val < a.exp.val := by scalar_tac
-            step as ⟨i, hi⟩
-            rw [abs_of_pos (by omega)]
-            omega
-          · next h2 =>
-            have h2 : a.exp.val < b.exp.val := by
-              have : a.exp.val ≤ b.exp.val := by scalar_tac
-              omega
-            step as ⟨i, hi⟩
-            rw [abs_of_neg (by omega)]
-            omega
-        step with hg as ⟨gap, high, low, h2, h3, h4, h5, h6⟩
-        have hgp : 0 < gap.val := by rw [h2]; exact abs_pos.mpr (by omega)
-        have hc := cast_down (k := gap) (by omega)
-        step as ⟨g, hg'⟩
-        rw [← hg'] at hc
-        simp only [max_bits, bind_ok]
-        split
-        · next h7 =>
-          have h7 : 2^28 < g.val := by scalar_tac
-          have : (B:ℤ) < span (num H a) (num H b) := by
-            have := B_eq
-            simp only [span, hma, hmb, hxa, hxb, ← hn, ← hk]; omega
-          rw [show addPrice (num H a) (num H b) = none from by same_branch addPrice, WP.spec_ok]
-          rfl
-        · next h7 =>
-          have h7 : g.val ≤ 2^28 := by scalar_tac
-          step as ⟨i1, hi1⟩
-          have hl : (if i1 ≥ low then ok i1 else ok low : Result U64) ⦃ l => l.val = max i1.val low.val ⦄ := by
-            split <;> simp <;> scalar_tac
-          step with hl as ⟨l, hl⟩
-          have hl' : l.val ≤ 2^30 := by omega
-          step as ⟨sp, hsp⟩
-          have hs : (sp.val : ℤ) = span (num H a) (num H b) := by
-            simp only [span, hma, hmb, hxa, hxb, ← hn, ← hk]; omega
-          split
-          · next h8 =>
-            have h8 : 2^28 < sp.val := by scalar_tac
-            have : (B:ℤ) < span (num H a) (num H b) := by have := B_eq; omega
-            rw [show addPrice (num H a) (num H b) = none from by same_branch addPrice, WP.spec_ok]
-            rfl
-          · next h8 =>
-            have h8 : sp.val ≤ 2^28 := by scalar_tac
-            have : ¬ (B:ℤ) < span (num H a) (num H b) := by have := B_eq; omega
-            step with (sum_spec sp (by omega)) as ⟨c, hc'⟩
-            rw [show addPrice (num H a) (num H b) = some (sumPrice sp.val) from by
-              rw [show sp.val = (span (num H a) (num H b)).toNat by omega]; same_branch addPrice]
-            exact ⟨c, rfl, hc'⟩
 
 /-! ### The work -/
 
@@ -160,7 +40,8 @@ theorem aligned_valid {z m n f : ℤ} {k : ℕ} (hz : z = m * 2^k + n) (hk : 0 <
 theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minus : Bool)
     (hp : addPrice (num H a) (num H b) ≠ none) :
     dyadic.Dyadic.combine a b minus ⦃ d =>
-      Good H d ∧ value H d = value H a + sgn minus * value H b ⦄ := by
+      Good H d ∧ value H d = value H a + sgn minus * value H b ∧
+        (H.val d.mant ≠ 0 → min a.exp.val b.exp.val ≤ d.exp.val) ⦄ := by
   unfold dyadic.Dyadic.combine dyadic.Dyadic.is_zero
   have hla := ha.bits_le; have hlb := hb.bits_le
   have hea := ha.exp_lt; have heb := hb.exp_lt
@@ -187,7 +68,7 @@ theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minu
   · next h =>
     have h1 : H.val b.mant = 0 := by rw [hz] at h; simpa using h
     rw [clone_spec H ha.fine, WP.spec_ok]
-    exact ⟨ha, by rw [vb, h1]; simp⟩
+    exact ⟨ha, by rw [vb, h1]; simp, fun _ => min_le_left _ _⟩
   · next h =>
     have h1 : H.val b.mant ≠ 0 := by rw [hz] at h; simpa using h
     have hoddb := hb.odd h1
@@ -196,9 +77,10 @@ theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minu
     · next h' =>
       have h0 : H.val a.mant = 0 := by rw [hz'] at h'; simpa using h'
       have key : ∀ y : Big, H.fine y → H.val y = sgn minus * H.val b.mant →
-          Good H { b with mant := y } ∧ value H { b with mant := y } = value H a + sgn minus * value H b := by
+          Good H { b with mant := y } ∧ value H { b with mant := y } = value H a + sgn minus * value H b ∧
+            (H.val y ≠ 0 → min a.exp.val b.exp.val ≤ b.exp.val) := by
         intro y hf hv
-        refine ⟨⟨hf, Or.inr ⟨?_, ?_, heb⟩⟩, ?_⟩
+        refine ⟨⟨hf, Or.inr ⟨?_, ?_, heb⟩⟩, ?_, fun _ => min_le_right _ _⟩
         · show H.val y % 2 = 1; rw [hv]; exact sgn_odd minus hoddb
         · show bits (H.val y) ≤ 2^28; rw [hv, bits_sgn]; exact hlb
         · show (H.val y : ℚ) * 2^b.exp.val = _
@@ -227,8 +109,11 @@ theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minu
           rw [hv]; omega
         step with (shortest_spec H hf (by omega) (e := a.exp) (fun hx => ⟨hea.1, fun t ht => by
           have := zeros_lt hx ht
-          omega, Or.inr heven⟩)) as ⟨d, hg, hval, _⟩
-        refine ⟨hg, ?_⟩
+          omega, Or.inr heven⟩)) as ⟨d, hg, hval, hx0, hx1⟩
+        refine ⟨hg, ?_, fun hd => ?_⟩
+        swap
+        · obtain ⟨t, ht, -⟩ := hx1 (fun h => hd (hx0 h))
+          omega
         rw [hval, va, vb, ← he]
         show (H.val x : ℚ) * 2^a.exp.val = _
         rw [hv]; push_cast; ring
@@ -249,7 +134,7 @@ theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minu
           have hby : bits (H.val y) = bits (H.val a.mant) + g.val := by rw [hvy, bits_shift h0]
           step with (signed_sum_spec H hfy hb.fine (by omega) (by omega) minus) as ⟨x, hf, hv⟩
           refine ⟨⟨hf, aligned_valid (m := H.val a.mant) (n := sgn minus * H.val b.mant) (k := g.val)
-            (by rw [hv, hvy]) (by omega) h0 (sgn_odd minus hoddb) (by rw [bits_sgn]; omega) heb⟩, ?_⟩
+            (by rw [hv, hvy]) (by omega) h0 (sgn_odd minus hoddb) (by rw [bits_sgn]; omega) heb⟩, ?_, fun _ => min_le_right _ _⟩
           show (H.val x : ℚ) * 2^b.exp.val = _
           rw [hv, hvy, va, vb, ← aligned_value (H.val a.mant) (e := a.exp.val) (f := b.exp.val) (k := g.val) (by omega)]
           push_cast; ring
@@ -267,7 +152,7 @@ theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minu
           step with (signed_sum_spec H ha.fine hfy (by omega) (by omega) minus) as ⟨x, hf, hv⟩
           have h1' : sgn minus * H.val b.mant ≠ 0 := by cases minus <;> simpa [sgn] using h1
           refine ⟨⟨hf, aligned_valid (m := sgn minus * H.val b.mant) (n := H.val a.mant) (k := g.val)
-            (by rw [hv, hvy]; ring) (by omega) h1' hodda (by rw [bits_sgn]; omega) hea⟩, ?_⟩
+            (by rw [hv, hvy]; ring) (by omega) h1' hodda (by rw [bits_sgn]; omega) hea⟩, ?_, fun _ => min_le_left _ _⟩
           show (H.val x : ℚ) * 2^a.exp.val = _
           rw [hv, hvy, va, vb, ← aligned_value (H.val b.mant) (e := b.exp.val) (f := a.exp.val) (k := g.val) (by omega)]
           push_cast; ring
@@ -279,7 +164,7 @@ theorem add_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a b : dy
   refine paid I m (add_cost_spec H ha hb) (work := fun m' => do
     let d ← dyadic.Dyadic.combine a b false
     ok (.Ok d, m')) fun hp => ?_
-  obtain ⟨d, hd, hg, hv⟩ := of_spec (combine_spec H ha hb false hp)
+  obtain ⟨d, hd, hg, hv, _⟩ := of_spec (combine_spec H ha hb false hp)
   exact ⟨d, ⟨hg, by rw [hv]; simp [sgn]⟩, fun m' => by simp [hd]⟩
 
 /-- **`sub`** charges the reference's price and gives a − b. -/
@@ -289,7 +174,58 @@ theorem sub_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a b : dy
   refine paid I m (add_cost_spec H ha hb) (work := fun m' => do
     let d ← dyadic.Dyadic.combine a b true
     ok (.Ok d, m')) fun hp => ?_
-  obtain ⟨d, hd, hg, hv⟩ := of_spec (combine_spec H ha hb true hp)
+  obtain ⟨d, hd, hg, hv, _⟩ := of_spec (combine_spec H ha hb true hp)
   exact ⟨d, ⟨hg, by rw [hv]; simp [sgn]; ring⟩, fun m' => by simp [hd]⟩
+
+/-! ### The midpoint -/
+
+theorem midpoint_cost_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
+    Priced (midpointPrice (num H a) (num H b)) (dyadic.Dyadic.midpoint_cost a b) := by
+  have hX := X_eq
+  obtain ⟨i, hi, hv⟩ := of_spec (x := 1#i64 - 4611686018427387904#i64) (p := fun i => i.val = 1 - 2^62) (by
+    step as ⟨i, h⟩; rw [h]; rfl)
+  have same : ∀ d : dyadic.Dyadic, d.exp = i ↔ (num H d).e = 1 - X := fun d => by
+    rw [hX, ← hv]; exact ⟨fun h => congrArg IScalar.val h, fun h => IScalar.eq_of_val_eq h⟩
+  unfold dyadic.Dyadic.midpoint_cost midpointPrice
+  simp only [exp_limit, bind_ok, hi]
+  by_cases h1 : a.exp = i
+  · rw [ite_eq_left h1, ite_eq_left (Or.inl ((same a).mp h1))]; rfl
+  · by_cases h2 : b.exp = i
+    · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left (Or.inr ((same b).mp h2))]; rfl
+    · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right (not_or.mpr ⟨fun h => h1 ((same a).mpr h), fun h => h2 ((same b).mpr h)⟩)]
+      exact add_cost_spec H ha hb
+
+/-- **`midpoint`** charges the reference's price and gives (a + b) / 2. -/
+theorem midpoint_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
+    Paid I m (midpointPrice (num H a) (num H b)) (fun d => Good H d ∧ value H d = (value H a + value H b) / 2)
+      (dyadic.Dyadic.midpoint I a b m) := by
+  refine paid I m (midpoint_cost_spec H ha hb) fun hp => ?_
+  have hX := X_eq
+  unfold midpointPrice at hp
+  split at hp
+  · exact absurd rfl hp
+  · next hlow =>
+    obtain ⟨h1, h2⟩ := not_or.mp hlow
+    have h1 : a.exp.val ≠ 1 - X := h1
+    have h2 : b.exp.val ≠ 1 - X := h2
+    have hea := ha.exp_lt; have heb := hb.exp_lt
+    obtain ⟨s, hs, hg, hv, hmin⟩ := of_spec (combine_spec H ha hb false hp)
+    have hv : value H s = value H a + value H b := by rw [hv]; simp [sgn]
+    obtain ⟨z, hz, hgz, hnz⟩ := of_spec (zero_spec H)
+    unfold dyadic.Dyadic.is_zero
+    simp only [hs, bind_ok, show rezanova_bigint.repr.BigInt.is_zero s.mant = _ from H.is_zero hg.fine, hz]
+    by_cases h0 : H.val s.mant = 0
+    · refine ⟨z, ⟨hgz, ?_⟩, fun m' => by simp [h0]⟩
+      rw [← hv, value_zero H h0, value_zero H (congrArg Num.m hnz), zero_div]
+    · have hmin := hmin h0
+      have hes := hg.exp_lt
+      obtain ⟨e, he, hve⟩ := of_spec (x := s.exp - 1#i64) (p := fun e => e.val = s.exp.val - 1) (by
+        step as ⟨e, h⟩; exact h)
+      refine ⟨{ exp := e, mant := s.mant }, ⟨⟨hg.fine, Or.inr ⟨hg.odd h0, hg.bits_le, ?_⟩⟩, ?_⟩, fun m' => by simp [h0, he]⟩
+      · show -2^62 < e.val ∧ e.val < 2^62
+        omega
+      · rw [← hv]
+        show (H.val s.mant : ℚ) * 2^e.val = (H.val s.mant : ℚ) * 2^s.exp.val / 2
+        rw [hve, zpow_sub_one₀ (by norm_num : (2:ℚ) ≠ 0)]; ring
 
 end Dyadics

@@ -72,6 +72,11 @@ fn small_arithmetic_is_exact() {
             let (b, vb) = (make(n, f), i128::from(n) * power(f));
             let u = &mut Unmetered;
             assert_eq!(scaled(&a.add(&b, u).unwrap()), va + vb, "{m}·2^{e} + {n}·2^{f}");
+            assert_eq!(
+                scaled(&a.midpoint(&b, u).unwrap()) * 2,
+                va + vb,
+                "between {m}·2^{e} and {n}·2^{f}"
+            );
             assert_eq!(scaled(&a.sub(&b, u).unwrap()), va - vb, "{m}·2^{e} − {n}·2^{f}");
             assert_eq!(
                 scaled(&a.mul(&b, u).unwrap()) << SCALE,
@@ -163,6 +168,9 @@ fn the_range_is_checked_from_both_sides() {
     );
     assert!(make(1, top - 1).add(&make(1, top - 1), u).is_ok());
     assert_eq!(high.add(&low, u), Err(Refusal::Range));
+    // The lowest exponent has nothing below it, so its midpoints are refused; one above it is fine.
+    assert_eq!(low.midpoint(&Dyadic::ZERO, u), Err(Refusal::Range));
+    assert_eq!(make(1, 1 - top).midpoint(&Dyadic::ZERO, u), Ok(low.clone()));
     assert_eq!(
         high.add(&Dyadic::ZERO, u),
         Ok(high.clone()),
@@ -202,9 +210,10 @@ fn the_range_is_checked_from_both_sides() {
 fn the_cost_is_charged_once_and_before_the_work() {
     type Op = fn(&Dyadic, &Dyadic, &mut Budget) -> Result<(), Refusal>;
     type Price = fn(&Dyadic, &Dyadic) -> Cost;
-    let ops: [(Op, Price); 7] = [
+    let ops: [(Op, Price); 8] = [
         (|a, b, m| a.add(b, m).map(drop), |a, b| a.add_cost(b).unwrap()),
         (|a, b, m| a.sub(b, m).map(drop), |a, b| a.add_cost(b).unwrap()),
+        (|a, b, m| a.midpoint(b, m).map(drop), |a, b| a.midpoint_cost(b).unwrap()),
         (|a, b, m| a.mul(b, m).map(drop), |a, b| a.mul_cost(b).unwrap()),
         (|a, b, m| a.compare(b, m).map(drop), |a, b| a.compare_cost(b)),
         (

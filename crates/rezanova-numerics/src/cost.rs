@@ -7,6 +7,11 @@
 //! digit values or on time, so every platform charges the same. A later speed-up does not change a figure; any change
 //! raises [`COST_MODEL_VERSION`] and is reviewed by the workspaces that count on it (roadmap §3).
 //!
+//! **The words are a running total** of the memory that operations asked for, not the memory in use at one time.
+//!
+//! **For plain integers:** [`one_pass`], [`sum`], [`product`] and [`exact_division`] are public, so that a method on
+//! `BigInt` charges in the same unit and the same version as the methods on this crate's numbers.
+//!
 //! Each gate adds the figures of its own operations here; gate N1's are in `docs/architecture/numerics/n1-spec.md` §4.
 
 use rezanova_bigint::BigInt;
@@ -41,8 +46,8 @@ pub(crate) fn fixed() -> Cost {
     Cost { work: CALL, words: 0 }
 }
 
-/// One pass over a number of `bits` bits, with a new number as the result.
-pub(crate) fn one_pass(bits: u64) -> Cost {
+/// One pass over a number of `bits` bits, with a new number as the result: a shift, a negation or a copy.
+pub fn one_pass(bits: u64) -> Cost {
     let w = words_of_bits(bits);
     Cost {
         work: CALL + w,
@@ -50,8 +55,8 @@ pub(crate) fn one_pass(bits: u64) -> Cost {
     }
 }
 
-/// A sum whose aligned operands and result fit in `span` bits: one pass to shift, one to add.
-pub(crate) fn sum(span: u64) -> Cost {
+/// A sum or a difference whose aligned operands and result fit in `span` bits: one pass to shift, one to add.
+pub fn sum(span: u64) -> Cost {
     let w = words_of_bits(span);
     Cost {
         work: CALL + 2 * w,
@@ -84,28 +89,38 @@ pub(crate) fn two_results(a: u64, b: u64) -> Cost {
     }
 }
 
-/// A product of numbers of `a` and `b` bits.
-pub(crate) fn product(a: u64, b: u64) -> Cost {
+/// A product of numbers of `a` and `b` bits. If one has more than 2^28 bits, this crate's limit, the work is
+/// `u64::MAX`: no budget covers it.
+pub fn product(a: u64, b: u64) -> Cost {
     let (a, b) = (words_of_bits(a), words_of_bits(b));
     Cost {
-        work: CALL + product_work(a, b),
+        work: CALL.saturating_add(product_work(a, b)),
         words: a + b,
     }
 }
 
-/// A division of numbers of `a` and `b` bits, both copied first; its price is that of two products.
-pub(crate) fn exact_division(a: u64, b: u64) -> Cost {
+/// A division of numbers of `a` and `b` bits, both copied first; its price is that of two products. The limit is that
+/// of [`product`].
+pub fn exact_division(a: u64, b: u64) -> Cost {
     let (a, b) = (words_of_bits(a), words_of_bits(b));
+    let product = product_work(a, b);
     Cost {
-        work: CALL + a + b + 2 * product_work(a, b),
+        work: (CALL + a + b).saturating_add(product).saturating_add(product),
         words: 2 * (a + b),
     }
 }
 
-/// The work of a product of `a` and `b` words, for at most 2^22 words each: digit by digit up to 56 words, then the
-/// lower of a Karatsuba-like and a transform-like bound. Fitted in Chrome from 1 to 1,875 words, within 1.17 times.
+/// The most words a factor may have: 2^28 bits.
+const MAX_WORDS: u64 = 1 << 22;
+
+/// The work of a product of `a` and `b` words: digit by digit up to 56 words, then the lower of a Karatsuba-like and a
+/// transform-like bound. Fitted in Chrome from 1 to 1,875 words, within 1.17 times. Graphing measured it up to 2^20
+/// words (2026-12-24): it holds to 2^18 words, and above that time grows faster, by up to 1.62 times.
 fn product_work(a: u64, b: u64) -> u64 {
     let (a, b) = if a >= b { (a, b) } else { (b, a) };
+    if a > MAX_WORDS {
+        return u64::MAX;
+    }
     if b <= 56 {
         return a * b;
     }
