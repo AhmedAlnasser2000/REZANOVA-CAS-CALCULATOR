@@ -49,7 +49,7 @@ A general allocator (`dlmalloc`, Rust's default in WebAssembly) searches and joi
 ## 5. How it is checked
 
 - `crates/rezanova-alloc/tests/pool.rs` runs random programs against a model (blocks apart, aligned, contents kept, zeros where promised), every size up to 1,100 bytes with alignments from 1 to 64, and a refusal of every single request for memory in turn.
-- The modules' own checks (`tools/equation-port/wasm-parity.mjs`, `tools/integration-port/wasm-parity.mjs`) replay all recorded answers and confirm the typed memory stop: for large blocks, for small ones, and for a real solve that cannot grow its memory.
+- The modules' own checks (`tools/equation-port/wasm-parity.mjs`, `tools/integration-port/wasm-parity.mjs`) replay all recorded answers and confirm the typed memory stop: for large blocks, for small ones (Equation's), and for a recorded problem that runs out on its way (both).
 - Deliberate mistakes and Miri are recorded in the dossier's `verification-summary.md`. Miri runs on a nightly toolchain outside the repository and not in CI. Run it again when the crate changes:
 
 ```bash
@@ -63,6 +63,7 @@ A browser compiles each function of a module when it is first called, and a bett
 - **The rehearsal:** after `warm()`, when the ready worker is there, the engine pool (`src/lib/wasm-engine/pool.ts`) solves one small fixed problem in a third worker and drops the answer. It happens once per page and engine.
 - **A real run goes first.** It stops a rehearsal that is under way and keeps one from beginning.
 - **No run ever hears of it:** a rehearsal that crashes or never loads changes nothing.
+- **Every run has a worker of its own,** also when several begin while the engine is still loading. Before this gate they shared one, and the later run never answered.
 - **Integration starts its engine when its tab opens,** as Equation does. Before this gate it waited for the first solve.
 - The two practice problems are in `src/lib/wasm-engine/rehearsal.ts`. A test solves each with the real engine, so a change of the request format cannot make them useless unnoticed.
 - `node tools/first-solve.mjs` measures the first solve without and with it.

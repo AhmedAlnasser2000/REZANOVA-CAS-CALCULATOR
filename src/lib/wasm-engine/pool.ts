@@ -116,14 +116,15 @@ export class EnginePool {
   async run(name: string, input?: string, signal?: AbortSignal, onPreview?: (text: string) => void): Promise<PoolOutcome> {
     if (!this.#options.callable.includes(name)) throw new Error(`the engine does not offer ${name}`);
     this.#endRehearsal();
+    // Taken before the wait: another run that begins while the engine loads must not get the same worker.
+    const taken = this.#spare ?? this.#start();
+    this.#spare = undefined;
     let ready: Ready;
     try {
-      ready = await (this.#spare ?? this.#start());
+      ready = await taken;
     } catch (e) {
-      this.#spare = undefined;
       return { kind: 'crash', message: e instanceof Error ? e.message : String(e), build: 'not loaded' };
     }
-    this.#spare = undefined;
     this.warm();
     const { worker, build } = ready;
     return new Promise<PoolOutcome>(resolve => {

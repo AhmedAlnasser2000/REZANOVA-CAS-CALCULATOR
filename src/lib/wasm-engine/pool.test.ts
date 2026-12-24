@@ -135,6 +135,33 @@ describe('the engine pool (W0C-1 PORT1)', () => {
   });
 });
 
+describe('runs that begin while the engine is still loading (CORE-ALLOC1)', () => {
+  /** A run's outcome, or 'never answered' after a moment. */
+  const soon = (run: Promise<unknown>) => Promise.race([run, new Promise(r => setTimeout(() => r('never answered'), 200))]);
+  it('each get a worker of their own, and their own answer', async () => {
+    const { p, workers } = pool((_, input) => answer(`echo ${input}`));
+    p.warm();
+    const both = await Promise.all([soon(p.run('solve', 'a')), soon(p.run('solve', 'b'))]);
+    expect(both).toEqual([answer('echo a'), answer('echo b')]);
+    expect(workers.filter(w => !w.terminated)).toHaveLength(1);
+    await p.dispose();
+    expect(workers.every(w => w.terminated)).toBe(true);
+  });
+
+  it('a run stopped before the engine was ready takes nothing from the next one', async () => {
+    const { p, workers } = pool((_, input) => answer(`echo ${input}`));
+    p.warm();
+    const stop = new AbortController();
+    const first = p.run('solve', 'first', stop.signal);
+    stop.abort();
+    const second = p.run('solve', 'second');
+    await expect(first).resolves.toEqual({ kind: 'stopped' });
+    await expect(soon(second)).resolves.toEqual(answer('echo second'));
+    expect(workers.filter(w => !w.terminated)).toHaveLength(1);
+    await p.dispose();
+  });
+});
+
 describe('the rehearsal (CORE-ALLOC1)', () => {
   const settled = () => new Promise(r => setTimeout(r, 5));
   /** A pool that rehearses `practice`, and every call its workers heard. */
@@ -180,6 +207,32 @@ describe('the rehearsal (CORE-ALLOC1)', () => {
     await expect(unwarmed.p.run('solve', 'x')).resolves.toEqual(answer('real'));
     await settled();
     expect(unwarmed.calls).toEqual(['solve x']);
+  });
+
+  it('gives way even while its own worker is still loading', async () => {
+    const calls: string[] = [], waiting: (() => void)[] = [];
+    /** Loads only when it is told to. */
+    class SlowWorker extends FakeWorker {
+      override postMessage(m: WorkerRequest): void {
+        if (m.type === 'load') waiting.push(() => super.postMessage(m)); else super.postMessage(m);
+      }
+    }
+    const workers: SlowWorker[] = [];
+    const p = new EnginePool({
+      engine: async () => ({ module: {} as WebAssembly.Module, initialPages: 18, build: 'plain' }),
+      createWorker: () => { const w = new SlowWorker((_, input) => { calls.push(String(input)); return answer('fine'); }); workers.push(w); return w; },
+      maximumBytes: 64 * PAGE_BYTES, prefix: 'req', callable: ['solve'], rehearsal: { name: 'solve', input: 'practice' },
+    });
+    p.warm();
+    await settled();
+    waiting[0]();
+    await settled();
+    expect(workers).toHaveLength(2); // the ready one, and the rehearsal's, still loading
+    await expect(p.run('solve', 'x')).resolves.toEqual(answer('fine'));
+    waiting[1]();
+    await settled();
+    expect(calls).toEqual(['x']);
+    expect(workers[1].terminated).toBe(true);
   });
 
   it('keeps its own failures to itself', async () => {

@@ -114,13 +114,17 @@ if (product) {
   const imports = WebAssembly.Module.imports(wasmModule).map(i => `${i.module}.${i.name}:${i.kind}`).sort();
   const response = JSON.parse(decoder.decode(call(encoder.encode(PAGE_REQUEST), undefined, true).out));
   const answered = response.document?.outcomeKind === 'success' && previews.length === 1;
-  // A solve that cannot grow its memory traps with the out-of-memory flag set (the typed memory stop).
-  const pages = memoryMinimum(wasmBytes), small = new WebAssembly.Memory({ initial: pages, maximum: pages });
+  // A solve that runs out of memory on its way traps with the out-of-memory flag set (the typed memory stop): a recorded
+  // page problem that needs about 400 KiB, with room for 128. The input is taken in first, so the trap can only come from
+  // the solve.
+  const pages = memoryMinimum(wasmBytes), small = new WebAssembly.Memory({ initial: pages, maximum: pages + 2 });
   const tight = new WebAssembly.Instance(wasmModule, { env: { memory: small, rint_preview: () => {} } }).exports;
+  const [, source, , tree] = readFileSync(path.join(root, 'crates/rezanova-integration/tests/vectors/page.tsv'), 'utf8').split('\n').map(l => l.split('\t'))
+    .find(c => c[0].startsWith('core:x:g=[1]/[0 1]:{[-2 -3 1 2 1]/[1 2 1]|[2'));
+  const request = encoder.encode(JSON.stringify({ ...JSON.parse(PAGE_REQUEST), source: JSON.parse(source), tree })), ptr = tight.rint_alloc(request.length);
   let memoryStop = false;
+  new Uint8Array(small.buffer, ptr, request.length).set(request);
   try {
-    const request = encoder.encode(PAGE_REQUEST), ptr = tight.rint_alloc(request.length);
-    new Uint8Array(small.buffer, ptr, request.length).set(request);
     tight.rint_solve(ptr, request.length);
   } catch (e) {
     if (!(e instanceof WebAssembly.RuntimeError)) throw e;
