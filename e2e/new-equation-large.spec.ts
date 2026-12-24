@@ -1,49 +1,40 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { test, expect, type Page } from '@playwright/test';
-import { installClipboardCapture, setMathFieldLatex } from './helpers';
+import { test, expect, type Browser, type Page } from '@playwright/test';
+import { cosinePolynomial, installClipboardCapture, setMathFieldLatex } from './helpers';
 
 // EQUATION-TIDY2 part 5 (docs/architecture/equation/tidy2-spec.md): large answers on the real page. A polynomial that
 // the rows share is written once, a very long one is folded, and no step of drawing freezes the page.
 
-/** No single step may block the page longer than this. The runners in CI are about half as fast as a normal computer. */
-const LONGEST_STEP_MS = process.env.CI ? 200 : 100;
-
 /**
- * The minimal polynomial of 2cos(2π/n) for a prime n: 1 + C₁ + … + C_m with C₁ = x and C_k = x·C_(k−1) − C_(k−2),
- * m = (n − 1)/2. It is irreducible and all its m roots are real, so an equation of one line has a large answer.
+ * No single step may keep the page's main thread busy for longer than this. The runners in CI are about half as fast as
+ * a normal computer.
  */
-function cosinePolynomial(n: number): { latex: string; text: string; degree: number } {
-  const m = (n - 1) / 2;
-  let before = [2n], now = [0n, 1n];
-  const sum: bigint[] = Array<bigint>(m + 1).fill(0n);
-  sum[0] = 1n;
-  for (let k = 1; k <= m; k++) {
-    now.forEach((c, i) => { sum[i] += c; });
-    const next = [0n, ...now];
-    before.forEach((c, i) => { next[i] -= c; });
-    [before, now] = [now, next];
-  }
-  const write = (power: (k: number) => string) => sum.map((c, k) => ({ c, k })).reverse().filter(t => t.c !== 0n)
-    .map(({ c, k }, i) => `${i === 0 ? '' : c < 0n ? ' - ' : ' + '}${(c === 1n || c === -1n) && k > 0 ? '' : c < 0n ? -c : c}${power(k)}`).join('');
-  return { degree: m, latex: write(k => (k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`)), text: write(k => (k === 0 ? '' : k === 1 ? 'x' : `x^${k}`)) };
-}
+const LONGEST_STEP_MS = process.env.CI ? 200 : 100;
 
 const answer = (page: Page) => page.getByTestId('new-equation-answer');
 
-/** Records every task that blocks the page for more than 50 ms. */
-async function watchSteps(page: Page) {
-  await page.addInitScript(() => {
-    const steps: number[] = [];
-    (window as unknown as { __steps: number[] }).__steps = steps;
-    new PerformanceObserver(list => { for (const e of list.getEntries()) steps.push(Math.round(e.duration)); }).observe({ entryTypes: ['longtask'] });
-  });
-}
-const steps = (page: Page) => page.evaluate(() => (window as unknown as { __steps: number[] }).__steps.splice(0));
-async function expectNoFreeze(page: Page, what: string) {
+const until = (page: Page, ready: () => boolean) => page.waitForFunction(ready, undefined, { polling: 50, timeout: 60000 });
+const complete = () => document.querySelector('.ne-rows-out')?.hasAttribute('aria-busy') === false;
+
+type TraceEvent = { name: string; ph: string; pid: number; tid: number; tdur?: number; args: { name?: string } };
+/**
+ * Does something and holds every task of the page's main thread to the limit. Counted is the processor time of a task,
+ * from Chrome's own trace: the browser's long tasks also contain the time in which the page only waits, for a busy
+ * computer or for tiles that are drawn without a graphics card. `act` waits with `until`, since each look that a
+ * waiting `expect` takes at a large page costs that page hundreds of milliseconds.
+ */
+async function expectNoFreeze(browser: Browser, page: Page, what: string, act: () => Promise<void>) {
+  await browser.startTracing(page, { categories: ['disabled-by-default-devtools.timeline'] });
+  await act();
   await page.waitForTimeout(100);
-  expect((await steps(page)).filter(ms => ms > LONGEST_STEP_MS), what).toEqual([]);
+  const events = (JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: TraceEvent[] }).traceEvents;
+  const thread = (e: TraceEvent) => `${e.pid}/${e.tid}`;
+  const main = new Set(events.filter(e => e.name === 'thread_name' && e.args.name === 'CrRendererMain').map(thread));
+  const steps = events.filter(e => e.ph === 'X' && e.name === 'RunTask' && main.has(thread(e))).map(e => Math.round((e.tdur ?? 0) / 1000));
+  expect(Math.max(0, ...steps), `${what}: the trace has the page's work`).toBeGreaterThan(0);
+  expect(steps.filter(ms => ms > LONGEST_STEP_MS), what).toEqual([]);
 }
 const drawn = (page: Page) => expect(answer(page).locator('.ne-rows-out')).not.toHaveAttribute('aria-busy', /./, { timeout: 60000 });
 const fitsThePage = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -94,9 +85,8 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['nar
 
   // The largest answer that the benchmark has (Chandrasekhar-7: 512 rows, 7 polynomials of degree 64 with coefficients
   // of hundreds of digits) takes the engine half a minute, so an answer of its size is put in place of a quick one.
-  test(`New Equation: the largest answer never freezes the page (${name})`, async ({ page }) => {
+  test(`New Equation: the largest answer never freezes the page (${name})`, async ({ browser, page }) => {
     await page.setViewportSize(viewport);
-    await watchSteps(page);
     await page.addInitScript(() => {
       const row = (i: number, style: string) => (i % 8 === 0
         ? { role: 'solution', depth: 0, latex: `\\left(t, u, v, w, x, y, z\\right) \\approx \\left(${style}.${i}, 14093.545279, -39867.01${i}, 41255.320628, 20.0024${i}, 7.5, -${i}.25\\right)`, text: `${i}` }
@@ -132,24 +122,27 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['nar
     });
     await page.goto('/');
     await setMathFieldLatex(page, 'x^2=4', 'new-equation-row-1');
-    await steps(page);
-    await page.getByTestId('new-equation-page').getByRole('button', { name: 'Solve', exact: true }).click();
-    await expect(answer(page).getByTestId('new-equation-verified')).toBeVisible({ timeout: 60000 });
-    await drawn(page);
+    await expectNoFreeze(browser, page, 'the preview and the checked answer', async () => {
+      await page.getByTestId('new-equation-page').getByRole('button', { name: 'Solve', exact: true }).click();
+      await until(page, () => document.querySelector('[data-testid="new-equation-verified"]') !== null);
+      await until(page, complete);
+    });
     await expect(answer(page).locator('.ne-out')).toHaveCount(512);
-    await expectNoFreeze(page, 'the preview and the checked answer');
     const chips = answer(page).locator('.ne-fold-chip');
     await expect(chips).toHaveCount(7);
     for (const i of [0, 6]) {
-      await chips.nth(i).click();
-      await expect(chips.nth(i)).toHaveText('Hide', { timeout: 20000 });
-      await expectNoFreeze(page, `Show, polynomial ${i + 1}`);
+      await expectNoFreeze(browser, page, `Show, polynomial ${i + 1}`, async () => {
+        await chips.nth(i).click();
+        await until(page, () => ![...document.querySelectorAll('.ne-fold-chip')].some(c => c.textContent === 'Loading'));
+      });
     }
+    await expect(chips.nth(0)).toHaveText('Hide');
+    await expect(chips.nth(6)).toHaveText('Hide');
     expect(await fitsThePage(page)).toBe(true);
-    await chips.nth(0).click();
-    await expectNoFreeze(page, 'Hide');
-    await answer(page).getByRole('button', { name: 'Decimal', exact: true }).click();
-    await drawn(page);
-    await expectNoFreeze(page, 'another style');
+    await expectNoFreeze(browser, page, 'Hide', () => chips.nth(0).click());
+    await expectNoFreeze(browser, page, 'another style', async () => {
+      await answer(page).getByRole('button', { name: 'Decimal', exact: true }).click();
+      await until(page, complete);
+    });
   });
 }

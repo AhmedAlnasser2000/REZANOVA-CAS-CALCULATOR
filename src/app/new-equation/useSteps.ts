@@ -4,8 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-/** A step that took less than QUICK_MS lets the next one be twice as large; one above SLOW_MS makes it half as large. */
-const QUICK_MS = 15, SLOW_MS = 30;
+/** How long a step should take. The next one gets as many items as fit in that time at the speed of the one before. */
+const STEP_MS = 14;
 const FIRST_STEP = 4, LARGEST_STEP = 64;
 
 /**
@@ -24,9 +24,9 @@ export function useSteps(total: number, first: number, identity: unknown): numbe
     const timer = setTimeout(() => {
       const start = performance.now();
       flushSync(() => setState({ identity, count: Math.min(total, count + size.current) }));
-      const took = performance.now() - start;
-      if (took < QUICK_MS) size.current = Math.min(LARGEST_STEP, size.current * 2);
-      else if (took > SLOW_MS) size.current = Math.max(1, Math.floor(size.current / 2));
+      // At most twice as large, since the next items may cost more than these.
+      const fits = Math.floor(size.current * Math.min(2, STEP_MS / Math.max(1, performance.now() - start)));
+      size.current = Math.max(1, Math.min(LARGEST_STEP, fits));
     });
     return () => clearTimeout(timer);
   }, [count, total, identity]);

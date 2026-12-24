@@ -11,6 +11,8 @@ import { equationRows } from '../../lib/new-equation/testing/latex-rows';
 
 const QUINTIC = 'x^5-123456789x^3+987654321x+123456789=0';
 const request = (row: string) => ({ ...equationRows([row]), targets: ['x'], domain: 'real' as const, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+/** Waits for steps of drawing, which a busy computer runs slowly. */
+const eventually = (check: () => void) => waitFor(check, { timeout: 20_000 });
 const scrolled = vi.fn();
 beforeEach(() => { scrolled.mockClear(); Element.prototype.scrollIntoView = scrolled; });
 
@@ -25,7 +27,7 @@ const folded: EquationNamedPolynomial = {
 it('names a polynomial that rows share, writes it once at the end, and leads to it from a row', async () => {
   const response = executeEquationWithRust(request(QUINTIC));
   const { container } = render(<NewEquationAnswer response={response} style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
-  const polynomial = await screen.findByRole('group', { name: 'Polynomial p₁' });
+  const polynomial = await screen.findByRole('group', { name: 'Polynomial p₁' }, { timeout: 20_000 });
   // Five real roots.
   const names = screen.getAllByRole('button', { name: 'Go to p₁' });
   expect(names).toHaveLength(5);
@@ -51,7 +53,7 @@ it('folds a very long polynomial behind Show, says Loading while it is drawn, an
   expect(chip.textContent).toBe('Loading');
   expect(chip.querySelector('.ne-ring')).toBeTruthy();
   expect(container.querySelector<HTMLElement>('.ne-terms')?.hidden).toBe(true);
-  await waitFor(() => expect(chip.textContent).toBe('Hide'));
+  await eventually(() => expect(chip.textContent).toBe('Hide'));
   expect(chip.getAttribute('aria-expanded')).toBe('true');
   const terms = container.querySelector<HTMLElement>('.ne-terms');
   expect(terms?.hidden).toBe(false);
@@ -80,7 +82,7 @@ it('draws a large answer in steps, says how far it is, and finds a name that is 
   expect(screen.getByRole('status').textContent).toBe('Drawing the answer: 8 of 300 rows…');
   fireEvent.click(screen.getByRole('button', { name: 'Go to p₁' }));
   expect(scrolled).not.toHaveBeenCalled();
-  await waitFor(() => expect(box.hasAttribute('aria-busy')).toBe(false));
+  await eventually(() => expect(box.hasAttribute('aria-busy')).toBe(false));
   expect(container.querySelectorAll('.ne-out')).toHaveLength(300);
   expect(screen.queryByRole('status')).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Polynomial p₁' }));
@@ -88,12 +90,12 @@ it('draws a large answer in steps, says how far it is, and finds a name that is 
 
 it('starts again for another answer', async () => {
   const { container, rerender } = render(<AnswerRows shown={rowsOf(40)} />);
-  await waitFor(() => expect(container.querySelectorAll('.ne-out')).toHaveLength(40));
+  await eventually(() => expect(container.querySelectorAll('.ne-out')).toHaveLength(40));
   const other = rowsOf(40);
   other.rows[39] = { ...other.rows[39], latex: 'x=-1' };
   rerender(<AnswerRows shown={other} />);
   expect(container.querySelectorAll('.ne-out')).toHaveLength(8);
-  await waitFor(() => expect(container.querySelectorAll('.ne-out')).toHaveLength(40));
+  await eventually(() => expect(container.querySelectorAll('.ne-out')).toHaveLength(40));
 });
 
 it('keeps what the preview has drawn when the checked answer reads the same', async () => {
@@ -102,11 +104,45 @@ it('keeps what the preview has drawn when the checked answer reads the same', as
   const panel = (props: object) => <NewEquationAnswer {...props} style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />;
   const { container, rerender } = render(panel({ preview }));
   await act(async () => {});
-  await waitFor(() => expect(container.querySelector('.ne-polynomial')).toBeTruthy());
+  await eventually(() => expect(container.querySelector('.ne-polynomial')).toBeTruthy());
   const drawn = [...container.querySelectorAll('.ne-out, .ne-polynomial')];
   rerender(panel({ response }));
   expect(screen.getByTestId('new-equation-verified')).toBeTruthy();
   expect(screen.queryByTestId('new-equation-unchecked')).toBeNull();
   expect([...container.querySelectorAll('.ne-out, .ne-polynomial')]).toEqual(drawn);
   drawn.forEach((node, i) => expect(container.querySelectorAll('.ne-out, .ne-polynomial')[i]).toBe(node));
+});
+
+/** Two rows, each naming its own of two polynomials, with a text after the name. */
+const twoNames = (second = 1, terms: EquationNamedPolynomial['terms'] = [['-', '35', 'y^{2}'], ['+', '61', '']]): EquationPresentationSnapshot => ({
+  ...rowsOf(0),
+  rows: [0, second].map((polynomial, i) => ({
+    role: 'definition' as const, depth: 1, latex: `${'xy'[i]}:\\ p_{1}\\text{ (${i})}`, text: `${i}`, name: { polynomial, start: 4, end: 9 },
+  })),
+  polynomials: [1, 2].map(n => ({ name: `p_{${n}}`, nameText: n === 1 ? 'p₁' : 'p₂', head: `p_{${n}}(y)`, degree: 2, folded: false, terms: n === 1 ? [['+', '8', 'y^{2}'], ['-', '7', '']] : terms })),
+});
+
+it('leads each name to its own polynomial, and writes what follows the name once', () => {
+  render(<AnswerRows shown={twoNames()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Go to p₂' }));
+  const second = screen.getByRole('group', { name: 'Polynomial p₂' });
+  expect(document.activeElement).toBe(second);
+  // A polynomial that begins with a minus keeps it.
+  expect(second.textContent).toContain(' −35');
+  fireEvent.click(screen.getByRole('button', { name: 'Go to p₁' }));
+  expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Polynomial p₁' }));
+  const row = screen.getByRole('button', { name: 'Go to p₁' }).parentElement!;
+  expect(row.querySelectorAll('button')).toHaveLength(1);
+  const after = [...row.children].slice([...row.children].findIndex(c => c.tagName === 'BUTTON') + 1);
+  expect(after.map(c => c.textContent).join('')).toContain('(0)');
+  expect(after.map(c => c.textContent).join('')).not.toContain('p');
+});
+
+it('draws an answer again when only a coefficient or the polynomial of a name is another one', () => {
+  const { rerender } = render(<AnswerRows shown={twoNames()} />);
+  rerender(<AnswerRows shown={twoNames(1, [['-', '35', 'y^{2}'], ['+', '62', '']])} />);
+  expect(screen.getByRole('group', { name: 'Polynomial p₂' }).textContent).toContain('62');
+  rerender(<AnswerRows shown={twoNames(0, [['-', '35', 'y^{2}'], ['+', '62', '']])} />);
+  expect(screen.queryByRole('button', { name: 'Go to p₂' })).toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Go to p₁' })).toHaveLength(2);
 });
