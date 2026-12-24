@@ -14,6 +14,8 @@
 
 The owner switched this session from Opus 5.6 back to Opus 5.5 before Gemini's reply arrived (2026-12-24). The measurement, the handoff and the sources list before this file were written by Opus 5.6 and stay as they are.
 
+**Gemini did not see our code** (owner, 2026-12-24: "note that gemini didnt see the repo so careful"). Every statement it makes about our code is a guess from the handoff, and is checked below.
+
 The review is kept word for word in `gemini-review.md`. Each claim below was checked in one of four ways:
 - against our code;
 - by running today's solver (natively, page limits, `main` at `1089c5bf`);
@@ -90,6 +92,8 @@ All ten join the tests of W3a or W3b.
 - **The double root in the Vieta case has the wrong sign.** Gemini writes (9c − ab)/(2(a² − 3b)); it is (ab − 9c)/(2(a² − 3b)). Checked exactly on 500 cubics with a double root: Gemini's form is wrong in 459, the corrected one in none. For roots 1, 1, 2 (a = 4, b = 5, c = 2) Gemini's form gives −1.
 - **The 126 s** (§3 above).
 - **Problem 6** aims at a rule the plan does not have (§5).
+- **Q16 assumes we already have a single-cell projection** ("your existing Lazard single-cell projection"). We do not: the engine has no single-cell or levelwise construction. Coverings for W3d's empty real sets would have to build it first.
+- **Its order (§3) assumes "multiple incompatible algebraic-number representations"** that would collide in W3a. That is a guess; §3 shows that W3a's measured problems do not run into it.
 
 ## 7. Sources
 
