@@ -16,6 +16,8 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - `rezanova-input-wasm/`: the input language's WebAssembly boundary: rows in, the bound problem out, as versioned JSON.
 - `rezanova-integration/`: Integration's kernel in Rust, ported slice by slice from the TypeScript kernel ([PORT-DESIGN1](../docs/architecture/calculus/integration-port-design1-spec.md), [PORT1](../docs/architecture/calculus/integration-port1-spec.md) to PORT4). The TypeScript kernel and the tools that wrote Rust's vectors and records from it (`tools/integration-port/*.ts` and the `vectors-port4-*.mjs` converters, on the `corpus*.json` inputs) were removed by INTEGRATION-TS-REMOVAL (owner, 2026-12-15) and stay in git at the tag `pre-integration-ts-removal`; the vectors and records under `tests/vectors/` are frozen data, and the doc comments that name those tools record where each file came from.
 - `rezanova-integration-wasm/`: Integration's WebAssembly boundary: a lowered problem in, the verified result out, as versioned JSON (test builds add the vector replay).
+- `rezanova-primes/`: the shared number-theory crate (owner's exception, 2026-12-24): prime proofs with certificates, factoring and sieves ([PRIMES1 specification](../docs/architecture/primes/primes1-spec.md)).
+- `rezanova-primes-check/`: raw WebAssembly exports used only to check `rezanova-primes` against its golden files (not shipped).
 
 **Rules:**
 - The toolchain is pinned in `rust-toolchain.toml`. Run cargo from this folder so the pin applies.
