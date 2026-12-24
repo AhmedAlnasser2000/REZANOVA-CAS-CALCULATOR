@@ -86,8 +86,8 @@ pub fn r_negate(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
     })
 }
 
-/// The numerators of two whole numbers of one word each. Most of the engine's fractions are such numbers, so `r_add`,
-/// `r_multiply` and `r_compare` compute them directly (BIGINT9 part A) and charge the sum of what their steps charge:
+/// The numerators of two whole numbers of one word each. Most of the engine's fractions are such numbers, so `r_add` and
+/// `r_multiply` compute them directly (BIGINT9 part A) and charge the sum of what their steps charge:
 /// each charge costs its work and one unit more. The tests compare the sums with the steps.
 #[inline]
 fn whole_words(a: &Rational, b: &Rational) -> Option<(i64, i64)> {
@@ -183,13 +183,6 @@ pub fn r_divide(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
 /// Comparison.
 #[cfg_attr(feature = "profile", track_caller)]
 pub fn r_compare(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Ordering> {
-    if let Some((x, y)) = whole_words(a, b) {
-        // A product with 0 costs one unit in place of two, and no allocation.
-        let zeros = u64::from(x == 0) + u64::from(y == 0);
-        if ctx.charge_sum(8 - zeros, 6 - 2 * zeros) {
-            return Ok(x.cmp(&y));
-        }
-    }
     ctx.tick(2)?;
     let x = imul(ctx, &a.num, &b.den)?;
     let y = imul(ctx, &b.num, &a.den)?;
@@ -247,7 +240,7 @@ pub fn r_height(a: &Rational) -> BigInt {
 mod tests {
     use super::*;
 
-    /// `a + b`, `a · b` and the comparison step by step, as they were until 2026-12-24: the referee of the short paths.
+    /// `a + b` and `a · b` step by step, as they were until 2026-12-24: the referee of the short paths.
     fn in_steps(op: u8, c: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
         c.tick(2)?;
         match op {
@@ -261,7 +254,7 @@ mod tests {
                 let d = imul(c, &a.den, &b.den)?;
                 rational(c, n, d)
             }
-            1 => {
+            _ => {
                 if a.num.is_zero() || b.num.is_zero() {
                     return rational(c, BigInt::ZERO, BigInt::ONE);
                 }
@@ -273,20 +266,11 @@ mod tests {
                 c.allocate(2)?;
                 Ok(Rational { num: n, den: d })
             }
-            _ => {
-                let (x, y) = (imul(c, &a.num, &b.den)?, imul(c, &b.num, &a.den)?);
-                let d = isub(c, &x, &y)?;
-                Ok(Rational::integer(BigInt::from(d.signum())))
-            }
         }
     }
 
     fn now(op: u8, c: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
-        match op {
-            0 => r_add(c, a, b),
-            1 => r_multiply(c, a, b),
-            _ => r_compare(c, a, b).map(|o| Rational::integer(BigInt::from(o as i32))),
-        }
+        if op == 0 { r_add(c, a, b) } else { r_multiply(c, a, b) }
     }
 
     /// Whole numbers around the length of one word, and fractions with and without common factors.
@@ -333,7 +317,7 @@ mod tests {
         let all = numbers();
         for a in &all {
             for b in &all {
-                for op in 0..3 {
+                for op in 0..2 {
                     let free = &mut Ctx::new(u64::MAX, u64::MAX);
                     let value = in_steps(op, free, a, b).unwrap();
                     let (work, allocation) = free.usage();

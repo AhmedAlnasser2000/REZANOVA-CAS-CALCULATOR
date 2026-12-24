@@ -98,8 +98,8 @@ impl Rational {
         })
     }
 
-    /// The numerators of two whole numbers of one word each. Most of the engine's fractions are such numbers, so `add` and
-    /// `mul` compute them directly (BIGINT9 part A) and charge the sum of what their steps charge: each charge costs its
+    /// The numerators of two whole numbers of one word each. Most of the engine's fractions are such numbers, so `add`,
+    /// `sub` and `mul` compute them directly (BIGINT9 part A) and charge the sum of what their steps charge: each charge costs its
     /// work and one unit more. The tests compare the sums with the steps.
     #[inline]
     fn whole_words(&self, b: &Rational) -> Option<(i64, i64)> {
@@ -142,6 +142,14 @@ impl Rational {
 
     /// `a − b`.
     pub fn sub(&self, ctx: &mut Ctx, b: &Rational) -> Res<Rational> {
+        if let Some((x, y)) = self.whole_words(b)
+            && let Some(n) = x.checked_sub(y)
+        {
+            let zeros = u64::from(x == 0) + u64::from(y == 0);
+            if ctx.charge_sum(25 - zeros, 27 - 2 * zeros) {
+                return Ok(Rational::integer(BigInt::from(n)));
+            }
+        }
         let nb = b.neg(ctx)?;
         self.add(ctx, &nb)
     }
@@ -172,6 +180,17 @@ impl Rational {
     /// counter is charged what [`Self::new`] charges.
     pub fn inverse(&self, ctx: &mut Ctx) -> Res<Rational> {
         demand(!self.is_zero(), Code::DivisionByZero, "rational denominator")?;
+        // 1 and −1 are their own inverses, and by far the most frequent ones. For −1 the steps change two signs.
+        if self.den.is_one()
+            && let Some(x @ (1 | -1)) = self.num.to_i64()
+            && (if x == 1 {
+                ctx.charge_sum(3, 3)
+            } else {
+                ctx.charge_sum(7, 7)
+            })
+        {
+            return Ok(self.clone());
+        }
         ctx.allocate(2)?;
         let (num, den) = if self.num.is_negative() {
             (ineg(ctx, &self.den)?, ineg(ctx, &self.num)?)
@@ -258,7 +277,7 @@ mod tests {
         }
     }
 
-    /// The referee: `add`, `mul` and `inverse` with the result reduced once more by `new`, as they were until 2026-12-24.
+    /// The referee: `add`, `mul`, `inverse` and `sub` with the result reduced once more by `new`, as they were until 2026-12-24.
     fn reducing(op: u8, c: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
         match op {
             0 => {
@@ -284,7 +303,14 @@ mod tests {
                 let (n, d) = (imul(c, &an, &bn)?, imul(c, &ad, &bd)?);
                 Rational::new(c, &n, &d)
             }
-            _ => Rational::new(c, &a.den, &a.num),
+            2 => Rational::new(c, &a.den, &a.num),
+            _ => {
+                let nb = Rational {
+                    num: ineg(c, &b.num)?,
+                    den: b.den.clone(),
+                };
+                reducing(0, c, a, &nb)
+            }
         }
     }
 
@@ -292,7 +318,8 @@ mod tests {
         match op {
             0 => a.add(c, b),
             1 => a.mul(c, b),
-            _ => a.inverse(c),
+            2 => a.inverse(c),
+            _ => a.sub(c, b),
         }
     }
 
@@ -363,7 +390,7 @@ mod tests {
         let all = fractions();
         for a in &all {
             for b in &all {
-                for op in 0..3 {
+                for op in 0..4 {
                     let (old, new) = (&mut ctx(), &mut ctx());
                     let (x, y) = (reducing(op, old, a, b), direct(op, new, a, b));
                     assert_eq!(
@@ -406,8 +433,11 @@ mod tests {
             (&zero, &zero),
             (&whole[2], &whole[3]),
             (&whole[16], &whole[16]),
+            // 1 and −1 turned over; the smallest word taken away, whose negative needs 64 bits.
+            (&whole[0], &whole[18]),
+            (&whole[1], &whole[18]),
         ] {
-            for op in 0..3 {
+            for op in 0..4 {
                 if op == 2 && a.is_zero() {
                     continue;
                 }
