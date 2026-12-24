@@ -8,10 +8,10 @@
 
 use core::cmp::Ordering;
 
-use super::add::add_in_place;
+use super::add::{add_in_place, sub_in_place};
 use super::mul::{mul_into as dispatch_mul, sqr_into as dispatch_sqr};
 use super::trimmed;
-use crate::limb::{Limb, sub_borrow};
+use crate::limb::Limb;
 
 /// Compares `x` and `y` as numbers (either may carry zero digits on top).
 pub fn cmp_unnormalized(x: &[Limb], y: &[Limb]) -> Ordering {
@@ -26,43 +26,13 @@ pub fn cmp_unnormalized(x: &[Limb], y: &[Limb]) -> Ordering {
 }
 
 /// `out = |x − y|` over `out.len()` digits (`x.len(), y.len() ≤ out.len()`); returns whether `x < y`.
-#[allow(
-    clippy::needless_range_loop,
-    reason = "by index, so that the proof tool (Lean with Aeneas) can read it"
-)]
 pub fn abs_diff_into(out: &mut [Limb], x: &[Limb], y: &[Limb]) -> bool {
     let less = cmp_unnormalized(x, y) == Ordering::Less;
     let (big, small) = if less { (y, x) } else { (x, y) };
-    let mut borrow = 0;
-    for i in 0..out.len() {
-        let (r, b) = sub_borrow(
-            big.get(i).copied().unwrap_or(0),
-            small.get(i).copied().unwrap_or(0),
-            borrow,
-        );
-        out[i] = r;
-        borrow = b;
-    }
-    debug_assert_eq!(borrow, 0);
+    out[..big.len()].copy_from_slice(big);
+    out[big.len()..].fill(0);
+    sub_in_place(out, small);
     less
-}
-
-/// `acc −= b` in place (`acc ≥ b` as numbers; `b.len() ≤ acc.len()`).
-#[allow(
-    clippy::needless_range_loop,
-    reason = "by index, so that the proof tool (Lean with Aeneas) can read it"
-)]
-pub fn sub_in_place(acc: &mut [Limb], b: &[Limb]) {
-    let mut borrow = 0;
-    for i in 0..acc.len() {
-        if i >= b.len() && borrow == 0 {
-            break;
-        }
-        let (d, br) = sub_borrow(acc[i], b.get(i).copied().unwrap_or(0), borrow);
-        acc[i] = d;
-        borrow = br;
-    }
-    debug_assert_eq!(borrow, 0);
 }
 
 /// `t = out[..2h] + out[2h..]` (the two outer products), in `t` of `2h + 1` digits.

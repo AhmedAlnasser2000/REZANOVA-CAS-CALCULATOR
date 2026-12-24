@@ -101,3 +101,83 @@ pub fn run_sums(words: (u64, u64), shift: u64, acc: &BigInt, a: &BigInt, b: &Big
     }
     pairs!(1 1  2 2  3 3  4 4  5 5  6 6  7 7  8 8  1 8  8 1  3 4  6 8)
 }
+
+/// How many products one timed sum has.
+const TERMS: usize = 256;
+
+/// One term `a·b·2^shift`.
+type Term<T> = (T, T, u32);
+
+/// A timing case (BIGINT8): a sum of [`TERMS`] products of numbers of one size, each with its own shift below 192 bits,
+/// with `BigInt` or with `Fixed` (an accumulator of twice the size and 5 words more).
+pub struct Sums {
+    big: Vec<Term<BigInt>>,
+    fixed: Box<dyn Fn() -> BigInt>,
+}
+
+fn fixed_sum<const D: usize, const W: usize>(terms: &[Term<BigInt>]) -> Box<dyn Fn() -> BigInt> {
+    let read = |v: &BigInt| Fixed::<D>::from_bigint(v).expect("an operand of this size");
+    let terms: Vec<Term<Fixed<D>>> = terms.iter().map(|(a, b, shift)| (read(a), read(b), *shift)).collect();
+    Box::new(move || {
+        let mut sum = Fixed::<W>::ZERO;
+        for (a, b, shift) in &terms {
+            sum.add_mul(a, b, *shift);
+        }
+        sum.to_bigint()
+    })
+}
+
+impl Sums {
+    /// The case for operands of `words` words, from 1 to 8.
+    pub fn new(words: u32) -> Option<Sums> {
+        let digits = (words * 64 / rezanova_bigint::DIGIT_BITS) as usize;
+        let big: Vec<Term<BigInt>> = (0..TERMS as u64)
+            .map(|i| {
+                let seed = 0x9e37_79b9_7f4a_7c15u64.wrapping_mul(2 * i + 1);
+                (
+                    crate::operand(digits, seed),
+                    crate::operand(digits, !seed),
+                    (seed >> 32) as u32 % 192,
+                )
+            })
+            .collect();
+        macro_rules! sizes {
+            ($($w:literal)*) => {
+                match words {
+                    $( $w => fixed_sum::<{ 2 * $w }, { 2 * (2 * $w + 5) }>(&big), )*
+                    _ => return None,
+                }
+            };
+        }
+        let fixed = sizes!(1 2 3 4 5 6 7 8);
+        Some(Sums { big, fixed })
+    }
+
+    /// The sum with `BigInt`.
+    pub fn with_bigint(&self) -> BigInt {
+        let mut sum = BigInt::ZERO;
+        for (a, b, shift) in &self.big {
+            sum = &sum + &(a * b).shl(u64::from(*shift));
+        }
+        sum
+    }
+
+    /// The same sum with `Fixed`.
+    pub fn with_fixed(&self) -> BigInt {
+        (self.fixed)()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn both_ways_of_a_timed_sum_agree() {
+        for words in 1..=8 {
+            let case = Sums::new(words).expect("a known size");
+            assert_eq!(case.with_fixed(), case.with_bigint(), "{words} words");
+        }
+        assert!(Sums::new(0).is_none() && Sums::new(9).is_none());
+    }
+}
