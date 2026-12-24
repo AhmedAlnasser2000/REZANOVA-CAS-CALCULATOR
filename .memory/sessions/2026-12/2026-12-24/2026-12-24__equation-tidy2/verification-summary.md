@@ -26,6 +26,7 @@ The checks of parts 1 to 4 are in `plan.md`, Task 4. All of these ran on 2026-12
 | Selected unit and page tests | 434 and 191 passed; Notebook's and Integration's own suites are left to CI |
 | Golden corpus | 16 of 16 |
 | Browser, Chromium | Equation, status, tidy, large answers, security policy, offline use, canaries, History, every Guide spec: passed. `guide8`'s picture test had failed twice on a busy computer; it now waits for the finished drawing, passes three of three on a busy one, and still fails for a changed picture |
+| Again with BIGINT8 merged in (`77ce6123`) | natively with 64-bit digits: all recorded answers, the same totals of work and memory, 553 library tests, the benchmark, the planted, tidied and unfolded answers |
 | Static checks of `ci-linux` | 23 of 23, and the printed-fragments, result-intent and freshness checks |
 | Mistakes planted in the engine | 28 of 30 caught at first. One got a test (an interval that holds several roots). One is harmless (an empty number is refused at the next step) |
 | Mistakes planted in the page | 12 of 19 caught at first. Five got tests. Two are harmless (one has no effect, one only draws more slowly) |
