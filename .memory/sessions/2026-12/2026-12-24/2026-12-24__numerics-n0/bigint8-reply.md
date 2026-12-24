@@ -70,6 +70,8 @@ By step, at centre 0 and 512 bits:
 
 At 128 bits and centre 1, the small type alone would do everything in about 4.3 ms, so there the big product hardly matters.
 
+**Correction, same day: this gain is too high.** Both speeds are for sums without exponents, and every real term needs a shift. The bigint session then measured the small type with a shift for each term (its `measurements.md` §2b): 27.2 ns at 2 words instead of 11.7, and 243.8 at 8 words instead of 163.4. The last column becomes 3.7 / 4.5 ms at 128 bits and 45.3 / 59.2 ms at 512 bits. Today's `BigInt` needs the shift too, and that is not measured, so the true gain is not known.
+
 **Not known:** the same counts on Graphing's 18 polynomials (up to 119,000 bits, and the centres its cover really uses). They must be taken at every Graeffe step, not on the starting polynomials, which look far more even.
 
 ## 3. Shift for each term, or whole words
@@ -79,3 +81,14 @@ Our first choice is **whole-word offsets:** bring each coefficient once to an ex
 The price: a coefficient of p bits can take up to 63 bits more, so often one more word. At 1 and 2 words that may cost more than it saves. **Not measured.** N3 decides it.
 
 What we need either way: `add_mul` and `sub_mul` with a word offset given at run time.
+
+**Settled the same day by the bigint session's measurement** (its §2b): a bit shift for each term is as fast as whole words or up to 9% faster at 1 to 8 words, and needs no longer operands. So the shift is given in bits, at run time, and our first choice above is dropped.
+
+## 4. Sizes by name
+
+Two indexes (`a[i / 2][i % 2]`) are 1.4 to 1.5 times slower from 4 words (its §2c), so the type is likely to be generic in the number of digits, with one name for each size in words. **Our crate can live with that.** Tried with the tool and accepted: our own function generic in the digit count, called with a named size, with `const { assert!(A == 2 * D + PER_WORD) }` and a constant `WORDS`.
+
+What we need from it:
+- a name for each size from 1 to 8 words, and for each accumulator width;
+- a constant with the size **in 64-bit words,** because our work costs may not depend on the digit size;
+- every shift, offset and length in bits, so that our code never names a digit.

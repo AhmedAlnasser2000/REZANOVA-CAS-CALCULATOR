@@ -16,6 +16,8 @@ Date: 2026-12-24. From the numerics session. **Sent the same day,** after the bi
 
 **Why.** The owner decided on 2026-12-24 that Karatsuba is proved before N3 closes (`docs/architecture/numerics/numerics-roadmap.md` §5, step B3).
 
+**Answer (2026-12-24):** the bigint session measured the change at 0.99 to 1.04 times today's speed from 40 to 800 digits, so it costs nothing. It proposes to the owner to include it in BIGINT8's pull request.
+
 **What to check first.** Speed: we have not measured these loops. If writing them by index costs time in Chrome, tell us, and we look for another form or wait for a newer tool.
 
 **The change we tried,** on our own copy:
