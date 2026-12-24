@@ -219,13 +219,13 @@ const inMeter = inProof('Meter');
 /** Each promise of the check, broken on purpose: the options that break it, and what the check must then say. */
 const FAULTS = [
   ['the Rust changed, the translation did not', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))') }), /is not the translation of today's Rust/u],
-  ['a budget refuses its last unit', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Meter/u],
+  ['a budget refuses its last unit', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))'), retranslate: true }), /Lean refuses a proof: error: Proofs\/(?:Bigint)?Meter/u],
   ['a digit equal to 1 is skipped in a product', () => ({ crates: crateCopy(MUL, 'if m == 0 {\n            continue;', 'if m <= 1 {\n            continue;'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Mul/u],
   ['a shift of a negative BigInt rounds the wrong way for one length', () => ({ crates: crateCopy(OPS, 'if neg && nat::shift::low_bits_nonzero(mag.slice(), bits) {', 'if neg && bits != 77 && nat::shift::low_bits_nonzero(mag.slice(), bits) {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/BigInt/u],
   // No test can see this one: the answers and the charges stay the same.
   ['the work comes before the charge', () => ({ crates: crateCopy(DYADIC, 'budget.charge(self.add_cost(other)?)?;\n        Ok(self.combine(other, false))', 'let cost = self.add_cost(other)?;\n        let sum = self.combine(other, false);\n        budget.charge(cost)?;\n        Ok(sum)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sum/u],
   ['two assumed facts contradict each other', () => ({ edit: inProof('Bigint')('fine x → bits (val x) + k.val ≤ 2^30 →', 'fine x →') }), /Lean refuses a proof: .*Proofs\/Model/u],
-  ['a theorem gets one more condition', () => ({ edit: inProof('Dyadic')('theorem refusal_from (s : meter.Stop) :', 'theorem refusal_from (s : meter.Stop) (_more : s = s) :') }), /not in proved\.txt: \S+ \| Dyadics\.refusal_from \| [^|]+ \| Eq/u],
+  ['a theorem gets one more condition', () => ({ edit: inProof('Dyadic')('theorem refusal_from (s : rezanova_bigint.cost.Stop) :', 'theorem refusal_from (s : rezanova_bigint.cost.Stop) (_more : s = s) :') }), /not in proved\.txt: \S+ \| Dyadics\.refusal_from \| [^|]+ \| Eq/u],
   ['a proof has a gap', () => ({ edit: inMeter('  unfold cost.plus\n', '  sorry\n') }), /a gap in our proofs: Proofs\/Meter\.lean/u],
   ['a proof uses one more assumption', () => ({ edit: inMeter('  unfold cost.plus\n', '  have _more := @rezanova_bigint.repr.BigInt.bit_len\n  unfold cost.plus\n') }), /not in proved\.txt: numerics\.cost\.plus .*bit_len/u],
   ['an assumption is not written in ASSUMPTIONS.md', () => ({ assumptions: '' }), /an assumption that ASSUMPTIONS\.md does not name: \S*bit_len/u],

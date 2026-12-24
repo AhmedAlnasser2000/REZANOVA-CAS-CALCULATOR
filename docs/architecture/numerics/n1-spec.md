@@ -76,7 +76,7 @@ W(b) = max(1, ⌈b / 64⌉). Provisional until gate N4 sets version 1 in Chrome.
 3. **Program = reference,** for every valid input and every meter that answers.
 4. **Charged first:** the refusal is proved for arbitrary big-integer operations, panics included. Work done too early would break that proof.
 5. **One form,** and the free readers. **The same** results, refusals and charges with 32-bit and with 64-bit digits.
-6. **Bigint, step B1,** when its reworded functions are on `main`: sign, bit length, trailing zeros, comparison, both shifts, from `BigInt` down to the digits; basic squaring on digits.
+6. **Bigint, step B1:** constants, copies, zero, odd, sign, bit length, trailing zeros, comparison, both shifts, from `BigInt` down to the digits; basic squaring on digits. **Proved on 2026-12-24** with 64-bit and with 32-bit digits, about bigint's code as it is on `main`.
 
 **Assumptions about bigint** have a size limit, because "addition is exact for all inputs" and "the 64-bit bit length is exact for all inputs" contradict each other (proved: `literature/lean/Contradiction.lean`). A model that satisfies all assumptions together is part of the proofs. Still assumed after N1: `BigInt` addition and subtraction (N2), multiplication and division (their steps B2 to B5).
 
@@ -90,4 +90,5 @@ W(b) = max(1, ⌈b / 64⌉). Provisional until gate N4 sets version 1 in Chrome.
 
 - §5 and §6 hold, and `node tools/proofs-check.mjs` passes in CI with its planted mistakes caught.
 - Chrome, 53 to 120,000 bits: products at most 10% slower than `BigInt` from 1,000 bits; sums at most 25% slower with different exponents and at most 2.5 times with equal ones, against the same `BigInt` sum with its shift.
+  - **Measured on 2026-12-24** (`speed-chrome.md` in the N1 dossier): products meet it. Sums meet it from about 256 bits. **Short sums miss it:** 4.3 to 4.5 times at 53 bits with equal exponents, because bigint's right shift has no direct path for a number that fits in one machine word. A trial of that path gives 1.8 times; the request is written (`bigint-request-short-shifts.md`).
 - The reworded bigint functions are on `main`; Graphing has reviewed the interface; N0 is merged. Then the owner's word on the pull request.

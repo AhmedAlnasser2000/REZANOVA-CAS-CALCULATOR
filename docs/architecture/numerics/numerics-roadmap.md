@@ -1,6 +1,6 @@
 # Numerics roadmap (`rezanova-numerics`, the shared certified-numerics crate)
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, after an outside review.** Gate N0 is built (`n0-spec.md`). Each gate still gets its own specification for the owner's approval. The numerics session builds and owns the crate (`AGENTS.md`, **Sharing**; owner, 2026-12-23 and 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, after an outside review.** Gate N0 is on `main` (#168, `n0-spec.md`); gate N1 is built (`n1-spec.md`). Each gate still gets its own specification for the owner's approval. The numerics session builds and owns the crate (`AGENTS.md`, **Sharing**; owner, 2026-12-23 and 2026-12-24).
 
 Companion documents:
 - [N0 specification](n0-spec.md): foundations and the proof tool (approved, 2026-12-24).
@@ -94,7 +94,7 @@ N0 is a milestone of its own: the proof tool decides how the code is written, so
 
 | Step | What | Used for products of | Before this gate closes |
 |---|---|---|---|
-| B1 | Basic multiplication (**proved in N0**, both digit sizes), basic squaring, comparison, shifts, bit length | up to 960 bits | N1 |
+| B1 | Basic multiplication (N0), basic squaring, comparison, shifts, sign, bit length, trailing zeros. **Proved, both digit sizes** (2026-12-24) | up to 960 bits | N1 |
 | B2 | Add, subtract, basic division. BIGINT5 was closed without changing them (2026-12-24); BIGINT9, which has no date, may take up the add and subtract loops again, and the bigint session tells us before it is planned | | N2 |
 | B3 | Karatsuba; needs about 5 changed lines in bigint (`bigint-request-karatsuba.md` in the N0 dossier) | up to about 12,000 bits | N3 |
 | B4 | Toom-3 and Toom-4 | up to about 61,000 bits | N4 |
@@ -133,6 +133,6 @@ N0 is a milestone of its own: the proof tool decides how the code is written, so
 ## 8. Risks
 
 - **The proofs may cost more than the code.** WhyMP, a machine-checked integer library, took four person-years. Every gate waits for its proofs, so N0 measures the cost on real code before N1 is planned.
-- **Most of our big-integer multiplication is not machine-checked yet.** N0 proved the basic product. Karatsuba, Toom and the transform have deadlines (§5, steps B1 to B5) and are stated assumptions until then. WhyMP proved Karatsuba, so that one can be done.
+- **Most of our big-integer multiplication is not machine-checked yet.** The basic product and the basic squaring are proved. Karatsuba, Toom and the transform have deadlines (§5, steps B1 to B5) and are stated assumptions until then. WhyMP proved Karatsuba, so that one can be done.
 - **WebAssembly has no fast 64-bit product.** The bigint session measured that 64-bit words still cost almost nothing extra in Chrome if built from 32-bit products, so we do that.
 - **The cost figures can drift from real time** as code gets faster. They stay fixed on purpose, and Graphing decides when a new version is worth it.
