@@ -24,3 +24,4 @@ On branch `claude/numerics-n1`, made from `claude/numerics-n0` at `f1183ab7`. Th
 - Records: the request to the bigint session, the handoff for the outside review, the review checked, the readers' reports and the list of papers.
 - The specification and the owner's decisions.
 - The type `Dyadic`, its costs and its tests (native, both digit sizes). The golden cases and the proofs follow, so `tools/proofs-check.mjs` does not pass on this branch yet.
+- 906 golden cases for the exact numbers, with answers and work counts from a separate Python program (`golden-cases.py.txt`).

@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Golden cases for the exact numbers of gate N1, from Python's integers and the text of n1-spec.md. No Rust code is used.
+Usage: golden.py <golden folder>: replaces the lines of these operations at the end of cases.txt and expected.txt."""
+import random, sys
+from math import isqrt
+random.seed(20261224)
+MAX, LIMIT, M64 = 1 << 28, 1 << 62, (1 << 64) - 1
+
+def made(bits, seed):
+    out, s = 0, seed
+    for i in range((bits + 31) // 32):
+        s = (s * 6364136223846793005 + 1442695040888963407) & M64
+        out |= (s >> 32) << (32 * i)
+    return out & ((1 << bits) - 1) | 1 << (bits - 1) | 1
+def integer(t):
+    if t.startswith('-'): return -integer(t[1:])
+    if t.startswith('~'): b, s = t[1:].split(':'); return made(int(b), int(s))
+    return int(t)
+def written(x):
+    n = abs(x).bit_length()
+    if n <= 256: return str(x)
+    h = 0xcbf29ce484222325
+    for b in abs(x).to_bytes((n + 7) // 8, 'little'): h = (h ^ b) * 0x100000001b3 & M64
+    return f"{'-' if x < 0 else ''}#{h:016x}:{n}"
+bits = lambda x: abs(x).bit_length()
+zeros = lambda x: (x & -x).bit_length() - 1
+W = lambda b: max(1, (b + 63) // 64)
+def P(a, b):
+    a, b = max(a, b), min(a, b)
+    return a * b if b <= 56 else min(15 * a * isqrt(256 * b) // 32, 33 * (a + b) * (a + b).bit_length() // 4)
+def short(m, e): return (0, 0) if m == 0 else (m >> zeros(m), e + zeros(m))
+def number(t): m, e = t.split('@'); return short(integer(m), int(e))
+show = lambda x: f'{written(x[0])}@{x[1]}'
+RANGE = ('range', 0, 0)
+
+def answer(line):
+    op, *a = line.split(' ')
+    if op == 'new':
+        m, e = integer(a[0]), int(a[1]); b = bits(m)
+        if m and (b > MAX or e <= -LIMIT or (e >= LIMIT if m & 1 else e + b - 1 >= LIMIT)): return RANGE
+        return show(short(m, e)), 16 + W(b), W(b)
+    if op in ('add', 'sub'):
+        (m, e), (n, f) = number(a[0]), number(a[1])
+        if op == 'sub': n = -n
+        if not m or not n:
+            w = W(bits(m) + bits(n)); return show((m, e) if m else (n, f) if n else (0, 0)), 16 + w, w
+        if e == f:
+            span = max(bits(m), bits(n)) + 1
+            if e + span - 1 >= LIMIT: return RANGE
+        else:
+            low = min(e, f); span = max(e + bits(m), f + bits(n)) - low + 1
+            if span > MAX: return RANGE
+        low, w = min(e, f), W(span)
+        return show(short((m << (e - low)) + (n << (f - low)), low)), 16 + 2 * w, 2 * w
+    if op == 'mul':
+        (m, e), (n, f) = number(a[0]), number(a[1])
+        if m and n and (bits(m) + bits(n) > MAX or abs(e + f) >= LIMIT): return RANGE
+        return show(short(m * n, e + f)), 16 + P(W(bits(m)), W(bits(n))), W(bits(m)) + W(bits(n))
+    if op == 'muli':
+        (m, e), k = number(a[0]), int(a[1])
+        if m and k and (bits(m) + 64 > MAX or e + 63 >= LIMIT): return RANGE
+        return show(short(m * k, e)), 16 + W(bits(m)), W(bits(m)) + 1
+    if op == 'mul2':
+        (m, e), k = number(a[0]), int(a[1])
+        if m and abs(e + k) >= LIMIT: return RANGE
+        return show((m, e + k) if m else (0, 0)), 16 + W(bits(m)), W(bits(m))
+    if op in ('cmp', 'eq'):
+        (m, e), (n, f) = x, y = number(a[0]), number(a[1])
+        if op == 'eq': return 'yes' if x == y else 'no', 0, 0
+        sm, sn = (m > 0) - (m < 0), (n > 0) - (n < 0); cost = (16, 0)
+        if sm != sn: c = sm - sn
+        elif sm == 0: c = 0
+        elif e + bits(m) != f + bits(n): c = sm * (e + bits(m) - f - bits(n))
+        else:
+            low = min(e, f); c = (m << (e - low)) - (n << (f - low)); w = W(max(bits(m), bits(n)))
+            cost = (16 + w, 0) if e == f else (16 + 2 * w, w)
+        return ('less' if c < 0 else 'greater' if c > 0 else 'equal'), *cost
+    if op == 'ratio':
+        n, d = integer(a[0]), integer(a[1]); wn, wd = W(bits(n)), W(bits(d)); cost = (16 + wn + wd + 2 * P(wn, wd), 2 * (wn + wd))
+        if bits(n) > MAX or bits(d) > MAX: return RANGE
+        if d == 0: return 'none', *cost
+        if n == 0: return '0@0', *cost
+        (u, s), (v, t) = short(n, 0), short(d, 0)
+        return (show((u // v, s - t)) if u % v == 0 else 'none'), *cost
+    if op == 'frac':
+        m, e = number(a[0])
+        if (bits(m) + e if e >= 0 else 1 - e) > MAX: return RANGE
+        n, d = m << max(e, 0), 1 << max(-e, 0); w = W(bits(n)) + W(bits(d))
+        return f'{written(n)}/{written(d)}', 16 + w, w
+    if op == 'log':
+        m, e = number(a[0]); return (str(e + bits(m) - 1) if m else 'none'), 0, 0
+    raise ValueError(line)
+
+cases = []
+sign = lambda: random.choice(('', '-')); seed = lambda: random.randrange(1 << 30)
+mant = lambda b: f'{sign()}~{b}:{seed()}'
+SIZES = [1, 2, 31, 32, 33, 63, 64, 65, 95, 96, 97, 127, 128, 129, 255, 256, 257, 511, 512, 960, 991, 992, 993, 1024, 1983, 1984, 1985, 3584, 3585, 4096]
+LARGE = [12160, 12161, 24320, 40000, 61505, 66000, 120000]
+for b in SIZES + LARGE:
+    a, c = f'{mant(b)}@{random.randrange(-200, 200)}', f'{mant(max(1, b - random.randrange(0, 40)))}@{random.randrange(-200, 200)}'
+    same = a.split('@')[1]
+    cases += [f'{op} {a} {c}' for op in ('add', 'sub', 'mul')] + [f'cmp {a} {c}', f'add {a} {mant(b)}@{same}', f'sub {a} {mant(b)}@{same}', f'sub {a} {a}', f'cmp {a} {a}', f'eq {a} {a}',
+              f'muli {a} {random.randrange(-1 << 63, 1 << 63)}', f'mul2 {a} {random.randrange(-1000, 1000)}', f'log {a}', f'frac {a}']
+    if b <= 4096: cases += [f'mul {a} {mant(4097 - b)}@7', f'add {a} {mant(7)}@{random.randrange(-3000, 3000)}']
+# Full or nearly full cancellation, and carries through every digit: neighbours of powers of two.
+for k in (31, 32, 63, 64, 95, 96, 128, 192, 256, 1024):
+    p = 1 << k
+    cases += [f'add {p-1}@0 1@0', f'sub {p+1}@0 1@0', f'sub {p-1}@0 {p+1}@0', f'add {p-1}@3 {p+1}@3', f'add {p+1}@-{k} -1@-{k}', f'sub 1@{k} 1@0', f'cmp {p-1}@1 {2*p-1}@0', f'cmp {-(p-1)}@1 {-(2*p-1)}@0',
+              f'new {p} -7', f'new {-3*p} {k}', f'ratio {5*p} {p}', f'ratio {3*p*(p+1)} {-(p+1)}', f'ratio {p+1} {3*p}', f'frac 1@{k}', f'frac -3@-{k}']
+# Fractions: exact, not exact, and with the odd parts hidden behind powers of two.
+for b in (20, 64, 65, 130, 1000, 2000, 6100):
+    u, v = made(b, 5), made(b // 2 + 1, 6)
+    cases += [f'ratio {written(u*v*8) if b <= 65 else mant(b)} {v if b <= 65 else mant(b//2+1)}', f'ratio {mant(b)} {1 << b//3}', f'ratio {mant(b)} {mant(b)}']
+cases += ['ratio 0 7', 'ratio 7 0', 'ratio 0 0', 'ratio -6 -3', 'ratio 6 -3', 'ratio 15 12', 'ratio 1 -1']
+# Zero in every place.
+Z, B = '0@0', f'1@{LIMIT-1}'
+for x in (Z, '5@-3', B, f'-7@{1-LIMIT}'):
+    for op in ('add', 'sub', 'mul', 'cmp', 'eq'): cases += [f'{op} {Z} {x}', f'{op} {x} {Z}']
+    cases += [f'muli {x} 0', f'mul2 {x} 0', f'log {x}']
+cases += [f'new 0 {e}' for e in (0, (1 << 63) - 1, -(1 << 63), LIMIT)]
+# Every limit of the range, from both sides.
+T = LIMIT - 1
+cases += [f'new {m} {e}' for m in (1, -3, 2, -6, 1 << 40) for e in (T, T - 1, T - 2, T - 39, T - 40, T - 41, LIMIT, -T, -LIMIT, (1 << 63) - 1, -(1 << 63))]
+for m, e, n, f in [(1, T, 1, T), (1, T-1, 1, T-1), (3, T-2, 1, T-2), (3, T-1, 1, T-1), (1, T, 1, -T), (1, MAX-2, 1, 0), (1, MAX-1, 1, 0), (1, MAX, 1, 0), (1, MAX+1, 1, 0), (1, 0, -1, MAX-1), (-1, -T, 1, MAX-2-T), (7, 1 << 40, 7, 0)]:
+    cases += [f'{op} {m}@{e} {n}@{f}' for op in ('add', 'sub', 'cmp')] if max(e, f) - min(e, f) != MAX - 2 else [f'cmp {m}@{e} {n}@{f}']
+for e, f in [(T, 0), (T, 1), (T-1, 1), (-T, 0), (-T, -1), (T, -T), (-T, -T), (T, T)]: cases += [f'mul 3@{e} -5@{f}', f'mul2 3@{e} {f}']
+cases += [f'muli 3@{T-d} {k}' for d in (62, 63, 64) for k in (1, -2, -(1 << 63), (1 << 63) - 1)]
+cases += [f'mul2 {m}@{e} {k}' for m, e in ((3, 5), (-3, -5), (1, T), (1, -T)) for k in ((1 << 63) - 1, -(1 << 63), 1, -1)]
+cases += [f'frac 1@{e}' for e in (MAX, MAX + 1, -MAX, T, -T)]
+cases = list(dict.fromkeys(cases))
+folder = sys.argv[1]; OPS = ('new', 'add', 'sub', 'mul', 'muli', 'mul2', 'cmp', 'eq', 'ratio', 'frac', 'log')
+old_c, old_e = (open(f'{folder}/{f}.txt').read().splitlines() for f in ('cases', 'expected'))
+keep = [(c, e) for c, e in zip(old_c, old_e) if c.split(' ')[0] not in OPS]
+new = [(c, '\t'.join(map(str, answer(c)))) for c in cases]
+for f, i in (('cases', 0), ('expected', 1)): open(f'{folder}/{f}.txt', 'w').write(''.join(p[i] + '\n' for p in keep + new))
+print(len(keep), 'kept,', len(new), 'written;', sum(e.startswith('range') for _, e in new), 'refusals,', sum(e.startswith('none') for _, e in new), 'none')
