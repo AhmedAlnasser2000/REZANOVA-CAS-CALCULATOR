@@ -277,3 +277,13 @@
   source: chat-2026-12-24-bigint-session
   canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/verification-summary.md; .memory/decisions.md
   notes: Three dialog answers, each with the measured numbers in the question.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: BIGINT9 is planned next. Its part A is the short cuts for trivial numbers; it adds every function on its list but faster decimal reading. The inside of `rezanova-bigint`'s public functions may change when every result stays identical.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint9/bigint9-plan.md; AGENTS.md
+  notes: Three dialog answers. The plan itself is a draft and not approved; an outside review comes first.

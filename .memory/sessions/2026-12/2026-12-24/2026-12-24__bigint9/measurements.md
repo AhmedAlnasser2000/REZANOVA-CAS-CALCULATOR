@@ -1,0 +1,280 @@
+# BIGINT9: what was measured before the plan
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- contributors: none
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- attribution_basis: live
+
+Date: 2026-12-24. Machine: the 4-core cloud machine; Chromium 159, SIMD build. "Instructions" are executed WebAssembly instructions, counted with the scratch program of BIGINT8's `measurements.md` §6 on the 616 Equation and Integration problems of the core benchmark. The base is BIGINT8's final code.
+
+## 1. What the engines ask the crate to do
+
+Native run with 32-bit digits; "long" means longer than an `i64`.
+
+| | Equation, typed | Equation, heavy | Integration, typed | Integration, heavy |
+|---|---|---|---|---|
+| Gcds | 4.4 million | 4.3 million | 4.7 million | 4.9 million |
+| … one number is 0 or 1 | **82%** | **64%** | **95%** | **69%** |
+| Divisions | 25.9 million | 9.7 million | 9.5 million | 10.0 million |
+| … a short number by 1 | 13% | 35% | **95%** | **72%** |
+| Products | 31.5 million | 25.4 million | 4.8 million | 5.3 million |
+| … a long number by 1 or −1 | 21% | 6% | 0% | 7% |
+| Sums and differences | 35.6 million | 23.3 million | 1.1 million | 1.0 million |
+| … a long number and 0 | 20% | 4% | 0% | 2% |
+| Reading decimal text | 99,000 | 239,000 | 800 | 700 |
+
+Fractions with denominator 1 cause most of it.
+
+## 2. What the small operations cost
+
+Instructions for one call, the test loop included (about 50):
+
+| | Today | With a short cut |
+|---|---|---|
+| gcd(20 bits, 18 bits) | 762 | 752 |
+| gcd(20 bits, 1) | **638** | **72** |
+| gcd(1, 1) | 266 | 68 |
+| product of two numbers below 2^31 | **159** | **92** |
+| product of 60 by 50 bits | 898 | 906 |
+
+- **gcd with 1:** the binary method subtracts 1 and shifts until nothing is left.
+- **Small products:** `i64::checked_mul` goes through a 128-bit product in WebAssembly (the helper `__multi3` is in the module).
+- **Division:** quotient and remainder are two slow instructions there; the remainder can come from q·y.
+
+## 3. The short cuts on real problems
+
+| Group | Instructions: mean / best problem | Time in Chromium |
+|---|---|---|
+| Integration, typed | 1.135× / 1.18× | **1.146×** |
+| Integration, heavy | 1.127× / 1.18× | **1.127×** |
+| Equation, typed | 1.067× / 1.16× | **1.037×** |
+| Equation, heavy | 1.049× / 1.22× | **1.023×** |
+
+- **The time was measured with a first version** (gcd, small products, division of short numbers by 1); all four groups passed, no problem slower. The instruction counts are the full version's, which also covers adding 0 and multiplying or dividing long numbers by 1. The first version counted 1.134, 1.115, 1.062 and 1.027.
+- **No counted problem needs more instructions** than before.
+
+## 4. Adding in place
+
+**On the engines' problems it gives almost nothing:** 1.002× on typed Equation, 1.005× on heavy Equation, 1.000× on Integration, with owned operands reusing their memory and about 60 places of the form `x = iadd(ctx, &x, …)` switched.
+
+**On its own,** in Chromium, nanoseconds, against making a new number. "Shifted" adds b·2^7:
+
+| Bits | Add: new / in place | Shifted: new / in place | One product, for scale |
+|---|---|---|---|
+| 128 | 29 / 14 (2.0×) | 45 / 12 (3.7×) | 51 |
+| 512 | 47 / 16 (3.0×) | 72 / 25 (2.8×) | 244 |
+| 2,048 | 119 / 52 (2.3×) | 203 / 98 (2.1×) | 2,612 |
+| 8,192 | 417 / 204 (2.0×) | 743 / 338 (2.2×) | 24,570 |
+| 66,048 | 3,188 / 1,699 (1.9×) | 5,313 / 2,686 (2.0×) | 701,875 |
+| 120,000 | 5,918 / 3,022 (2.0×) | 9,873 / 4,824 (2.0×) | 1,177,500 |
+
+So at 120,000 bits one addition is 0.5% of a product: the gain is in sums of short numbers.
+
+## 5. Reading decimal text
+
+One small number costs about 800 instructions to read. That is 0.05% of typed Equation's work, 0.2% of heavy Equation's and less in Integration. Nothing waits for it.
+
+## 6. Who writes these functions by hand today
+
+- **`lcm`:** eight functions of their own: four in Equation (`periodic/complex.rs`, `systems/rur_check.rs`, `representation/log_zero.rs`, `representation/kernel_identity.rs`) and four in Integration (`nf_kron.rs`, `admission.rs`, `normalize/basis.rs`, `normalize/classify.rs`). At least five more places write the steps out.
+- **Conversions:** 94 places cast to `u64` or `i64` first (43 in Equation, 47 in Integration, 2 each in Graphing and the printer).
+- **`x = x ± y` or `x · y`:** about 200 places.
+- **Powers of two:** 70 places write `BigInt::ONE.shl(k)`; Equation has its own `is_power_of_two`.
+- **Random integers:** the primes crate has its own generator and asks for "a seeded random integer below a bound, if not built inside the crate".
+- **Bit operations, other bases, hashing:** no user in the repository today.
+
+## 7. The prototypes
+
+The short cuts, full version, against BIGINT8's `src/`:
+
+```diff
+--- a/division.rs	2026-12-24 20:15:12.000000000 +0000
++++ b/division.rs	2026-12-24 20:52:49.107968839 +0000
+@@ -23,9 +23,15 @@
+         }
+         if let (Some(x), Some(y)) = (self.small(), b.small()) {
+             // i64::MIN / −1 overflows; everything else is exact in i64.
+-            if let (Some(q), Some(r)) = (x.checked_div(y), x.checked_rem(y)) {
+-                return Some((BigInt::from(q), BigInt::from(r)));
++            if y == 1 {
++                return Some((BigInt::from(x), BigInt::ZERO));
+             }
++            if let Some(q) = x.checked_div(y) {
++                return Some((BigInt::from(q), BigInt::from(x - q * y)));
++            }
++        }
++        if b.is_one() {
++            return Some((self.clone(), BigInt::ZERO));
+         }
+         let (an, am) = self.parts();
+         let (bn, bm) = b.parts();
+--- a/gcd.rs	2026-12-24 20:15:12.000000000 +0000
++++ b/gcd.rs	2026-12-24 20:52:49.016180433 +0000
+@@ -148,6 +148,12 @@
+ impl BigInt {
+     /// The non-negative greatest common divisor; `gcd(0, 0) = 0`.
+     pub fn gcd(&self, other: &BigInt) -> BigInt {
++        if self.is_one() || other.is_one() {
++            return BigInt::ONE;
++        }
++        if let (Some(a), Some(b)) = (self.small(), other.small()) {
++            return BigInt::from(gcd_u64(a.unsigned_abs(), b.unsigned_abs()));
++        }
+         if let (Some(a), Some(b)) = (self.abs().to_u64(), other.abs().to_u64()) {
+             return BigInt::from(gcd_u64(a, b));
+         }
+--- a/ops.rs	2026-12-24 20:15:12.000000000 +0000
++++ b/ops.rs	2026-12-24 20:52:49.107723746 +0000
+@@ -28,6 +28,12 @@
+         {
+             return BigInt::from(s);
+         }
++        if other.is_zero() {
++            return self.clone();
++        }
++        if self.is_zero() {
++            return other.clone();
++        }
+         let (an, am) = self.parts();
+         let (bn, bm) = other.parts();
+         add_signed(an, am.slice(), bn, bm.slice())
+@@ -39,6 +45,12 @@
+         {
+             return BigInt::from(s);
+         }
++        if other.is_zero() {
++            return self.clone();
++        }
++        if self.is_zero() {
++            return other.neg_ref();
++        }
+         let (an, am) = self.parts();
+         let (bn, bm) = other.parts();
+         add_signed(an, am.slice(), !bn, bm.slice())
+@@ -46,10 +58,17 @@
+ 
+     fn mul_ref(&self, other: &BigInt) -> BigInt {
+         if let (Some(a), Some(b)) = (self.small(), other.small())
+-            && let Some(p) = a.checked_mul(b)
++            && let Some(p) = if a == i64::from(a as i32) && b == i64::from(b as i32) { Some(a * b) } else { a.checked_mul(b) }
+         {
+             return BigInt::from(p);
+         }
++        match (self.small(), other.small()) {
++            (Some(1), _) => return other.clone(),
++            (_, Some(1)) => return self.clone(),
++            (Some(-1), _) => return other.neg_ref(),
++            (_, Some(-1)) => return self.neg_ref(),
++            _ => {}
++        }
+         let (an, am) = self.parts();
+         let (bn, bm) = other.parts();
+         let mag = if core::ptr::eq(self, other) {
+```
+
+Adding in place, against the same:
+
+```diff
+--- a/ops.rs	2026-12-24 20:15:12.000000000 +0000
++++ b/ops.rs	2026-12-24 20:49:21.180197928 +0000
+@@ -139,6 +139,61 @@
+     }
+ }
+ 
++impl BigInt {
++    /// `self + (−1)^flip · other` in `self`'s memory where it can.
++    fn add_into(mut self, other: &BigInt, flip: bool) -> BigInt {
++        if let Repr::Large { neg, mag } = &mut self.0 {
++            let (bn, bm) = other.parts();
++            let (bn, b) = (bn != flip, bm.slice());
++            if *neg == bn {
++                if mag.len() < b.len() {
++                    mag.resize(b.len(), 0);
++                }
++                let carry = nat::add::add_in_place(mag, b);
++                if carry != 0 {
++                    mag.push(carry);
++                }
++                return self;
++            }
++            if nat::cmp(mag, b) != Ordering::Less {
++                nat::add::sub_in_place(mag, b);
++                let neg = *neg;
++                return BigInt::from_parts(neg, core::mem::take(mag));
++            }
++        }
++        if flip { self.sub_ref(other) } else { self.add_ref(other) }
++    }
++}
++impl BigInt {
++    /// prototype: `self += o · 2^bits` for non-negative long numbers, no intermediate.
++    pub fn add_shifted(&mut self, o: &BigInt, bits: u64) {
++        let lb = u64::from(crate::limb::LIMB_BITS); let (w, k) = ((bits / lb) as usize, (bits % lb) as u32);
++        let (_, om) = o.parts(); let b = om.slice();
++        if let Repr::Large { mag, .. } = &mut self.0 {
++            let need = b.len() + w + 1; if mag.len() < need { mag.resize(need, 0); }
++            let mut spill = 0u64; let mut carry = 0u64;
++            let tail = &mut mag[w..];
++            for i in 0..tail.len() {
++                if i >= b.len() && spill == 0 && carry == 0 { break; }
++                let v = (if i < b.len() { crate::limb::to_u64(b[i]) << k } else { 0 }) | spill; spill = v >> 32;
++                let t = crate::limb::to_u64(tail[i]) + (v & 0xffff_ffff) + carry; tail[i] = crate::limb::low_digit(t); carry = t >> 32;
++            }
++            if carry != 0 { mag.push(1); } nat::trim(mag);
++        }
++    }
++}
++impl core::ops::AddAssign<&BigInt> for BigInt {
++    fn add_assign(&mut self, o: &BigInt) {
++        *self = core::mem::take(self).add_into(o, false);
++    }
++}
++impl core::ops::SubAssign<&BigInt> for BigInt {
++    fn sub_assign(&mut self, o: &BigInt) {
++        *self = core::mem::take(self).add_into(o, true);
++    }
++}
++
++const LB: usize = crate::limb::LIMB_BITS as usize;
+ macro_rules! binary_op {
+     ($trait:ident, $method:ident, $imp:ident) => {
+         impl $trait<&BigInt> for &BigInt {
+@@ -168,8 +223,16 @@
+     };
+ }
+ 
+-binary_op!(Add, add, add_ref);
+-binary_op!(Sub, sub, sub_ref);
++macro_rules! sum_op {
++    ($trait:ident, $method:ident, $imp:ident, $flip:literal) => {
++        impl $trait<&BigInt> for &BigInt { type Output = BigInt; fn $method(self, rhs: &BigInt) -> BigInt { self.$imp(rhs) } }
++        impl $trait<BigInt> for BigInt { type Output = BigInt; fn $method(self, rhs: BigInt) -> BigInt { self.add_into(&rhs, $flip) } }
++        impl $trait<&BigInt> for BigInt { type Output = BigInt; fn $method(self, rhs: &BigInt) -> BigInt { self.add_into(rhs, $flip) } }
++        impl $trait<BigInt> for &BigInt { type Output = BigInt; fn $method(self, rhs: BigInt) -> BigInt { if $flip { rhs.neg().add_into(self, false) } else { rhs.add_into(self, false) } } }
++    };
++}
++sum_op!(Add, add, add_ref, false);
++sum_op!(Sub, sub, sub_ref, true);
+ binary_op!(Mul, mul, mul_ref);
+ binary_op!(Div, div, div_trunc_ref);
+ binary_op!(Rem, rem, rem_trunc_ref);
+@@ -184,6 +247,9 @@
+ impl Neg for BigInt {
+     type Output = BigInt;
+     fn neg(self) -> BigInt {
++        if let Repr::Large { neg, mag } = self.0 {
++            return if mag.len() * LB > 64 { BigInt(Repr::Large { neg: !neg, mag }) } else { BigInt::from_parts(!neg, mag) };
++        }
+         self.neg_ref()
+     }
+ }
+```
