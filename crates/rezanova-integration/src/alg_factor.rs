@@ -101,13 +101,18 @@ pub trait TragerBase: AlgebraicBase {
 }
 
 /// The extended Euclidean GCD with its Bézout witness (TypeScript's `extendedGcd`).
-fn bezout_gcd<F: Field>(ctx: &mut Ctx, r: &PolyRing<F>, a: &Poly<F::E>, b: &Poly<F::E>) -> Res<Witnessed<F::E>> {
+pub(crate) fn bezout_gcd<F: Field>(
+    ctx: &mut Ctx,
+    r: &PolyRing<F>,
+    a: &Poly<F::E>,
+    b: &Poly<F::E>,
+) -> Res<Witnessed<F::E>> {
     let e = extended_gcd(ctx, r, a, b)?;
     Ok((e.gcd.clone(), GcdWitness::Bezout(e)))
 }
 
 /// s·a + t·b = g, g monic and dividing both: g is the GCD.
-fn check_bezout_gcd<F: Field>(
+pub(crate) fn check_bezout_gcd<F: Field>(
     ctx: &mut Ctx,
     r: &PolyRing<F>,
     a: &Poly<F::E>,

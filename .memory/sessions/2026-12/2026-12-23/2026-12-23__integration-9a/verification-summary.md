@@ -35,5 +35,14 @@
   - papers read in full: Gao 2001 preprint, Chèze–Lecerf 2007, Masser–Zannier 2020, Babai et al. 1995, Zheng and Xia 2018, Zheng 2019, Kreuzer–Walsh 2023, Voutier 1996.
   - Records: `npm run test:memory-protocol` and `git diff --check`.
 
+- **G1 (2026-12-24), run once on the final code:**
+  - G1's 48 tests (debug, and the optimized `vectors` profile on 64- and 32-bit digits);
+  - the PORT3 tower vectors `vectors_g3a`–`g5c`, `records_tower`, `proof` and `proof_negative` (13 files, 25 tests, optimized, 46 s);
+  - PORT4's `vectors_port4_g15a`–`g15e` for the proof-reader change (10 passed, 1 ignored);
+  - the edited modules' unit tests (33 passed, 1 ignored);
+  - clippy with `-D warnings`; `cargo fmt --check`; `npm run test:file-sizes`; `npm run test:license-headers` (Node 26);
+  - six planted faults, all caught after one missing tamper test (a substitution image of the wrong kind) was added;
+  - `npm run test:memory-protocol`.
+
 ## Not checked yet
 - Everything built: G1 on.

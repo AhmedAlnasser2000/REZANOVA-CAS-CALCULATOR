@@ -239,6 +239,21 @@
 //!   one prime's degree evidence;
 //! - L4 [`tower_derivative`] (PORT3 G5a): a tower derivative's evidence and its check by dual numbers; every producer
 //!   refuses to run once the context forbids producers ([`execution::Ctx::forbid_producers`]), for replay.
+//! - L12 [`symbolic_constants`] (9A G1): the field Q(c₁, …, c_k) of symbolic constants as a base of algebraic towers
+//!   (the twin of Q(x): flat elements at arity k, the constants a tower's innermost variables), with every base trait
+//!   but an ordering.
+//! - L2 [`coprime_base`] (9A G1): natural coprime bases of positive integers by factor refinement (no integer
+//!   factoring), each input's exponents multiplied back as the certificate;
+//! - L4 [`integer_hnf`] (9A G1): the Hermite normal form over Z with both transformations, checked by two products
+//!   and the form;
+//! - L5 [`root_relations`] (9A G1): Zheng's exact generic branch: roots of one polynomial proved multiplicatively
+//!   independent, or no verdict;
+//! - L13 [`constant_symbols`] (9A G1): the symbol table of the symbolic constants (sources, provenance, exact relations
+//!   and normal forms, refinement with its substitution), checked without producers.
+//! - L14 [`constant_nonzero`] (9A G1): the per-step certifier: an element of Q(c) (or of Q(c)(α), through its norm)
+//!   proved nonzero at the true values by a tiered certificate checked without producers, or assumed;
+//! - L15 [`constant_conditions`] (9A G1): a run's record of decision 13's nonzero conditions, each proved or assumed,
+//!   saying whether the run is unconditional, verified as a whole without producers.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -318,7 +333,11 @@ pub mod class_key;
 pub mod coefficients;
 pub mod compact;
 pub mod conditions;
+pub mod constant_conditions;
+pub mod constant_nonzero;
+pub mod constant_symbols;
 pub mod contract;
+pub mod coprime_base;
 pub mod decision;
 pub mod differential;
 pub mod execution;
@@ -346,6 +365,7 @@ pub mod hermite;
 pub mod hyper_decision;
 pub mod hyper_domain;
 pub mod integer;
+pub mod integer_hnf;
 pub mod integer_roots;
 pub mod irreducible;
 pub mod knapsack;
@@ -398,12 +418,14 @@ pub mod reduced_pell;
 pub mod reduced_place;
 pub mod reduced_rr;
 pub mod restrictions;
+pub mod root_relations;
 pub mod series;
 pub mod sparse;
 pub mod square_free;
 pub mod sturm;
 pub mod subresultant;
 pub mod subresultant_specialization;
+pub mod symbolic_constants;
 pub mod tower;
 pub mod tower_admission;
 pub mod tower_conditions;

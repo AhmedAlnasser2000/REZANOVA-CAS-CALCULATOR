@@ -5032,3 +5032,16 @@
     - Exact relations: rational logarithms by a coprime base, with no integer factoring; exponentials by Q-linear algebra; Zheng's exact branch.
     - The per-step certifier.
     - About 2,400 new lines.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G1 built: exact symbolic constants (spec §10, "G1 as built").
+  - **What it is:**
+    - the field Q(c₁, …, c_k), as the twin of Q(x);
+    - a symbol table: exponentials by a Hermite basis, logarithms of rationals by a coprime base with no integer factoring, typed π, e^{π√d}, Zheng's exact branch, and substitutions on refinement;
+    - the per-step certifier: seven tiers, with Baker extended by π and by Thm 2.2;
+    - the conditions record.
+
+    About 2,700 production lines.
+  - **Technical choices made on decision 17 and recorded:**
+    - log β for non-rational algebraic β only when its sign is exact (totally positive real quadratic); otherwise refused until G7;
+    - the trivial case gives rationals.
+  - **Stated limits:** the replay gap for factoring certificates spanning two or more constants (G2); relations among logarithms of non-rational algebraic numbers (G7); norms over towers of algebraic constants (G2/G3).

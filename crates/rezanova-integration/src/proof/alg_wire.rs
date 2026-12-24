@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! PORT4 G15a/G15b: values, polynomials and Trager's factorization evidence of algebraic towers as proof trees, for
-//! any base the proofs use (Q(x) and Q), and the towers themselves with their admissions.
+//! any base the proofs use (Q(x) and Q; Q(c₁, …, c_k) from 9A G1), and the towers themselves with their admissions.
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -35,6 +35,16 @@ pub trait Wire: TragerBase {
     fn evidence_node(v: &Self::Evidence) -> N;
     /// Reads the base's evidence.
     fn read_evidence(ctx: &mut Ctx, n: &N) -> Res<Self::Evidence>;
+    /// Reads a value of this instance of the base (9A G1): [`Wire::read_base`], unless the base's values depend on the
+    /// instance, as Q(c₁, …, c_k)'s arity k does. The readers below read every base value through it.
+    fn read_value(&self, _ctx: &mut Ctx, n: &N) -> Res<Self::E> {
+        Self::read_base(n)
+    }
+    /// Reads evidence for this instance of the base (9A G1): [`Wire::read_evidence`], unless it depends on the
+    /// instance.
+    fn read_evidence_for(&self, ctx: &mut Ctx, n: &N) -> Res<Self::Evidence> {
+        Self::read_evidence(ctx, n)
+    }
 }
 
 impl Wire for RationalFunctions {
@@ -111,7 +121,7 @@ pub fn kpoly<B: Wire>(p: &Poly<Alg<B::E>>) -> N {
 /// A value of height h of a tower.
 pub fn read_alg<B: Wire>(ctx: &mut Ctx, t: &AlgebraicTower<B>, h: usize, n: &N) -> Res<Alg<B::E>> {
     if h == 0 {
-        return Ok(Alg::Base(B::read_base(n)?));
+        return Ok(Alg::Base(t.base().read_value(ctx, n)?));
     }
     let p = read_kpoly(ctx, t, h - 1, n)?;
     let a = Alg::Ext(p);
@@ -359,7 +369,7 @@ pub fn read_factorization<B: Wire>(ctx: &mut Ctx, t: &AlgebraicTower<B>, h: usiz
         let y = items(f, 2, WHAT)?;
         Ok((read_kpoly(ctx, t, h, &y[0])?, natural(&y[1], WHAT)?))
     })?;
-    let base = optional(&x[3], |b| B::read_evidence(ctx, b))?;
+    let base = optional(&x[3], |b| t.base().read_evidence_for(ctx, b))?;
     let components = each(&x[4], WHAT, |c| {
         demand(h >= 1, BAD, WHAT)?;
         let y = items(c, 7, WHAT)?;
@@ -413,7 +423,7 @@ pub fn read_level_evidence<B: Wire>(
     }
     let (tag, r) = tagged(n, WHAT)?;
     Ok(match (tag, r.len()) {
-        ("base", 1) if h == 0 => Irreducibility::Base(B::read_evidence(ctx, &r[0])?),
+        ("base", 1) if h == 0 => Irreducibility::Base(t.base().read_evidence_for(ctx, &r[0])?),
         ("trager", 1) if h >= 1 => Irreducibility::Trager(Box::new(read_factorization(ctx, t, h, &r[0])?)),
         _ => return fail(BAD, WHAT),
     })

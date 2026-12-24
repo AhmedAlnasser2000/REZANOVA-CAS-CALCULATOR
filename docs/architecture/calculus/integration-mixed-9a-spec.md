@@ -141,8 +141,8 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | C0 (built) | Records: 9A planned (spec, roadmap row reworded, decisions 1–9, journal, current state, dossier); INTEGRATION-TS-REMOVAL (#119) and DEAD-CODE-REMOVAL1 (#142) closed; the 2026-12-20 answer lifecycle in the roadmap. | Memory check green. |
 | G0a (done 2026-12-24, §8) | Study, read-only, before the outside review: where each Rust layer assumes constants in Q or a number field and what it needs over Q(c₁, …), with sizes; the fixture corpus checked exactly (scratch); both constants methods over Q(c₁, …) tried on real cases; the independence table drafted; the review handoff refined with these results. | G0a report; the refined handoff. |
 | G0b (done 2026-12-24, §9) | The outside review checked against the literature: three papers' worth of leads read in full, each claim adopted, refined or dropped; the constants method and the independence table settled; the gate list changed (decision 14). | The G0 report (§8, §9); the list recorded the same day. |
-| G1 | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
-| G2 | Factoring and GCD over Q(c₁, …)(α), from the flat view (certified multivariate factoring over Z) (from the old G8). | Exact checks: products, norms, irreducibility certificates. |
+| G1 (built 2026-12-24, §10) | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
+| G2 | Factoring and GCD over Q(c₁, …)(α), from the flat view (certified multivariate factoring over Z) (from the old G8). Also three faults in the existing multivariate factoring and proof code, found at G1 (owner, 2026-12-24: fixed here): (1) factoring along a line stops on a zero leading coefficient instead of trying the next line; (2) the line and multivariate certificates are checked by calling the linear solver, a producer, so they cannot be replayed with producers refused; (3) the proof decoder reads those certificates' lifted factors at the full arity, while the factoring code drops variables that do not occur. None gives a wrong answer; each is fixed with regression tests, and any change to a frozen record is reported and asked first. | Exact checks: products, norms, irreducibility certificates; every factoring certificate over two or more inner variables replayed with producers refused and decoded. |
 | G3 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; an algebraic level can be inserted below existing transcendental levels; algebraic levels proved irreducible over the algebraic closure of the constants (Capelli) and separable. | Laws, derivation checks, irreducibility certificates. |
 | G4 | Constants of a mixed tower and each algebraic level's regular extension, by Gao's method level by level (§3), with the residue-degree test as a shortcut. | G0a's seven curves (2, 2, 1, 3, 1, 1, 4); P4 finds √2; y² = x over Q(x)(eˣ) moves below eˣ; certificates replayed. |
 | G5 | Exponential and logarithmic admission by the structure theorem: the differentiated system solved first, its constant offset found in the constant field; W kept along the tower; number-field and symbolic constants; a dependent level's invariant (replacement, refined generator θ = θ′ᵈ, or a new constant symbol); results over assumed constants marked; branch constants fixed by region. | Every admission replayed with producers refused. |
@@ -309,6 +309,7 @@ Sources: `.task_tmp/integration-9a/g1/rust-study.md` and `g1/literature-notes.md
   - relations among logarithms of non-rational algebraic numbers, and certified numerics (G7).
 - **Size:** about 2,400 new production lines in 8–10 modules, plus about 60 lines of entry-point edits.
 - **Exit evidence:**
+  - the replay gap stated: certificates are replayed for one constant, and for several constants wherever no factoring certificate spans two or more of them. The three faults behind the gap are G2's (owner, 2026-12-24);
   - field laws as property tests;
   - relation normal forms (the examples above, F3's base case, coprime-base cases with large integers);
   - every certificate replayed with its producer refused, and the certifier's proofs replayed;
@@ -317,6 +318,40 @@ Sources: `.task_tmp/integration-9a/g1/rust-study.md` and `g1/literature-notes.md
   - planted faults on the final code.
 
   Reported before its commit.
+
+### G1 as built (2026-12-24)
+
+- **Modules**, in `crates/rezanova-integration/src/`, about 2,700 production code lines (plan: about 2,400) and about 2,000 test lines:
+  - `symbolic_constants` (291): the field Q(c₁, …, c_k), with all nine base traits but an ordering;
+  - `constant_symbols` (711), with `provenance` (90), `substitution` (319) and `signs` (60): the symbol table, its groups, provenance and certificates;
+  - `coprime_base` (121);
+  - `integer_hnf` (214);
+  - `root_relations` (196): Zheng's exact branch;
+  - `constant_nonzero` (371), with `algebraic` (163): the per-step certifier;
+  - `constant_conditions` (171): the conditions record.
+
+  Entry points: 55 lines in `tower`, `tower_factor`, `coefficients`, `alg_factor` and `proof/alg_wire`, with no behaviour change for existing callers.
+- **Design as built:**
+  - **Requests and symbols are kept apart.** Every addition recomputes the groups from all requests, so the symbols are canonical in any order:
+    - the Hermite basis of the exponents;
+    - e^{π√g} classes, with g the gcd of the class's d;
+    - the natural coprime base, with perfect powers reduced to their roots so that log 4 = 2·log 2.
+
+    A change of basis returns a substitution, checked exactly on the symbols and as a ring homomorphism.
+  - **Wire:** two default reader methods, so a base whose values depend on the instance (Q(c)'s arity k) is read through the instance. Q and Q(x) read exactly as before.
+  - **e^{π√d} is its own symbol kind,** so Nesterenko's case can occur.
+  - **The root-of-a-rational branch** uses our own exact argument, reviewed: β is a root of a rational exactly when βⁿ/N(β) is a root of unity, checked up to order 2n², since φ(m) ≥ √(m/2).
+  - **The certifier's tiers** are certified as planned, with two extensions, both reviewed:
+    - π joins Baker's group (π = −i·log(−1); iπ is Q-independent of the real logarithms);
+    - Baker's Thm 2.2 decides a linear form in any logarithms of algebraic numbers with a nonzero constant term.
+  - **Norms of algebraic constants** (height one) are resultants with the minimal polynomial. The minimal polynomial's leading coefficient and discriminant are certified as conditions.
+- **Limits, stated:**
+  - **log β for non-rational algebraic β** only when β > 0 in both real embeddings of a real quadratic field (exact signs). Otherwise refused until G7's certified numerics.
+  - **Zheng's test** only when the algebraic logarithm arguments are roots of one polynomial.
+  - **Relations among logarithms of non-rational algebraic numbers wait for G7.** log(2 + √2) + log(2 − √2) − log 2, a true zero, stays "assumed".
+  - **A conditions record must be certified again** after a change of basis (G6's builder does this).
+  - **Norms over towers of algebraic constants** wait for G2/G3.
+  - **The replay gap** for factoring certificates spanning two or more constants belongs to G2.
 
 ## Attribution
 

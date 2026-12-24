@@ -149,6 +149,27 @@ pub fn factor_tower_polynomial(
     }))
 }
 
+/// [`factor_tower_polynomial`] over the flat field Q(y₁, …, y_arity) of [`Tower::flat`] (9A G1: the symbolic
+/// constants), each coefficient first checked canonical at that arity. The factorization reads no levels (only
+/// `make`, `one` and `ring`), so it is the same at any arity.
+pub fn factor_flat_polynomial(ctx: &mut Ctx, arity: usize, p: &[Element]) -> Res<Option<TowerFactorization>> {
+    let flat = Tower::flat();
+    for c in p {
+        flat.check_flat(ctx, arity, c)?;
+    }
+    factor_tower_polynomial(ctx, &flat, arity, p)
+}
+
+/// [`verify_tower_factorization`] over the flat field Q(y₁, …, y_arity), each coefficient of the input first checked
+/// canonical at that arity (the evidence's own values are compared with values computed at that arity).
+pub fn verify_flat_factorization(ctx: &mut Ctx, arity: usize, p: &[Element], f: &TowerFactorization) -> Res<()> {
+    let flat = Tower::flat();
+    for c in p {
+        flat.check_flat(ctx, arity, c)?;
+    }
+    verify_tower_factorization(ctx, &flat, arity, p, f)
+}
+
 /// A leaf of Q[z, t_{h−1}, …, x] as a monic polynomial in z over the field of height h.
 fn monic_leaf(ctx: &mut Ctx, tower: &Tower, h: usize, leaf: &Mv<Rational>) -> Res<Vec<Element>> {
     let arity = h + 1;
