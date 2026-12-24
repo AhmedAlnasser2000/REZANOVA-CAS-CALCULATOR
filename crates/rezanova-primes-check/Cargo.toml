@@ -1,0 +1,19 @@
+[package]
+name = "rezanova-primes-check"
+version = "0.1.0"
+description = "Raw WebAssembly exports used only to check rezanova-primes against its golden files."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+limb32 = ["rezanova-primes/limb32"]
+
+[dependencies]
+rezanova-primes = { path = "../rezanova-primes" }

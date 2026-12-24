@@ -9,7 +9,7 @@ import { buildEnv, crates, harnessEnv, harnessFile, root, wasmFile } from './was
 const node = process.execPath;
 const simd = buildEnv('simd');
 const harness = harnessEnv('plain'), harnessSimd = harnessEnv('simd');
-const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bench', '-p', 'rezanova-bigint-check', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph-wasm', '--lib'];
+const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bench', '-p', 'rezanova-bigint-check', '-p', 'rezanova-primes-check', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph-wasm', '--lib'];
 // Integration's test-only harness module (PORT1 G5), built into its own target directory.
 const HARNESS_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-integration-wasm', '--lib', '--features', 'harness'];
 const PARITY = 'tools/integration-port/wasm-parity.mjs';
@@ -76,7 +76,7 @@ export const steps = [
   ...on(WP, ['clippy (wasm32)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates]),
   ...on(WS, ['clippy (wasm32 SIMD)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates, simd]),
   ...on(N64, ['tests (64-bit digits)', 'cargo', ['test', '--workspace', ...INTEGRATION_CRATES.flatMap((c) => ['--exclude', c])], crates]),
-  ...on(N32, ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bench', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph', '-p', 'rezanova-graph-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '--features', 'rezanova-bigint/limb32'], crates]),
+  ...on(N32, ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bench', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph', '-p', 'rezanova-graph-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-primes', '-p', 'rezanova-primes-check', '--features', 'rezanova-bigint/limb32'], crates]),
   ...on(N64, ['Integration tests, optimized (64-bit digits)', 'cargo', INTEGRATION_TESTS, crates]),
   ...on(N32, ['Integration tests, optimized (32-bit digits)', 'cargo', [...INTEGRATION_TESTS, '--features', 'rezanova-bigint/limb32'], crates]),
   ...on(N64, ['Equation vectors, optimized (64-bit digits)', 'cargo', [...EQUATION_VECTORS, ...VECTORS_ONLY], crates]),
@@ -89,6 +89,7 @@ export const steps = [
     WP,
     ['WebAssembly build', 'cargo', WASM_BUILD, crates],
     ['WebAssembly vs BigInt', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'plain')], root],
+    ['WebAssembly primes vs golden files', node, ['tools/primes-wasm-check.mjs', wasmFile('rezanova_primes_check', 'plain')], root],
     ['input language module', node, ['tools/input-wasm-check.mjs', wasmFile('rezanova_input_wasm', 'plain')], root],
     ['Integration module, product exports', node, [PARITY, '--product', wasmFile('rezanova_integration_wasm', 'plain')], root],
     ['Integration harness build', 'cargo', HARNESS_BUILD, crates, harness],
@@ -104,6 +105,7 @@ export const steps = [
     WS,
     ['WebAssembly build (SIMD)', 'cargo', WASM_BUILD, crates, simd],
     ['WebAssembly vs BigInt (SIMD)', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'simd')], root],
+    ['WebAssembly primes vs golden files (SIMD)', node, ['tools/primes-wasm-check.mjs', wasmFile('rezanova_primes_check', 'simd')], root],
     ['input language module (SIMD)', node, ['tools/input-wasm-check.mjs', wasmFile('rezanova_input_wasm', 'simd')], root],
     ['Integration module, product exports (SIMD)', node, [PARITY, '--product', wasmFile('rezanova_integration_wasm', 'simd')], root],
     ['Integration harness build (SIMD)', 'cargo', HARNESS_BUILD, crates, harnessSimd],
