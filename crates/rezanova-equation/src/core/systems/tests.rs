@@ -188,7 +188,8 @@ fn linear_with_several_parameters() {
 
 #[test]
 fn systems_name_the_owners_of_what_they_do_not_decide() {
-    let t = setup(r#"["And",["Equal",["Power","x",2],"a"],["Equal","x","y"]]"#).text();
+    // Over ℝ the decomposition decides a nonlinear system with parameters (W3a task 1); over ℂ it is still refused.
+    let t = setup_with(store(), XX_A_XY, &["x", "y"], Domain::Complex).text();
     assert!(
         t.starts_with("incomplete-implementation: EQUATION-SYSTEMS1: a nonlinear system with parameters"),
         "{t}"
@@ -203,6 +204,29 @@ fn systems_name_the_owners_of_what_they_do_not_decide() {
         t.starts_with("incomplete-implementation: EQUATION-SYSTEMS1: kernels of the targets with parameters"),
         "{t}"
     );
+}
+
+/// x² = a, x = y.
+const XX_A_XY: &str = r#"["And",["Equal",["Power","x",2],"a"],["Equal","x","y"]]"#;
+
+/// W3a task 1: over ℝ a nonlinear system with parameters goes to the decomposition, with the parameters as its outer
+/// levels; the decomposition's verifier proves the answer, and it holds at values of every case.
+#[test]
+fn a_nonlinear_system_with_parameters_is_decided_by_the_decomposition() {
+    let (mut r, text) = run_in(XX_A_XY, &["x", "y"], Domain::Real);
+    let (_, proof) = solved(&r.outcome);
+    assert!(proof.by_cad, "{text}");
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 0)]), "{(0, 0)}");
+    assert_eq!(r.at(&[("a", -1)]), "{}");
+    assert_eq!(r.at(&[("a", 4)]), "{(-2, -2), (2, 2)}");
+    // A wrong answer reaches the decomposition's verifier as well and fails there.
+    let wrong = match &r.outcome {
+        EquationOutcome::Solved { proof, .. } => EquationOutcome::Empty { proof: proof.clone() },
+        other => panic!("not solved: {other:?}"),
+    };
+    assert!(r.verify(&wrong).is_err());
 }
 
 #[test]

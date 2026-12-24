@@ -17,4 +17,5 @@
 
 Branch `claude/w3a`, from `claude/w3-planning` at `30a998fc` (which holds `main` at `1089c5bf`, the freeze test's correction from `claude/freeze-test-fix` and the design).
 
-- W3a: the dossier and the plan (this commit)
+- W3a: the dossier and the plan (`591d47cc`)
+- W3a task 1: systems with letters through the decomposition (this commit)

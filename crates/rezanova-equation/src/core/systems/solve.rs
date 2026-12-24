@@ -5,8 +5,11 @@
 //! with parameters. Equations and ≠ conditions only (orders inside a system are semialgebraic), except range rows on
 //! single targets in systems with kernels, which bound the certified numeric search (EQUATION-CERTIFIED-NUMERICS1 PR
 //! B). Linear systems are decided by fraction-free Gauss–Jordan elimination with case splits on parameter pivots; the
-//! answer is a point, a parametric set in the free targets, or ∅, per case.
+//! answer is a point, a parametric set in the free targets, or ∅, per case. A nonlinear system with parameters over ℝ
+//! goes to the decomposition, with the parameters as its outer levels (W3a task 1).
 
+use crate::core::cad::cases::decide_parameters_by_cad;
+use crate::core::cad::solve::cad_applies;
 use crate::core::decide::decide_equation;
 use crate::core::decision::rational_form::owners;
 use crate::core::execution::Res;
@@ -86,6 +89,15 @@ fn system(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
     let n = problem.targets.len();
     if !atoms.iter().filter(|a| a.op == Op::Eq).all(|a| is_linear(a, n)) {
         if !problem.parameters.is_empty() {
+            // W3a task 1: over ℝ the decomposition decides it, with the parameters as its outer levels. Only problems
+            // refused here take it, so the answers of linear systems with parameters stay as they are.
+            if cad_applies(store, problem)? {
+                let mut outcome = decide_parameters_by_cad(store, problem)?;
+                if let EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } = &mut outcome {
+                    proof.by_cad = true;
+                }
+                return Ok(outcome);
+            }
             return Ok(incomplete(format!(
                 "{}: a nonlinear system with parameters (follow-up ledger)",
                 owners::SYSTEMS

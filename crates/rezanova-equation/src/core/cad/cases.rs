@@ -133,34 +133,46 @@ fn target_set(desc: &Desc, targets: &[String]) -> Res<SolutionSet> {
     })
 }
 
-/// Cases with the same set whose conditions differ only in E > 0 against −E > 0 join as E ≠ 0 (`joinOpposites`).
+/// A case's keys for joining: its set's key and its conditions' keys.
+struct CaseKeys {
+    set: String,
+    conditions: Vec<String>,
+}
+
+fn case_keys(store: &mut ExpressionStore, c: &ParamCase) -> Res<CaseKeys> {
+    let n = normalize_set(store, &c.set, Domain::Real)?;
+    Ok(CaseKeys {
+        set: set_key(store, &n)?,
+        conditions: c.conditions.iter().map(|k| condition_key(store, k)).collect(),
+    })
+}
+
+/// Cases with the same set whose conditions differ only in E > 0 against −E > 0 join as E ≠ 0 (`joinOpposites`). Each
+/// case's keys are built once, and again only for a joined case (W3a task 1: rebuilding every key for every pair after
+/// each join kept the ellipse and the line, x²/a² + y²/b² = 1 with y = mx + c, from finishing). The joins are the same,
+/// in the same order.
 fn join_opposites(store: &mut ExpressionStore, cases: Vec<ParamCase>) -> Res<Vec<ParamCase>> {
     let mut out = cases;
-    let key = |store: &mut ExpressionStore, c: &ParamCase| -> Res<String> {
-        let n = normalize_set(store, &c.set, Domain::Real)?;
-        set_key(store, &n)
-    };
+    let mut keys = Vec::with_capacity(out.len());
+    for c in &out {
+        keys.push(case_keys(store, c)?);
+    }
     let mut changed = true;
     while changed {
         changed = false;
         'search: for i in 0..out.len() {
             for j in i + 1..out.len() {
                 store.ctx.tick(1)?;
-                if out[i].conditions.len() != out[j].conditions.len() {
+                if out[i].conditions.len() != out[j].conditions.len() || keys[i].set != keys[j].set {
                     continue;
                 }
-                let (ka, kb) = (key(store, &out[i])?, key(store, &out[j])?);
-                if ka != kb {
-                    continue;
-                }
-                let (a, b) = (&out[i], &out[j]);
-                let a_keys: Vec<String> = a.conditions.iter().map(|c| condition_key(store, c)).collect();
-                let b_keys: Vec<String> = b.conditions.iter().map(|c| condition_key(store, c)).collect();
+                let (a_keys, b_keys) = (&keys[i].conditions, &keys[j].conditions);
                 let only_a: Vec<usize> = (0..a_keys.len()).filter(|&x| !b_keys.contains(&a_keys[x])).collect();
                 let only_b: Vec<usize> = (0..b_keys.len()).filter(|&x| !a_keys.contains(&b_keys[x])).collect();
                 if only_a.len() != 1 || only_b.len() != 1 {
                     continue;
                 }
+                let (a, b) = (&out[i], &out[j]);
                 let (ca, cb) = (a.conditions[only_a[0]], b.conditions[only_b[0]]);
                 if ca.kind != ConditionKind::Positive || cb.kind != ConditionKind::Positive {
                     continue;
@@ -181,8 +193,14 @@ fn join_opposites(store: &mut ExpressionStore, cases: Vec<ParamCase>) -> Res<Vec
                     conditions,
                     set: a.set.clone(),
                 };
+                let joined_keys = CaseKeys {
+                    set: keys[i].set.clone(),
+                    conditions: joined.conditions.iter().map(|k| condition_key(store, k)).collect(),
+                };
                 out.remove(j);
+                keys.remove(j);
                 out[i] = joined;
+                keys[i] = joined_keys;
                 changed = true;
                 break 'search;
             }

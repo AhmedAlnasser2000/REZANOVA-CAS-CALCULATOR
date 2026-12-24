@@ -417,12 +417,18 @@ impl Reader {
         })
     }
 
-    fn point(&self, store: &mut ExpressionStore, pt: &Json) -> Res<Vec<PointValue>> {
-        items(pt).iter().map(|v| self.value(store, v, None)).collect()
+    /// A point: each coordinate is read in its own variable, so an indexed root in the k-th coordinate is a root in the
+    /// k-th variable (W3a task 1: points of systems with parameters).
+    fn point(&self, store: &mut ExpressionStore, pt: &Json, variables: &[String]) -> Res<Vec<PointValue>> {
+        items(pt)
+            .iter()
+            .enumerate()
+            .map(|(k, v)| self.value(store, v, variables.get(k).map(String::as_str)))
+            .collect()
     }
 
-    fn points(&self, store: &mut ExpressionStore, ps: &Json) -> Res<Vec<Vec<PointValue>>> {
-        items(ps).iter().map(|p| self.point(store, p)).collect()
+    fn points(&self, store: &mut ExpressionStore, ps: &Json, variables: &[String]) -> Res<Vec<Vec<PointValue>>> {
+        items(ps).iter().map(|p| self.point(store, p, variables)).collect()
     }
 
     fn reads(&self, store: &mut ExpressionStore, vs: &Json) -> Res<Vec<ExprId>> {
@@ -433,12 +439,12 @@ impl Reader {
         let variables = names(field(s, "variables"));
         Ok(match field(s, "kind").as_str().unwrap_or("") {
             "finite" => SolutionSet::Finite {
+                points: self.points(store, field(s, "points"), &variables)?,
                 variables,
-                points: self.points(store, field(s, "points"))?,
             },
             "cofinite" => SolutionSet::Cofinite {
+                except: self.points(store, field(s, "except"), &variables)?,
                 variables,
-                except: self.points(store, field(s, "except"))?,
             },
             "intervals" => SolutionSet::Intervals {
                 variables,
@@ -712,6 +718,34 @@ mod tests {
             e.reason,
             "the Krawczyk test does not prove exactly one solution in the box"
         );
+    }
+
+    /// W3a task 1: a numbered root in a point of several unknowns is a root in its own coordinate's variable (it was
+    /// refused as "an indexed root outside a cell needs a single target", as for xy = a, x² + y² = b).
+    #[test]
+    fn a_numbered_root_in_a_point_is_a_root_in_its_coordinate() {
+        for (point, variable, at) in [
+            (r#"[{"mathJson":"r_1"},{"mathJson":0}]"#, "x", 0),
+            (r#"[{"mathJson":0},{"mathJson":"r_1"}]"#, "y", 1),
+        ] {
+            let mut s = ExpressionStore::new(Ctx::unbounded());
+            let doc = parse(&format!(
+                r#"{{"primary":{{"domain":"real","targets":["x","y"],"roots":[{{"kind":"indexed-real-root","symbol":"r_1","polynomial":{{"mathJson":["Add",["Power","r_1",2],["Multiply",-1,"a"]]}},"index":1}}],"outcome":{{"kind":"solved","set":{{"kind":"finite","variables":["x","y"],"points":[{point}]}}}}}}}}"#
+            ))
+            .unwrap();
+            let Ok(ReadOutcome::Solved(SolutionSet::Finite { points, .. })) = read_equation_outcome(&mut s, &doc)
+            else {
+                panic!("the point is not read");
+            };
+            let PointValue::Root(r) = &points[0][at] else {
+                panic!("not a numbered root: {:?}", points[0][at]);
+            };
+            assert_eq!((r.variable.as_str(), r.index), (variable, 1));
+            assert_eq!(
+                s.free_symbols(&[r.poly]).unwrap().into_iter().collect::<Vec<_>>(),
+                vec!["a".to_string(), variable.to_string()]
+            );
+        }
     }
 
     /// The `unconfirmed` set kind is deleted (W1a): a document carrying it is an unknown set kind.

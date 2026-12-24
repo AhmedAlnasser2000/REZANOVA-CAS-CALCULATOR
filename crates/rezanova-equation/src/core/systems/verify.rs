@@ -21,6 +21,7 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::linear::{LinearSolution, solve_linear};
 use crate::core::algebra::rational::{Rational, r_negate, rational};
 use crate::core::cad::prove_region::prove;
+use crate::core::cad::verify::verify_cad_outcome;
 use crate::core::decide::decide_equation;
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
@@ -80,6 +81,11 @@ pub fn verify_system_outcome(
         EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => proof,
         _ => return Ok(Evidence::Proven),
     };
+    // W3a task 1: a nonlinear system with parameters that the decomposition decided is checked by its verifier: a
+    // proof cell by cell, then a second decomposition in another order.
+    if proof.by_cad {
+        return verify_cad_outcome(store, problem, outcome);
+    }
     if !problem.parameters.is_empty() {
         let mut rederive = |s: &mut ExpressionStore, p: &RelationProblem| decide_system(s, p);
         return verify_parametric_outcome_with(store, problem, outcome, &mut rederive);
