@@ -108,6 +108,12 @@ unsafe impl GlobalAlloc for Watched {
     }
 }
 
+/// In WebAssembly small blocks come from the pool (CORE-ALLOC1). It returns null only when `Watched` does, so a
+/// failure is always recorded. Native test builds have threads and keep the system allocator.
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOCATOR: rezanova_alloc::Pool<Watched> = rezanova_alloc::Pool::new(Watched);
+#[cfg(not(target_arch = "wasm32"))]
 #[global_allocator]
 static ALLOCATOR: Watched = Watched;
 

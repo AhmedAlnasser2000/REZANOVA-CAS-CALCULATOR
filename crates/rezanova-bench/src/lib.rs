@@ -21,6 +21,11 @@ use graph_cases::GraphCase;
 use rezanova_contract::json::{Json, parse};
 use rezanova_equation::core::execution::EqError;
 
+/// The allocator the app's modules use (CORE-ALLOC1), so these cases are timed as theirs are.
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOCATOR: rezanova_alloc::Pool<std::alloc::System> = rezanova_alloc::Pool::new(std::alloc::System);
+
 /// Why a case could not be read or run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BenchError {

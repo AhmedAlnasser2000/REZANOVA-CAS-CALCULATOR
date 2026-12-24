@@ -24,7 +24,10 @@ test('an isolated crate runs alone with its own wrapper, a shared crate runs its
     for (const name of ['rezanova-input', 'rezanova-input-wasm', 'rezanova-integration']) if (has(name)) assert.ok(scope.has(name), name);
     assert.ok(!scope.has('rezanova-equation'));
   }
-  assert.deepEqual([...withDependents(graph, ['rezanova-bigint'])].sort(), [...graph.keys()].filter((n) => n !== 'rezanova-contract').sort());
+  assert.deepEqual([...withDependents(graph, ['rezanova-bigint'])].sort(), [...graph.keys()].filter((n) => !['rezanova-contract', 'rezanova-alloc'].includes(n)).sort());
+  if (has('rezanova-alloc')) {
+    assert.deepEqual([...withDependents(graph, ['rezanova-alloc'])].sort(), ['rezanova-alloc', 'rezanova-bench', 'rezanova-equation-wasm', 'rezanova-integration-wasm']);
+  }
 });
 
 test('changed files map to crates, workspace files to every crate, other files to none', () => {

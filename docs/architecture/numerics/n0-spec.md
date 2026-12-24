@@ -1,6 +1,6 @@
 # N0: foundations and the proof tool (`rezanova-numerics`)
 
-Date: 2026-12-24. Status: **proposed; waits for the owner's approval.** Plan: [numerics-roadmap.md](numerics-roadmap.md). Kind: `backend`. Route: critical, with subagents for the tool trials (the owner allowed subagents where they help, 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24.** Plan: [numerics-roadmap.md](numerics-roadmap.md). Kind: `backend`. Route: critical, with one subagent per tool for the trials (owner, 2026-12-24).
 
 ## 1. What N0 delivers
 
@@ -10,14 +10,21 @@ Date: 2026-12-24. Status: **proposed; waits for the owner's approval.** Plan: [n
 
 Not in N0: exact numbers, rounding or balls as product code (N1, N2), any change to `rezanova-bigint`, anything the app loads.
 
-## 2. Two approvals N0 needs
+## 2. The owner's rules for the proof tools (2026-12-24)
 
-**A. An exception for proof tools.** Today's rules allow no outside library in the core, and no outside math library even in automated tests. A proof tool cannot meet that: the Lean route needs Lean and Mathlib, a mathematics library of proofs. Proposed exception, like the one for `fuzz/`:
-- everything lives in `proofs/numerics/`, outside `crates/`, pinned to exact versions;
-- it only checks proofs. Nothing in it is shipped, linked into our code, or used to compute a value in our tests;
-- the core's own rules stay as they are.
+**A. Outside libraries are allowed for proofs, and only there.** In the owner's words: "i allow you to install external libraries to run lean, only if you never include them in our src code because we use them for internal testing and records not to be shipped with us". He confirmed that this covers the second tool too (hax with Rocq and its libraries).
+- They never enter our source code. Nothing in `src/`, `crates/` or `src-tauri/` includes, links or depends on them, or refers to `proofs/`.
+- They are never shipped: not in the web app, the desktop app or a published crate.
+- They only check proofs. No value in our tests is computed with them.
+- They are not saved in the repository. They are downloaded at pinned versions.
+- What we do save, in `proofs/numerics/`, outside `crates/`: our proofs, the translation of our own Rust code, and the version file.
+- The core's own rules stay as they are, and their check is not loosened. A new check enforces the first point.
 
-**B. Where proofs are checked.** Proposed: a CI job of its own that runs only when the numerics crate, its proofs or the parts of bigint they rely on change. Other sessions never wait for it. N0 measures its time and download size first.
+**B. Proofs are checked in a CI job of their own.** It runs only when the numerics crate, its proofs or the parts of bigint they rely on change, so other sessions never wait for it. N0 measures its time and download size before adding it.
+
+**C. Both tools are tried at once,** one subagent per tool.
+
+**D. If the ready-built Mathlib cannot be downloaded,** the session stops the Lean trial and asks which site to allow. It does not build Mathlib from source. The rest of N0 goes on.
 
 ## 3. Part 1: the proof-tool study
 
@@ -39,25 +46,27 @@ If hax cannot translate a sample to Rocq, Aeneas's own Rocq output is tried once
 | S1 | The rounding function on 64-bit words, to nearest with ties to even | The result is within half a unit of the exact value; exact values stay exact |
 | S2 | One 30-bit radius product, rounded up | Never below the exact product, at most a stated factor above; nothing overflows |
 | S3 | A short fixed-point series for exp on one word | The distance to the real e^x is at most the stated number of units. This joins code to real analysis, which every function in N6 needs |
-| S4 | `rezanova-bigint`'s own `mul_basecase_into` and `karatsuba::mul_into`, unchanged | Whether the tool accepts them; the basic product proved; for Karatsuba, the statement and a first attempt |
+| S4 | `rezanova-bigint`'s own `mul_basecase_into` and `karatsuba::mul_into`, unchanged | The basic product proved. For Karatsuba, only whether the tool accepts the code |
+
+**Why S4 stops there:** the bigint session answered on 2026-12-24 that schoolbook multiplication, shifts, comparison and Knuth division are not planned to change in BIGINT5, while the add and subtract loops that Karatsuba calls may. The proof of Karatsuba waits until BIGINT5 is settled.
 
 **Rules of the trial**
 - One subagent per tool, with the same instructions, working apart. The session leads, and re-runs every proof itself from a clean start.
 - **A proof must fail when the code is wrong.** For each proved sample one fault is planted (a dropped +1, a wrong tie), and the check must reject it.
 - No gap may hide: no `sorry`, `admit` or unlisted axiom. The tool's own list of assumptions is printed and recorded.
 - A sample that is not finished is reported as unfinished, with the point where it stopped.
-- Installing comes first. If a tool or its library cannot be installed here without building for hours, the trial stops there and the owner is asked.
+- Installing comes first, outside the repository (§2 D).
 
 **Reported for each tool:** samples accepted and proved; changes the tool forced on our Rust; lines of proof per line of code; time and memory to check from clean; download size; what must be trusted (translator, models of Rust's own functions, checker); licences; how often its versions break old proofs.
 
-**The outcome** is a table and one recommendation. The owner chooses the tool and decides about bigint. That decision also answers how much of WhyMP's experience (four person-years) applies to us.
+**The outcome** is a table and one recommendation. The owner chooses the tool and decides about bigint. He then knows the real cost of proving basic multiplication, and only an estimate for Karatsuba, so that part can also be left until BIGINT5 is finished.
 
 ## 4. Part 2: the crate
 
 Starts beside the study, because it does not depend on the tool.
 
 - **`crates/rezanova-numerics`:** `no_std` with `alloc`, no `unsafe`, depends on `rezanova-bigint` only, with a `limb32` feature passed through. In N0 it holds the work meter and the cost module, and nothing else.
-- **The meter:** the trait `fn charge(&mut self, cost: Cost) -> Result<(), Stop>`, on bigint's `Cost`, with `Stop::Work` and `Stop::Memory`. If bigint has the shared trait by then, we use it. Otherwise ours has the same shape as the primes crate's and is replaced later without changing its users.
+- **The meter:** the trait `fn charge(&mut self, cost: Cost) -> Result<(), Stop>`, on bigint's `Cost`, with `Stop::Work` and `Stop::Memory`. It is our own for now, in the same shape as the primes crate's. The bigint session proposes a shared one as BIGINT8's first step; we switch to it then.
 - **The cost module:** `COST_MODEL_VERSION = 0` (provisional) and the size function in 64-bit words. Each later gate adds the figures of its own operations.
 - **`crates/rezanova-numerics-check`:** test-only and never shipped, the pattern of the bigint and primes check crates. Raw exports run the cases of `golden/cases.txt` and compare results and work counts with `golden/expected.txt`, on both digit sizes natively and in both WebAssembly builds.
 - **Frozen data:** `crates/rezanova-numerics/tests/data/`, with a README that names for each file the program and version, the command, the seed and the SHA-256. The generators stay outside the repository. N0 adds the rules, not data: the first data comes with N6.
@@ -67,7 +76,9 @@ Starts beside the study, because it does not depend on the tool.
   - every public function of the crate has a proof.
 - **By the owner's rule, N0's own code is proved too:** a budget never goes below zero, a refused charge takes nothing, and sizes do not depend on the digit size.
 
-**Files touched outside the new folders:** `crates/Cargo.toml` and its lock file, `crates/README.md`, `tools/rust-core-steps.mjs`, `tools/rust-core-scope.mjs`, `tools/rust-core-policy-core.mjs` with its tests, a new `tools/numerics-wasm-check.mjs`, the CI workflow and its alignment check, and `AGENTS.md` (the check crate in the list of crates that may use `unsafe`, and exception A). The primes branch edits several of the same lines, so whichever merges second resolves them.
+**Order:** the crate (this part) starts beside the study. `proofs/numerics/`, its checks and the CI job come after the owner has chosen the tool.
+
+**Files touched outside the new folders:** `crates/Cargo.toml` and its lock file, `crates/README.md`, `tools/rust-core-steps.mjs`, `tools/rust-core-scope.mjs`, `tools/rust-core-policy-core.mjs` with its tests, a new `tools/numerics-wasm-check.mjs`, the CI workflow and its alignment check, and `AGENTS.md` (the check crate in the list of crates that may use `unsafe`). The primes branch edits several of the same lines, so whichever merges second resolves them.
 
 ## 5. Done when
 
@@ -83,4 +94,4 @@ Starts beside the study, because it does not depend on the tool.
 - **Neither tool may prove S3 at a fair price.** Then the owner gets the numbers and the choices: a third tool, or a different split between machine-checked code and written analysis. The second would change his rule, so it is his decision.
 - **The tools move fast.** Versions are pinned and raised only on purpose, in their own pull request.
 - **Checking in CI may be slow or large.** It is measured before the job is added.
-- **Bigint may change the functions we study.** The bigint session was asked on 2026-12-24.
+- **Bigint may change the functions we study.** BIGINT11, only proposed, would rework division. If a proof rests on Knuth division, the bigint session is told before that gate is planned.

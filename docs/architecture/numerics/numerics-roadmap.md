@@ -3,7 +3,7 @@
 Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, after an outside review. Nothing is built yet.** Each gate still gets its own specification for his approval. The numerics session builds and owns the crate (`AGENTS.md`, **Sharing**; owner, 2026-12-23 and 2026-12-24).
 
 Companion documents:
-- [N0 specification](n0-spec.md): foundations and the proof tool (proposed).
+- [N0 specification](n0-spec.md): foundations and the proof tool (approved, 2026-12-24).
 - [Findings from the study](../../../.memory/research/architecture/certified-numerics-findings-2026-12.md): measurements, methods, the correctness plan, references.
 - The dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-plan/`: Graphing's request (`x2-request.md`), the request to bigint (`bigint-request.md`), the radius measurement (`radius-measurement.md`), the outside review and its check (`gemini-review-handoff.md`, `gemini-review-check.md`).
 - Graphing's own notes: `x2-numerics-needs.md`, `x2-benchmark-results.md` and `x2-handover-results.md` in `.memory/sessions/2026-12/2026-12-24/2026-12-24__graph-x2/`.

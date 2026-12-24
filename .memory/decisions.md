@@ -5103,6 +5103,16 @@
   - **K2 stays Graphing's own** ("K2 stays Graphing's own"): its double-word and triple-word arithmetic and correctly rounded elementary functions work at fixed double precision for drawing. The shared numerics crate's rule covers any precision, which X2, X3a and X3b take from it.
   - **Recorded in:** the Graphing roadmap (§1, §2.1, §2.2, §5), `open-questions.md`, the current state, the journal and the X2 dossier. The same records fix the roadmap's 2026-12-04 line that named any-precision floats as Graphing's own, and add `rezanova-primes` to §5 (nothing new is needed from it; Graphing's word primes may move there after its P1 and P7 gates, when the Graphing session chooses).
 
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] CORE-ALLOC1 comes before BIGINT5: a fast allocator for small memory blocks (owner, in a dialog).
+  - **Why:** the core benchmark's profile puts 15–20% of Equation's and Integration's time in memory work, and 97% of the blocks are 128 bytes or smaller. A prototype gave 1.43× on typed Equation problems, 1.20× on heavy ones and 1.21–1.23× on Integration, with all 630 answers identical. On the first solve after opening a page the gain is only 1.05–1.10×.
+  - **Order** ("Allocator first"): CORE-ALLOC1 has its own pull request. Then every part of BIGINT5 is measured again on top of it, and only the parts that still pay are kept.
+  - **Home** ("One small shared crate"): one small crate, working name `rezanova-alloc`, is the fourth thing workspaces share. The bigint session owns it, and the Equation and Integration sessions review it. It holds no math, and it may use `unsafe`, because an allocator cannot be written without it. `AGENTS.md` and the policy list change in the gate that adds the crate.
+  - **Outside review:** the owner asked for a handoff to Gemini. The reply was checked claim by claim (`gemini-review-check.md` in the dossier). Its two alternative designs were built and raced; all three designs are equally fast.
+  - **Design** ("Simple lists, his sizes"): free lists by size, with the reviewer's 20 sizes and growing chunks. Slabs that reclaim memory are not built: no measured problem needs them.
+  - **The warm first solve joins the same pull request** ("Option 1 and in the same pr not a separate one"): one small background solve after a page opens made the first real solve 2.0× faster for Equation and 2.5× for Integration. The bigint session does it, after the allocator.
+  - **Result (2026-12-24):** built; all targets met (typed Equation 1.39×, heavy 1.22×, Integration 1.21–1.22×, first solve 2.1× and 3.1×). An independent review found a loader bug that `main` has too, fixed here: two runs that began while the engine was loading shared one worker.
+  - **Recorded in:** the roadmap, the approvals, the current state, the journal and the dossiers `2026-12-24__core-alloc1` and `2026-12-24__bigint5`.
+
 - 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Two rules for the shared certified-numerics crate, from Graphing's X2 request (owner, in the numerics session's brief: "Two points in it are not in our records yet, so record them").
   - **Work cost:** every operation has a fixed, versioned work cost, charged before it runs. X2's two methods take equal turns counted in work, so every browser must count the same.
   - **Review:** Graphing reviews the interface of each part it uses. Integration, the first user, reviews the interface as before.
@@ -5116,5 +5126,10 @@
     - **"All sizes in N8":** tables, prime logarithms and bit-burst together.
     - **"One tool each":** the numerics and primes crates choose their proof tools separately.
     - **Commits:** the session commits and pushes to its own branch freely and asks before every pull request.
+  - **Decided for gate N0, whose specification was then approved** (`docs/architecture/numerics/n0-spec.md`):
+    - **Outside libraries for proofs** ("i allow you to install external libraries to run lean, only if you never include them in our src code because we use them for internal testing and records not to be shipped with us"). This covers both tools. It is an exception to the core's rule against outside libraries, for checking proofs only.
+    - **Proof checks:** a CI job of its own that runs only when the numerics code, its proofs or the parts of bigint they rely on change.
+    - **Trials:** Lean with Aeneas and Rocq with hax at the same time, one subagent per tool. If the ready-built Mathlib is blocked, the session asks instead of building it.
+    - **Records pull request:** now, before N0's own.
   - **Follows from an earlier decision:** Graphing's K2 stays its own (this day's Graphing entry), so the binary64 layer in the findings' build order (`certified-numerics-findings-2026-12.md` §4) is not planned.
   - **Recorded in:** `AGENTS.md` (**Sharing**), the approved roadmap `docs/architecture/numerics/numerics-roadmap.md`, the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-plan/`.

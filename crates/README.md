@@ -3,6 +3,7 @@
 Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap.md`).
 
 - `rezanova-bigint/`: our own arbitrary-precision integers, the only math shared between workspaces ([W0A-1 specification](../docs/architecture/equation/w0a1-bigint1-spec.md)). The only crate published to crates.io (CRATES-BIGINT1): its README is its public documentation, its `LICENSE` must stay a copy of the root one (`npm run test:license-headers`), and CI also tests it on its declared minimum Rust, 1.88. Its owner runs `cargo publish`.
+- `rezanova-alloc/`: the engine modules' allocator for small memory blocks, over the system's; no math ([specification](../docs/architecture/engine/core-alloc1-spec.md)).
 - `rezanova-bench/`: the core benchmark's own cases (not shipped): Equation and Graphing kernels the app's modules do not export ([core benchmark](../benchmarks/core/README.md)).
 - `rezanova-bigint-check/`: raw WebAssembly exports used only to compare the WebAssembly build with JavaScript's BigInt.
 - `rezanova-contract/`: result-contract data with no maths: JSON read and written as JavaScript does, the schema-7 document builder within the shared size bounds, and the stored problem's check ([W0C-1 specification](../docs/architecture/equation/w0c1-port-spec.md)).

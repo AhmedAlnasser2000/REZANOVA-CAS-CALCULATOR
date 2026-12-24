@@ -17,6 +17,8 @@ crate-type = ["cdylib", "rlib"]
 limb32 = ["rezanova-bigint/limb32"]
 
 [dependencies]
+# The allocator the app's modules use (CORE-ALLOC1), so these cases run as theirs do.
+rezanova-alloc = { path = "../rezanova-alloc" }
 rezanova-bigint = { path = "../rezanova-bigint" }
 rezanova-contract = { path = "../rezanova-contract" }
 rezanova-equation = { path = "../rezanova-equation" }
