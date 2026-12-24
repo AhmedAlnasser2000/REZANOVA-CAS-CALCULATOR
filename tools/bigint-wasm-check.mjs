@@ -531,6 +531,47 @@ for (let i = 0; i < 4000; i++) {
   checkScaled(m, BigInt(below(2400)) - 1250n, coin());
 }
 
+// ---------- numbers of a fixed size (BIGINT8): 1 to 8 words, accumulators of up to 17 ----------
+const mod = (v, bits) => ((v % (1n << bits)) + (1n << bits)) % (1n << bits);
+const signedValue = (v, bits) => (v >> (bits - 1n) === 1n ? v - (1n << bits) : v);
+const sized = (words) => { const v = abs(randomInt(64 * words)); return below(6) === 0 ? (1n << BigInt(64 * words)) - 1n - v : v; };
+function lowestBit(v) { let k = 0n; if (v === 0n) return -1n; while (((v >> k) & 1n) === 0n) k += 1n; return k; }
+for (let words = 1; words <= 17; words++) {
+  const bits = 64n * BigInt(words);
+  for (let i = 0; i < 250; i++) {
+    const [a, b] = [sized(words), i % 10 === 0 ? 0n : sized(words)];
+    const shift = i % 7 === 0 ? bits + BigInt(below(70)) : BigInt(below(64 * words + 1));
+    const low = lowestBit(a);
+    expect('fixed', [words, a, b, shift], r(call(42, U(words), U(shift), I(a), I(b))), [
+      mod(a + b, bits), a + b >> bits === 0n ? 0n : 1n,
+      mod(a - b, bits), a < b ? 1n : 0n,
+      a < b ? 0n : a === b ? 1n : 2n,
+      mod(a << shift, bits), a << shift >> bits === 0n ? 0n : 1n,
+      a >> shift, a >> shift << shift === a ? 0n : 1n,
+      a === 0n ? 0n : bitLen(a), low === -1n ? bits : low,
+      signedValue(a, bits), mod(-a, bits),
+    ]);
+  }
+}
+// Sums that go on through all the products, wrapping and changing sign.
+const FIXED_PAIRS = [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [1, 8], [8, 1], [3, 4], [6, 8]];
+for (const [wa, wb] of FIXED_PAIRS) {
+  const bits = 64n * BigInt(wa + wb + 1);
+  let acc = 0n;
+  for (let i = 0; i < 500; i++) {
+    const [a, b] = [sized(wa), sized(wb)];
+    const shift = i % 9 === 0 ? BigInt(below(2 * Number(bits))) : BigInt(below(100));
+    const plus = mod(acc + (a * b << shift), bits);
+    const minus = mod(acc - (a * b << shift), bits);
+    expect('fixed-products', [wa, wb, shift, acc, a, b], r(call(41, U(wa), U(wb), U(shift), I(acc), I(a), I(b))), [
+      a * b, plus, minus, signedValue(minus, bits),
+    ]);
+    acc = coin() ? plus : minus;
+  }
+}
+expect('fixed-too-long', [], r(call(42, U(1), U(0), I(1n << 64n), I(0n))), 'status 2');
+expect('fixed-no-such-size', [], r(call(42, U(18), U(0), I(1n), I(0n))), 'status 2');
+
 const digits = r(call(27));
 expect('digit_bits', [], digits, [32n]);
 expect('unknown-op', [], r(call(99)), 'status 3');

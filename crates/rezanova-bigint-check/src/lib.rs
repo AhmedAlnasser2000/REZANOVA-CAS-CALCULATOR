@@ -9,6 +9,8 @@
 //! `3` f64 (its 8 IEEE bytes LE). Comparison results are 0 (less), 1 (equal) or 2 (greater). `run` returns 0 with results, 1 when the operation has no result (`None`),
 //! 2 for malformed input and 3 for an unknown operation.
 
+mod fixed;
+
 use rezanova_bigint::{BigInt, EuclidStop, MontgomeryCtx, Round, tiers};
 use std::cell::RefCell;
 
@@ -183,7 +185,12 @@ pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
         (40, [U64(t), Int(a), Int(b), Int(bound)]) => {
             stop(tiers::ext_gcd_until_with(*pick(&tiers::GCD_ALL, *t)?, a, b, bound).ok_or_else(none)?)
         }
-        (1..=40, _) => return Err(Status::BadInput),
+        // Numbers of a fixed size (BIGINT8); sizes in words.
+        (41, [U64(wa), U64(wb), U64(shift), Int(acc), Int(a), Int(b)]) => {
+            return fixed::run_sums((*wa, *wb), *shift, acc, a, b);
+        }
+        (42, [U64(words), U64(shift), Int(a), Int(b)]) => return fixed::run_single(*words, *shift, a, b),
+        (1..=42, _) => return Err(Status::BadInput),
         _ => return Err(Status::UnknownOp),
     })
 }
@@ -420,6 +427,21 @@ mod tests {
         );
         assert_eq!(dispatch(36, &[]), Ok(vec![Arg::U64(0), Arg::U64(9)]));
         assert_eq!(dispatch(36, &[i(1)]), Err(Status::BadInput));
+        let w = Arg::U64;
+        assert_eq!(
+            dispatch(41, &[w(1), w(1), w(1), i(100), i(7), i(9)]),
+            Ok(vec![
+                i(63),
+                i(226),
+                Arg::Int(BigInt::ONE.shl(192) - BigInt::from(26)),
+                i(-26)
+            ])
+        );
+        assert_eq!(
+            dispatch(41, &[w(9), w(1), w(1), i(1), i(1), i(1)]),
+            Err(Status::BadInput)
+        );
+        assert_eq!(dispatch(42, &[w(1), w(0), i(-1), i(0)]), Err(Status::BadInput));
     }
 
     #[test]

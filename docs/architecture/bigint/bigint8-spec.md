@@ -1,0 +1,35 @@
+# BIGINT8: numbers of a fixed size, and one work meter
+
+Status: approved by the owner, 2026-12-24. Plan, measurements and the checked outside review: `.memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/`. Code: `crates/rezanova-bigint/src/fixed.rs` and `cost.rs`.
+
+## 1. What it is for
+
+The numerics crate, and through it Graphing's X2, adds up long sums of products of numbers of 64 to 512 bits. With `BigInt` every product and every partial sum takes memory. `Fixed` keeps them in place. Typed Equation and Integration problems gain almost nothing from it, so those crates are not changed.
+
+## 2. The type
+
+| Point | Rule | Why |
+|---|---|---|
+| Value | `Fixed<D>`: unsigned, D digits of 32 bits, least significant first | Sign and exponent belong to the caller's number format |
+| Digits | 32 bits in **every** build | One algorithm and one proof; a size means the same everywhere |
+| Size | D is even; names count 64-bit words, `Words1` to `Words17` | A size is stated in words, never in digits |
+| Operands | at most 8 words in a product, checked when compiling | The kernel's buffers are this long |
+| Accumulator | a wider `Fixed`, taken modulo 2^`BITS`, read as signed in two's complement | Sums may pass below zero on the way |
+| Lost bits | `shl` and `shr` say whether a set bit was lost | The caller rounds and must know |
+| Too long | `from_bigint` and `resize` return `None` | Nothing is cut off silently |
+
+## 3. How it multiplies
+
+- Up to 2 words: row by row. From 3 words, with operands of equal size: one step of Karatsuba on the stack. Unequal operands: row by row.
+- The shift is part of the pass that adds the product, so there is no second pass.
+- Column-by-column products and 28-bit digits with late carries were measured and are not faster.
+
+## 4. The work meter
+
+`rezanova_bigint::cost` has the trait `Meter`, the refusal `Stop` and three meters: `Unmetered`, `Counting` and `Budget`. A step is charged before it runs, and a refused charge takes nothing. The numerics and primes crates had the same trait each for themselves. No cost figure changed.
+
+## 5. Rules for changes
+
+- Loops go by index, because the numerics session proves them with Lean and Aeneas.
+- No `unsafe`, no 128-bit arithmetic, no code for one platform only.
+- Every operation is tested at every size against `BigInt` (`tests/fixed.rs`) and, in both WebAssembly builds, against JavaScript's BigInt (`tools/bigint-wasm-check.mjs`).
