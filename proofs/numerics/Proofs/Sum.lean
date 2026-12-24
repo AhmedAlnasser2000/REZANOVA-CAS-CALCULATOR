@@ -231,7 +231,7 @@ theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minu
           rw [hv]; omega
         step with (shortest_spec H hf (by omega) (e := a.exp) (fun hx => ⟨hea.1, fun t ht => by
           have := zeros_lt hx ht
-          omega, Or.inr heven⟩)) as ⟨d, hg, hval⟩
+          omega, Or.inr heven⟩)) as ⟨d, hg, hval, _⟩
         refine ⟨hg, ?_⟩
         rw [hval, va, vb, ← he]
         show (H.val x : ℚ) * 2^a.exp.val = _

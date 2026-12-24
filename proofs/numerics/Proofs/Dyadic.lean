@@ -176,11 +176,14 @@ theorem odd_part {z : ℤ} {t : ℕ} (hd : (2:ℤ)^t ∣ z) (hn : ¬ (2:ℤ)^(t+
   obtain ⟨c, hc⟩ := this
   exact hn ⟨c, by rw [e, hc, pow_succ]; ring⟩
 
-/-- `shortest`: the one form of m·2^e, when the zeros cannot push the exponent out of range. -/
+/-- `shortest`: the one form of m·2^e, when the zeros cannot push the exponent out of range. For m ≠ 0 the form comes from
+taking t zeros off m. -/
 theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^28 + 1)
     (h : H.val x ≠ 0 → -2^62 < e.val ∧ (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → e.val + t < 2^62) ∧
       (bits (H.val x) ≤ 2^28 ∨ H.val x % 2 = 0)) :
-    dyadic.shortest x e ⦃ d => Good H d ∧ value H d = (⟨H.val x, e.val⟩ : Num).value ⦄ := by
+    dyadic.shortest x e ⦃ d => Good H d ∧ value H d = (⟨H.val x, e.val⟩ : Num).value ∧
+      (H.val x = 0 → H.val d.mant = 0) ∧
+      (H.val x ≠ 0 → ∃ t : ℕ, d.exp.val = e.val + t ∧ H.val x = H.val d.mant * 2^t) ⦄ := by
   unfold dyadic.shortest
   obtain ⟨(r : Option U64), hr, hs⟩ := H.trailing_zeros hf
   rw [show rezanova_bigint.repr.BigInt.trailing_zeros x = ok r from hr]
@@ -189,8 +192,9 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
   | none =>
     have hz : H.val x = 0 := hs
     obtain ⟨d, hd, hg, hn⟩ := of_spec (zero_spec H)
+    have hm : H.val d.mant = 0 := congrArg Num.m hn
     rw [hd]
-    simp [hg, value, hn, Num.value, hz]
+    simp [hg, value, hn, Num.value, hz, hm]
   | some t =>
     obtain ⟨h0, hd, hn⟩ := hs
     obtain ⟨he, ht, hsize⟩ := h h0
@@ -210,7 +214,7 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
         · exact h
         · omega
       have hlim : e.val < 2^62 := by simpa [hz] using ht'
-      exact ⟨⟨hf, Or.inr ⟨hodd, hs, he, hlim⟩⟩, rfl⟩
+      exact ⟨⟨hf, Or.inr ⟨hodd, hs, he, hlim⟩⟩, rfl, fun h => h, fun _ => ⟨0, by simp, by simp⟩⟩
     · split
       · next hz => exact absurd rfl h0t
       have htl : t.val < 2^62 := by omega
@@ -231,7 +235,8 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
         have := bits_shift hy0 t.val
         rw [hvy, ← heq] at this; rw [hvy]; omega
       simp only [bind_ok, WP.spec_ok]
-      refine ⟨⟨hfy, Or.inr ⟨by show H.val y % 2 = 1; rw [hvy]; exact hodd, ?_, ?_, ?_⟩⟩, ?_⟩
+      refine ⟨⟨hfy, Or.inr ⟨by show H.val y % 2 = 1; rw [hvy]; exact hodd, ?_, ?_, ?_⟩⟩, ?_, fun h => absurd h h0,
+        fun _ => ⟨t.val, hi1, by show H.val x = H.val y * 2^t.val; rw [hvy]; exact heq⟩⟩
       · show bits (H.val y) ≤ 2^28; omega
       · show -2^62 < i1.val; omega
       · show i1.val < 2^62; omega
@@ -401,7 +406,7 @@ theorem new_spec {M : Type} (I : meter.Meter M) (m : M) {x : rezanova_bigint.rep
     by_cases h0 : H.val x = 0
     · simp [h0, bits_zero]
     · exact (ht h0).1
-  obtain ⟨d, hd, hg, hv⟩ := of_spec (shortest_spec H hf (by omega) (e := e) (fun h0 => by
+  obtain ⟨d, hd, hg, hv, _⟩ := of_spec (shortest_spec H hf (by omega) (e := e) (fun h0 => by
     obtain ⟨h1, h2, h3, h4⟩ := ht h0
     refine ⟨h2, fun t hd => ?_, Or.inl h1⟩
     rcases Int.emod_two_eq_zero_or_one (H.val x) with h | h
