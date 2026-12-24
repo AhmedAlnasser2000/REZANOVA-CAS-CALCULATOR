@@ -104,7 +104,8 @@ Every q that is not below 2^16 is the p of an earlier step, as in v1.
 1. trial division by the primes below 2^16;
 2. perfect powers;
 3. the PRIMES1 word cascade on cofactors below 2^128;
-4. Pollard–Brent rho on `BigInt` cofactors, with a declared iteration bound.
+4. Pollard P−1, stage 1 only, with B1 = 2^16, on `BigInt` cofactors (owner's decision, 2026-12-24, from the outside review). Stage 2, P+1 and ECM stay in P3;
+5. Pollard–Brent rho on `BigInt` cofactors, with a declared iteration bound.
 
 The found prime factors are proved recursively, by the cheapest step that applies.
 
