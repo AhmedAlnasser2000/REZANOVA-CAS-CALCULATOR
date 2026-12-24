@@ -51,6 +51,9 @@ def Good (d : dyadic.Dyadic) : Prop := H.fine d.mant ∧ (num H d).Valid
 /-- The value of a `Dyadic`. -/
 noncomputable def value (d : dyadic.Dyadic) : ℚ := (num H d).value
 
+/-- The value of a number whose mantissa is zero. -/
+theorem value_zero {d : dyadic.Dyadic} (h : H.val d.mant = 0) : value H d = 0 := (value_zero_iff _).mpr h
+
 /-- What a meter's refusal becomes. -/
 def refusal : meter.Stop → meter.Refusal
   | .Work => .Work
@@ -175,6 +178,10 @@ theorem odd_part {z : ℤ} {t : ℕ} (hd : (2:ℤ)^t ∣ z) (hn : ¬ (2:ℤ)^(t+
   have : (2:ℤ) ∣ z / 2^t := by omega
   obtain ⟨c, hc⟩ := this
   exact hn ⟨c, by rw [e, hc, pow_succ]; ring⟩
+
+/-- Aligning changes nothing: m·2^e = (m·2^k)·2^f for e = f + k. -/
+theorem aligned_value (m : ℤ) {e f : ℤ} {k : ℕ} (h : e = f + k) : ((m * 2^k : ℤ) : ℚ) * 2^f = m * 2^e := by
+  rw [h, zpow_add₀ (by norm_num : (2:ℚ) ≠ 0), zpow_natCast]; push_cast; ring
 
 /-- `shortest`: the one form of m·2^e, when the zeros cannot push the exponent out of range. For m ≠ 0 the form comes from
 taking t zeros off m. -/

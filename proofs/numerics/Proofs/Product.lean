@@ -90,9 +90,6 @@ theorem mul_cost_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
     step with (accept (fun h => h.1 h0)) as ⟨c, hc⟩
     exact hc
 
-/-- The value of a number whose mantissa is zero, and the other way round. -/
-theorem value_zero {d : dyadic.Dyadic} (h : H.val d.mant = 0) : value H d = 0 := (value_zero_iff _).mpr h
-
 /-- A product of two odd numbers in range. -/
 theorem product_valid {m n e : ℤ} (hm : m % 2 = 1) (hn : n % 2 = 1) (hb : bits m + bits n ≤ 2^28)
     (he : -2^62 < e ∧ e < 2^62) : (⟨m * n, e⟩ : Num).Valid := by

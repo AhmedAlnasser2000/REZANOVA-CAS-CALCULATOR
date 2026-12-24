@@ -157,10 +157,6 @@ theorem aligned_valid {z m n f : ℤ} {k : ℕ} (hz : z = m * 2^k + n) (hk : 0 <
       (by rw [bits_shift hm]; exact le_max_left _ _) (le_max_right _ _)
     omega
 
-/-- Aligning changes nothing: m·2^e = (m·2^k)·2^f for e = f + k. -/
-theorem aligned_value (m : ℤ) {e f : ℤ} {k : ℕ} (h : e = f + k) : ((m * 2^k : ℤ) : ℚ) * 2^f = m * 2^e := by
-  rw [h, zpow_add₀ (by norm_num : (2:ℚ) ≠ 0), zpow_natCast]; push_cast; ring
-
 theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minus : Bool)
     (hp : addPrice (num H a) (num H b) ≠ none) :
     dyadic.Dyadic.combine a b minus ⦃ d =>
