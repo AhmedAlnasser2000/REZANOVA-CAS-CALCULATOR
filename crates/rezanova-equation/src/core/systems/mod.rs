@@ -11,6 +11,7 @@ pub mod eliminate;
 pub mod gated;
 pub mod groebner;
 pub mod linear;
+pub mod linear_unknowns;
 pub mod modular_rur;
 pub mod monomial;
 pub mod odd_root;

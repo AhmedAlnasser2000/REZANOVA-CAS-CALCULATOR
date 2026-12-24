@@ -229,6 +229,43 @@ fn a_nonlinear_system_with_parameters_is_decided_by_the_decomposition() {
     assert!(r.verify(&wrong).is_err());
 }
 
+/// W3a task 2: a·x = y², y² = 1. x is linear with the letter a as its coefficient: where a ≠ 0, x = y²/a; where a = 0 the
+/// row is y² = 0, which y² = 1 contradicts.
+const AX_YY: &str = r#"["And",["Equal",["Multiply","a","x"],["Power","y",2]],["Equal",["Power","y",2],1]]"#;
+
+#[test]
+fn linear_unknowns_go_first_and_a_branch_without_its_coefficient_condition_is_refuted() {
+    let (mut r, text) = run_in(AX_YY, &["x", "y"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 0)]), "{}", "{text}");
+    assert_eq!(r.at(&[("a", 2)]), "{(1/2, -1), (1/2, 1)}", "{text}");
+    // Planted: the branch a ≠ 0 claimed for every a.
+    let one = r.s.integer(1).unwrap();
+    let a = r.s.symbol("a").unwrap();
+    let inverse = r.s.div(one, a).unwrap();
+    let points = [1, -1]
+        .into_iter()
+        .map(|v| {
+            vec![
+                PointValue::Expression(inverse),
+                PointValue::Rational(rational(&mut r.s.ctx, BigInt::from(v), BigInt::ONE).unwrap()),
+            ]
+        })
+        .collect();
+    let planted = match &r.outcome {
+        EquationOutcome::Solved { proof, .. } => EquationOutcome::Solved {
+            set: SolutionSet::Finite {
+                variables: vec!["x".into(), "y".into()],
+                points,
+            },
+            proof: proof.clone(),
+        },
+        other => panic!("not solved: {other:?}"),
+    };
+    assert!(r.verify(&planted).is_err(), "{text}");
+}
+
 #[test]
 fn linear_verifier_rejects_tampering() {
     let mut p = setup(r#"["And",["Equal",["Add",["Multiply",2,"x"],"y"],3],["Equal",["Subtract","x","y"],0]]"#);

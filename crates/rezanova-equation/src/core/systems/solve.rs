@@ -23,6 +23,7 @@ use crate::core::representation::relation::{ConditionKind, Op, RelationProblem};
 use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
 use crate::core::systems::eliminate::decide_by_elimination;
 use crate::core::systems::linear::{decide_linear, is_linear};
+use crate::core::systems::linear_unknowns::decide_by_linear_unknowns;
 use crate::core::systems::polynomial::{SystemClaims, SystemResult, decide_polynomial_system};
 
 fn incomplete(reason: String) -> EquationOutcome {
@@ -92,6 +93,10 @@ fn system(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
             // W3a task 1: over ℝ the decomposition decides it, with the parameters as its outer levels. Only problems
             // refused here take it, so the answers of linear systems with parameters stay as they are.
             if cad_applies(store, problem)? {
+                // W3a task 2: linear unknowns first; what they cannot carry through is decided whole.
+                if let Some(outcome) = decide_by_linear_unknowns(store, problem)? {
+                    return Ok(outcome);
+                }
                 let mut outcome = decide_parameters_by_cad(store, problem)?;
                 if let EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } = &mut outcome {
                     proof.by_cad = true;

@@ -60,3 +60,9 @@ Group A of the W3 measurement (32 systems with letters, read as the page reads t
 - `response_outputs_are_the_same_everywhere`: the pinned total changes by work only, 90,866,907,188 → 90,866,899,910 units (−7,278) and allocation 1,275,316,529 → 1,275,312,125, from building each case's key once. Not re-pinned: it goes on the list for the owner.
 - Benchmark: w3-par-003 and w3-par-013 move from `gap` to `review` (answered; equivalent forms to grade). On the list.
 - The triangle problem's work is measured in Task 5, with the other profile runs.
+
+## Task 2, first part: linear unknowns first
+
+Group A again with linear unknowns before the decomposition: every answered system proven (`independent`) or `tested` (A03, A10, A15, A18), none failing its check, and shorter answers, for example x + y = s, xy = p: "If p = s²/4: (x, y) = (s/2, s/2); if p > s²/4: no solution; if p < s²/4: two points", and y = ax, y = x² without cases. Two rules came out of the run:
+- nested cells (and points whose coordinates refer to other unknowns) are written in the order of the problem's unknowns, so the unknown removed must be the last one; among equal choices the later unknown is taken, and otherwise the problem is decided whole;
+- only polynomial rows are used, since a row with a denominator carries a condition of its own.
