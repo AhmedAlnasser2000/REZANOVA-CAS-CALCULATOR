@@ -57,6 +57,12 @@ test('the stored translation leaves out line numbers, so moving code does not ch
   assert.notEqual(storedTranslation(TRANSLATION.replace('ok bits', 'ok 0#u64')), storedTranslation(TRANSLATION));
 });
 
+test('drops the line numbers of code that a macro wrote, too', () => {
+  const at = (a, b) => `/-- [rezanova_bigint::ops::add]:\n    Source: 'rezanova-bigint/src/ops.rs', lines ${a}:12-${a}:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines ${b}:0-${b}:29\n    Visibility: public -/\naxiom add\n`;
+  assert.equal(storedTranslation(at(146, 171)), '/-- [rezanova_bigint::ops::add]:\n    Visibility: public -/\naxiom add\n');
+  assert.equal(storedTranslation(at(156, 181)), storedTranslation(at(146, 171)));
+});
+
 test('finds the public functions of the crate: hand-written trait code counts, derived code does not', () => {
   assert.deepEqual(publicFunctions(TRANSLATION, { crate: 'rezanova_numerics', namespace: 'numerics', lineOf }), [
     'numerics.cost.words_of_bits',

@@ -82,7 +82,6 @@ axiom rezanova_bigint.ops.BigInt.shr_floor
     rezanova_bigint.repr.BigInt
 
 /-- [rezanova_bigint::ops::{impl core::ops::arith::Add<&'_0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt> for &'_1 rezanova_bigint::repr::BigInt}::add]:
-    Source: 'rezanova-bigint/src/ops.rs', lines 146:12-146:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 171:0-171:29
     Name pattern: [rezanova_bigint::ops::{core::ops::arith::Add<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::add]
     Visibility: public -/
 @[rust_fun
@@ -93,7 +92,6 @@ axiom Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add
     rezanova_bigint.repr.BigInt
 
 /-- [rezanova_bigint::ops::{impl core::ops::arith::Sub<&'_0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt> for &'_1 rezanova_bigint::repr::BigInt}::sub]:
-    Source: 'rezanova-bigint/src/ops.rs', lines 146:12-146:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 172:0-172:29
     Name pattern: [rezanova_bigint::ops::{core::ops::arith::Sub<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::sub]
     Visibility: public -/
 @[rust_fun
@@ -104,7 +102,6 @@ axiom Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub
     rezanova_bigint.repr.BigInt
 
 /-- [rezanova_bigint::ops::{impl core::ops::arith::Mul<&'_0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt> for &'_1 rezanova_bigint::repr::BigInt}::mul]:
-    Source: 'rezanova-bigint/src/ops.rs', lines 146:12-146:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 173:0-173:29
     Name pattern: [rezanova_bigint::ops::{core::ops::arith::Mul<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::mul]
     Visibility: public -/
 @[rust_fun

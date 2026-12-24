@@ -13,7 +13,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Date: 2026-12-24. Status: **written, not sent.** Nothing in N1 waits for it. `rezanova-bigint` was not changed; the trial below ran in a private copy outside the repository.
+Date: 2026-12-24. Status: **accepted; wishes 1 and 2 come with BIGINT9 part A, wish 3 with part B** (the bigint session, 2026-12-24). Nothing in N1 waits for it. `rezanova-bigint` was not changed; the trial below ran in a private copy outside the repository.
 
 ## 1. `shr_floor` for a number that fits in an `i64`
 
@@ -56,3 +56,16 @@ It would save one allocation in longer sums. We have no measurement of our own f
 ## What it means for the proofs
 
 `shr_floor` and `is_odd` are proved as they are today. A change to either makes the CI job `proofs` fail until the proof follows. **Tell us before you change them:** we prepare the new proof, and it goes into the same pull request.
+
+## The proofs for BIGINT9 part A are ready
+
+The bigint session sent the exact code of `shr_floor` and `is_even`, and of a direct path in `shl` that it keeps only if the engines gain from it. We tried all of it in a private copy, and `tools/proofs-check.mjs` passes: 78 theorems. The assumption about `&` on a reference is gone.
+
+| If part A has | Apply | |
+|---|---|---|
+| `shr_floor` and `is_even` | `bigint9-proofs-without-shl.patch.txt` | |
+| `shl` too | `bigint9-proofs-with-shl.patch.txt` | only this one, not both |
+
+- **Then run** `node tools/proofs-check.mjs --update`. It writes the translation and the list again.
+- **The wording of `shl`:** the tool does not know `unsigned_abs`. Bigint's own `magnitude(v).leading_zeros()` is fine; `magnitude` becomes `pub(crate)`.
+- **Who applies it:** whichever pull request is merged second. On today's `main` the check stays green with bigint's new code (tried).

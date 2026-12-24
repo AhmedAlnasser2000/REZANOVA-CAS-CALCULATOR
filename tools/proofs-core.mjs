@@ -3,7 +3,7 @@
 
 // The text side of the proof check (tools/proofs-check.mjs; docs/architecture/numerics/n0-spec.md §4). It runs nothing.
 
-const SOURCE_LINE = /\n[ \t]*Source: '([^']+)', lines (\d+):\d+-\d+:\d+(?=\s)/gu;
+const SOURCE_LINE = /\n[ \t]*Source: '[^']+', lines \d+:\d+-\d+:\d+(?:; this code is generated from a macro invocation at: '[^']+', lines \d+:\d+-\d+:\d+)?(?=\s)/gu;
 
 /** The translation as we keep it: without the Rust line numbers, so moving code does not change it. */
 export const storedTranslation = (text) => text.replace(SOURCE_LINE, '');

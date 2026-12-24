@@ -24,7 +24,6 @@ noncomputable section
 namespace integer32
 
 /-- [core::ops::bit::{impl core::ops::bit::BitAnd<i64, i64> for &'_0 i64}::bitand]:
-    Source: '/rustc/library/core/src/internal_macros.rs', lines 27:12-27:67; this code is generated from a macro invocation at: '/rustc/library/core/src/ops/bit.rs', lines 196:0-196:73
     Name pattern: [core::ops::bit::{core::ops::bit::BitAnd<&'0 i64, i64, i64>}::bitand]
     Visibility: public -/
 @[rust_fun
@@ -33,7 +32,6 @@ axiom Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand
   : Std.I64 → Std.I64 → Result Std.I64
 
 /-- Trait implementation: [core::slice::iter::{impl core::iter::traits::double_ended::DoubleEndedIterator<&'_ T> for core::slice::iter::Iter<'a, T>}]
-    Source: '/rustc/library/core/src/slice/iter/macros.rs', lines 431:8-431:56; this code is generated from a macro invocation at: '/rustc/library/core/src/slice/iter.rs', lines 140:0-148:2
     Name pattern: [core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>] -/
 @[reducible, rust_trait_impl
   "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>"]
