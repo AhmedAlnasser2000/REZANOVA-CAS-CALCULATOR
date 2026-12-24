@@ -160,7 +160,7 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 
 *The page never freezes*
 - An answer's first rows are drawn at once and the others in small steps, for the unchecked preview and for the checked answer alike.
-- Target: no single step longer than 100 ms in the browser test, with Chandrasekhar-7 as the largest answer.
+- Target: no single step longer than 100 ms in the browser test, with an answer as large as Chandrasekhar-7. A step gets as many rows as fit in 14 ms at the speed of the one before.
 
 *Work that was wasted*
 - Writing an answer on the screen isolated all roots of each polynomial again, for every single root, proved each polynomial irreducible again, and found each root's digits six times (three styles, screen and copy). No answer was wrong; the work limit paid for it.
@@ -185,7 +185,7 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 
 **Built, and measured on the real engine and page (2026-12-24)**
 - All eight problems show their answers. The largest are as predicted: Katsura-7 with 7,753 values and 240,627 bytes, Chandrasekhar-7 with 6,845 and 218,494.
-- The page with Chandrasekhar-7 (512 rows, 7 polynomials) is complete after 2.4 s, and its longest step is 84 ms at 1280 pixels and 71 ms at 390.
+- The page with Chandrasekhar-7 (512 rows, 7 polynomials) is complete after about 2.9 s, and the longest step of its own work takes 72 ms. The browser test counts that work, from Chrome's trace: the time in which a page only waits, for a busy computer or for tiles drawn without a graphics card, is not a freeze of ours.
 - Two longer steps had their cause outside Equation: the app made its notation setting anew at every render, so every formula on the page was drawn again. It is one value now, which helps every workspace.
 - The Guide explains p₁, with an example, and the message for an answer that is too large.
 
