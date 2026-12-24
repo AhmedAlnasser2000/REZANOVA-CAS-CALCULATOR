@@ -5046,6 +5046,38 @@
   - **Delivery:** records only, in its own pull request, on the owner's word ("Open the records PR").
   - **Recorded in:** `AGENTS.md` (**Sharing**), the current state, the open questions, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/`.
 
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES-STUDY: the study of six reference tools, an outside review, and the owner's decisions for `rezanova-primes`. The roadmap follows.
+  - **The study**, at the owner's word ("Study then review"):
+    - PARI/GP 2.19.1, YAFU 3.1.9, FLINT (development head), GMP-ECM 7.0.5, primecount 9.1 and primesieve 13.0 were built and run live, and their sources read, for notes only;
+    - the owner added GMP-ECM, FLINT, primesieve and primecount, and capped each run at 10 minutes. The owner stopped runs that could not finish ("if pari fails at proving what flint could in 10 min then stop it"), so later runs had a 2-minute cap;
+    - a literature search, 2015–2026.
+  - **Results:** `.memory/research/architecture/primes-findings-2026-12.md`.
+    - Measured targets: proofs, factoring to 85 digits, ECM, 64-bit numbers, π(x), partitions, Bernoulli numbers, class groups, discrete logs.
+    - Checked live:
+      - PARI 2.19.1's certificate checker accepts forged N−1 and ECPP certificates;
+      - PARI's default `isprime` trusts BPSW for a cofactor of N−1;
+      - FLINT's "proved" test is GRH-conditional with AVX-512 IFMA;
+      - PARI's k-th roots mod p depend on the random seed.
+    - Reporting the PARI forgeries upstream is the owner's call (`open-questions.md`).
+  - **Decisions before the review** (owner, in a dialog):
+    - **GRH:** never ("Never"). Answers are unconditional only, as with "no Schanuel" for the numerics crate.
+    - **Proofs:** certificates for every proved answer; the search code is untrusted; the small checker is machine-checked before the first release ("Certificates + checked checker").
+    - **Probable answers:** allowed and always labelled; never shown as proved ("Yes, always labelled").
+    - **Outside tools in tests:** frozen data only ("Frozen data only").
+  - **The outside review (Gemini):** checked point by point in the dossier (`gemini-review-check.md`).
+    - Adopted: the explicit ECPP checks, no table inside the checker, Schoenfeld's bound being RH-conditional, filtering before block Lanczos, N±1 proofs before ECPP, strengthened BPSW, and a strict DAG between crates.
+    - Corrected: YAFU's 64-bit speed is scalar; GMP-ECM's batch stage 1 is its default; EDS was faster on CPUs; Primo does carry N±1 proofs.
+  - **Decisions after the review** (owner, in a dialog):
+    - the name `rezanova-primes`;
+    - the crate depends on `rezanova-bigint` only, and float-needing functions live in the numerics crate or a layer above both;
+    - no new private number theory in workspaces;
+    - the proof tool chosen in its own study step;
+    - tables of about 150 KiB, none inside the checker;
+    - interface reviewers: Equation, Integration, Graphing and the numerics session.
+  - **The roadmap:** `docs/architecture/primes/primes-roadmap.md`, gates P0–P10, with the first release after P6, the machine-checked checker.
+  - **Delivery:** records only, in their own pull request, on the owner's word ("Open the records PR"). The first gate is planned next, with the owner.
+  - **Recorded in:** `AGENTS.md` (**Sharing**), the findings note, the roadmap, the open questions, the current state, the journal, the research index and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__primes-study/`.
+
 - 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The bigint session's gates, the new core benchmark, and BIGINT6 folded into BIGINT5 (owner, in the session's chat and dialogs).
   - **Gate names live in one file:** `docs/architecture/bigint/bigint-roadmap.md`. It lists every gate, the numbers proposed earlier in the chat, and what is not built.
   - **CORE-BENCH1 comes first** ("we can have a new benchmark aside from spike 1", "spike 1 is old now and shall be updated or droped", then "Yes, plan both" and "Approve both"):
