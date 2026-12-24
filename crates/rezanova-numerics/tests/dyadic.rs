@@ -186,15 +186,15 @@ fn the_range_is_checked_from_both_sides() {
     assert_eq!(high.to_ratio(u), Err(Refusal::Range));
     assert_eq!(low.to_ratio(u), Err(Refusal::Range));
 
+    // Never printed: on a failure these numbers have 2^28 bits.
     let limit = i64::try_from(MAX_BITS).unwrap();
-    assert!(
-        make(1, limit - 2).add(&make(1, 0), u).is_ok(),
-        "one bit less than the limit"
-    );
-    assert_eq!(make(1, limit - 1).add(&make(1, 0), u), Err(Refusal::Range));
-    assert!(make(1, limit - 1).to_ratio(u).is_ok() && make(1, 1 - limit).to_ratio(u).is_ok());
-    assert_eq!(make(1, limit).to_ratio(u), Err(Refusal::Range));
-    assert_eq!(make(1, -limit).to_ratio(u), Err(Refusal::Range));
+    let refused = |x: Result<Dyadic, Refusal>| x.err() == Some(Refusal::Range);
+    let no_fraction = |x: &Dyadic| x.to_ratio(&mut Unmetered).err() == Some(Refusal::Range);
+    let one = make(1, 0);
+    assert!(make(1, limit - 2).add(&one, u).is_ok(), "one bit less than the limit");
+    assert!(refused(make(1, limit - 1).add(&one, u)));
+    assert!(!no_fraction(&make(1, limit - 1)) && !no_fraction(&make(1, 1 - limit)));
+    assert!(no_fraction(&make(1, limit)) && no_fraction(&make(1, -limit)));
 }
 
 /// Each operation charges what its twin says, once, and a budget one unit short refuses it.

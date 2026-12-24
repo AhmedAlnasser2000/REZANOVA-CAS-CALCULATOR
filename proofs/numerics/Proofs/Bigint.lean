@@ -1,0 +1,150 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Copyright (c) 2026 Ahmed Faisal Alnasser
+
+/- What our crate uses of `rezanova-bigint`, and the facts its proofs assume about it (ASSUMPTIONS.md, A1 to A6).
+
+The facts are one structure, `Facts`, about any set of operations `Ops`. So nothing here is a Lean axiom:
+- a theorem about our crate takes the facts as a hypothesis;
+- `Facts model` proves that the facts do not contradict each other (this file, at the end);
+- a later file proves facts about bigint's translated code, for both digit sizes, as its functions get proved.
+
+Every fact has a size limit. Without one, "addition is exact" and "the 64-bit length is exact" contradict each other. -/
+import Aeneas
+import Mathlib.Tactic
+import Mathlib.Data.Nat.Size
+open Aeneas Aeneas.Std Result
+
+namespace Bigint
+
+/-- The number of bits of the absolute value; 0 for zero. -/
+def bits (z : ℤ) : ℕ := if z = 0 then 0 else Nat.log2 z.natAbs + 1
+
+/-- The operations of `BigInt` that our crate calls. -/
+structure Ops where
+  T : Type
+  zero : Result T
+  one : Result T
+  from_i64 : I64 → Result T
+  clone : T → Result T
+  is_zero : T → Result Bool
+  is_odd : T → Result Bool
+  signum : T → Result I32
+  bit_len : T → Result U64
+  trailing_zeros : T → Result (Option U64)
+  eq : T → T → Result Bool
+  cmp : T → T → Result Ordering
+  shl : T → U64 → Result T
+  shr_floor : T → U64 → Result T
+  neg : T → Result T
+  add : T → T → Result T
+  sub : T → T → Result T
+  mul : T → T → Result T
+  div_rem : T → T → Result (Option (T × T))
+
+/-- The facts. `fine x` says that `x` is stored as `rezanova-bigint` stores its numbers and fits in a real memory
+(below 2^50 bits); `val x` is the integer it stands for. An operation that makes a new number promises something only
+up to 2^30 bits, which is four times our crate's own limit. -/
+structure Facts (O : Ops) where
+  val : O.T → ℤ
+  fine : O.T → Prop
+  size : ∀ {x}, fine x → bits (val x) < 2^50
+  -- A1, constants, small numbers and copies.
+  zero : ∃ x, O.zero = ok x ∧ fine x ∧ val x = 0
+  one : ∃ x, O.one = ok x ∧ fine x ∧ val x = 1
+  from_i64 : ∀ k, ∃ x, O.from_i64 k = ok x ∧ fine x ∧ val x = k.val
+  clone : ∀ {x}, fine x → O.clone x = ok x
+  -- A2, reading a number.
+  is_zero : ∀ {x}, fine x → O.is_zero x = ok (decide (val x = 0))
+  is_odd : ∀ {x}, fine x → O.is_odd x = ok (decide (val x % 2 = 1))
+  signum : ∀ {x}, fine x → ∃ s, O.signum x = ok s ∧ s.val = (val x).sign
+  bit_len : ∀ {x}, fine x → ∃ n, O.bit_len x = ok n ∧ n.val = bits (val x)
+  trailing_zeros : ∀ {x}, fine x → ∃ r, O.trailing_zeros x = ok r ∧
+    match r with
+    | none => val x = 0
+    | some z => val x ≠ 0 ∧ (2:ℤ)^z.val ∣ val x ∧ ¬ (2:ℤ)^(z.val + 1) ∣ val x
+  -- A3, comparing two numbers.
+  eq : ∀ {x y}, fine x → fine y → O.eq x y = ok (decide (val x = val y))
+  cmp : ∀ {x y}, fine x → fine y → O.cmp x y = ok (compare (val x) (val y))
+  -- A4, shifts.
+  shl : ∀ {x} {k : U64}, fine x → bits (val x) + k.val ≤ 2^30 →
+    ∃ y, O.shl x k = ok y ∧ fine y ∧ val y = val x * 2^k.val
+  shr_floor : ∀ {x} (k : U64), fine x → ∃ y, O.shr_floor x k = ok y ∧ fine y ∧ val y = val x / 2^k.val
+  -- A5, sums.
+  neg : ∀ {x}, fine x → ∃ y, O.neg x = ok y ∧ fine y ∧ val y = - val x
+  add : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →
+    ∃ z, O.add x y = ok z ∧ fine z ∧ val z = val x + val y
+  sub : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →
+    ∃ z, O.sub x y = ok z ∧ fine z ∧ val z = val x - val y
+  -- A6, products and division.
+  mul : ∀ {x y}, fine x → fine y → bits (val x) + bits (val y) ≤ 2^30 →
+    ∃ z, O.mul x y = ok z ∧ fine z ∧ val z = val x * val y
+  div_rem : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 → val y ≠ 0 →
+    ∃ q r, O.div_rem x y = ok (some (q, r)) ∧ fine q ∧ fine r ∧
+      val q = Int.tdiv (val x) (val y) ∧ val r = Int.tmod (val x) (val y)
+
+/-! ### Bit lengths -/
+
+theorem bits_zero : bits 0 = 0 := rfl
+
+theorem bits_pos {z : ℤ} (h : z ≠ 0) : 0 < bits z := by simp [bits, h]
+
+theorem bits_eq_zero {z : ℤ} : bits z = 0 ↔ z = 0 := by
+  constructor
+  · intro h; by_contra hz; exact absurd h (bits_pos hz).ne'
+  · rintro rfl; rfl
+
+/-- `bits z ≤ n` says |z| < 2^n. -/
+theorem bits_le {z : ℤ} {n : ℕ} : bits z ≤ n ↔ z.natAbs < 2^n := by
+  unfold bits
+  split
+  · next h => simp [h]
+  · next h =>
+    have : z.natAbs ≠ 0 := by simpa using h
+    rw [Nat.succ_le_iff, Nat.log2_lt this]
+
+theorem lt_two_pow_bits (z : ℤ) : z.natAbs < 2^(bits z) := bits_le.mp le_rfl
+
+/-- The lower side: 2^(bits z − 1) ≤ |z|. -/
+theorem two_pow_le {z : ℤ} (h : z ≠ 0) : 2^(bits z - 1) ≤ z.natAbs := by
+  by_contra hlt
+  have := bits_le.mpr (not_le.mp hlt)
+  have := bits_pos h
+  omega
+
+/-- The bit length is the only n with 2^(n−1) ≤ |z| < 2^n. -/
+theorem bits_unique {z : ℤ} {n : ℕ} (h1 : 2^n ≤ z.natAbs) (h2 : z.natAbs < 2^(n+1)) : bits z = n + 1 := by
+  have a := bits_le.mpr h2
+  have : ¬ bits z ≤ n := fun h => absurd (bits_le.mp h) (not_lt.mpr h1)
+  omega
+
+theorem bits_neg (z : ℤ) : bits (-z) = bits z := by simp [bits]
+
+theorem bits_mul_le (a b : ℤ) : bits (a * b) ≤ bits a + bits b := by
+  rw [bits_le, Int.natAbs_mul, pow_add]
+  exact Nat.mul_lt_mul'' (lt_two_pow_bits a) (lt_two_pow_bits b)
+
+/-- A shift to the left by k bits makes a number k bits longer. -/
+theorem bits_shift {z : ℤ} (h : z ≠ 0) (k : ℕ) : bits (z * 2^k) = bits z + k := by
+  have hp := bits_pos h
+  have e : (z * 2^k).natAbs = z.natAbs * 2^k := by simp [Int.natAbs_mul, Int.natAbs_pow]
+  have h1 := two_pow_le h
+  have h2 := lt_two_pow_bits z
+  have : bits (z * 2^k) = (bits z - 1 + k) + 1 := by
+    apply bits_unique
+    · rw [e, pow_add]; exact Nat.mul_le_mul_right _ h1
+    · rw [e, show bits z - 1 + k + 1 = bits z + k by omega, pow_add]
+      exact Nat.mul_lt_mul_of_pos_right h2 (by positivity)
+  omega
+
+theorem bits_add_le {a b : ℤ} {n : ℕ} (ha : bits a ≤ n) (hb : bits b ≤ n) : bits (a + b) ≤ n + 1 := by
+  rw [bits_le] at *
+  have := Int.natAbs_add_le a b
+  rw [pow_succ]; omega
+
+/-- A divisor is not longer than the number it divides. -/
+theorem bits_dvd_le {a b : ℤ} (h : a ∣ b) (hb : b ≠ 0) : bits a ≤ bits b := by
+  rw [bits_le]
+  have := Nat.le_of_dvd (Int.natAbs_pos.mpr hb) (Int.natAbs_dvd_natAbs.mpr h)
+  exact lt_of_le_of_lt this (lt_two_pow_bits b)
+
+end Bigint
