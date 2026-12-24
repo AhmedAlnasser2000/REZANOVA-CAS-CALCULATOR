@@ -17,7 +17,7 @@ computer algebra system, published on its own.
 - **Text:** decimal parsing and printing, by divide and conquer for long numbers.
 - **Floating point:** conversion to `f64`, rounded to nearest or in a chosen direction, using integer operations
   only; integral `f64` values convert back exactly.
-- **Small numbers without allocation:** `fixed::Fixed` holds 1 to 17 64-bit words in place and adds up shifted
+- **Small numbers without allocation:** `fixed::Fixed` holds 1 to 25 64-bit words in place and adds up shifted
   products exactly, for floating-point and ball arithmetic. It is new, and its interface may still change.
 - **Cost model:** the `cost` module estimates each operation's work from its operands' sizes alone, so a program
   can keep to a fixed work budget and stop at the same point on every machine. A `Meter` takes each charge before the

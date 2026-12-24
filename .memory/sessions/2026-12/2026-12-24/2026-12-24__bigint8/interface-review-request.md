@@ -53,5 +53,5 @@
 |---|---|---|
 | Numerics | The interface fits. Its proof tool reads everything its gate N1 needs. Asked for: names to 25 words, `add_shl` and `sub_shl`, and a few readable forms | 2026-12-24 |
 | Integration | **Fine.** Checked by reading: the results are already reduced, and the charges come in the same order with the same arguments, so values, counts and stopping points cannot differ. **The charge for the skipped gcd stays,** because Integration's frozen data record work counts. If its work figures are ever tuned again, Integration decides about it then | 2026-12-24, brought by the owner |
-| Equation | waiting | |
+| Equation | **Fine,** by reading at `9a7f6150`. Its `Ctx` can implement `Meter` as it is. No problem is known to reach a shift by 2^37 bits; memory (1 GiB) would stop it first, and a crash is acceptable there. Asked for: the trait says that a meter may refuse everything after a refusal; the README's "1 to 17 words" corrected to 25; a replay of Equation's recorded answers on this branch. **Its own gap, for the Equation session:** three shifts are not charged to its budget (`certificate.rs:119`, `refine.rs:138–158`, `complex_roots.rs:52`) | 2026-12-24, brought by the owner |
 | Graphing | waiting | |

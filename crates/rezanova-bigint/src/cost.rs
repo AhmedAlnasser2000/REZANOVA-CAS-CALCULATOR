@@ -185,7 +185,8 @@ pub enum Stop {
 
 /// Takes each charge before the step it pays for, so a refused step never starts.
 pub trait Meter {
-    /// Accepts the cost, or refuses it: then the caller must not run the step, and nothing was taken.
+    /// Accepts the cost, or refuses it: then the caller must not run the step, and nothing was taken. After a refusal a
+    /// meter may refuse every later charge too, whatever it costs.
     ///
     /// # Errors
     /// The amount that is short.
