@@ -21,12 +21,31 @@ pub(crate) fn add_signed(an: bool, a: &[crate::limb::Limb], bn: bool, b: &[crate
     }
 }
 
+/// `a · b` when it fits one word. In WebAssembly `checked_mul` needs a 128-bit product; the leading zeros save it for
+/// almost every pair that fits.
+#[inline]
+fn word_product(a: i64, b: i64) -> Option<i64> {
+    // |a| < 2^(64 − x) and |b| < 2^(64 − y), so with x + y ≥ 65 the product stays below 2^63.
+    if a.unsigned_abs().leading_zeros() + b.unsigned_abs().leading_zeros() >= 65 {
+        Some(a * b)
+    } else {
+        a.checked_mul(b)
+    }
+}
+
+// The engines' numbers are mostly 0, 1 and other short ones, so each operation looks for those first (BIGINT9 part A).
 impl BigInt {
     fn add_ref(&self, other: &BigInt) -> BigInt {
         if let (Some(a), Some(b)) = (self.small(), other.small())
             && let Some(s) = a.checked_add(b)
         {
             return BigInt::from(s);
+        }
+        if other.is_zero() {
+            return self.clone();
+        }
+        if self.is_zero() {
+            return other.clone();
         }
         let (an, am) = self.parts();
         let (bn, bm) = other.parts();
@@ -39,6 +58,12 @@ impl BigInt {
         {
             return BigInt::from(s);
         }
+        if other.is_zero() {
+            return self.clone();
+        }
+        if self.is_zero() {
+            return other.neg_ref();
+        }
         let (an, am) = self.parts();
         let (bn, bm) = other.parts();
         add_signed(an, am.slice(), !bn, bm.slice())
@@ -46,9 +71,16 @@ impl BigInt {
 
     fn mul_ref(&self, other: &BigInt) -> BigInt {
         if let (Some(a), Some(b)) = (self.small(), other.small())
-            && let Some(p) = a.checked_mul(b)
+            && let Some(p) = word_product(a, b)
         {
             return BigInt::from(p);
+        }
+        match (self.small(), other.small()) {
+            (Some(1), _) => return other.clone(),
+            (_, Some(1)) => return self.clone(),
+            (Some(-1), _) => return other.neg_ref(),
+            (_, Some(-1)) => return self.neg_ref(),
+            _ => {}
         }
         let (an, am) = self.parts();
         let (bn, bm) = other.parts();

@@ -98,6 +98,18 @@ impl Rational {
         })
     }
 
+    /// The numerators of two whole numbers of one word each. Most of the engine's fractions are such numbers, so `add` and
+    /// `mul` compute them directly (BIGINT9 part A) and charge the sum of what their steps charge: each charge costs its
+    /// work and one unit more. The tests compare the sums with the steps.
+    #[inline]
+    fn whole_words(&self, b: &Rational) -> Option<(i64, i64)> {
+        if self.den.is_one() && b.den.is_one() {
+            Some((self.num.to_i64()?, b.num.to_i64()?))
+        } else {
+            None
+        }
+    }
+
     /// `a + b`, cancelling through the denominators' gcd first (as the TypeScript kernel does).
     ///
     /// The result is reduced (Knuth, TAOCP vol. 2, §4.5.1). Let g = gcd(d₁, d₂) and n = n₁·d₂/g + n₂·d₁/g. A prime that
@@ -105,6 +117,15 @@ impl Rational {
     /// all that n shares with the denominator is h = gcd(n, g), which is divided out. When n = 0 the denominators are equal,
     /// and the result is 0/1.
     pub fn add(&self, ctx: &mut Ctx, b: &Rational) -> Res<Rational> {
+        if let Some((x, y)) = self.whole_words(b)
+            && let Some(n) = x.checked_add(y)
+        {
+            // A product with 0 costs one unit in place of two, and no allocation.
+            let zeros = u64::from(x == 0) + u64::from(y == 0);
+            if ctx.charge_sum(23 - zeros, 25 - 2 * zeros) {
+                return Ok(Rational::integer(BigInt::from(n)));
+            }
+        }
         let g = igcd(ctx, &self.den, &b.den)?;
         let ad = iexact(ctx, &self.den, &g)?;
         let bd = iexact(ctx, &b.den, &g)?;
@@ -131,6 +152,12 @@ impl Rational {
         if self.is_zero() || b.is_zero() {
             ctx.tick(1)?;
             return Ok(Rational::zero());
+        }
+        if let Some((x, y)) = self.whole_words(b)
+            && let Some(n) = x.checked_mul(y)
+            && ctx.charge_sum(19, 21)
+        {
+            return Ok(Rational::integer(BigInt::from(n)));
         }
         let g = igcd(ctx, &self.num, &b.den)?;
         let h = igcd(ctx, &b.num, &self.den)?;
@@ -269,6 +296,29 @@ mod tests {
         }
     }
 
+    /// Whole numbers around the length where one word no longer holds them, their sums or their products.
+    fn whole_numbers() -> alloc::vec::Vec<Rational> {
+        let mut all = alloc::vec::Vec::new();
+        for n in [
+            1,
+            2,
+            7,
+            1 << 31,
+            3_037_000_499,
+            3_037_000_500,
+            1 << 32,
+            1 << 62,
+            i64::MAX,
+        ] {
+            all.push(Rational::integer(BigInt::from(n)));
+            all.push(Rational::integer(BigInt::from(-n)));
+        }
+        all.push(Rational::integer(BigInt::from(i64::MIN)));
+        all.push(Rational::integer(BigInt::from(u64::MAX)));
+        all.push(Rational::integer(BigInt::ONE.shl(130)));
+        all
+    }
+
     /// Fractions with many common factors between them, from one digit to about 500 bits, with both signs and zero.
     fn fractions() -> alloc::vec::Vec<Rational> {
         let mut state = 7_u64;
@@ -288,6 +338,7 @@ mod tests {
             q(c, -5, 6),
             q(c, 1, 6)
         ];
+        all.extend(whole_numbers());
         for size in [1, 1, 2, 3, 6, 12] {
             for _ in 0..5 {
                 let mut part = || {
@@ -335,7 +386,8 @@ mod tests {
     /// With every possible limit on the work, both stop at the same point with the same count.
     #[test]
     fn a_tight_limit_stops_at_the_same_point() {
-        let all = fractions();
+        let (all, whole) = (fractions(), whole_numbers());
+        let zero = Rational::zero();
         // Negative, with a long numerator over a short denominator: `inverse` negates both, and their order counts.
         let long = Rational {
             num: -&BigInt::ONE.shl(200),
@@ -347,24 +399,38 @@ mod tests {
             (&all[12], &all[20]),
             (&all[27], &all[31]),
             (&long, &all[5]),
+            // The short path: two numbers, with zeros, a sum and a product that no longer fit one word.
+            (&whole[2], &whole[5]),
+            (&zero, &whole[2]),
+            (&whole[2], &zero),
+            (&zero, &zero),
+            (&whole[2], &whole[3]),
+            (&whole[16], &whole[16]),
         ] {
             for op in 0..3 {
-                let whole = &mut ctx();
-                direct(op, whole, a, b).unwrap();
-                let total = whole.usage();
-                for work in 0..=total.work {
-                    let limits = Limits {
-                        work,
-                        allocation: total.allocation - u64::from(work % 3 == 0),
+                if op == 2 && a.is_zero() {
+                    continue;
+                }
+                let free = &mut ctx();
+                direct(op, free, a, b).unwrap();
+                let total = free.usage();
+                // Every limit on the work, then every limit on the allocation.
+                for n in 0..=total.work + total.allocation {
+                    let work = n.min(total.work);
+                    let allocation = if n <= total.work {
+                        total.allocation - u64::from(n % 3 == 0 && total.allocation > 0)
+                    } else {
+                        n - total.work - 1
                     };
+                    let limits = Limits { work, allocation };
                     let (old, new) = (&mut Ctx::new(limits), &mut Ctx::new(limits));
                     let (x, y) = (reducing(op, old, a, b), direct(op, new, a, b));
                     assert_eq!(
                         x.map_err(|e| e.code),
                         y.map_err(|e| e.code),
-                        "{op}, {work} of {total:?}"
+                        "{op}, {limits:?} of {total:?}"
                     );
-                    assert_eq!(old.usage(), new.usage(), "{op}, {work} of {total:?}");
+                    assert_eq!(old.usage(), new.usage(), "{op}, {limits:?} of {total:?}");
                 }
             }
         }
