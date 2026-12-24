@@ -289,4 +289,4 @@ Only currently actionable unresolved decisions or verified live risks belong her
     - Before gate N3: the 18 benchmark polynomials and the prototype's times.
   - **For Integration, before gate N6:** a short note with its functions, constants, precisions and how close to zero.
   - **For the bigint and primes sessions:** one shared work-meter trait instead of one per crate (`bigint-request.md`, item 1).
-    - The bigint session's answer (2026-12-24, by message): it proposes the trait as BIGINT8's first step, and reports that the owner put BIGINT8 right after BIGINT5. It measures the gain first and tells us if it is under about 1.5×.
+    - The bigint session's answer (2026-12-24, by message): it proposes the trait as BIGINT8's first step. The owner put BIGINT8 right after BIGINT5 (`decisions.md`, 2026-12-24). It measures the gain first and tells us if it is under about 1.5×.

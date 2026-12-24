@@ -7,18 +7,18 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4, in order. **This fi
 | Gate | What it does | Status |
 |---|---|---|
 | **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration. It replaces SPIKE1. How to use it: `benchmarks/core/README.md`. | merged, 2026-12-24 (`66fdb7a5`) |
-| **CORE-ALLOC1** | A fast allocator for small memory blocks, in a small shared crate for the Equation and Integration modules. Not bigint code: the core benchmark's profile showed 15–20% of the time in memory work. Typed Equation problems are 1.39× faster, Integration 1.21–1.22×. The same pull request adds a background warm-up, so the first solve after opening a page is about twice as fast (owner, 2026-12-24). | built, waiting for its pull request. `docs/architecture/engine/core-alloc1-spec.md` |
+| **CORE-ALLOC1** | A fast allocator for small memory blocks, in a small shared crate for the Equation and Integration modules. Not bigint code: the core benchmark's profile showed 15–20% of the time in memory work. Typed Equation problems are 1.39× faster, Integration 1.21–1.22×. The same pull request adds a background warm-up, so the first solve after opening a page is about twice as fast (owner, 2026-12-24). | merged, 2026-12-24 (#161, `ecd21865`). `docs/architecture/engine/core-alloc1-spec.md` |
 | **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results, then every switch point measured again. | approved, after CORE-ALLOC1 (owner, 2026-12-24). Every part is measured again first, and only the parts that pay are kept |
 | ~~BIGINT6~~ | **Not used.** The loops and half-GCD had this name for a few hours on 2026-12-24. The owner folded them into BIGINT5, so the switch points are measured once instead of twice. The number is not given to another gate. | folded into BIGINT5 |
 | **BIGINT7** | Fast square roots, k-th roots and perfect powers. | proposed |
-| **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. | proposed |
+| **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request (sent 2026-12-24; needed before its gate N3). Measured first with CORE-ALLOC1's allocator in place. | next after BIGINT5 (owner, 2026-12-24) |
 | **BIGINT9** | The standard functions: `lcm`, bit operations, bases 2–36, compound assignment, missing conversions, faster decimal input, seeded random integers. | proposed |
 | **BIGINT10** | A faster transform for very large numbers in the browser; reusing a transform across products. | proposed |
 | **BIGINT11** | Division without repeated allocation, exact division, modular powers, Montgomery values that stay in form for the primes crate. | proposed |
 | **BIGINT12** | Product and remainder trees, after measuring the fixed divisor again with Graphing. | proposed |
 | **Later** | A native transform with 62-bit primes and the Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | not scheduled |
 
-The order after BIGINT5 is decided with the owner from what the benchmark shows.
+BIGINT8 comes right after BIGINT5 (owner, 2026-12-24). The order of the others is decided with the owner from what the benchmark shows.
 
 ## Earlier numbers in the chat
 
