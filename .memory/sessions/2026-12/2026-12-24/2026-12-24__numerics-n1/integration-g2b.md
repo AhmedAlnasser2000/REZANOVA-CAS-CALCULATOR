@@ -72,3 +72,22 @@ B. A review of the work meter. N0's pull request waits for it. File: crates/reza
    - Are two amounts, work and memory words, enough for your budget?
    - Is it right that a refused charge takes nothing?
    Answer "fine", or list what should change.
+
+## Integration's notes for N2, and its meter review
+
+Received through the owner on 2026-12-24.
+
+**Its plan:** the exact path until N2 merges, then N2 with the same certificate.
+
+**For N2's specification:**
+- **Use:** an LDLᵀ factorization of each lattice stage's integer Gram matrix with m rows. m is usually 70 or fewer; the largest planned tests reach about 200–250. Tens of stages per factorization.
+- **Work per stage at m = 200:** about 1.3 million multiply-adds (m³/6), best done as about 20,000 long sums of products, each rounded once; about 20,000 divisions (m²/2); no square roots.
+- **Inputs:** exact integers of a few hundred to a few thousand bits, and one rational bound β² per stage. Direct entry of a rational is welcome; without it, Integration multiplies out.
+- **Precision:** from 128 bits, doubled to 256, 512 and 1,024, then exact. 128–192 bits should usually do.
+- **Division by a ball that contains 0: an error,** not a "no information" ball. Integration tests each pivot's sign first, so reaching it means a bug. The roadmap's N2 lists a "no information" ball, so the specification must settle how division answers.
+- **L²:** rounding a rounded number to the nearest integer, as a big integer; big integer to rounded number; comparison; ⌊log₂|x|⌋. A public type of rounded numbers without a radius would serve it directly.
+- D_j = β²: Integration limits the doublings and falls back to exact.
+
+**The meter review** (`meter.rs` on `claude/numerics-n0`): **fine,** no change needed. Two notes:
+1. Two amounts are enough. Asked: are words fixed 64-bit units on every build? **Confirmed:** `words_of_bits` divides the number of bits by 64 on every build, whatever the digit size.
+2. A refused charge taking nothing is right. Integration's own meter will refuse everything after its first refusal, so the trait must allow that. **Confirmed:** our operations charge once and pass a refusal on, and the theorems hold for every meter. bigint's shared trait says it in its comment ("After a refusal a meter may refuse every later charge too"); we take that trait once it is merged.

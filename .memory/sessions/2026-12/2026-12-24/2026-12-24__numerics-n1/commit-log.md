@@ -28,3 +28,7 @@ On branch `claude/numerics-n1`, made from `claude/numerics-n0` at `f1183ab7`. Th
 - Records: Graphing's package, the block count on its polynomials, and the fourth reader's report.
 - Proofs, first part: the facts assumed about bigint, the references for every operation and their tests.
 - **Integration's G2b question** (2026-12-24, through the owner): its needs and our answer are in `integration-g2b.md`. Item 1 (balls) is gate N2; item 2 (rounded numbers without a radius) goes to the owner in N2's specification.
+- **Two notes from the bigint session for later gates** (2026-12-24; its `interface-review-request.md` in the BIGINT8 dossier has the full answers):
+  - **For N3:** 512 bits is the highest precision X2's cover reached, and the cover doubles without an upper limit. `Fixed` multiplies up to 8 words, so N3 needs a way above that: `BigInt`, or longer operands in `Fixed`, which the bigint session would measure first.
+  - **For N4:** X2 needs cost figures that follow real time, with a version of their own. Whether they live in bigint or in this crate is the owner's decision, not made yet.
+- **Integration reviewed the work meter: fine** (2026-12-24, through the owner). Its notes for N2 are in `integration-g2b.md`. Of N0's two reviews, only Graphing's is open.
