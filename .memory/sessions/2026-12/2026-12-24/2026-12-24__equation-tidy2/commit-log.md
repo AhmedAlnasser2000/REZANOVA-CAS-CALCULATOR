@@ -43,4 +43,5 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Part 5 closed: the results of the checks (`5a3ce821`, records only)
 - GUIDE8's picture test waits for the finished drawing (`30ed5b97`)
 - Main merged in with BIGINT8 (`77ce6123`); the one conflict was in `current-state.md`, both changes kept
-- The four Equation browser specs join CI, and the second pull request opens at the owner's word
+- The four Equation browser specs join CI, and the second pull request opens at the owner's word (`5e9d8885`)
+- Main merged in with NUMERICS N0, on GitHub by the owner (`d08cf44a`); PR 169 merged by the owner (`cbf191c0`)

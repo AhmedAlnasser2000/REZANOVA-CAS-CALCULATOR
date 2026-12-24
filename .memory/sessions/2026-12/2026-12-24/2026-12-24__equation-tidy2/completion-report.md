@@ -35,6 +35,6 @@
 - The freeze test counts the processor time of the page's own work, not the time in which it waits. The limit is 100 ms, and 200 ms on CI's slower computers.
 
 ## Remaining
-- The pull request on the owner's word, its CI, then the owner's merge.
+- Merged by the owner on 2026-12-24 (PR 169, `cbf191c0`), before its CI had finished; `main`'s own run follows.
 - Later gates: three shifts of large numbers that charge no work, cheaper factoring, and the points in `open-questions.md`.
 - The 56 parked slow runs keep their old records until their own gate. The website's stored examples show the old texts until they are generated again.

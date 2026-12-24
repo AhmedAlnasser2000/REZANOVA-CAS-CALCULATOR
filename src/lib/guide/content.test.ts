@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { ACTIVE_CAPABILITIES } from '../virtual-keyboard/capabilities';
 import { GUIDE_ARTICLES, getGuideArticle } from './content';
 import { GUIDE_DOMAINS } from './domains';
-import { GUIDE_COVERAGE, MESSAGE_LINKS } from './coverage';
+import { GUIDE_COVERAGE, EXPLAINED_MESSAGES } from './coverage';
 import { searchGuide } from './search';
 import { getActiveGuideSymbols } from './symbols';
 import { APP_PAGE_WORKSPACE_KINDS } from '../../app/runtime/app-page-workspaces';
@@ -43,7 +43,7 @@ it('has unique, reachable articles, working symbol links and searchable titles a
 });
 
 it('routes diagnostic searches to the section that explains them', () => {
-  for (const [message,path] of MESSAGE_LINKS) {
+  for (const [message,path] of EXPLAINED_MESSAGES) {
     const [articleId,section] = path.split('/');
     expect(searchGuide(message, ACTIVE_CAPABILITIES).map(hit => hit.route), message)
       .toContainEqual({screen:'article',articleId,section});

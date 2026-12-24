@@ -83,7 +83,6 @@ import {
   selectedParagraphSuggestion,
   selectedProseRange,
 } from './notebook-canvas-state';
-import { GuideExplain } from '../../GuideExplain';
 type NotebookRichCanvasProps = {
   activeRibbonTab: NotebookRibbonTab;
   assetPort: NotebookAssetPort;
@@ -952,7 +951,6 @@ export function NotebookRichCanvas({
       {imageError ? (
         <div className="notebook-image-error" role="alert">
           <span>{imageError}</span>
-          <GuideExplain message={imageError} scope="notebook" />
           <button type="button" aria-label="Dismiss image error" onClick={() => setImageError(null)}>×</button>
         </div>
       ) : null}

@@ -3,9 +3,6 @@
 
 import { useState } from 'react';
 import type { GraphRelationIR, GraphViewportV1 } from '../../lib/graphing';
-import { GuideExplain } from '../shell/GuideExplain';
-
-const BOUNDS_MESSAGE = 'Bounds must be finite, with each minimum below its maximum.';
 
 type Bounds = NonNullable<Extract<GraphRelationIR, { kind: 'real-surface' }>['bounds']>;
 
@@ -38,6 +35,6 @@ export function GraphSurfaceBoundsEditor({
       </label>)}
     </div>
     <button disabled={!bounds} onClick={() => { setInvalid(false); onChange(undefined); }} type="button">Use current view</button>
-    {invalid ? <p role="alert">{BOUNDS_MESSAGE}<GuideExplain message={BOUNDS_MESSAGE} scope="graphing" /></p> : null}
+    {invalid ? <p role="alert">Bounds must be finite, with each minimum below its maximum.</p> : null}
   </section>;
 }

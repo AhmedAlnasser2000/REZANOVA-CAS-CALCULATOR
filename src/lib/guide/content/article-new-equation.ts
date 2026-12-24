@@ -271,7 +271,7 @@ export const equationArticles: GuideArticle[] = [
         'Ask for less at a time. A row such as 0 ≤ x ≤ 100 keeps the solutions of a range. For a long list of solutions, solve several ranges one after another.'),
         messages: ['Solved, but too large to show'] },
       section('repair', 'Find and correct a row',
-        'Select Row in Problems to focus the affected field. Explain opens the related input guidance when a rule is available. Read Fix and make the edit in the original row. Warnings and hints can be hidden. Use Undo immediately, open the hidden count to show a rule, or restore it in Settings → Equation.',
+        'Select Row in Problems to focus the affected field. The article Understand an input message explains each rule. Read Fix and make the edit in the original row. Warnings and hints can be hidden. Use Undo immediately, open the hidden count to show a rule, or restore it in Settings → Equation.',
         'A missing operand needs an expression on both sides. Remove an accidental blank row with ×. For a function, sequence or index refusal, deleting the declaration alone can change the meaning. Rewrite the actual relation only if it describes the same problem.'),
       section('expansion', 'This problem is too large once its let rows are written out.',
         'Each use of a definition can expand into several copies of its input. Check repeated nested calls and simplify the definition before solving. The Advanced limits control applies to the solver after input preparation.'),

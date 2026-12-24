@@ -16,7 +16,6 @@ import type {
   PendingHistoryTicket,
 } from '../../types/calculator';
 import { getLanguageCatalog } from '../../lib/language';
-import { GuideLinkContext } from './guide-link-context';
 import { HistoryPage } from './HistoryPage';
 import { fixtureMath, historyEntryFixture } from '../../test-utils/history-result-document';
 import '../../styles/app/shell.css';
@@ -257,27 +256,6 @@ describe('HistoryPage', () => {
     fireEvent.click(deleteSelected());
     expect(handlers.onDeleteSelected).toHaveBeenLastCalledWith(expect.not.arrayContaining(['80']));
     expect(handlers.onDeleteSelected.mock.calls[1][0]).toHaveLength(drawn - 1);
-  });
-
-  it('opens its Guide article from the header', () => {
-    const openGuide = vi.fn();
-    render(
-      <GuideLinkContext.Provider value={openGuide}>
-        <HistoryPage
-          history={[entry('1')]}
-          historyNotationMode="latex"
-          modeLabels={modeLabels}
-          onCopyResult={vi.fn()}
-          onDelete={vi.fn()}
-          onDeleteSelected={vi.fn()}
-          onReplay={vi.fn()}
-          onReplayInNewTab={vi.fn()}
-        />
-      </GuideLinkContext.Provider>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Guide' }));
-    expect(openGuide).toHaveBeenCalledWith('history', undefined);
   });
 
   it('renders pending rows with stop controls', () => {

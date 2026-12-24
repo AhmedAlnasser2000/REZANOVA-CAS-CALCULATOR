@@ -20,7 +20,6 @@ import {
 import {
   DEFAULT_NOTEBOOK_PREFERENCES, NOTEBOOK_AUTOSAVE_SECONDS_OPTIONS, NOTEBOOK_PERIODIC_VERSION_MINUTES_OPTIONS,
 } from '../notebook/preferences';
-import { SETTINGS_GUIDE_SECTIONS } from '../../app/shell/settings/guide-sections';
 import { getGuideArticle } from './content';
 
 /**
@@ -281,17 +280,6 @@ it('shows the root styles that the Settings preview and the Guide describe', () 
     expect(normalizeSymbolicDisplayLatex(String.raw`\sqrt[3]{x}`, { symbolicDisplayMode: mode, flattenNestedRootsWhenSafe: flatten }))
       .toBe(String.raw`\sqrt[3]{x}`);
   }
-});
-
-it('links each Settings category and the History page to a Guide section that exists', () => {
-  const page = source('src/app/shell/SettingsPage.tsx');
-  for (const [category, { article, section }] of Object.entries(SETTINGS_GUIDE_SECTIONS)) {
-    expect(page, category).toContain(`id: '${category}',`);
-    expect(getGuideArticle(article)?.sections.some(s => s.id === section), `${article}/${section}`).toBe(true);
-  }
-  expect(page.match(/^ {6}id: '/gmu)).toHaveLength(Object.keys(SETTINGS_GUIDE_SECTIONS).length);
-  expect(page).toContain('<GuideLink {...SETTINGS_GUIDE_SECTIONS[activeCategoryId]}');
-  expect(source('src/app/shell/HistoryPage.tsx')).toContain('<GuideLink article="history" />');
 });
 
 // GUIDE6 close (owner's decision: fix the data-loss defect and the three small ones). Each check below failed on the

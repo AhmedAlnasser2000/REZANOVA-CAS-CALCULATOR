@@ -12,7 +12,7 @@ export const notebookArticles: GuideArticle[] = [
     summary: 'Open New Notebook to put the question, the reasoning and the result in one document.',
     sections: [
       section('structure', 'Start with an outline',
-        'Start blank or choose Lecture Notes, Worked Example, Theorem Sheet or Exercise Set. Give the document a title and make a section for each question. Use headings and the outline to return to a section. Keep definitions beside the first expression that uses them. To come back to this chapter from a notebook, open File and choose Guide.',
+        'Start blank or choose Lecture Notes, Worked Example, Theorem Sheet or Exercise Set. Give the document a title and make a section for each question. Use headings and the outline to return to a section. Keep definitions beside the first expression that uses them.',
         'At the foot of the outline, Text adds a paragraph and Evidence adds an evidence placeholder at the end of the document, and Math inserts a display math block at the cursor. Close outline folds the outline away, and Restore outline at the left edge brings it back. In a narrow window the outline and Block inspector open as drawers from the Outline and Block inspector buttons above the page. Tap outside a drawer to close it.',
         'Type text for the argument and insert a math block for a displayed formula. Use the math field for fractions and powers. Record units, assumptions and the status of any result copied from a solver. Written mathematics alone does not verify a claim.'),
       section('objects', 'Organize an argument',
