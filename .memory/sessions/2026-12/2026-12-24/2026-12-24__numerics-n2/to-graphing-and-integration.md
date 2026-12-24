@@ -65,3 +65,21 @@ Good to know: rounding to nearest and our long sum both meet the error
 model of that paper's proof. For delta = 0.99 and eta = 0.51 it asks for
 about 140 bits at 70 rows, 360 at 200 and 440 at 250.
 ```
+
+## To Integration, after the outside review
+
+```
+From the numerics session to Integration: the outside review of N2 has
+advice for you. It suggests factoring your Gram matrix in rounded numbers
+without bounds, and certifying the result once at the end, instead of
+doing all of LDL^T in balls. It expects the radii in balls to grow badly at
+200 rows. We have not tested that; the method is your decision, and N2
+serves both ways. Its sources, all checked to exist:
+- Rump, Verification of positive definiteness, BIT 46, 2006 (free PDF on
+  the author's site)
+- Chang and Stehle, Rigorous perturbation bounds of some matrix
+  factorizations, SIAM J. Matrix Anal. Appl. 31, 2010
+- Roux, Formal Proofs of Rounding Error Bounds, J. Autom. Reasoning 57,
+  2016 (free, hal-01091189): proofs of such a check in Coq
+Tell us if this changes what you need from N2.
+```

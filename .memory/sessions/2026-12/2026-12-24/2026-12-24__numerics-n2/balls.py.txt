@@ -1,8 +1,9 @@
-"""Gate N2's rules, tried against exact fractions. python3 -I balls.py [rounds] [fault]"""
+"""Gate N2's rules, tried against exact fractions. python3 -I balls.py [rounds] [fault or -] [seed]
+With the outside review's two changes: the quotient of the sizes, and the finer unit of the radii."""
 import random, sys
 from fractions import Fraction as F
 ROUNDS = int(sys.argv[1]) if len(sys.argv) > 1 else 4000
-FAULT = sys.argv[2] if len(sys.argv) > 2 else ''
+FAULT = sys.argv[2].strip('-') if len(sys.argv) > 2 else ''
 two = lambda k: F(2) ** k if k >= 0 else F(1, 2 ** -k)
 def top(x):
     """2^(top-1) <= |x| < 2^top"""
@@ -32,7 +33,7 @@ def mul(x, y, p):
 def div(x, y, p):
     (a, ra), (b, rb) = x, y
     if abs(b) <= rb: raise ByZero
-    e = a / b; m = rnd(e, p)[0]; q = up(abs(m) + err(e, p))
+    e = a / b; m = rnd(e, p)[0]; q = up(up(abs(a)) / (up(abs(b)) if FAULT == 'div_up' else dn(abs(b))))
     low = dn(abs(b)) if FAULT == 'div_low' else dn(abs(b) - rb)
     return m, up(up(up(ra + up(q * rb)) / low) + err(e, p))
 def dot(xs, ys, p):
@@ -50,7 +51,7 @@ def dot(xs, ys, p):
     parts = [(u, v) for (a, ra), (b, rb) in terms for u, v in ((up(abs(a)), rb), (up(abs(b)), ra), (ra, rb)) if u and v]
     r = F(0)
     if parts:
-        unit = two(max(top(u) + top(v) for u, v in parts) - 31)
+        unit = two(max(top(u) + top(v) for u, v in parts) - 35)
         r = sum(-fl(-(u * v) / unit) for u, v in parts) * unit
         assert r / unit < 2 ** 64
     cut = F(0) if FAULT == 'no_cut' or not tops else c * two(low)
@@ -75,7 +76,7 @@ def log2_ok(v, y, q, side):
     k = 2 ** (q + 1); yk = y ** k; low = v * k; assert low.denominator == 1 if isinstance(low, F) else True
     low = int(low)
     return (two(low) <= yk <= two(low + 2)) if side < 0 else (two(low - 2) <= yk <= two(low))
-rng = random.Random(5)
+rng = random.Random(int(sys.argv[3]) if len(sys.argv) > 3 else 5)
 def dyadic(bits, spread):
     m = rng.choice([rng.getrandbits(bits), (1 << bits) - 1, 1 << (bits - 1), (1 << bits - 1) + 1, rng.getrandbits(3)])
     return rng.choice([-1, 1]) * m * two(rng.randint(-spread, spread))

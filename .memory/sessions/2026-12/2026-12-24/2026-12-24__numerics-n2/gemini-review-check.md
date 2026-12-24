@@ -36,7 +36,7 @@ The reply: `gemini-review-reply.md`, brought by the owner on 2026-12-24. Every c
 | Point | Why |
 |---|---|
 | **Cutting off instead of rounding to nearest for balls** | The "20 to 60%" is one rounding alone. Over a whole ball product it is 4 to 17% (Chrome, SIMD), and a long sum rounds once. One rule for balls and rounded numbers is one proof |
-| **Middles that are not in the shortest form** | It would save 7 to 22% of a single product (Chrome, SIMD). It would also give up the rule that equal numbers have equal fields, which the owner decided for N1, and need a second number type |
+| **Middles that are not in the shortest form** | Against cutting off in the shortest form it saves 7 to 22% of a single product (Chrome, SIMD). It would also give up the rule that equal numbers have equal fields, which the owner decided for N1, and need a second number type |
 | **"The log₂ bound is wrong just below a power of two"** | Not in our rule: the power of two is split off after rounding. Tested |
 | **The price of a long sum in two charges** | One charge stays, with a part for reading the sizes. The list is in memory already, and reading its sizes costs a small part of the products. A second charge would change N1's rule that a refused operation has cost nothing |
 | **A centred quotient, a second pass after cancellation** | The review advises against both, and we agree |
@@ -59,7 +59,19 @@ All formulas hold (6,000 to 24,000 cases each). What N2 takes is settled with Gr
 | Van der Hoeven, Lecerf, Minondo 2025 | Exists (hal-05105518). HAL calls it a preprint |
 | Rump, *Fast and Parallel Interval Arithmetic*, 1999 | Exists; the abstract states the factor 1.5. Not needed, because the centred quotient is not used |
 | Majithia and Levan 1973 | Exists. Text not seen |
+| Rump, *Verification of positive definiteness*, 2006 | Exists as cited; the author's site has a free PDF |
+| Chang and Stehlé, *Rigorous perturbation bounds of some matrix factorizations*, 2010 | Exists as cited; theorem numbers not checked (he says so himself) |
+| Roux, *Formal Proofs of Rounding Error Bounds*, J. Autom. Reasoning 57, 2016 | Exists, free on HAL (hal-01091189); it treats an automatic check of positive definiteness. "(Cholesky)" is not in its title |
+| *H-LLL* | **Cited wrongly:** the authors are Morel, Stehlé and Villard, ISSAC 2009, pp. 271–278 |
+
+## Its advice for Integration
+
+Factor the matrix in `Rounded`, and certify the result afterwards, instead of doing the whole factorization in balls. We did not test his claim that radii grow badly in balls; he marks it as expected, not proved. **It is Integration's method, so the advice goes to Integration** with the sources above (`to-graphing-and-integration.md`). N2 serves both ways: long sums exist for balls and for `Rounded`.
+
+## The rules after the changes
+
+397,634 checks against exact fractions without a miss. The excess of every radius stays under 1.5·10⁻⁸, division included, at all precisions from 2 bits. Five of six planted mistakes were caught by random checks; the sixth, a divisor rounded up instead of down, needs the chosen cases of `divup.py.txt` (161 of 75,728 show it; the right rule misses none).
 
 ## Found on the way
 
-**A single ball product takes about 5 times as long as its bare product at 64 bits** (Chrome, trial code). Most of it is reading the top 30 bits of a middle, which today needs a whole shift and new memory. A function of bigint that reads the top bits without memory would help every single ball operation. Long sums in `Fixed` do not have this problem.
+**A single ball product takes 5 to 7 times as long as its bare product at 64 bits** (Chrome, trial code). Most of it is reading the top 30 bits of a middle, which today needs a whole shift and new memory. A function of bigint that reads the top bits without memory would help every single ball operation. Long sums in `Fixed` do not have this problem.
