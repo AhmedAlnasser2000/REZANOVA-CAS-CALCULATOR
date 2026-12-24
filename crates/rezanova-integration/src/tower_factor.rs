@@ -18,6 +18,11 @@
 //! the field (irreducible there by Gauss's lemma), that the factors are distinct, and that the unit times their powers
 //! is the input. By unique factorization nothing else is needed: TypeScript's conversion and square-free evidence are
 //! not kept.
+//!
+//! Over the symbolic constants (9A G2a) the square-free step is settled by one image when it can
+//! ([`crate::sparse::SquareFreeStep::Image`]), and skipped for a polynomial the caller has proved square-free
+//! ([`factor_flat_square_free`]: Trager's norms). Both give the decomposition Musser and Yun give, so the factorization
+//! and its evidence are unchanged; PORT3's towers keep the exact step.
 
 use alloc::vec::Vec;
 
@@ -27,7 +32,7 @@ use crate::multivariate::{Mv, MvRing, Term, mv_content};
 use crate::mv_factor::{Factored, factor_certified_multivariate, verify_factored};
 use crate::poly::PolyRing;
 use crate::rational::Rational;
-use crate::sparse::{integral, sparse_primitive, sparse_square_free};
+use crate::sparse::{SquareFreeStep, integral, sparse_primitive, square_free_with};
 use crate::tower::{Element, Tower};
 use crate::tower_field::TowerField;
 use crate::zmv::{ZPoly, ZRing, zgcd};
@@ -109,6 +114,17 @@ pub fn factor_tower_polynomial(
     h: usize,
     p: &[Element],
 ) -> Res<Option<TowerFactorization>> {
+    factor_tower_with(ctx, tower, h, p, SquareFreeStep::Exact)
+}
+
+/// [`factor_tower_polynomial`] with its square-free step settled as `step` says.
+fn factor_tower_with(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    p: &[Element],
+    step: SquareFreeStep,
+) -> Res<Option<TowerFactorization>> {
     ctx.producer("factor_tower_polynomial")?;
     let Some(unit) = p.iter().rev().find(|c| !c.num.is_zero()).cloned() else {
         return Ok(None);
@@ -127,7 +143,7 @@ pub fn factor_tower_polynomial(
     let clear = to_q(ctx, arity, &clear)?;
     let (_, primitive) = mv_content(ctx, &ring, &clear)?;
     let (_, working) = integral(ctx, &ring, &primitive)?;
-    let decomposition = sparse_square_free(ctx, &ring, &working)?;
+    let decomposition = square_free_with(ctx, &ring, &working, step)?;
     let (mut factors, mut components) = (Vec::new(), Vec::new());
     for (component, multiplicity) in &decomposition.components {
         let part = sparse_primitive(ctx, &ring, component)?;
@@ -151,13 +167,31 @@ pub fn factor_tower_polynomial(
 
 /// [`factor_tower_polynomial`] over the flat field Q(y₁, …, y_arity) of [`Tower::flat`] (9A G1: the symbolic
 /// constants), each coefficient first checked canonical at that arity. The factorization reads no levels (only
-/// `make`, `one` and `ring`), so it is the same at any arity.
+/// `make`, `one` and `ring`), so it is the same at any arity. Its square-free step is settled by one image when it can
+/// (9A G2a).
 pub fn factor_flat_polynomial(ctx: &mut Ctx, arity: usize, p: &[Element]) -> Res<Option<TowerFactorization>> {
+    factor_flat_with(ctx, arity, p, SquareFreeStep::Image)
+}
+
+/// [`factor_flat_polynomial`] of a polynomial the caller has proved square-free over the field (Trager's norm, whose
+/// GCD with its derivative is one and is checked with the factorization): the square-free step is skipped (9A G2a). The
+/// result is the same; if the caller's claim were false, the factorization would stop or fail its verification, never
+/// pass it.
+pub fn factor_flat_square_free(ctx: &mut Ctx, arity: usize, p: &[Element]) -> Res<Option<TowerFactorization>> {
+    factor_flat_with(ctx, arity, p, SquareFreeStep::Proved)
+}
+
+fn factor_flat_with(
+    ctx: &mut Ctx,
+    arity: usize,
+    p: &[Element],
+    step: SquareFreeStep,
+) -> Res<Option<TowerFactorization>> {
     let flat = Tower::flat();
     for c in p {
         flat.check_flat(ctx, arity, c)?;
     }
-    factor_tower_polynomial(ctx, &flat, arity, p)
+    factor_tower_with(ctx, &flat, arity, p, step)
 }
 
 /// [`verify_tower_factorization`] over the flat field Q(y₁, …, y_arity), each coefficient of the input first checked

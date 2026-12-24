@@ -7,9 +7,11 @@ use rezanova_bigint::BigInt;
 
 use super::*;
 use crate::constant_nonzero::{Certificate, LogBasis, Verdict};
+use crate::constant_obligations::{Independence, NonInteger, Status, Subject};
 use crate::constant_symbols::Constant;
+use crate::constant_symbols::provenance::Theorem;
 use crate::execution::Limits;
-use crate::field::Ring;
+use crate::field::{IntegralDomain, Ring};
 use crate::poly::PolyRing;
 use crate::rational::Rational;
 
@@ -227,4 +229,108 @@ fn tampered_records_are_rejected() {
     // The record checked against another state of the table (a third symbol) fails.
     let u = logarithms(&[2, 3, 5]);
     assert!(r.verify(&mut replay(), &u, None).is_err());
+}
+
+#[test]
+fn typed_obligations_and_the_negative_answer() {
+    let c = &mut ctx();
+    let t = logarithms(&[2, 3]);
+    let f = t.constants().symbolic().unwrap().clone();
+    let (log2, log3) = (value(&t, &[(1, &[0])]), value(&t, &[(1, &[1])]));
+    let ratio = Value::Symbolic(f.exact_divide(c, &log2, &log3).unwrap());
+    let mut r = Conditions::new();
+    // One obligation of each type, all proved: log 2 + log 3 ≠ 0, log 2/log 3 ∉ Z and ∉ Q, 1, log 2, log 3
+    // Q-linearly independent, {log 2} algebraically independent.
+    let sum = Value::Symbolic(value(&t, &[(1, &[0]), (1, &[1])]));
+    r.add_value(c, &t, ConditionKind::Denominator, sum).unwrap();
+    let pole = Subject::Value(ratio.clone());
+    r.add_not_integer(c, &t, None, ConditionKind::PoleBound, pole.clone())
+        .unwrap();
+    r.add_not_rational(c, &t, None, ConditionKind::StructureRatio, pole.clone())
+        .unwrap();
+    let values = vec![
+        Value::Symbolic(f.one()),
+        Value::Symbolic(log2.clone()),
+        Value::Symbolic(log3),
+    ];
+    r.add_independent(c, &t, ConditionKind::Residues, values).unwrap();
+    r.add_algebraically_independent(c, &t, ConditionKind::Irreducibility, vec![0])
+        .unwrap();
+    let types: Vec<Obligation> = r.conditions().iter().map(Condition::obligation).collect();
+    assert_eq!(
+        types,
+        vec![
+            Obligation::NonZero,
+            Obligation::NotInteger,
+            Obligation::NotRational,
+            Obligation::QLinearlyIndependent,
+            Obligation::AlgebraicallyIndependent,
+        ]
+    );
+    assert!(r.unconditional());
+    assert_eq!(r.negative_answer(), NegativeAnswer::NotElementary);
+    assert!(r.provisos().is_empty());
+    r.verify(&mut replay(), &t, None).unwrap();
+    // A repeated statement is recorded once.
+    assert_eq!(
+        r.add_not_integer(c, &t, None, ConditionKind::PoleBound, pole).unwrap(),
+        1
+    );
+    // One assumed obligation, {log 2, log 3} algebraically independent: "undecided", naming it; an answer still
+    // states no proviso.
+    let mut s = r.clone();
+    let i = s
+        .add_algebraically_independent(c, &t, ConditionKind::Torsion, vec![0, 1])
+        .unwrap();
+    assert!(!s.unconditional());
+    assert_eq!(s.negative_answer(), NegativeAnswer::Undecided(vec![&s.conditions()[i]]));
+    assert!(s.provisos().is_empty());
+    s.verify(&mut replay(), &t, None).unwrap();
+    // An assumed nonzero condition is a proviso, and it blocks "not elementary" too.
+    let hard = Value::Symbolic(value(&t, &[(1, &[0, 0]), (-1, &[1, 1, 0])]));
+    let j = s.add_value(c, &t, ConditionKind::Denominator, hard).unwrap();
+    assert_eq!(s.provisos(), vec![&s.conditions()[j]]);
+    let both = vec![&s.conditions()[i], &s.conditions()[j]];
+    assert_eq!(s.negative_answer(), NegativeAnswer::Undecided(both));
+    // Kinds and types must agree, when recording and when checking.
+    let e = r
+        .add_independent(c, &t, ConditionKind::PoleBound, vec![Value::Symbolic(log2.clone())])
+        .unwrap_err();
+    assert_eq!(e.code, Code::InvalidInput);
+    let e = r
+        .add_value(c, &t, ConditionKind::Torsion, Value::Symbolic(log2))
+        .unwrap_err();
+    assert_eq!(e.code, Code::InvalidInput);
+    let mut x = r.clone();
+    x.conditions[3].kind = ConditionKind::PoleBound;
+    rejects(x.verify(&mut replay(), &t, None), "condition kind and obligation");
+    let mut x = r.clone();
+    x.conditions[0].kind = ConditionKind::Irreducibility;
+    rejects(x.verify(&mut replay(), &t, None), "condition kind and obligation");
+    // A typed claim's certificate swapped for one of another type, and an assumed claim made proved without a valid
+    // certificate.
+    let mut x = r.clone();
+    if let Statement::NotInteger { claim, .. } = &mut x.conditions[1].statement {
+        *claim = Status::Proved(NonInteger::Fraction);
+    }
+    rejects(
+        x.verify(&mut replay(), &t, None),
+        "integer: a rational that is not an integer",
+    );
+    let mut y = s.clone();
+    if let Statement::AlgebraicallyIndependent { claim, .. } = &mut y.conditions[i].statement {
+        *claim = Status::Proved(Independence {
+            theorem: Theorem::LindemannWeierstrass,
+        });
+    }
+    rejects(
+        y.verify(&mut replay(), &t, None),
+        "independence: a Lindemann-Weierstrass group of exponentials",
+    );
+    // Recording needs producers.
+    let subject = Subject::Value(ratio);
+    assert!(
+        r.add_not_rational(&mut replay(), &t, None, ConditionKind::DegreeBound, subject)
+            .is_err()
+    );
 }

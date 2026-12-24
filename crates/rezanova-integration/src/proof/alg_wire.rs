@@ -14,8 +14,8 @@ use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::RationalField;
 use crate::mv_factor::RationalFactorEvidence;
 use crate::nf_proof::{
-    AlgebraicFactorization, FactorRoute, GcdWitness, Norm, PointProof, PolynomialResultant, PolynomialResultantProof,
-    Resultant, ResultantProof, Step, TragerComponent,
+    AlgebraicFactorization, CoprimeWitness, FactorRoute, GcdWitness, Norm, PointProof, PolynomialResultant,
+    PolynomialResultantProof, Resultant, ResultantProof, Step, TragerComponent,
 };
 use crate::poly::{Bezout, Poly, PolyRing};
 use crate::rational::Rational;
@@ -45,6 +45,10 @@ pub trait Wire: TragerBase {
     fn read_evidence_for(&self, ctx: &mut Ctx, n: &N) -> Res<Self::Evidence> {
         Self::read_evidence(ctx, n)
     }
+    /// Whether GCD witnesses of the coprime kind (9A G2a, decision 20) are read over this base: only over the symbolic
+    /// constants, whose GCD is the sparse modular one; every other base keeps its own witnesses, so its frozen data
+    /// reads as before.
+    const COPRIME_GCD: bool = false;
 }
 
 impl Wire for RationalFunctions {
@@ -174,7 +178,39 @@ fn gcd_witness<B: Wire>(w: &GcdWitness<Alg<B::E>>) -> N {
                     .collect()
             ),
         ]),
+        GcdWitness::Coprime {
+            quotient_a,
+            quotient_b,
+            witnesses,
+        } => list(alloc::vec![
+            e::text("coprime"),
+            kpoly::<B>(quotient_a),
+            kpoly::<B>(quotient_b),
+            list(witnesses.iter().map(coprime_witness).collect()),
+        ]),
     }
+}
+
+/// A coprimality witness: the prime, then the constants', the roots' and the other variables' values.
+fn coprime_witness(w: &CoprimeWitness) -> N {
+    let values = |v: &[u64]| list(v.iter().map(|&x| num(x)).collect());
+    list(alloc::vec![
+        num(w.prime),
+        values(&w.constants),
+        values(&w.roots),
+        values(&w.others)
+    ])
+}
+
+fn read_coprime_witness(n: &N) -> Res<CoprimeWitness> {
+    const WHAT: &str = "a coprimality witness";
+    let x = items(n, 4, WHAT)?;
+    Ok(CoprimeWitness {
+        prime: natural(&x[0], WHAT)?,
+        constants: d::naturals(&x[1], WHAT)?,
+        roots: d::naturals(&x[2], WHAT)?,
+        others: d::naturals(&x[3], WHAT)?,
+    })
 }
 
 fn read_gcd_witness<B: Wire>(ctx: &mut Ctx, t: &AlgebraicTower<B>, h: usize, n: &N) -> Res<GcdWitness<Alg<B::E>>> {
@@ -199,6 +235,11 @@ fn read_gcd_witness<B: Wire>(ctx: &mut Ctx, t: &AlgebraicTower<B>, h: usize, n: 
                 images,
             })
         }
+        ("coprime", 3) if B::COPRIME_GCD => Ok(GcdWitness::Coprime {
+            quotient_a: read_kpoly(ctx, t, h, &r[0])?,
+            quotient_b: read_kpoly(ctx, t, h, &r[1])?,
+            witnesses: each(&r[2], WHAT, read_coprime_witness)?,
+        }),
         _ => fail(BAD, WHAT),
     }
 }

@@ -9,7 +9,8 @@
 //! square-free; N's factors one height below (recursively, down to the base field's own ordered factorization); and
 //! for each factor F_j the monic GCD of c(x − sα) and F_j, shifted back. Every step runs on the stronger machinery:
 //! norms by proven points ([`crate::nf_norm`]), GCDs over number fields by the modular GCD ([`crate::nf_gcd`]), over
-//! extensions of Q(x) by the extended Euclidean algorithm. The norm's square-freeness is that same GCD of N and N′
+//! extensions of Q(x) by the extended Euclidean algorithm, over extensions of the symbolic constants by the sparse
+//! modular GCD ([`crate::sc_gcd`], 9A G2a). The norm's square-freeness is that same GCD of N and N′
 //! (PORT4 G4b1): over number fields one prime's Bézout identity certifies GCD one, where the exact Euclidean identity
 //! over Q took minutes at degree 96. The shift 0 is skipped when c lies over the field below and the top degree d is
 //! at least two: its norm is then c^d, so TypeScript rejects it too.
@@ -57,6 +58,12 @@ pub type Factorization<B> = AlgebraicFactorization<Alg<<B as Ring>::E>, <B as Al
 pub trait TragerBase: AlgebraicBase {
     /// TypeScript's base factorization (`factorRecursivePolynomial`) of a nonzero polynomial, as evidence.
     fn base_factor(&self, ctx: &mut Ctx, ring: &PolyRing<Self>, p: &Poly<Self::E>) -> Res<Self::Evidence>;
+    /// [`Self::base_factor`] of a polynomial Trager's factorization has proved square-free (a norm whose GCD with its
+    /// derivative is one, checked with the factorization): a base may skip its own square-free step, with the same
+    /// evidence (9A G2a: the symbolic constants do). By default, [`Self::base_factor`].
+    fn base_factor_square_free(&self, ctx: &mut Ctx, ring: &PolyRing<Self>, p: &Poly<Self::E>) -> Res<Self::Evidence> {
+        self.base_factor(ctx, ring, p)
+    }
     /// The unit and the factors the evidence records.
     #[allow(clippy::type_complexity)]
     fn base_factors(
@@ -355,6 +362,18 @@ pub fn factor<B: TragerBase>(
     h: usize,
     input: &P<B::E>,
 ) -> Res<Option<Factorization<B>>> {
+    factor_with(ctx, tower, h, input, false)
+}
+
+/// [`factor`], told whether the input is a norm proved square-free (then the base factorization at height 0 may skip
+/// its square-free step).
+fn factor_with<B: TragerBase>(
+    ctx: &mut Ctx,
+    tower: &AlgebraicTower<B>,
+    h: usize,
+    input: &P<B::E>,
+    proved_square_free: bool,
+) -> Res<Option<Factorization<B>>> {
     ctx.producer("factor_algebraic")?;
     let k = tower.field(h)?;
     let r = tower.ring(h, "x")?;
@@ -384,7 +403,11 @@ pub fn factor<B: TragerBase>(
     if h == 0 {
         let base = PolyRing::new(tower.base().clone(), "x")?;
         let p = base.make(ctx, to_base(input)?)?;
-        let evidence = tower.base().base_factor(ctx, &base, &p)?;
+        let evidence = if proved_square_free {
+            tower.base().base_factor_square_free(ctx, &base, &p)?
+        } else {
+            tower.base().base_factor(ctx, &base, &p)?
+        };
         let (unit, factors) = tower.base().base_factors(ctx, &base, &evidence)?;
         let mut lifted = Vec::with_capacity(factors.len());
         for (f, m) in factors {
@@ -414,7 +437,7 @@ pub fn factor<B: TragerBase>(
                 s += 1;
                 continue;
             }
-            let Some(parent) = factor(ctx, tower, h - 1, &norm.value)? else {
+            let Some(parent) = factor_with(ctx, tower, h - 1, &norm.value, true)? else {
                 return fail(Code::VerificationFailed, "nonzero square-free norm");
             };
             let mut gcds = Vec::with_capacity(parent.factors.len());

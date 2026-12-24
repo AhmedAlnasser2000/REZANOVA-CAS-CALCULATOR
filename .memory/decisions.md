@@ -5070,3 +5070,12 @@
     - denominators in the constants in efactor, and algebraic leading coefficients;
     - separability at good points;
     - fixtures F1 and F3–F12.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2a built (spec §11, "G2a as built").
+  - **What it builds:**
+    - decision 22's typed obligations;
+    - the three faults fixed (new rank-witness encodings; old forms still decoded; no frozen record affected);
+    - the square-free step by one image;
+    - the sparse modular GCD over Q(c)(α) with its coprimality certificate, and Yun's certified decomposition.
+  - **Measured:** x² − c₁c₂ from 2,865 to 43 ms (factor) and 9,315 to 25 ms (replay); GCDs of degree 5–8 in milliseconds.
+  - **Left, recorded:** GCDs of several variables over K and F10 go to G3; Yun wired into factoring goes to G2c.

@@ -161,7 +161,8 @@
 //! - L2 [`poly`]: dense univariate polynomials, division, GCD, pseudo- and monic division;
 //! - L2 [`multivariate`]: sparse multivariate polynomials, their GCD and content;
 //! - L2 [`sparse`] (PORT3 G1a): the sparse helpers of multivariate factorization: division by leading terms, shifts,
-//!   specialization points, the square-free decomposition in the outer variable and integral normalization;
+//!   specialization points, the square-free decomposition in the outer variable (settled by one image when it can, 9A
+//!   G2a) and integral normalization;
 //! - L2 [`sturm`]: exact real-root counting by Sturm sequences;
 //! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
 //!   linear systems;
@@ -242,6 +243,12 @@
 //! - L12 [`symbolic_constants`] (9A G1): the field Q(c₁, …, c_k) of symbolic constants as a base of algebraic towers
 //!   (the twin of Q(x): flat elements at arity k, the constants a tower's innermost variables), with every base trait
 //!   but an ordering.
+//! - L12 [`sc_image`] (9A G2a): a tower over the constants modulo a word prime at a point, with the monic Euclidean
+//!   algorithm over it and zero divisors split by the Chinese remainder theorem;
+//! - L12 [`sc_gcd`] (9A G2a): the GCD over Q(c₁, …)(α₁, …) by Javadi and Monagan's sparse modular GCD with Javadi's
+//!   corrections (MQRR, single scaling, transposed Vandermonde systems), unproved;
+//! - L12 [`sc_coprime`] (9A G2a): its certificate (exact cofactors and coprimality witnesses, checked without
+//!   producers), and Yun's square-free decomposition over Q(c₁, …)(α₁, …) certified by one witness.
 //! - L2 [`coprime_base`] (9A G1): natural coprime bases of positive integers by factor refinement (no integer
 //!   factoring), each input's exponents multiplied back as the certificate;
 //! - L4 [`integer_hnf`] (9A G1): the Hermite normal form over Z with both transformations, checked by two products
@@ -252,8 +259,12 @@
 //!   and normal forms, refinement with its substitution), checked without producers.
 //! - L14 [`constant_nonzero`] (9A G1): the per-step certifier: an element of Q(c) (or of Q(c)(α), through its norm)
 //!   proved nonzero at the true values by a tiered certificate checked without producers, or assumed;
-//! - L15 [`constant_conditions`] (9A G1): a run's record of decision 13's nonzero conditions, each proved or assumed,
-//!   saying whether the run is unconditional, verified as a whole without producers.
+//! - L15 [`constant_obligations`] (9A G2a): decision 22's typed obligations beyond nonzero (not an integer, not
+//!   rational, Q-linearly independent, algebraically independent), each proved by a certificate checked without
+//!   producers, or assumed;
+//! - L16 [`constant_conditions`] (9A G1, typed in G2a): a run's record of the obligations it relied on, each proved or
+//!   assumed, saying whether "not elementary" may be given and which provisos an answer states, verified as a whole
+//!   without producers.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -335,6 +346,7 @@ pub mod compact;
 pub mod conditions;
 pub mod constant_conditions;
 pub mod constant_nonzero;
+pub mod constant_obligations;
 pub mod constant_symbols;
 pub mod contract;
 pub mod coprime_base;
@@ -419,6 +431,9 @@ pub mod reduced_place;
 pub mod reduced_rr;
 pub mod restrictions;
 pub mod root_relations;
+pub mod sc_coprime;
+pub mod sc_gcd;
+pub mod sc_image;
 pub mod series;
 pub mod sparse;
 pub mod square_free;

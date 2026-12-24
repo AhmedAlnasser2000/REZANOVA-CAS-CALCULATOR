@@ -172,7 +172,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | G0a (done 2026-12-24, §8) | Study, read-only, before the outside review: where each Rust layer assumes constants in Q or a number field and what it needs over Q(c₁, …), with sizes; the fixture corpus checked exactly (scratch); both constants methods over Q(c₁, …) tried on real cases; the independence table drafted; the review handoff refined with these results. | G0a report; the refined handoff. |
 | G0b (done 2026-12-24, §9) | The outside review checked against the literature: three papers' worth of leads read in full, each claim adopted, refined or dropped; the constants method and the independence table settled; the gate list changed (decision 14). | The G0 report (§8, §9); the list recorded the same day. |
 | G1 (built 2026-12-24, §10) | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
-| G2a (planned, §11) | First, decision 22's typed obligations in G1's conditions record and certifier (not in Z or Q, Q-linear independence, algebraic independence; proofs from the coprime base, Zheng, Baker, Lindemann–Weierstrass and Nesterenko), with the review's fixtures F1, F3 and F4 as tests. Then the three faults in the existing multivariate factoring and proof code (owner, 2026-12-24: fixed here), with rank witnesses as new encodings, old forms still decoded, and no frozen record affected; the flat factorization's square-free step proved by one image; the sparse modular GCD over Q(c₁, …)(α) (Javadi–Monagan 2007 with Javadi's 2011 fixes), certified by cofactors and coprimality witnesses (decision 20). | The faults' regression tests; every factoring certificate over two or more inner variables replayed with producers refused and decoded; GCDs of degree 5 and more over Q(c)(α); factor-g1's certificates unchanged. |
+| G2a (built 2026-12-24, §11) | First, decision 22's typed obligations in G1's conditions record and certifier (not in Z or Q, Q-linear independence, algebraic independence; proofs from the coprime base, Zheng, Baker, Lindemann–Weierstrass and Nesterenko), with the review's fixtures F1, F3 and F4 as tests. Then the three faults in the existing multivariate factoring and proof code (owner, 2026-12-24: fixed here), with rank witnesses as new encodings, old forms still decoded, and no frozen record affected; the flat factorization's square-free step proved by one image; the sparse modular GCD over Q(c₁, …)(α) (Javadi–Monagan 2007 with Javadi's 2011 fixes), certified by cofactors and coprimality witnesses (decision 20). | The faults' regression tests; every factoring certificate over two or more inner variables replayed with producers refused and decoded; GCDs of degree 5 and more over Q(c)(α); factor-g1's certificates unchanged. |
 | G2b (planned, §11) | Integration's own relative van Hoeij factoring over number fields (Belabas 2004; decision 18) on its Hensel lifting and LLL, with replayable certificates. | Exact divisions and irreducibility certificates replayed; Φ_n(X+Y) and Swinnerton-Dyer families against Trager. |
 | G2c (planned, §11) | efactor over Q(c₁, …)(α) (Javadi–Monagan 2009; decision 19): a good integer point, G2b on the image, Hensel lifting back, recombination; irreducibility by degree patterns, a good point, or Trager's norm; Trager as fallback; wired into `SymbolicConstants` and `AlgebraicField<'_, SymbolicConstants>`. | The measured blow-ups passing (x^n − c beyond n = 5, norms of degree 16 and more, two constants), with times; certificates replayed; frozen vectors unchanged. |
 | G3 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; an algebraic level can be inserted below existing transcendental levels; algebraic levels proved irreducible over the algebraic closure of the constants (Capelli) and separable. | Laws, derivation checks, irreducibility certificates. |
@@ -469,6 +469,43 @@ Checked point by point (scratch `g2/review2-check.md`; fixtures checked exactly 
   - logarithms of positive reals only;
   - signs used only when equal in every embedding.
 - **For G6:** a symbol log β for algebraic β needs a fixed embedding from its source expression.
+
+### G2a as built (2026-12-24)
+
+About 2,600 production code lines and 2,100 test lines, in crates/rezanova-integration/src/.
+- **Decision 22's typed obligations** (`constant_obligations`, 472; `constant_conditions` grew to 354):
+  - twelve condition kinds, each allowing its obligation types;
+  - certifiers for not rational and not an integer (a non-rational number of K; a ratio of a proved Q-independent pair), Q-linear independence (rank on a Baker basis, or inside a proved algebraically independent set), and algebraic independence (one transcendental symbol, a Lindemann–Weierstrass group, π with one e^{π√g});
+  - "not elementary" only when every obligation is proved.
+  - F1 (adjusted), F3 and F4 stay assumed, as they must.
+- **The three faults,** fixed in `line`, `lecerf`, `mv_factor` and `proof/decode` and `proof/encode`:
+  - a line free of t is a bad try, and the checker refuses it;
+  - rank witnesses in line and multivariate evidence, as new encodings ("line", 6) and ("multivariate", 5); the old forms still decode, and their replay needs a producer;
+  - lifts read at the compressed arity, with the arity checked.
+
+  Factoring certificates over two and three constants replay with producers refused and decode.
+- **The square-free step** (`sparse`) is proved by one image (`SquareFreeImage`: a point, a prime, the degree kept, gcd 1 over F_p). The exact path is the fallback after three tries. Trager's norms skip the step (`base_factor_square_free`). Q and Q(x) are unchanged.
+- **The sparse modular GCD over K = Q(c)(α)** (`sc_image` 459, `sc_gcd` 925, `sc_coprime` 377):
+  - primes; the last constant dense with MQRR (no trial division mod p); the others sparse with Javadi's single scaling and transposed Vandermonde systems;
+  - zero divisors mod p split and recombined by CRT;
+  - the smallest of the GCD and the cofactors rebuilt (Huang–Monagan);
+  - the Bézout GCD as the fallback.
+
+  **The certificate** ("coprime", cofactors, witness) checks a monic g, exact products, and one witness with the five preconditions, both leading coefficients surviving. **Yun's decomposition** is certified by the exact product plus one coprimality witness for the product of the parts. Wired into `SymbolicConstants`' Trager base; number fields and Q are unchanged.
+- **Measured** (optimized):
+  - GCDs of degree 5–8 over Q(c)(α) and Q(c₁, c₂)(α): 0.5–2.2 ms, checked in 0.3–1.5 ms. The Bézout GCD ran out of budget at degree 5.
+  - x² − c₁c₂ over Q(c₁, c₂)(√c₁)(√c₂): 2,865 → 43 ms to factor; 9,315 → 25 ms to replay.
+  - Formerly failing factorizations: x⁴ − c² over Q(c)(√c)(i) in 1.1 s; x⁶ − c in 0.7 s.
+- **Checks, on the final code:**
+  - frozen data: 22 binaries and 45 tests pass, including `vectors_factor_g1`'s 128 certificates, `records_alg`, the tower vectors and PORT4's g4 files;
+  - G2a's, G1's and the edited modules' tests on 64- and 32-bit digits;
+  - clippy, fmt, file sizes, licence headers;
+  - seven planted faults: five caught at first, two (the cofactor products; the square-free product) after two exact tamper tests were added. One (repeated rank-witness rows) is redundant: the witness's inverse cannot exist for a singular submatrix.
+- **Left, recorded:**
+  - GCDs of several variables over K, and fixture F10, go to G3;
+  - Yun's decomposition wired into the factoring path goes to G2c;
+  - 62-bit primes go to the speed revisit;
+  - F9's zero divisor at (p = 5, c₀ = 0) does not arise in Euclid, so a planted case covers the CRT split.
 
 ## Attribution
 

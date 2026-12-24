@@ -151,14 +151,14 @@ fn exponent(t: &Term<BigInt>, i: usize) -> u64 {
 }
 
 /// The symbols with a positive exponent somewhere in p, increasing.
-fn present(p: &ZPoly, k: usize) -> Vec<usize> {
+pub(crate) fn present(p: &ZPoly, k: usize) -> Vec<usize> {
     (0..k)
         .filter(|&i| p.terms().iter().any(|t| exponent(t, i) > 0))
         .collect()
 }
 
 /// The table's symbol i.
-fn kind(table: &ConstantTable, i: usize) -> Res<&Kind> {
+pub(crate) fn kind(table: &ConstantTable, i: usize) -> Res<&Kind> {
     match table.symbols().get(i) {
         Some(s) => Ok(s),
         None => fail(Code::VerificationFailed, "certificate symbol index"),
@@ -178,7 +178,7 @@ fn nonzero_symbol(ctx: &mut Ctx, table: &ConstantTable, i: usize) -> Res<bool> {
 }
 
 /// The theorem proving symbol i transcendental, if its premise holds.
-fn transcendence(ctx: &mut Ctx, table: &ConstantTable, i: usize) -> Res<Option<Theorem>> {
+pub(crate) fn transcendence(ctx: &mut Ctx, table: &ConstantTable, i: usize) -> Res<Option<Theorem>> {
     Ok(match kind(table, i)? {
         Kind::Exp(beta) => beta.iter().any(|x| !x.is_zero()).then_some(Theorem::HermiteLindemann),
         Kind::Log(b) => (*b > BigInt::ONE).then_some(Theorem::HermiteLindemann),
@@ -389,7 +389,7 @@ fn check_group(table: &ConstantTable, symbols: &[usize], theorem: Theorem, group
 }
 
 /// Whether a check passed; a failed check is `false`, any other error (a resource stop) is returned.
-fn passes(r: Res<()>) -> Res<bool> {
+pub(crate) fn passes(r: Res<()>) -> Res<bool> {
     match r {
         Ok(()) => Ok(true),
         Err(e) if e.code == Code::VerificationFailed => Ok(false),
@@ -457,7 +457,7 @@ pub fn verify_polynomial(ctx: &mut Ctx, table: &ConstantTable, p: &ZPoly, v: &Ve
 }
 
 /// x's numerator and denominator in Z[c] at the table's arity.
-fn parts(ctx: &mut Ctx, table: &ConstantTable, x: &Value) -> Res<(ZPoly, ZPoly)> {
+pub(crate) fn parts(ctx: &mut Ctx, table: &ConstantTable, x: &Value) -> Res<(ZPoly, ZPoly)> {
     let k = table.symbols().len();
     match x {
         Value::Rational(q) => {

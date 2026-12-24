@@ -325,12 +325,12 @@ fn conditions_and_presentations_over_constants() {
         )
     );
     // Presentations: one generator, so θ = y and χ its relation, admitted by construction. With two constants in the
-    // relation its base evidence is the line route's, whose check solves a linear system (a producer), so that one is
-    // checked with producers allowed; with one constant it replays without them.
+    // relation its base evidence is the line route's, which replays without producers since its rank witness (9A
+    // G2a), as the bivariate route's with one constant does.
     let p = present(c, &t, 1).unwrap();
     assert_eq!(p.seeds, 1);
     assert_eq!(p.field.level(1).unwrap().modulus, t.level(1).unwrap().modulus);
-    p.field.verify_with(c, &mut check_level).unwrap();
+    p.field.verify_with(&mut replay(), &mut check_level).unwrap();
     let minus = f.neg(c, &c1).unwrap();
     let one_constant = tower(c, &f, &[minus, f.zero(), f.one()]);
     let p = present(c, &one_constant, 1).unwrap();
@@ -376,12 +376,11 @@ fn factorizations_over_two_constants() {
     let split = zpol(c, &f, vec![minus_square, f.zero(), one.clone()]);
     let two = factor_flat_polynomial(c, 2, split.coefficients()).unwrap().unwrap();
     assert_eq!(two.factors.len(), 2);
-    // The certificates check, and tampering is refused. With two constants in a component its certificate is the
-    // line route's, whose check solves a linear system (a producer, PORT3's checker), so these run with producers
-    // allowed; a component in one constant is bivariate and replays without them.
-    verify_flat_factorization(c, 2, p.coefficients(), &found).unwrap();
-    verify_flat_factorization(c, 2, irreducible.coefficients(), &single).unwrap();
-    verify_flat_factorization(c, 2, split.coefficients(), &two).unwrap();
+    // The certificates check with every producer refused (the line route's with its rank witness since 9A G2a), and
+    // tampering is refused.
+    verify_flat_factorization(&mut replay(), 2, p.coefficients(), &found).unwrap();
+    verify_flat_factorization(&mut replay(), 2, irreducible.coefficients(), &single).unwrap();
+    verify_flat_factorization(&mut replay(), 2, split.coefficients(), &two).unwrap();
     let mut bad = found.clone();
     bad.factors.swap(0, 1);
     assert!(verify_flat_factorization(c, 2, p.coefficients(), &bad).is_err());
@@ -573,12 +572,20 @@ fn towers_over_constants_round_trip_through_the_wire() {
     };
     let evidence_node = SymbolicConstants::evidence_node(evidence);
     assert_eq!(SymbolicConstants::read_evidence(r, &evidence_node).unwrap(), *evidence);
-    // Over two constants: y² = 2, its values of arity two (one constant per relation at most decodes today: PORT3's
-    // reader expects a factorization's lifts at the full arity, where the producer keeps them compressed).
+    // Over two constants: y² = 2, its values of arity two; y² = c₁ (bivariate evidence, its lifts in two variables
+    // inside a field of three); y² = c₁c₂ (line evidence). Before 9A G2a only the first decoded.
     let f2 = SymbolicConstants::new(2).unwrap();
     let minus_two = int(c, &f2, -2);
     let t2 = tower(c, &f2, &[minus_two, f2.zero(), f2.one()]);
     assert_eq!(read_back(&t2, &f2).unwrap().levels(), t2.levels());
+    let (d1, d2) = (f2.symbol(c, 0).unwrap(), f2.symbol(c, 1).unwrap());
+    let minus_d1 = f2.neg(c, &d1).unwrap();
+    let both = f2.mul(c, &d1, &d2).unwrap();
+    let minus_both = f2.neg(c, &both).unwrap();
+    for relation in [minus_d1, minus_both] {
+        let level = tower(c, &f2, &[relation, f2.zero(), f2.one()]);
+        assert_eq!(read_back(&level, &f2).unwrap().levels(), level.levels());
+    }
     // Tampered: read with another number of constants; the evidence spliced onto another relation; a truncated or
     // relabeled encoding; a value that is not an element.
     assert!(read_back(&t, &f2).is_err());
@@ -600,4 +607,363 @@ fn towers_over_constants_round_trip_through_the_wire() {
     let bytes = tree::encode(c, KIND, &w::tower(&t).unwrap()).unwrap();
     assert!(tree::decode(r, KIND, &bytes[..bytes.len() - 1], TREE_BOUNDS).is_err());
     assert!(tree::decode(r, KIND + 1, &bytes, TREE_BOUNDS).is_err());
+}
+
+// ---- 9A G2a: the three faults of the flat factorization over several constants, and its square-free step. ----
+
+/// The kind of each component's evidence.
+fn kinds(f: &TowerFactorization) -> Vec<&'static str> {
+    use crate::mv_factor::Evidence;
+    let kind = |e: &Evidence| match e {
+        Evidence::Linear => "linear",
+        Evidence::Univariate(_) => "univariate",
+        Evidence::Bivariate { .. } => "bivariate",
+        Evidence::Line { .. } => "line",
+        Evidence::Multivariate { .. } => "multivariate",
+    };
+    f.components.iter().map(|x| kind(&x.factored.evidence)).collect()
+}
+
+/// A factorization encoded, written to bytes and decoded at k, without producers.
+fn wired(f: &TowerFactorization, k: usize) -> Res<TowerFactorization> {
+    let r = &mut replay();
+    let bytes = tree::encode(r, KIND, &e::tower_factorization(f))?;
+    let back = tree::decode(r, KIND, &bytes, TREE_BOUNDS)?;
+    d::tower_factorization(r, &back, k)
+}
+
+/// Factors over Q(c₁, …, c_k), checks with every producer refused, and checks the decoded certificate again.
+fn factored_and_wired(c: &mut Ctx, k: usize, p: &[Element]) -> TowerFactorization {
+    let found = factor_flat_polynomial(c, k, p).unwrap().unwrap();
+    verify_flat_factorization(&mut replay(), k, p, &found).unwrap();
+    let back = wired(&found, k).unwrap();
+    assert_eq!(back, found);
+    verify_flat_factorization(&mut replay(), k, p, &back).unwrap();
+    found
+}
+
+/// The product of polynomials over Q(c), lowest coefficient first.
+fn times(c: &mut Ctx, f: &SymbolicConstants, ps: &[Vec<Element>]) -> Vec<Element> {
+    let r = PolyRing::new(f.clone(), "z").unwrap();
+    let mut out = r.one();
+    for p in ps {
+        let q = r.make(c, p.clone()).unwrap();
+        out = r.mul(c, &out, &q).unwrap();
+    }
+    out.coefficients().to_vec()
+}
+
+/// Fault 1: y² + c₁ − c₂ depends on the constants only through c₁ − c₂, which the first line direction (−1, −1)
+/// kills. Before 9A G2a the factorization stopped there ("zero leading coefficient"); now the degenerate lines are
+/// skipped, and every certificate replays without producers and decodes.
+#[test]
+fn a_degenerate_line_no_longer_stops_the_factorization() {
+    let c = &mut ctx();
+    let f = SymbolicConstants::new(2).unwrap();
+    let (c1, c2) = (f.symbol(c, 0).unwrap(), f.symbol(c, 1).unwrap());
+    let (zero, one) = (f.zero(), f.one());
+    let gap = f.sub(c, &c1, &c2).unwrap();
+    let sum = f.add(c, &c1, &c2).unwrap();
+    let quadratic = vec![gap.clone(), zero.clone(), one.clone()];
+    let found = factored_and_wired(c, 2, &quadratic);
+    assert_eq!((found.factors.len(), kinds(&found)), (1, vec!["line"]));
+    // (y² + c₁ − c₂)(y² + 2(c₁ − c₂) + 1): both factors in c₁ − c₂ only.
+    let two = int(c, &f, 2);
+    let gap2 = f.mul(c, &two, &gap).unwrap();
+    let gap2 = f.add(c, &gap2, &one).unwrap();
+    let other = vec![gap2, zero.clone(), one.clone()];
+    let p = times(c, &f, &[quadratic.clone(), other]);
+    assert_eq!(factored_and_wired(c, 2, &p).factors.len(), 2);
+    // y³ + (c₁ − c₂)y + 1, and the control (y² + c₁ − c₂)(y + c₁ + c₂), which never stopped.
+    let cubic = vec![one.clone(), gap, zero.clone(), one.clone()];
+    assert_eq!(factored_and_wired(c, 2, &cubic).factors.len(), 1);
+    let p = times(c, &f, &[quadratic, vec![sum, one.clone()]]);
+    assert_eq!(factored_and_wired(c, 2, &p).factors.len(), 2);
+    // Three constants: c₁ + c₂ − 2c₃ vanishes on (−1, −1, −1).
+    let f3 = SymbolicConstants::new(3).unwrap();
+    let (e1, e2, e3) = (
+        f3.symbol(c, 0).unwrap(),
+        f3.symbol(c, 1).unwrap(),
+        f3.symbol(c, 2).unwrap(),
+    );
+    let two = int(c, &f3, 2);
+    let e3 = f3.mul(c, &two, &e3).unwrap();
+    let l = f3.add(c, &e1, &e2).unwrap();
+    let l = f3.sub(c, &l, &e3).unwrap();
+    let found = factored_and_wired(c, 3, &[l, f3.zero(), f3.one()]);
+    assert_eq!((found.factors.len(), kinds(&found)), (1, vec!["line"]));
+}
+
+/// Faults 2 and 3: certificates whose component has two or more constants (line evidence) replay with every producer
+/// refused, and certificates whose component leaves a constant out (lifts kept in the compressed ring) decode. A
+/// lift at the field's full arity, a forged rank witness and another factorization's evidence are refused.
+#[test]
+fn certificates_over_several_constants_replay_and_decode() {
+    let c = &mut ctx();
+    let f = SymbolicConstants::new(2).unwrap();
+    let (c1, c2) = (f.symbol(c, 0).unwrap(), f.symbol(c, 1).unwrap());
+    let (zero, one) = (f.zero(), f.one());
+    let monic_quadratic = |c: &mut Ctx, v: &Element| vec![f.neg(c, v).unwrap(), f.zero(), f.one()];
+    let ratio = f.exact_divide(c, &c1, &c2).unwrap();
+    let product = f.mul(c, &c1, &c2).unwrap();
+    let square = f.mul(c, &product, &product).unwrap();
+    let two = int(c, &f, 2);
+    let cases = [
+        (monic_quadratic(c, &c1), vec!["bivariate"], 1),
+        (monic_quadratic(c, &ratio), vec!["line"], 1),
+        (monic_quadratic(c, &square), vec!["line"], 2),
+        (monic_quadratic(c, &two), vec!["univariate"], 1),
+        (vec![f.neg(c, &c2).unwrap(), one.clone()], vec!["linear"], 1),
+    ];
+    for (p, kind, count) in &cases {
+        let found = factored_and_wired(c, 2, p);
+        assert_eq!((kinds(&found), found.factors.len()), (kind.clone(), *count));
+    }
+    // Three constants: (y − c₁)(y² − c₂c₃), whose factor y − c₁ leaves out c₂ and c₃; y² − c₁c₃, which leaves out c₂.
+    let f3 = SymbolicConstants::new(3).unwrap();
+    let (e1, e2, e3) = (
+        f3.symbol(c, 0).unwrap(),
+        f3.symbol(c, 1).unwrap(),
+        f3.symbol(c, 2).unwrap(),
+    );
+    let e23 = f3.mul(c, &e2, &e3).unwrap();
+    let e13 = f3.mul(c, &e1, &e3).unwrap();
+    let linear = vec![f3.neg(c, &e1).unwrap(), f3.one()];
+    let quadratic = vec![f3.neg(c, &e23).unwrap(), f3.zero(), f3.one()];
+    let p3 = times(c, &f3, &[linear, quadratic]);
+    let found3 = factored_and_wired(c, 3, &p3);
+    assert_eq!((kinds(&found3), found3.factors.len()), (vec!["line"], 2));
+    let minus_e13 = f3.neg(c, &e13).unwrap();
+    let dropped = factored_and_wired(c, 3, &[minus_e13, f3.zero(), f3.one()]);
+    assert_eq!(kinds(&dropped), vec!["line"]);
+    // Tampering. A line lift written at the field's full arity is refused when read.
+    let (p, _, _) = &cases[2];
+    let split = factor_flat_polynomial(c, 2, p).unwrap().unwrap();
+    let mut wide = split.clone();
+    if let crate::mv_factor::Evidence::Line { lifted, .. } = &mut wide.components[0].factored.evidence {
+        let full = crate::multivariate::MvRing::new(RationalField, 3);
+        let terms = lifted[0].terms().iter().map(|t| Term {
+            powers: vec![t.powers[0], t.powers[1], 0],
+            coefficient: t.coefficient.clone(),
+        });
+        lifted[0] = full.make(c, terms.collect()).unwrap();
+    }
+    assert!(wired(&wide, 2).is_err());
+    assert!(verify_flat_factorization(&mut replay(), 2, p, &wide).is_err());
+    // A forged witness, and the evidence of another polynomial, are refused without producers.
+    let mut forged = split.clone();
+    if let crate::mv_factor::Evidence::Line { witness: Some(w), .. } = &mut forged.components[0].factored.evidence {
+        // A witness of one more rank than the claimed count allows.
+        w.rows.push(0);
+        w.columns.push(0);
+        w.inverse.push(vec![Rational::one()]);
+    }
+    assert_ne!(forged, split);
+    assert!(verify_flat_factorization(&mut replay(), 2, p, &forged).is_err());
+    let (q, _, _) = &cases[1];
+    let lone = factor_flat_polynomial(c, 2, q).unwrap().unwrap();
+    let mut swapped = split.clone();
+    swapped.components[0].factored.evidence = lone.components[0].factored.evidence.clone();
+    assert!(verify_flat_factorization(&mut replay(), 2, p, &swapped).is_err());
+    let _ = zero;
+}
+
+/// Fault 3 for Lecerf's (z)^{2d} evidence, which no small input reaches by itself (a good line is found first): over
+/// Q(c₁, c₂, c₃), (y² + c₃ + 2c₂)(y + c₃ − c₂ + 3) leaves c₁ out, so its multivariate lifts live in three variables. The
+/// component's evidence is replaced by that certificate, which replays without producers and decodes; its form
+/// without a witness still decodes and needs a producer.
+#[test]
+fn multivariate_certificates_with_a_dropped_constant_decode() {
+    use crate::multivariate::MvRing;
+    use crate::mv_factor::Evidence;
+    use crate::sparse::partial_degrees;
+    let c = &mut ctx();
+    let f = SymbolicConstants::new(3).unwrap();
+    let (e2, e3) = (f.symbol(c, 1).unwrap(), f.symbol(c, 2).unwrap());
+    let two = int(c, &f, 2);
+    let three = int(c, &f, 3);
+    let a0 = f.mul(c, &two, &e2).unwrap();
+    let a0 = f.add(c, &a0, &e3).unwrap();
+    let b0 = f.sub(c, &e3, &e2).unwrap();
+    let b0 = f.add(c, &b0, &three).unwrap();
+    let p = times(c, &f, &[vec![a0, f.zero(), f.one()], vec![b0, f.one()]]);
+    let mut found = factor_flat_polynomial(c, 3, &p).unwrap().unwrap();
+    let working = found.components[0].working.clone();
+    let degrees = partial_degrees(c, 4, &working).unwrap();
+    let used: Vec<usize> = (0..4).filter(|&i| i == 0 || degrees[i] > 0).collect();
+    assert_eq!(used.len(), 3);
+    let small = MvRing::new(RationalField, 3);
+    let terms = working.terms().iter().map(|t| Term {
+        powers: used.iter().map(|&i| t.powers[i]).collect(),
+        coefficient: t.coefficient.clone(),
+    });
+    let q = small.make(c, terms.collect()).unwrap();
+    let mut stash = None;
+    let mut univariate = |ctx: &mut Ctx, cs: &[BigInt]| -> Res<Vec<Poly<Rational>>> {
+        let certified = crate::univariate::factor_certified(ctx, cs)?;
+        let y = PolyRing::new(RationalField, "y")?;
+        let mut out = Vec::new();
+        for g in &certified.factors {
+            let g = y.make(ctx, g.iter().cloned().map(Rational::integer).collect())?;
+            out.push(crate::poly::monic(ctx, &y, &g)?);
+        }
+        stash = Some(certified);
+        Ok(out)
+    };
+    let m = crate::lecerf::multivariate(c, &small, &q, &mut univariate).unwrap();
+    found.components[0].factored.evidence = Evidence::Multivariate {
+        slopes: m.slopes,
+        shifts: m.shifts,
+        image: stash.unwrap(),
+        lifted: m.lifted,
+        witness: Some(m.witness),
+    };
+    verify_flat_factorization(&mut replay(), 3, &p, &found).unwrap();
+    assert_eq!(wired(&found, 3).unwrap(), found);
+    let mut old = found.clone();
+    if let Evidence::Multivariate { witness, .. } = &mut old.components[0].factored.evidence {
+        *witness = None;
+    }
+    let back = wired(&old, 3).unwrap();
+    assert_eq!(back, old);
+    verify_flat_factorization(c, 3, &p, &back).unwrap();
+    assert!(verify_flat_factorization(&mut replay(), 3, &p, &back).is_err());
+}
+
+/// A tower over Q(c) with levels given lowest coefficient first over the field below, admitted by the base's
+/// evidence at height 0 and by Trager's above.
+fn levels(
+    c: &mut Ctx,
+    f: &SymbolicConstants,
+    relations: &[(&str, Vec<Alg<Element>>)],
+) -> AlgebraicTower<SymbolicConstants> {
+    let mut t = AlgebraicTower::new(f.clone());
+    for (v, cs) in relations {
+        let h = t.height();
+        let relation = t.ring(h, v).unwrap().make(c, cs.clone()).unwrap();
+        crate::alg_factor::extend(c, &mut t, v, relation).unwrap();
+    }
+    t
+}
+
+/// x^n − v over the top field of `t`, for a constant v.
+fn root_polynomial(c: &mut Ctx, t: &AlgebraicTower<SymbolicConstants>, n: usize, v: &Element) -> Poly<Alg<Element>> {
+    let h = t.height();
+    let k = t.field(h).unwrap();
+    let mut cs = vec![k.zero(); n + 1];
+    let minus = t.base().neg(c, v).unwrap();
+    cs[0] = k.base(c, minus).unwrap();
+    cs[n] = k.one();
+    t.ring(h, "x").unwrap().make(c, cs).unwrap()
+}
+
+/// Factors at the top of `t`, checks with every producer refused, prints both times and returns the factors'
+/// degrees with the factorization.
+fn trager_case(
+    name: &str,
+    t: &AlgebraicTower<SymbolicConstants>,
+    p: &Poly<Alg<Element>>,
+) -> (Vec<isize>, crate::alg_factor::Factorization<SymbolicConstants>) {
+    extern crate std;
+    let h = t.height();
+    let started = std::time::Instant::now();
+    let found = crate::alg_factor::factor(&mut ctx(), t, h, p).unwrap().unwrap();
+    let produced = started.elapsed().as_secs_f64() * 1000.0;
+    let started = std::time::Instant::now();
+    crate::alg_factor::verify_factorization(&mut replay(), t, h, p, &found).unwrap();
+    let replayed = started.elapsed().as_secs_f64() * 1000.0;
+    std::println!("{produced:9.1} ms factor, {replayed:9.1} ms replay  {name}");
+    let mut degrees: Vec<isize> = found.factors.iter().map(|(q, _)| q.degree()).collect();
+    degrees.sort_unstable();
+    (degrees, found)
+}
+
+/// The square-free step (9A G2a): Trager's norms reach the flat factorization already proved square-free, so its
+/// non-modular square-free GCD is skipped; before, these exhausted 2⁴⁰ units of work (x⁴ − c² over Q(c)(√c)(i) in
+/// 1.3 s, x⁶ − c in 0.7 s, release). Each factorization replays without producers.
+#[test]
+fn norms_of_degree_sixteen_and_more_factor() {
+    let c = &mut ctx();
+    let f = SymbolicConstants::new(1).unwrap();
+    let k = f.symbol(c, 0).unwrap();
+    let minus = f.neg(c, &k).unwrap();
+    let (zero, one) = (Alg::Base(f.zero()), Alg::Base(f.one()));
+    let k2 = f.mul(c, &k, &k).unwrap();
+    // x⁴ − c² over Q(c)(√c): (x − y)(x + y)(x² + c), a norm of degree 8 (the control: it never failed).
+    let root = levels(
+        c,
+        &f,
+        &[("y", vec![Alg::Base(minus.clone()), zero.clone(), one.clone()])],
+    );
+    let p = root_polynomial(c, &root, 4, &k2);
+    assert_eq!(trager_case("x^4 - c^2 over Q(c)(sqrt c)", &root, &p).0, [1, 1, 2]);
+    // Over Q(c)(√c)(i): four linear factors; the norm at height 0 has degree 16.
+    let mut gaussian = root.clone();
+    let k1 = gaussian.field(1).unwrap();
+    let relation = gaussian
+        .ring(1, "i")
+        .unwrap()
+        .make(c, vec![k1.one(), k1.zero(), k1.one()])
+        .unwrap();
+    crate::alg_factor::extend(c, &mut gaussian, "i", relation).unwrap();
+    let p = root_polynomial(c, &gaussian, 4, &k2);
+    assert_eq!(
+        trager_case("x^4 - c^2 over Q(c)(sqrt c)(i)", &gaussian, &p).0,
+        [1, 1, 1, 1]
+    );
+    // x⁶ − c over Q(c)(c^{1/6}): (x − α)(x + α)(x² + αx + α²)(x² − αx + α²), a norm of degree 36.
+    let mut cs = vec![zero.clone(); 7];
+    cs[0] = Alg::Base(minus);
+    cs[6] = one.clone();
+    let sixth = levels(c, &f, &[("a", cs)]);
+    let p = root_polynomial(c, &sixth, 6, &k);
+    let (degrees, found) = trager_case("x^6 - c over Q(c)(c^(1/6))", &sixth, &p);
+    assert_eq!(degrees, [1, 1, 2, 2]);
+    // The degree-36 norm factored without the caller's proof: one image proves it square-free, and the factorization
+    // is the one Trager's skip gave.
+    let component = &found.components[0];
+    let norm: Vec<Element> = component
+        .norm
+        .value
+        .coefficients()
+        .iter()
+        .map(|a| match a {
+            Alg::Base(v) => v.clone(),
+            Alg::Ext(_) => panic!("a norm over Q(c)"),
+        })
+        .collect();
+    assert_eq!(norm.len(), 37);
+    let direct = factor_flat_polynomial(c, 1, &norm).unwrap();
+    assert_eq!(direct.as_ref(), component.parent.base.as_ref());
+}
+
+/// x² − c₁c₂ over Q(c₁, c₂)(√c₁)(√c₂): (x − αβ)(x + αβ), a norm of degree 8 over two constants (before 9A G2a it
+/// exhausted 2⁴⁰ units of work in 2.7 s, release). The level √c₂ is admitted by Trager over Q(c₁, c₂)(√c₁) with line
+/// evidence at its base, so the tower replays without producers. With the flat square-free step fixed it took 2.9 s to
+/// factor and 9.3 s to replay (optimized), all in Trager's GCDs by the Euclidean algorithm and their Bézout witnesses;
+/// with G2a's sparse modular GCD and its coprimality witnesses, about 45 ms and 25 ms.
+#[test]
+fn a_norm_over_two_constants_factors() {
+    let c = &mut ctx();
+    let g = SymbolicConstants::new(2).unwrap();
+    let (c1, c2) = (g.symbol(c, 0).unwrap(), g.symbol(c, 1).unwrap());
+    let (m1, m2) = (g.neg(c, &c1).unwrap(), g.neg(c, &c2).unwrap());
+    let (zero, one) = (Alg::Base(g.zero()), Alg::Base(g.one()));
+    let mut both = levels(c, &g, &[("a", vec![Alg::Base(m1), zero.clone(), one.clone()])]);
+    let k1 = both.field(1).unwrap();
+    let b0 = k1.base(c, m2).unwrap();
+    let relation = both
+        .ring(1, "b")
+        .unwrap()
+        .make(c, vec![b0, k1.zero(), k1.one()])
+        .unwrap();
+    crate::alg_factor::extend(c, &mut both, "b", relation).unwrap();
+    both.verify_with(&mut replay(), &mut check_level).unwrap();
+    assert_eq!(read_back(&both, &g).unwrap().levels(), both.levels());
+    let product = g.mul(c, &c1, &c2).unwrap();
+    let p = root_polynomial(c, &both, 2, &product);
+    assert_eq!(
+        trager_case("x^2 - c1 c2 over Q(c1, c2)(sqrt c1)(sqrt c2)", &both, &p).0,
+        [1, 1]
+    );
 }

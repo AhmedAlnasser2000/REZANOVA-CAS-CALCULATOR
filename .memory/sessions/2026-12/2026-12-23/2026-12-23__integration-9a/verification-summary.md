@@ -44,5 +44,12 @@
   - six planted faults, all caught after one missing tamper test (a substitution image of the wrong kind) was added;
   - `npm run test:memory-protocol`.
 
+- **G2a (2026-12-24), once on the final code:**
+  - frozen data, optimized: 22 binaries, 45 tests (`vectors_factor_g1`, `vectors_g3a`–`g5c`, `records_tower`, `records`, `records_alg`, `proof`, `proof_negative`, `stops`, `vectors_g2a`, `vectors_port4_g2a`/`g2b`/`g4`/`g4r`);
+  - G2a's, G1's and the edited modules' tests on 64- and 32-bit digits;
+  - clippy `-D warnings`, `cargo fmt --check`, `npm run test:file-sizes`, `npm run test:license-headers`;
+  - seven planted faults (all caught after two tamper tests were added; one guard redundant);
+  - `npm run test:memory-protocol`.
+
 ## Not checked yet
 - Everything built: G1 on.

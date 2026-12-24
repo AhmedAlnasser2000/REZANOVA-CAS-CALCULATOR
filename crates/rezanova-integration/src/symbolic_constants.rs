@@ -16,8 +16,11 @@
 //! over the constants takes them as its innermost variables by prepending its own.
 //!
 //! **The base traits.** Irreducibility over Q(c) is the flat certified factorization
-//! ([`crate::tower_factor::factor_flat_polynomial`]); resultants and GCDs over its algebraic extensions are the generic
-//! direct resultant and the Bézout GCD, as over Q(x); the derivative is zero; a presentation's reduction modulo p
+//! ([`crate::tower_factor::factor_flat_polynomial`]), whose square-free step one image settles, and which skips it for
+//! Trager's norms, already proved square-free ([`crate::tower_factor::factor_flat_square_free`], 9A G2a); resultants over
+//! its algebraic extensions are the generic direct resultant, as over Q(x); GCDs are the sparse modular GCD
+//! ([`crate::sc_gcd`]) certified by exact cofactors and a coprimality witness ([`crate::sc_coprime`], 9A G2a, decision
+//! 20), with the Bézout GCD as the fallback when the modular route gives up within its caps; the derivative is zero; a presentation's reduction modulo p
 //! substitutes a value modulo p for every constant, derived from the seeded point ([`SymbolicConstants::point`]), and
 //! only a square-free image counts as proof ([`crate::nf_present::square_free`]); a condition's denominator is the
 //! element's denominator made primitive in Z[c]. Q(c) has no ordering here ([`crate::quadratic::RealField`] is not
@@ -44,8 +47,11 @@ use crate::proof::decode::{self as d, BAD, items};
 use crate::proof::encode::{self as e, N};
 use crate::proof::tree::Node;
 use crate::rational::Rational;
+use crate::sc_coprime::{check_coprime_gcd, coprime_gcd};
 use crate::tower::{Element, Tower};
-use crate::tower_factor::{TowerFactorization, factor_flat_polynomial, verify_flat_factorization};
+use crate::tower_factor::{
+    TowerFactorization, factor_flat_polynomial, factor_flat_square_free, verify_flat_factorization,
+};
 use crate::tower_field::TowerField;
 use crate::zmv::ZPoly;
 
@@ -231,6 +237,12 @@ impl TragerBase for SymbolicConstants {
             None => fail(Code::VerificationFailed, "nonzero base factorization"),
         }
     }
+    fn base_factor_square_free(&self, ctx: &mut Ctx, _: &PolyRing<Self>, p: &Poly<Element>) -> Res<TowerFactorization> {
+        match factor_flat_square_free(ctx, self.symbols, p.coefficients())? {
+            Some(e) => Ok(e),
+            None => fail(Code::VerificationFailed, "nonzero base factorization"),
+        }
+    }
     fn base_factors(
         &self,
         ctx: &mut Ctx,
@@ -263,7 +275,12 @@ impl TragerBase for SymbolicConstants {
     ) -> Res<()> {
         verify_resultant(ctx, r, a, b, proof, &mut schoolbook(r))
     }
+    /// The sparse modular GCD with its coprimality certificate (9A G2a, decision 20); the Bézout GCD when the modular
+    /// route gives up within its caps or finds no witness.
     fn gcd<'t>(ctx: &mut Ctx, r: &PolyRing<AlgebraicField<'t, Self>>, a: &P, b: &P) -> Res<Witnessed<Alg<Element>>> {
+        if let Some(found) = coprime_gcd(ctx, r, a, b)? {
+            return Ok(found);
+        }
         bezout_gcd(ctx, r, a, b)
     }
     fn check_gcd<'t>(
@@ -274,7 +291,10 @@ impl TragerBase for SymbolicConstants {
         g: &P,
         witness: &GcdWitness<Alg<Element>>,
     ) -> Res<()> {
-        check_bezout_gcd(ctx, r, a, b, g, witness)
+        match witness {
+            GcdWitness::Coprime { .. } => check_coprime_gcd(ctx, r, a, b, g, witness),
+            _ => check_bezout_gcd(ctx, r, a, b, g, witness),
+        }
     }
 }
 
@@ -355,6 +375,7 @@ impl Wire for SymbolicConstants {
     fn read_evidence_for(&self, ctx: &mut Ctx, n: &N) -> Res<TowerFactorization> {
         d::tower_factorization(ctx, n, self.symbols)
     }
+    const COPRIME_GCD: bool = true;
 }
 
 #[cfg(test)]
