@@ -125,6 +125,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
     - Trager's norm stays only as the fallback producer where it is faster (small degree against the field's degree).
 24. **G2b builds on the exact path.**
     - The producer is the crate's exact integral LLL with Storjohann's deferred size-reduction (ETH TR 249, §4), keeping U exactly. The checker's Gram–Schmidt data are exact.
+    - **Amended after the build** (owner, 2026-12-25: "yes"): the producer is the crate's exact integral LLL without the deferred size-reduction. With U kept exactly, the deferral took S₇ (64 local factors) from 1.2 s to over 300 s and gained nothing on S₆. Without TR 249's modular arithmetic the unreduced entries grow (TR 249, p. 11), and that arithmetic keeps U only modulo M.
     - The approximate L² producer (Nguyen–Stehlé 2009) and interval checks of the Gram–Schmidt norms wait for the shared numerics crate's gate N2 (balls and rounded numbers), which has no date. The numerics session advises the exact path until N2 merges.
     - The certificate (R, U) is the same either way, so the later switch needs no double work.
 
@@ -184,7 +185,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | G0b (done 2026-12-24, §9) | The outside review checked against the literature: three papers' worth of leads read in full, each claim adopted, refined or dropped; the constants method and the independence table settled; the gate list changed (decision 14). | The G0 report (§8, §9); the list recorded the same day. |
 | G1 (built 2026-12-24, §10) | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
 | G2a (built 2026-12-24, §11) | First, decision 22's typed obligations in G1's conditions record and certifier (not in Z or Q, Q-linear independence, algebraic independence; proofs from the coprime base, Zheng, Baker, Lindemann–Weierstrass and Nesterenko), with the review's fixtures F1, F3 and F4 as tests. Then the three faults in the existing multivariate factoring and proof code (owner, 2026-12-24: fixed here), with rank witnesses as new encodings, old forms still decoded, and no frozen record affected; the flat factorization's square-free step proved by one image; the sparse modular GCD over Q(c₁, …)(α) (Javadi–Monagan 2007 with Javadi's 2011 fixes), certified by cofactors and coprimality witnesses (decision 20). | The faults' regression tests; every factoring certificate over two or more inner variables replayed with producers refused and decoded; GCDs of degree 5 and more over Q(c)(α); factor-g1's certificates unchanged. |
-| G2b (planned, §12) | Integration's own relative van Hoeij factoring over number fields (Belabas 2004; decision 18) on its Hensel lifting and LLL, with replayable certificates. | Exact divisions and irreducibility certificates replayed; Φ_n(X+Y) and Swinnerton-Dyer families against Trager. |
+| G2b (built 2026-12-25, §12) | Integration's own relative van Hoeij factoring over number fields (Belabas 2004; decision 18) on its Hensel lifting and LLL, with replayable certificates. | Exact divisions and irreducibility certificates replayed; Φ_n(X+Y) and Swinnerton-Dyer families against Trager. |
 | G2c (planned, §11) | efactor over Q(c₁, …)(α) (Javadi–Monagan 2009; decision 19): a good integer point, G2b on the image, Hensel lifting back, recombination; irreducibility by degree patterns, a good point, or Trager's norm; Trager as fallback; wired into `SymbolicConstants` and `AlgebraicField<'_, SymbolicConstants>`. | The measured blow-ups passing (x^n − c beyond n = 5, norms of degree 16 and more, two constants), with times; certificates replayed; frozen vectors unchanged. |
 | G3 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; an algebraic level can be inserted below existing transcendental levels; algebraic levels proved irreducible over the algebraic closure of the constants (Capelli) and separable. | Laws, derivation checks, irreducibility certificates. |
 | G4 | Constants of a mixed tower and each algebraic level's regular extension, by Gao's method level by level (§3), with the residue-degree test as a shortcut. | G0a's seven curves (2, 2, 1, 3, 1, 1, 4); P4 finds √2; y² = x over Q(x)(eˣ) moves below eˣ; certificates replayed. |
@@ -608,6 +609,53 @@ Each point was checked against the papers, the crate's code and exact computatio
 - **Exhaustive Zassenhaus at a precision past the reconstruction bound stays a proof**, with that bound checked.
 - **Higher-degree places for degree patterns:** not in G2b. By Chebotarev, degree-one places already show every Frobenius class.
 - **Also not in G2b:** segment LLL, Rouché boxes, and the review's unmeasured figures. Dispatch thresholds are measured in G2b.
+
+### G2b as built (2026-12-25)
+
+About 1,560 production code lines and 620 test lines, in crates/rezanova-integration/src/: `rel_ring` 203, `rel_bounds` 97, `rel_place` 244, `rel_hensel` 146, `rel_lift` 219, `rel_knapsack` 378, `rel_factor` 269. The Q knapsack's helpers became crate-visible, with their behaviour unchanged.
+- **The route** (`rel_factor`):
+  - linear inputs;
+  - degree patterns at the degree-one places of distinct small primes, sampling stops once they prove irreducibility;
+  - the knapsack at the place with the fewest local factors;
+  - Trager's norms when 3n < d, and as the fallback after six precision doublings.
+- **Towers** go through their primitive presentation. The checker rebuilds K′ (re-checking its evidence) and demands its source levels be K's. It checks E(f′) = f and E(g′ᵢ) = gᵢ.
+- **The presentation** (`rel_ring`): θ = λγ with the content scaling (Y² − 5·10⁶ becomes Y² − 5).
+- **Bounds** (`rel_bounds`): Fujiwara's root bound, Euler's dual basis (no lower bound on |H′(σθ)|), and per-embedding logarithmic-derivative and Mignotte bounds.
+- **Places and patterns** (`rel_place`):
+  - H′(r) ≢ 0 is required;
+  - degrees come by distinct-degree factorization, which the checker recomputes, so the certificate is the list of places.
+- **Lifting** (`rel_hensel`, `rel_lift`):
+  - Newton for r_a;
+  - quadratic multifactor Hensel lifting by a factor tree (von zur Gathen–Gerhard, Algorithm 15.10);
+  - the reconstruction lattice M with N = p^a·M⁻¹, checked by kernel basis = U·M and M·N = p^a·I.
+- **The knapsack** (`rel_knapsack`):
+  - Columns (k, l) carry the congruences Σ v_j·t_{k,l,j} ≡ T mod p^a in M⁻¹ coordinates. They use the Q knapsack's p-adic windows, each local factor's value rounded before combination.
+  - Windows carry r + 2⌈log₂(r + 2)⌉ + 4 bits. The Q width of about r bits carried too little over the rounding noise at few local factors: Φ₂₄(X − ∛2) had not been cut after 270 columns.
+  - Candidates are rebuilt with H′(r_a)·lc and dropped when a coordinate exceeds its bound, before any division.
+  - The stage certificate is (R, U) with F = U·R, an exact Gram–Schmidt cut, and final rows constant on a partition. Each factor's class is checked at the place through H′(θ)·lc(F)·g.
+- **Decision 24's shortcut, measured: not used.** TR 249's deferred size-reduction with U kept exactly took S₇ (64 local factors) from 1.2 s to over 300 s, and gained nothing on S₆ (67 ms against 61 ms). Without TR 249's modular arithmetic the unreduced entries grow, as TR 249 warns (p. 11). The producer keeps the exact integral LLL (decision 24, amended).
+- **Measured** (optimized; factoring plus every certificate checked):
+  - Belabas's Φ_n(X − γ), all n ≤ 100, with every factor count matching Φ_n's Galois theory:
+    - Q(√2) 1.4 s (Trager 35 s);
+    - Q(∛3) 0.9 s, Q(ζ₅) 3.2 s, Q(5^{1/5}) 1.4 s, Q(ζ₇) 5.1 s, Q(ζ₁₁) 12.3 s, where Trager stopped at n = 91, 66, 44, 40 and 22.
+  - xⁿ − 2 over Q(2^{1/n}): n = 12 in 0.10 s (Trager 33 s); n = 16 in 0.42 s (Trager unfinished).
+  - S₅ over the tower Q(√2)(√3)(√5): 0.15 s (Trager 57 s).
+  - S₆ and S₇ over Q(√2), with 32 and 64 local factors: 0.07 s and 1.2 s.
+- **Tests:**
+  - the review's seven fixtures and the study's: X⁴ + 1 over Q(√3) and Φ₂₄(X − ∛2) by the lattice; index and non-monic cases; Dedekind's cubic; a place above 2 | disc; X³² + 1 over Q(ζ₃₂); (X² − √2X − 1)((X − √2)⁶ − 3);
+  - agreement with Trager;
+  - the full vector's congruence in every column;
+  - tampered patterns, windows, lifts, stage matrices, cuts, reconstruction lattices, classes and bridges refused.
+- **Checks:**
+  - 62 tests (G2b's 14, the knapsack's, the lattice's, factoring's) on 64- and 32-bit digits;
+  - factor-g1's frozen certificates replayed;
+  - clippy, fmt, file sizes, licence headers, the memory check;
+  - ten planted faults, one per check of the certificates, all caught. Five were caught at first. One was planted wrongly and was replanted. Four (the window bound, the stage matrix U, the reconstruction lattice's containment, the Gram–Schmidt cut) were caught after their tamper tests moved to inputs whose certificates have steps.
+- **Left, recorded:**
+  - Zassenhaus is not built: the knapsack is fast at few local factors.
+  - The proof wire format comes with G2c, when these certificates enter proofs.
+  - L² and interval checks wait for the numerics crate's N2.
+  - The dispatch threshold stays Belabas's 3n < d.
 
 ## Attribution
 

@@ -5099,3 +5099,11 @@
     - the Euler dual-basis bound, Fujiwara's root bound, content scaling of the generator;
     - seven checked fixtures.
   - **Dropped:** the claim that BvHKS proves termination over number fields (p. 15 says only F_q(t) and Q).
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2b built (spec §12, "G2b as built"): Integration's own relative van Hoeij over number fields.
+  - **The route:** degree patterns at distinct small primes; the knapsack in M⁻¹ coordinates with the one-matrix stage certificate; towers through their primitive presentation; Trager's norms when 3n < d and as the fallback.
+  - **Measured, every certificate checked:**
+    - Belabas's Φ_n(X − γ), n ≤ 100: 0.9–12.3 s per field, where Trager finished only over Q(√2) (35 s; ours 1.4 s);
+    - xⁿ − 2 at n = 12: 0.10 s against Trager's 33 s;
+    - S₅ over a degree-8 tower: 0.15 s against 57 s.
+  - **Decision 24, amended** (owner: "yes"): the producer is the exact integral LLL without TR 249's deferred size-reduction. With U exact, the deferral took S₇ from 1.2 s to over 300 s.

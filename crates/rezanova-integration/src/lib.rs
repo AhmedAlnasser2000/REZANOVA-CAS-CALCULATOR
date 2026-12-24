@@ -249,6 +249,12 @@
 //!   corrections (MQRR, single scaling, transposed Vandermonde systems), unproved;
 //! - L12 [`sc_coprime`] (9A G2a): its certificate (exact cofactors and coprimality witnesses, checked without
 //!   producers), and Yun's square-free decomposition over Q(c₁, …)(α₁, …) certified by one witness.
+//! - L12 [`rel_ring`], [`rel_bounds`], [`rel_place`], [`rel_hensel`], [`rel_lift`], [`rel_knapsack`], [`rel_factor`]
+//!   (9A G2b):
+//!   Integration's own relative van Hoeij factoring over a simple number field (decisions 18, 23 and 24): the
+//!   integral presentation Z[θ], exact bounds with no numerics, degree-one places and degree patterns, the lifted
+//!   levels and reconstruction lattice, the knapsack fed gradually with its one-matrix stage certificate, and the
+//!   route with Trager's norms as the fallback.
 //! - L2 [`coprime_base`] (9A G1): natural coprime bases of positive integers by factor refinement (no integer
 //!   factoring), each input's exponents multiplied back as the certificate;
 //! - L4 [`integer_hnf`] (9A G1): the Hermite normal form over Z with both transformations, checked by two products
@@ -429,6 +435,13 @@ pub mod reduced_normality;
 pub mod reduced_pell;
 pub mod reduced_place;
 pub mod reduced_rr;
+pub mod rel_bounds;
+pub mod rel_factor;
+pub mod rel_hensel;
+pub mod rel_knapsack;
+pub mod rel_lift;
+pub mod rel_place;
+pub mod rel_ring;
 pub mod restrictions;
 pub mod root_relations;
 pub mod sc_coprime;
