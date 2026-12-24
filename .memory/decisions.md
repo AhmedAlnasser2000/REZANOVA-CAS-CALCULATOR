@@ -5045,3 +5045,18 @@
   - **Name:** `rezanova-primes` is the session's proposal; the crate's spec sets the name.
   - **Delivery:** records only, in its own pull request, on the owner's word ("Open the records PR").
   - **Recorded in:** `AGENTS.md` (**Sharing**), the current state, the open questions, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/`.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The bigint session's gates, the new core benchmark, and BIGINT6 folded into BIGINT5 (owner, in the session's chat and dialogs).
+  - **Gate names live in one file:** `docs/architecture/bigint/bigint-roadmap.md`. It lists every gate, the numbers proposed earlier in the chat, and what is not built.
+  - **CORE-BENCH1 comes first** ("we can have a new benchmark aside from spike 1", "spike 1 is old now and shall be updated or droped", then "Yes, plan both" and "Approve both"):
+    - one benchmark for Equation, Graphing and Integration, with problems people type and heavy ones;
+    - it replaces SPIKE1 in the rule for changing `rezanova-bigint`. SPIKE1's crate and tool are removed once it works, its Gröbner and CAD cases move over, and its old results stay;
+    - no problem may get more than 2% slower, and every answer must be identical.
+  - **BIGINT5** is faster GCD, the add and subtract loops, half-GCD that reuses its own results, and all switch points measured again.
+  - **BIGINT6 does not exist** ("Approve both, fold BIGINT6 into BIGINT5"): the loops and half-GCD were to be BIGINT6. Folding them in means one measurement of the switch points instead of two. The number is not reused; the next gate is BIGINT7.
+  - **Two pull requests:** CORE-BENCH1 merges first, so BIGINT5 is measured against it.
+  - **Switch points:** BIGINT3's confirmation-window rule applies to every new measurement from now on. Constants that are not measured again keep their values. This extends the 2026-12-02 decision, which limited the rule to BIGINT3's sweeps.
+  - **GPU multiplication is left out for now** ("Leave out, continue"). Threads were advised against and not decided.
+  - **Route:** critical, one agent, no subagents; the owner is asked before each commit.
+  - **Found on the way, for the Integration session:** its fraction `add` and `mul` compute a last GCD that is always 1. Skipping it made its 298 page problems 1.24× faster in a prototype, with identical answers. The note and patch are in the BIGINT5 dossier (`integration-fractions-note.md`); that session decides with the owner.
+  - **Recorded in:** the roadmap, the approvals, the open questions, the current state, the journal and the dossiers `2026-12-24__core-bench1` and `2026-12-24__bigint5`.

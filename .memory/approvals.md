@@ -207,3 +207,13 @@
   source: chat-2026-12-23-equation-check1
   canonical_targets: docs/architecture/equation/check1-spec.md
   notes: "Approve the design". The recorded outputs that change from "Verified" to "Tested" are shown to the owner before they are re-recorded.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: Approve the bigint session's plans CORE-BENCH1 and BIGINT5, with BIGINT6 folded into BIGINT5 and its number not reused.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: docs/architecture/bigint/bigint-roadmap.md; .memory/decisions.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__core-bench1/; .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint5/
+  notes: "Approve both, fold BIGINT6 into BIGINT5"; critical route, one agent, two pull requests, the owner asked before each commit.

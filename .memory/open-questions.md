@@ -251,6 +251,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **X3b and the numerics crate:** `AGENTS.md` (Sharing) leaves Graphing's X3b plan, the any-precision elementary functions, to be reconciled by the Graphing session now that the shared crate holds them. That is planned when X3b comes up, or earlier on the owner's word.
 
 - 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Bigint and the primes crate: open after the day's split (`decisions.md`, 2026-12-24, the number-theory exception).
+  - **Update, 2026-12-24 (bigint session):** its first gates, CORE-BENCH1 and BIGINT5, change only internal code and tools, so they do not wait for these answers. The first question is needed before BIGINT7 (roots), the second before BIGINT10 (the browser transform), the third before BIGINT12 (trees). Gate names: `docs/architecture/bigint/bigint-roadmap.md`.
   - **For the owner, before the bigint agent's first gate** (`bigint-handoff.md` §2 in `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/`):
     - May a public function's body change when its results stay identical? The biggest measured gains need it: roots up to 11× faster, exact division, the Montgomery product.
     - Are kernels inside the existing WebAssembly SIMD build CPU-specific code?
@@ -267,3 +268,8 @@ Only currently actionable unresolved decisions or verified live risks belong her
     - the dependency direction (proposed: the primes crate may later use the numerics crate, never the reverse);
     - who reviews its interface;
     - how outside libraries such as PARI/GP, YAFU and GMP-ECM are used (proposed: studied and run live for notes only, never copied, translated or linked, and entering tests only as frozen data, as for the numerics crate).
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Bigint: open after the session's first plans (`docs/architecture/bigint/bigint-roadmap.md`).
+  - **Who machine-checks multiplication?** The numerics crate is to be fully machine-checked. Cheap runtime checks such as q·d + r = n still multiply, and in WebAssembly products use Karatsuba from 31 digits (about 1,000 bits), inside that crate's own range. So Karatsuba, and Toom above 380 digits, need a proof or a stated limit.
+  - **For the numerics session's design:** Graphing asks for 32-bit radius mantissas (`x2-numerics-needs.md` §3) where the design says 30. The accuracy promised near zeros needs a stated size for each function.
+  - **Integration's fraction GCDs:** the note is in the BIGINT5 dossier; the owner passes it to the Integration session.

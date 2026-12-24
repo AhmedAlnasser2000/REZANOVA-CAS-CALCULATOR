@@ -1,0 +1,24 @@
+# Commit log — CORE-BENCH1
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- contributors: none
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-6
+- committed_by_agent_family: opus-5.6
+- attribution_basis: live
+
+## Commits
+
+On branch `claude/zen-keller-ydb5is`, from `origin/main` `6a44116d`.
+
+1. **BIGINT-ROADMAP records (2026-12-24):** records only, committed and pushed on the owner's word ("Commit and push now"). It holds the bigint roadmap, both approved plans, the claims check and the note for the Integration session.
