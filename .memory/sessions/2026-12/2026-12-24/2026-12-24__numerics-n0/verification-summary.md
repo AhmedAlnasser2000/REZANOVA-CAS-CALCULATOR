@@ -68,4 +68,4 @@ The owner chose Lean with Aeneas, and a deadline for every part of bigint (`deci
 
 ## Open before N0's pull request
 
-- The owner's word.
+- The owner's word. (Given 2026-12-24.)
