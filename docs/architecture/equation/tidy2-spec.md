@@ -1,6 +1,6 @@
 # EQUATION-TIDY2: tidier answers, and a proof that nothing is missing
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24. Parts 1 to 4 are merged (PR 164); Part 5 (large answers) is the second pull request: designed again after measurements; an outside review comes first (owner, 2026-12-24; [handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff-2.md)), then the owner's approval.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24. Parts 1 to 4 are merged (PR 164); Part 5 (large answers) is the second pull request: designed again after measurements and an outside review ([review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review-2.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation-2.md)), waiting for the owner's approval.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
 
 ## Attribution
 - primary_agent: claude
@@ -142,12 +142,14 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 - An answer gets a list `polynomials`, each as its integer coefficients. A root says which one it belongs to by its number in the list.
 - This is for roots of polynomials with integer coefficients. Roots that depend on letters stay as they are.
 - The checker reads each polynomial from the list and proves the same things as today: the polynomial is minimal, and the root's interval holds exactly one root of it.
+- **The list is strict** (from the review): each polynomial stands in it once, in the order of first use, and every one is used. Its degree is at least 1, its last coefficient is not zero, and each number is written in one way only. Anything else is refused.
 - The result format stays version 7. Equation answers are not saved anywhere yet, so no old answer has to be read.
 - **Today's limit stays** (owner): 10,000 values and 640,000 bytes. All eight answers fit: the largest are Katsura-7 with 7,753 values and Chandrasekhar-7 with 6,845.
 
 *Shown once* (owner: "option 1 is best")
 - A polynomial gets a name when two or more roots in the answer share it **and** its text is longer than 40 characters. All others stay as they are.
-- Each root then says "the 2nd smallest real root of p₁". At the end of the answer stands "p₁(x) = x⁶⁴ − 1312x⁶² + …", in the variable that uses it first. In a system, two unknowns can share one polynomial; both then point to the same name.
+- Each root then says "the 2nd smallest real root of p₁". At the end of the answer stands "p₁(x) = x⁶⁴ − 1312x⁶² + …", in the unknown it belongs to. In a system, several unknowns can share one polynomial; it is then written with a neutral letter, p₁(t).
+- The rank counts all real roots of the polynomial, also those that the problem leaves out, as today. For x⁴ − 4x² + 2 = 0 with y² = x, the answer has only the 3rd and the 4th.
 - The letter is p, or the next free one of q, P and Q when the problem uses names with that letter.
 - Tapping p₁ in a row goes to its polynomial.
 - "Copy LaTeX" and "Copy text" hold every polynomial in full, once.
@@ -161,10 +163,10 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 - Target: no single step longer than 100 ms in the browser test, with Chandrasekhar-7 as the largest answer.
 
 *Work that was wasted*
-- Writing an answer on the screen isolated all roots of each polynomial again, the complex ones too, for every single root, and found each root's digits six times (three styles, screen and copy). No answer was wrong; the work limit paid for it.
-- Now a real root needs only the real roots, each polynomial is read once, and digits and position are found once per root.
-- Measured on eight problems, with the same documents and the same rows: Bacillus 11.9 → 3.2 billion units, Katsura-6 2.2 → 0.8, Chandrasekhar-7 9.2 → 6.4. Katsura-7 stopped at the limit before; it finishes with 19.5 of 20 billion.
-- What is left is mostly the proof that each polynomial is irreducible. The cheap test (sets of possible degrees modulo a few primes) runs today only for polynomials with many modular factors. Tried first, it proves all polynomials of Katsura-6, Katsura-7 and Bacillus with 2 to 14 times less work, and Katsura-7 would need about 17 billion. It does not settle S₆ and Chandrasekhar-7. How far to go here waits for the review.
+- Writing an answer on the screen isolated all roots of each polynomial again, for every single root, proved each polynomial irreducible again, and found each root's digits six times (three styles, screen and copy). No answer was wrong; the work limit paid for it.
+- Now a run remembers what it has proven. Each factor that our factoring returns is known to be irreducible, and the display gets the roots that the run has already isolated. Digits and position are found once per root.
+- **Nothing gets weaker.** The second proof used the same code as the first. A polynomial that this run has not proven, as in a tampered answer, still gets the full proof.
+- Measured on ten problems, with the same documents and the same rows, in billion units: Bacillus 11.9 → 2.0, Katsura-6 2.2 → 0.5, d1 10.6 → 5.2, Chandrasekhar-7 9.2 → 3.7. Katsura-7 stopped at the limit of 20 before; it finishes with 13.4.
 
 *An answer that is still too large*
 - The title is "Solved, but too large to show", and the text: "The answer was found and checked. It has 12,345 values, and the limit is 10,000." Today the page says "Equation could not be solved", which is false.
@@ -196,7 +198,7 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 - **Tidying never changes an answer:** old and new are compared at exact values inside every case of every recorded problem, beside the proof.
 - **Fixed rule:** the same problem gives the same text every time, and with its letters renamed the same form. Tidying a tidied answer changes nothing.
 - **Never slower without saying so:** tidying has its own work limit, set from measurements. When it runs out, the untidied answer is shown.
-- **Large answers:** the 8 problems, one just above the limit, an answer whose list of polynomials was tampered with (another number, a changed coefficient, a polynomial left out), and a drawing test that fails on a long step.
+- **Large answers:** the 8 problems, one just above the limit, an answer whose list of polynomials was tampered with (another number, a changed coefficient, a polynomial left out, written twice or used by no root, a leading zero, a number written in another way, the values of two solutions exchanged), and a drawing test that fails on a long step.
 - Deliberate breaks of each rule, as in EQUATION-CHECK1.
 
 ## 8. Risks
