@@ -254,6 +254,14 @@ impl<'a> Model<'a> {
 
 const STEPS: usize = if cfg!(miri) { 400 } else { 60_000 };
 
+/// The block a test asked for and goes on to use: these sources refuse nothing, so there must be one.
+fn given(ptr: *mut u8) -> *mut u8 {
+    if !ptr.is_null() {
+        return ptr;
+    }
+    panic!("memory was refused");
+}
+
 fn layout(size: usize, align: usize) -> Layout {
     Layout::from_size_align(size, align).unwrap()
 }
@@ -341,15 +349,15 @@ fn a_freed_block_is_used_again_and_the_source_is_left_alone() {
     let pool = Pool::new(Handle(&source));
     let (a, b) = (layout(20, 4), layout(24, 8));
     unsafe {
-        let first = pool.alloc(a);
+        let first = given(pool.alloc(a));
         pool.dealloc(first, a);
         for _ in 0..1_000 {
-            let again = pool.alloc(b);
+            let again = given(pool.alloc(b));
             assert_eq!(again, first, "20 and 24 bytes share a size");
             pool.dealloc(again, b);
         }
-        let kept = pool.alloc(a);
-        assert_eq!(pool.realloc(kept, a, 23), kept, "still the same size of block");
+        let kept = given(pool.alloc(a));
+        assert_eq!(given(pool.realloc(kept, a, 23)), kept, "still the same size of block");
     }
     assert_eq!(source.requests.get(), 1);
 }
@@ -361,7 +369,7 @@ fn every_freed_block_comes_back() {
     let pool = Pool::new(Handle(&source));
     let l = layout(40, 8);
     let take = || {
-        let mut all: Vec<_> = (0..500).map(|_| unsafe { pool.alloc(l) }).collect();
+        let mut all: Vec<_> = (0..500).map(|_| unsafe { given(pool.alloc(l)) }).collect();
         all.sort_unstable();
         all
     };
@@ -380,16 +388,16 @@ fn large_and_strictly_aligned_blocks_go_to_the_source_unchanged() {
     let pool = Pool::new(Handle(&source));
     unsafe {
         for l in [layout(513, 1), layout(70_000, 8), layout(8, 16), layout(512, 32)] {
-            let ptr = pool.alloc(l);
+            let ptr = given(pool.alloc(l));
             assert!(source.gave(ptr, l), "{l:?}");
             pool.dealloc(ptr, l);
             assert!(!source.gave(ptr, l));
-            let ptr = pool.alloc_zeroed(l);
+            let ptr = given(pool.alloc_zeroed(l));
             assert!(source.gave(ptr, l));
-            let ptr = pool.realloc(ptr, l, 2_000);
+            let ptr = given(pool.realloc(ptr, l, 2_000));
             assert!(source.gave(ptr, layout(2_000, l.align())));
         }
-        let small = pool.alloc(layout(512, 8));
+        let small = given(pool.alloc(layout(512, 8)));
         assert!(!source.gave(small, layout(512, 8)), "cut from a chunk");
     }
 }
@@ -407,17 +415,17 @@ fn chunks_grow_and_their_ends_are_used() {
         sizes
     };
     unsafe {
-        let first = pool.alloc(layout(512, 8)) as usize;
+        let first = given(pool.alloc(layout(512, 8))) as usize;
         for _ in 0..30 {
-            pool.alloc(layout(512, 8));
+            given(pool.alloc(layout(512, 8)));
         }
         assert_eq!(chunks(1), [16_256]);
-        pool.alloc(layout(512, 8));
+        given(pool.alloc(layout(512, 8)));
         assert_eq!(chunks(2), [16_256, 32_640]);
-        let end = pool.alloc(layout(384, 8)) as usize;
+        let end = given(pool.alloc(layout(384, 8))) as usize;
         assert_eq!(end - first, 31 * 512, "the first chunk's last 384 bytes");
         for _ in 0..1_000 {
-            pool.alloc(layout(512, 8));
+            given(pool.alloc(layout(512, 8)));
         }
     }
     assert_eq!(source.given.borrow().values().map(|g| g.1.size()).max(), Some(65_408));

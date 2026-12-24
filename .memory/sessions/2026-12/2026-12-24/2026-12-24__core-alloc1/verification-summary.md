@@ -55,13 +55,13 @@
 | A threaded WebAssembly build | nightly: the crate refuses to compile. Stable: the linker refuses shared memory. Stable does not show the setting to the code, so the crate's own guard does not fire there |
 | Format; clippy at both digit sizes, wasm32 and wasm32 SIMD | pass |
 | WebAssembly modules, plain and SIMD: product exports and the typed memory stop | pass |
-| Every recorded answer and work count replayed: Equation plain and SIMD, Integration plain | pass |
-| The same, Integration SIMD | runs in the pull request's CI |
+| Every recorded answer and work count replayed: Equation and Integration, plain and SIMD | pass |
 | Engine loader (22 tests), the engines' unit tests and the page tests (75) | pass |
 | Browser tests of the built app: both engines, offline, phone keyboard, security policy (44) | pass |
 | The built app: two engine workers after opening, one closed after its rehearsal, no console error | pass (a throwaway test) |
 | Memory protocol, file sizes, dead code, lint, types | pass |
 | Independent review of the new code by a fresh agent (read-only) | the allocator is sound; four findings, below |
+| CodeQL (GitHub's scanner) on the first push | one alert, "access of invalid pointer". Reproduced here with CodeQL 2.27.7: its path starts in the tests, which freed a block without checking that they got one. The tests check it now, and the rule reports nothing. The allocator did not change. This fix came after the merge of #161 |
 | The full `test:rust-core`, unit, page and browser suites | run in the pull request's CI |
 
 ## What the review found
