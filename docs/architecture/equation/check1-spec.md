@@ -187,7 +187,7 @@ The second decomposition stays as independent evidence. If step 2 cannot be deci
 - **Right answers never called wrong:** the nine systems, Gemini's five solvable tests, and the whole benchmark.
 - **Wrong answers never verified:** one case, condition, point or sign changed in a right answer, over the benchmark; the planted solver bugs; and every end, point and condition of every benchmark answer moved by 1/1000 in both directions.
 - **Letter names:** each benchmark system, and each problem with two letters or more, is solved again with its letters reversed and moved on by one, within the same limit and as strongly proven (`letter_names_do_not_change_an_answer`). Two problems outside the benchmark are refused when reversed: x³ + ax + b = 0 is answered and x³ + bx + a = 0 is not, because a case bounded by a root of degree 3 in the earlier letters has no written form. A limit of the solver, not of the check; for W3.
-- **Benchmark:** 14 problems with several letters join it (`letters-001` to `letters-014`: 13 small ones and the nine-letter diode), since only 6 of its 278 ordinary problems have several letters. Their answers were derived by hand first, and the engine's agree at every small value of the letters. All 14 are proven, and none of their changed answers is.
+- **Benchmark:** 14 problems with several letters join it (`letters-001` to `letters-014`: 13 small ones and the nine-letter diode), since only 6 of its 278 ordinary problems have several letters. Their answers were derived by hand first, and the engine's agree at every small value of the letters. All 14 are proven, and none of their changed answers is. Graded by the owner on 2026-12-24: 6 pass, 8 weaker form.
 
 ## 8. Risks
 

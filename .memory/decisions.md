@@ -4973,3 +4973,75 @@
   - **The owner's six papers** replace most of the list that could not be opened from a session; "Certifying algorithms" is no longer needed. What each gives is in the dossier's `sources.md`.
   - **The common kinds are proven before re-recording** (owner, after Part 5: "optiion 1"): 427 of 1,777 recorded answered problems would say "Tested, not proven". Repeating answers over ℝ, families over ℂ, all roots of a polynomial with letters over ℂ, and closed forms such as e⁴ + 1 get proofs in this gate; the owner then sees the final list before anything is re-recorded. The owner brings literature where it is needed, and Gemini gets a second handoff.
   - **The final list is approved, and the records updated** (owner: "approve, proof later like next gate if relevant and possible or later"): 82 of 1,777 answered problems say "Tested, not proven"; the benchmark's `adv-system-002` goes from fail to pass; the total-work pin changes. The proof that no solution is missing (a chain of exact equivalences, from Gemini's second review) is a gate of its own, EQUATION-CHECK2, next if its design shows it is relevant and possible, otherwise later.
+  - **The 14 new benchmark grades** (owner, 2026-12-24: "record the grades and open the pr"): 6 pass (`letters-001`, `004`, `008`, `010`, `012`, `013`), 8 weaker form, which EQUATION-TIDY2 is meant to turn into passes.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] A shared certified-numerics crate: a deliberate exception to the no-shared-math rule (owner).
+  - **The decision:**
+    - Certified arbitrary-precision numerics go in one new crate beside `rezanova-bigint`, not inside it: big binary floats, balls with proved error bounds, π, e, log 2, and exp, log, sin, cos, atan.
+    - The Integration session builds and owns it.
+    - Owner: "new shared crate, built by this Integration session", and "yes i give this new crate an exception and all agents shall pay attention to that".
+  - **Why:**
+    - Equation (W2a's private ball, W4), Graphing (X3b) and Integration 9A (proving quantities nonzero; logarithms for relation finding) each planned their own copy.
+    - Proved error bounds are the hardest numerics to get right.
+    - Bigint stays integers only (BIGINT4's "Not built: floats, intervals" stands for bigint itself).
+  - **Rules:**
+    - No workspace builds its own any-precision floats, balls or elementary functions.
+    - Equation's W2a ball and Graphing's X3b plan are reconciled by their own sessions.
+  - **Arb and FLINT:**
+    - The owner asked for them to be cloned, built, tested live and studied for notes ("never we shall copycat anything since it is our own code").
+    - Clones stay outside the repository; nothing is copied, translated or linked.
+  - **Where recorded:** `AGENTS.md`, under the shared-math rule and the Rust core's **Sharing**.
+  - **What comes next:**
+    - Order: the study, then a literature search, then an outside review.
+    - The crate is its own milestone, planned after that review and before Integration 9A's G1.
+  - **Delivery:** at the owner's choice ("Own small PR now"), this record goes to main in its own pull request, so every agent sees it before 9A merges.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] The certified-numerics crate gets its own session; four owner decisions after the outside review.
+  - **Owner:** the crate is built and owned by a new session of its own, the numerics session. The Integration session is its first user and reviews its interface. It was first assigned to the Integration session (2026-12-23).
+  - **Parallel work:** one agent extends `rezanova-bigint` (number theory first) while the numerics session builds the crate. Bigint changes the crate needs wait for the crate's plan and are asked in writing, so the interface is designed once.
+  - **Proofs:** every part has a written proof, and every part, each function's error bound included, is machine-checked before the first release ("Both: all checked first"). The proof tool is chosen in its own study step.
+  - **Outside libraries in tests:** frozen data only ("Frozen data only"). MPFR and FLINT never run in automation; their values are generated once and frozen.
+  - **Tables:** about 240 KiB of ready-made tables shipped (up to about 4,600 bits). The owner tells the Graphing agent, the main beneficiary.
+  - **Bigint, decided the same week:** no hand-tuned CPU-specific code and no per-machine tuned switch points. Switch points stay measured once per platform and fixed in the source. The crate's own switch points are one fixed set in bits for every platform.
+  - **Recorded in:** `AGENTS.md` (Sharing), the current state and the journal. The findings behind the decisions are in `.memory/research/architecture/certified-numerics-findings-2026-12.md`, written in our own words with sources cited, no outside code; the full notes stay local in `.task_tmp/certified-numerics/`.
+
+- 2026-12-16 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] X2 (one variable's real roots) decided with the owner, recorded on 2026-12-24 on X2's branch `claude/graph-x2a` (held until X2 had a branch).
+  - **Kernel first:** Rust and WebAssembly exports, nothing visible; labels come with the kernel's wiring.
+  - **Method:** read, benchmark, decide. Reading: 16 papers in full (notes kept locally in `.task_tmp/graph-research/literature-notes.md`, X2-a to X2-p), and a fifth outside review checked claim by claim.
+  - **A real algebraic-number type in X2:** a square-free polynomial with an isolating interval, which can be compared, refined, and asked the sign of another polynomial at the root.
+  - **"Benchmark both":** exact NewDsc against ANewDsc. If ANewDsc wins, X3a's polynomial-interval piece moves into X2, and that plan change comes back to the owner.
+  - **"Benchmark it only":** the root-radius filter of Imbach and Pan. Adopting its empirical setting δ = 1/d², or the adaptive stop, comes back to the owner with numbers.
+  - **The sign of a polynomial at a root (option b):** both methods in the product, gcd and refinement for big inputs and Sturm–Habicht for small ones, with the switch point set by measurement and each method's size checked before it starts. Revised on 2026-12-24 (next entry).
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] X2's methods, chosen by the owner from the benchmark (native, Chrome 159 and Firefox 159; results in `.memory/sessions/2026-12/2026-12-24/2026-12-24__graph-x2/x2-benchmark-results.md`).
+  - **Isolation: Dsc first, with a hand-over** ("Dsc first, hand over at a limit"). On typed input Dsc is 10 to 100 times faster (x⁵ − 3x + 1: 1 µs against 53 µs; a sextic's special points: 0.2 ms against 2.7 ms). No size rule is safe on its own: on a Mignotte-type polynomial with 257-bit numbers Dsc needed 35 s and 2.1 GB where the filter takes 0.23 s, and on the tightest close pair it never finishes. So when Dsc's work passes a limit set from the polynomial's size, the root-radius filter feeding ANewDsc finishes the job. The limit is a new rule: it is designed, measured and brought to the owner for approval.
+  - **The root-radius filter's setting δ = 1/d² is approved** ("Approve δ = 1/d²"). It changes only speed, never an answer: every root is proved whatever δ is. In Chrome the biggest curve polynomial (degree 870, 119,000-bit numbers) takes 19 s with it, against about 2 minutes for ANewDsc alone. The adaptive stop was 2 to 4 times slower on the big inputs.
+  - **The sign at a root: the cascade only, Sturm–Habicht as the tests' referee** (revises option b of 2026-12-16). The cascade won at every size measured, near-misses included, with no disagreement: from 6 times faster at degree 4 with 32-bit numbers to 2,400 times at degree 64 with 1,024-bit numbers.
+  - **ANewDsc beat exact NewDsc**, which led on no input (937 s against 66 s on the biggest curve polynomial). So, by the owner's rule of 2026-12-16 and his approval today, X3a's "intervals at any precision for polynomial work" moves into X2.
+  - **That arithmetic comes from the shared certified-numerics crate** ("All three from crate, we can pause if needed"): exact dyadic numbers, ANewDsc's fixed-point steps with proved error bounds (shifts and evaluations), and balls (the filter's Graeffe cover and the cascade's first filter). X2 asks the numerics session for them in writing (`x2-numerics-needs.md` in the dossier) and pauses for them if needed. X3a keeps the certified complex roots.
+  - **Found and fixed in the prototype:** ANewDsc's deterministic admissible-point search was slow near close pairs (178,321 evaluations for 52 nodes). Moving the node's base polynomial with the node and reading the whole multipoint from it keeps the paper's ¼ rule. The tightest close pair went from over 560 s to 45 s natively, and every result was confirmed by an independent referee.
+  - **Recorded in:** the Graphing roadmap (§1, §2.2, §3, §5), the open questions (the hand-over limit, the crate's parts), the journal, the current state and the X2 dossier. The prototypes stay outside git (`.task_tmp/graph-x2/x2-bench/`) until an X2 gate is launched.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Number theory gets one shared crate (working name `rezanova-primes`) with its own session, and the bigint agent does no number theory.
+  - **The exception:** the owner allowed the crate ("i also allow the creation of the new crate"), and asked the session to say sincerely whether every workspace needs it. The session's answer: not every workspace.
+    - **Equation needs it.** Its radical simplification factors by trial division. With the app's own limits, x² = N took 4.5 s for a 20-digit N and 22 s for a 22-digit N, each N a product of two primes. 4 of 12 random quadratics with 11-digit coefficients took 3–14 s. A Pollard–Brent prototype split the 22-digit N in 0.04 s.
+    - **Integration would gain.** It has its own Pollard–Brent factoring and Pratt certificates, with fixed limits.
+    - **Graphing needs nothing from it now.** It has one 246-line file of word-size primes.
+    - The workspaces hold 4 private prime tests and 7 private integer-factoring routines today.
+  - **Scope: the full machinery, built in stages, including parts no workspace uses yet** ("i only accept advanced superior machinery so tell me what we might achive even if not all is used by now but later"). That means:
+    - primality tests and proofs with certificates (up to elliptic-curve proofs);
+    - factoring up to elliptic curves and the quadratic sieve, with the number field sieve later;
+    - modular roots and the multiplicative structure;
+    - sieves and prime counting;
+    - quadratic forms and Diophantine building blocks;
+    - combinatorial integers.
+  - **No Number Theory workspace is made for now** (owner).
+  - **Owner of the crate:** its own session, the primes session ("i want you to focus on the primes crate"). That is the session that reviewed `rezanova-bigint` and the two outside reviews of it on 2026-12-23 and 2026-12-24.
+  - **The split with bigint** revises "number theory first" in this day's entry on the numerics session ("i wont start the things with you from the bigint agent to avoid duplication").
+    - The bigint agent, not started yet, takes the speed and standard-interface items of the two reviews, and no number theory.
+    - The integer building blocks the primes crate needs are asked from bigint in writing, from the crate's spec, as the numerics crate asks. They are Montgomery residues that stay in form, product and remainder trees, a faster small gcd, fast roots and a seeded random integer.
+  - **Graphing:** the owner offered to pause Graphing if its work duplicated this crate's. The session found no duplication, so nothing changes for Graphing.
+  - **The bigint agent's handoff** is recorded in the dossier (`bigint-handoff.md`). It checks the two earlier reviews of `rezanova-bigint` (a Claude handoff and Gemini's reply) claim by claim against live measurements, ranks the measured gains, and lists the owner decisions the agent needs first (`open-questions.md`, 2026-12-24).
+  - **Name:** `rezanova-primes` is the session's proposal; the crate's spec sets the name.
+  - **Delivery:** records only, in its own pull request, on the owner's word ("Open the records PR").
+  - **Recorded in:** `AGENTS.md` (**Sharing**), the current state, the open questions, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/`.

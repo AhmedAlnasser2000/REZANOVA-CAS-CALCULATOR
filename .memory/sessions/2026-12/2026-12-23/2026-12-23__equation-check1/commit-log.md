@@ -33,4 +33,6 @@ Branch `claude/equation-check1`, from `main` at `33591108`.
 - EQUATION-CHECK1 part 6: the approved records, 14 benchmark problems with several letters, the letter-name test `40b5f9bc`
 - EQUATION-CHECK1 part 6: the page shows the four statuses, with a sentence per kind `e485eb25`
 - EQUATION-CHECK1 part 6: the Guide explains the statuses, with two worked examples `04b770dd`
-- EQUATION-CHECK1 close: two tests from the mutations, the review sheet for the 14 benchmark answers, the reports (this commit)
+- EQUATION-CHECK1 close: two tests from the mutations, the review sheet for the 14 benchmark answers, the reports `2e2ed181`
+- Main merged into the branch, record conflicts only (merge commit of 2026-12-24)
+- EQUATION-CHECK1: the 14 benchmark grades (the commit after it)

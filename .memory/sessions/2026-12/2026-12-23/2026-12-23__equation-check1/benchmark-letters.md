@@ -1,11 +1,11 @@
 # The 14 benchmark problems with several letters
 
-For the owner's read (2026-12-23). Each answer was first derived by hand. The engine's answer has the same solutions at every small value of the letters, and all 14 are proven. The question is only the form.
+For the owner's read (2026-12-23). Each answer was first derived by hand. The engine's answer has the same solutions at every small value of the letters, and all 14 are proven. The question is only the form. **The owner accepted these grades on 2026-12-24.**
 
 - **Pass:** the same cases in as simple a form.
 - **Weaker form:** right, but with a case that never holds or a value that is not simplified. EQUATION-TIDY2 is meant to turn these into passes.
 
-| Problem | Solve for | Suggested grade | Why |
+| Problem | Solve for | Grade | Why |
 |---|---|---|---|
 | `letters-001` Ideal gas: `PV=nRT` | T | pass |  |
 | `letters-002` Gravity: `F=\frac{Gmn}{r^2}` | r | weaker form | a case that never holds, and r = 0/F for it |

@@ -1,0 +1,23 @@
+# Commit log — GRAPH X2
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-5
+- verified_by_agent_family: opus-5.5
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-5
+- committed_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## Commits
+
+Authored in the user's name with Claude as co-author, in the agent's own worktree (`~/.cache/rezanova-worktrees/graph-x2`), on branch `claude/graph-x2a` made from `origin/main` `640c836c4` (fetched, not pulled).
+
+- X2 records (2026-12-24): the owner's X2 decisions of 2026-12-16 and 2026-12-24 in the Graphing roadmap, `decisions.md`, `open-questions.md`, the journal, the current state and this dossier. Records only, no code. One commit, pushed, with a pull request the owner merges, on his word of 2026-12-24 ("Commit, push, open a records PR"). X2's code gates come in their own pull request later.

@@ -43,14 +43,13 @@
 - Isolated points made one system run past 3 billion units; now 5.7 million.
 
 ## Calls of mine the owner may overturn
-- `adv-system-002` and the 157 lines aside, no record changed. The 14 new problems are pinned as "review", not as "pass".
+- `adv-system-002` and the 157 lines aside, no record changed. The 14 new problems were pinned as "review" until the owner graded them (2026-12-24: 6 pass, 8 weaker form).
 - A failure without values says that the fault may also be in the check itself.
 - "Certified" stays for proven digits; without a proof that nothing else exists it is "Tested, not proven".
 - The website's stored examples keep the old sentences until they are generated again. Its generator now takes only verified answers.
 
 ## Remaining
-- The owner's read of the 14 new benchmark answers (`benchmark-letters.md`: suggested 6 pass, 8 weaker form).
-- The pull request, on the owner's word; CI has not run.
+- The pull request's CI, then the owner's merge.
 - EQUATION-CHECK2 for most of the 63 recorded problems with nested functions or letters under a root or a sine.
 - For W3: two problems are refused under other letter names (x³ + bx + a = 0). For EQUATION-TIDY2: cases that never hold, and long displays such as the diode's.
 - The 56 parked slow runs keep their old records until their own gate.
