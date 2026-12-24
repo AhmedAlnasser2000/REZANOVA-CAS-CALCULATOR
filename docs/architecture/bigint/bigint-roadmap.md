@@ -11,7 +11,7 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 | 1 | **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration, in place of SPIKE1. How to use it: `benchmarks/core/README.md`. | merged, 2026-12-24 (#159, `66fdb7a5`) |
 | 2 | **CORE-ALLOC1** | A fast allocator for small memory blocks, and a warm first solve. Typed Equation problems are 1.39× faster, Integration 1.21–1.22×. Not bigint code. `docs/architecture/engine/core-alloc1-spec.md` | merged, 2026-12-24 (#161, `ecd21865`; tests #162) |
 | 3 | **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results. | **closed, 2026-12-24: measured, not built.** See §3 |
-| 4 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. Measured first, with CORE-ALLOC1's allocator in place. | **next** (owner, 2026-12-24). Approved the same day, being built. Its part B takes BIGINT5's add and subtract loops back in, if no real problem gets slower (§2). Plan and measurements: dossier `2026-12-24__bigint8` |
+| 4 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. Measured first, with CORE-ALLOC1's allocator in place. | **next** (owner, 2026-12-24). Built the same day; the pull request waits for the owner's word. Its part B brings back BIGINT5's add and subtract loops (§2). Spec: `bigint8-spec.md`; plan and measurements: dossier `2026-12-24__bigint8` |
 
 **After BIGINT8 the order is open.** The owner decides it from what the benchmark shows and from what the other sessions wait for:
 
@@ -38,6 +38,7 @@ Every change was decided by the owner on 2026-12-24, for the reason given:
 | BIGINT8 put before BIGINT7 | The numerics session needs it before its gate N3, and BIGINT7 only before N6. |
 | BIGINT5 closed without building it | Measured again on top of the allocator, it gives at most 1.06× and slows two problems (§3). |
 | BIGINT5's add and subtract loops taken into BIGINT8 as part B, under a condition | An outside review pointed out, and a measurement confirmed, that they make packed polynomials up to 1.3× faster, which numerics needs. That session proves these loops soon, so a later change would mean proving them twice. |
+| Two things added to BIGINT8 while it was built: small functions reworded, and a defect in very long shifts fixed | The numerics session's proof tool could not read the functions, and it found the defect on the way. |
 | Integration's fraction fix added, in the same pull request as this change | It is 1.20× on heavy Integration problems. The GCD work of BIGINT5 was meant for the same problems and gave 1.02×. |
 
 Before the owner approved the first list, the session had proposed other numbers in the chat. Nothing was committed under them:

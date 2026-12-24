@@ -414,3 +414,49 @@ exports! { w1 x1 f1 c1 k1 s1 v1 g1 r1; w2 x2 f2 c2 k2 s2 v2 g2 r2; w3 x3 f3 c3 k
 #[cfg(test)]
 mod tests { #[test] fn equal() { use super::*; assert_eq!([w1::check(), w2::check(), w3::check(), w4::check(), w6::check(), w8::check()], [[true; 6]; 6]); } }
 ```
+
+## 6. While it was built
+
+**Timing could not settle a 2% question on this machine.** The same build of part B read 1.005, 0.977, 1.017, 1.013 and 0.989× on Integration's heavy group, and a build compared with itself read 0.994× (failed), 1.014× and 1.019×.
+
+**So the executed instructions were counted,** on the app's own SIMD modules, for all 616 Equation and Integration problems. The count is the same in every run. It says how much work a change adds, not how long a browser takes. Above 1 means fewer instructions than before:
+
+| Group | Part B: mean / worst | First rewording: mean / worst | Final rewording with the shift fix: mean / worst |
+|---|---|---|---|
+| Equation, typed | 1.0003 / 0.9995 | 0.9898 / 0.9574 | 0.9990 / 0.9933 |
+| Equation, heavy (24 of 33) | 1.0036 / 1.0000 | 0.9813 / 0.9665 | 0.9976 / 0.9948 |
+| Integration, typed | 1.0000 / 0.9998 | 0.9940 / 0.9856 | 0.9999 / 0.9991 |
+| Integration, heavy | 1.0000 / 0.9997 | 0.9917 / 0.9869 | 0.9998 / 0.9991 |
+
+- **What made the first rewording slow:** a flag beside the slice in the borrowed magnitude, and `trim` counting down first and cutting once. An empty slice in place of the flag, and cutting one digit at a time, compile to what was there before.
+- **Who uses part B's loops:** 72 of the 616 problems call one of the changed functions, 48 reach the two-digit loop.
+
+**The counter** (a scratch program; Wasmtime 52 counts "fuel", about one unit for each instruction; it is no part of the project). Its input has one problem in each line: module, group, id and request, separated by tabs, from `loadProblems` in `tools/core-bench-core.mjs`.
+
+```rust
+//! scratch: how many WebAssembly instructions each benchmark problem executes. usage: fuel <problems.tsv> <equation.wasm> <integration.wasm>
+use wasmtime::*;
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let text = std::fs::read_to_string(&a[1]).unwrap();
+    let mut c = Config::new(); c.consume_fuel(true); let engine = Engine::new(&c).unwrap();
+    for (key, prefix, file) in [("equation", "req", &a[2]), ("integration", "rint", &a[3])] {
+        let bytes = std::fs::read(file).unwrap(); let module = Module::from_binary(&engine, &bytes).unwrap();
+        let mut store = Store::new(&engine, ()); store.set_fuel(u64::MAX / 2).unwrap();
+        let mut memory = None; let mut imports: Vec<Extern> = vec![];
+        for i in module.imports() { match i.ty() {
+            ExternType::Memory(t) => { let m = Memory::new(&mut store, t).unwrap(); memory = Some(m); imports.push(m.into()); }
+            ExternType::Func(t) => { let r: Vec<ValType> = t.results().collect(); imports.push(Func::new(&mut store, t, move |_, _, out| { for (o, t) in out.iter_mut().zip(&r) { *o = Val::default_for_ty(t).unwrap(); } Ok(()) }).into()); }
+            _ => panic!("import {}", i.name()) } }
+        let x = Instance::new(&mut store, &module, &imports).unwrap();
+        let memory = memory.or_else(|| x.get_memory(&mut store, "memory")).unwrap();
+        let alloc = x.get_typed_func::<i32, i32>(&mut store, &format!("{prefix}_alloc")).unwrap();
+        let free = x.get_typed_func::<(i32, i32), ()>(&mut store, &format!("{prefix}_free")).unwrap();
+        let solve = x.get_typed_func::<(i32, i32), i32>(&mut store, &format!("{prefix}_solve")).unwrap();
+        for l in text.lines() { let p: Vec<&str> = l.splitn(4, '\t').collect(); if p[0] != key { continue; } let input = p[3].replace("\\n", "\n"); let n = input.len() as i32;
+            let mut used = 0;
+            for _ in 0..2 { let q = alloc.call(&mut store, n).unwrap(); memory.write(&mut store, q as usize, input.as_bytes()).unwrap(); let before = store.get_fuel().unwrap(); solve.call(&mut store, (q, n)).unwrap(); used = before - store.get_fuel().unwrap(); free.call(&mut store, (q, n)).unwrap(); if used > 3_000_000_000 { break; } }
+            println!("{}\t{}\t{used}", p[1], p[2]); }
+    }
+}
+```

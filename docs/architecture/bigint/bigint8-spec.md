@@ -29,7 +29,14 @@ The numerics crate, and through it Graphing's X2, adds up long sums of products 
 
 `rezanova_bigint::cost` has the trait `Meter`, the refusal `Stop` and three meters: `Unmetered`, `Counting` and `Budget`. A step is charged before it runs, and a refused charge takes nothing. The numerics and primes crates had the same trait each for themselves. No cost figure changed.
 
-## 5. Rules for changes
+## 5. Changes to the numbers of any size
+
+- **Faster loops in place (part B).** From 8 digits, adding to and subtracting from a number in place takes two 32-bit digits in one step. Karatsuba, Toom and long division use these loops; the add and subtract that make a new number do not. Packed polynomials of 64 to 256 coefficients multiply 1.2 to 1.3 times faster.
+- **Very long shifts.** In WebAssembly the number of whole digits in a shift was cut to 32 bits, so shifts by 2³⁷ bits or more answered wrongly. It is compared in 64 bits now. A left shift whose result cannot fit in memory stops.
+- **Words the proof tool can read.** `trim`, `cmp`, `bit_len`, `trailing_zeros`, the borrowed magnitude and Karatsuba's helpers. Same results.
+- **Switch points unchanged.** Measured again (`benchmarks/bigint8/`): all are close to the best, except that Toom-3 would pay from about 243 digits instead of 380, by 3 to 9% in between.
+
+## 6. Rules for changes
 
 - Loops go by index, because the numerics session proves them with Lean and Aeneas.
 - No `unsafe`, no 128-bit arithmetic, no code for one platform only.

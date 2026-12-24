@@ -267,3 +267,13 @@
   source: chat-2026-12-24-bigint-session
   canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/bigint8-plan.md; docs/architecture/bigint/bigint-roadmap.md
   notes: Two dialog answers. Integration's fraction fix is in the same pull request.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: BIGINT8 keeps part B although the core benchmark's condition was not met by the letter, fixes the shift defect in WebAssembly, and takes in the numerics session's rewording.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/verification-summary.md; .memory/decisions.md
+  notes: Three dialog answers, each with the measured numbers in the question.
