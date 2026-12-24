@@ -283,7 +283,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
 
 - 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The numerics crate: open after its plan was approved (`docs/architecture/numerics/numerics-roadmap.md`; gate N0 is built on `claude/numerics-n0`).
   - **Answered by the owner on 2026-12-24:** the proof tool is Lean with Aeneas, and bigint is proved in steps with deadlines (`decisions.md`, NUMERICS N0).
-  - **For Graphing and Integration, through the owner, before N0's pull request:** does the work meter's interface fit them (`crates/rezanova-numerics/src/meter.rs`, `cost.rs`)?
+  - **For Graphing and Integration, before N0's pull request:** does the work meter's interface fit them (`crates/rezanova-numerics/src/meter.rs`, `cost.rs`)? For Graphing also N1's interface (`docs/architecture/numerics/n1-spec.md` §3): which operations are missing for X2? The session asks both when the owner's computer is on.
   - **For the bigint session, before gate N3 closes:** two loops of Karatsuba written by index, so that the tool can translate them (`bigint-request-karatsuba.md` in the N0 dossier; sent 2026-12-24, after BIGINT5 was closed without being built).
   - **For Graphing, through the owner:**
     - Does its prototype already use even/odd squaring in the Graeffe step, and partial Taylor shifts near clusters? This tells how much of the cover's 7.1 s can still be saved.

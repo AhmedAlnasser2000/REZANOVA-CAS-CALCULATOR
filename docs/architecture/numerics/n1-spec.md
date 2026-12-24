@@ -1,0 +1,87 @@
+# N1: exact numbers m·2^e (`rezanova-numerics`)
+
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24** (revised plan, after an outside review and a study of the literature). Plan: [numerics-roadmap.md](numerics-roadmap.md). Kind: `backend`. Evidence: `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n1/` (`gemini-review-check.md`, `literature/`).
+
+## 1. What N1 delivers
+
+One type, `Dyadic`: an exact number m·2^e that is never rounded. Graphing's X2 needs it for the ends of intervals, the exact sign of a polynomial at a point, and refinement.
+
+Not in N1: rounding, balls (N2), decimal text, conversion to and from floating-point numbers. More operations, such as a midpoint, come if Graphing asks for them in its review.
+
+**Owner's decisions:** always the shortest form; the work cost built into each operation; at most 2^28 bits; no outside library in our code, nor its design copied; bigint's small functions reworded by its session and proved here.
+
+## 2. The number
+
+- **One form:** m is odd, or the number is zero and stored as 0·2^0. So two numbers are equal exactly when their fields are.
+- **Range:** |e| < 2^62, and m has at most `MAX_BITS` = 2^28 bits, on every build. The reason is memory in the browser. 2^32 would still be safe for the digit counts.
+- `bits(x)` is the bit length of m. `top(x)` = e + bits(x).
+
+## 3. The operations
+
+Every charged operation has the same three steps: **(1)** the range is checked from sizes alone; **(2)** the cost is charged, once; **(3)** the work is done, and it cannot be refused any more. After a refusal in step 1 the meter is untouched.
+
+The refusals are our own type `Refusal`: `Work` and `Memory` come from the meter, `Range` from step 1. A meter only sees costs, so `Range` is not one of its answers.
+
+**Zero comes first,** in the range check, in the cost and in the work.
+
+| Operation | Refused with `Range` when | Answer |
+|---|---|---|
+| `new(m, e)` | m ≠ 0, and: bits(m) > `MAX_BITS`, or e ≤ −2^62, or m is odd and e ≥ 2^62, or m is even and e + bits(m) − 1 ≥ 2^62 | m·2^e. Zero for m = 0 and every e |
+| `from_ratio(n, d)` | bits(n) or bits(d) > `MAX_BITS` | `None` when d = 0 or n/d is not a dyadic number; otherwise n/d. The fraction need not be in lowest terms |
+| `add`, `sub` | both nonzero, and: exponents differ and max(bits(hi) + gap, bits(lo)) + 1 > `MAX_BITS`; or exponents are equal and e + max(bits) ≥ 2^62 | a ± b |
+| `mul` | both nonzero, and: bits(a) + bits(b) > `MAX_BITS`, or \|e_a + e_b\| ≥ 2^62 | a · b |
+| `mul_int(a, k)` | a, k ≠ 0, with k = k′·2^t and k′ odd: bits(a) + bits(k′) > `MAX_BITS`, or e + t ≥ 2^62 | a · k |
+| `mul_pow2(a, k)` | a ≠ 0 and \|e + k\| ≥ 2^62 | a · 2^k |
+| `compare(a, b)` | never | less, equal or greater |
+| `to_ratio(a)` | e ≥ 0 and bits(a) + e > `MAX_BITS`; or e < 0 and 1 − e > `MAX_BITS` | (n, d) in lowest terms, d > 0 |
+
+- `hi` is the operand with the larger exponent, and gap the difference of the exponents.
+- The checks for sums are a little stricter than necessary, so that sizes decide alone: a sum of exactly the limit may be refused, and equal exponents within 2^28 of 2^62.
+- **Free:** `mantissa`, `exponent`, `signum`, `is_zero`, `floor_log2_abs` (⌊log₂|x|⌋, `None` for zero), `==` and `clone`. `==` and `clone` read all digits, so a loop that must be charged uses `compare` or charges the copy itself.
+- Each charged operation has a twin, such as `add_cost`, that gives its cost or `Range` and does nothing else. The operation calls its twin, so there is one source.
+
+**What keeps m odd:** odd · odd is odd; for different exponents odd · 2^gap ± odd is odd; for equal exponents the sum is even, and its trailing zeros are shifted out.
+
+**Comparison** looks at the signs, then at `top`, and shifts only if both agree. The shift is then the difference of the two lengths.
+
+## 4. The cost, version 0
+
+W(b) = max(1, ⌈b / 64⌉). Provisional until gate N4 sets version 1 in Chrome.
+
+| Operation | Work | Words |
+|---|---|---|
+| `new`, `mul_pow2` | 16 + W(bits) | W(bits) |
+| `add`, `sub` with a zero | 16 + W(bits of the other) | the same W |
+| `add`, `sub` | 16 + 2w, with w = W(max(top) − min(e) + 1) | 2w |
+| `mul` | 16 + P(W(a), W(b)) | W(a) + W(b) |
+| `mul_int` | 16 + W(a) | W(a) + 1 |
+| `compare` | 16; with a digit comparison 16 + w, with a shift too 16 + 2w, w = W(longer) | 0; w with a shift |
+| `to_ratio` | 16 + w, w the words of both results | w |
+| `from_ratio` | 16 + W(n) + W(d) + 2·P(W(n), W(d)) | 2·(W(n) + W(d)) |
+
+**Products,** for words a ≥ b: P = a·b for b ≤ 56, otherwise the smaller of ⌊15·a·⌊√(256·b)⌋ / 32⌋ and ⌊33·(a + b)·bitlen(a + b) / 4⌋. The two parts are textbook bounds for Karatsuba-like and transform products (Brent and Zimmermann), fitted together by us. On our Chrome table (53 to 120,000 bits) the time per unit stays within 1.17 times; the first draft's a·b drifted by 10 times. Above 1.5 million bits the fit is unknown, and published timings of large products jump (Gaudry, Kruppa, Zimmermann 2007).
+
+## 5. What is proved
+
+**Theorems are tested before they are proved** (after IronSpec, OSDI 2024: a proof is only as strong as its statement).
+
+1. **Reference functions:** one for each operation, a few lines: when it refuses, what it charges, what it answers. Every input and every part of the answer appears in it.
+2. **Tests of the references,** proved in Lean: examples to accept and to reject, and wrong programs that must be rejected.
+3. **Program = reference,** for every valid input and every meter that answers.
+4. **Charged first:** the refusal is proved for arbitrary big-integer operations, panics included. Work done too early would break that proof.
+5. **One form,** and the free readers. **The same** results, refusals and charges with 32-bit and with 64-bit digits.
+6. **Bigint, step B1,** when its reworded functions are on `main`: sign, bit length, trailing zeros, comparison, both shifts, from `BigInt` down to the digits; basic squaring on digits.
+
+**Assumptions about bigint** have a size limit, because "addition is exact for all inputs" and "the 64-bit bit length is exact for all inputs" contradict each other (proved: `literature/lean/Contradiction.lean`). A model that satisfies all assumptions together is part of the proofs. Still assumed after N1: `BigInt` addition and subtraction (N2), multiplication and division (their steps B2 to B5).
+
+## 6. What is tested
+
+- Golden files with answers and work counts from a separate Python program: 64-bit and 32-bit digits, WebAssembly plain and SIMD.
+- Small numbers exhaustively against machine integers; sizes to 120,000 bits; zeros, signs, full cancellation, huge gaps; each range limit from both sides; budgets one unit too small.
+- Planted mistakes, each of which must fail a test.
+
+## 7. Done when
+
+- §5 and §6 hold, and `node tools/proofs-check.mjs` passes in CI with its planted mistakes caught.
+- Chrome, 53 to 120,000 bits: products at most 10% slower than `BigInt` from 1,000 bits; sums at most 25% slower with different exponents and at most 2.5 times with equal ones, against the same `BigInt` sum with its shift.
+- The reworded bigint functions are on `main`; Graphing has reviewed the interface; N0 is merged. Then the owner's word on the pull request.

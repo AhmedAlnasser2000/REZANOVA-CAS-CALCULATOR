@@ -5144,3 +5144,13 @@
   - **Bigint: "Option 1 but when do we include the remains as stated in option 2?"** Prove what small numbers use, state the rest as a written and tested assumption, and give each remaining part a deadline: basic squaring, comparison, shifts and bit length before N1 closes; add, subtract and basic division before N2; Karatsuba before N3; Toom before N4; the transform before N8, if a study at N4 finds it possible. If Toom or the transform cannot be proved, the owner chooses again before that gate closes.
   - **The meter's review:** Graphing and Integration get the text through the owner, because their sessions run on the owner's computer, which was off.
   - **Recorded in:** `docs/architecture/numerics/n0-spec.md` §3 and §4, the roadmap's §5 (steps B1 to B5), `AGENTS.md` (**Sharing**), the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n0/`.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS N1: the owner approved the plan for exact numbers m·2^e, after an outside review and a study of the literature.
+  - **Form: always the shortest** (odd mantissa), so each number has one form. The price, measured in Chrome: products nothing, sums up to 17%, about twice for equal exponents. The roadmap's speed target for N1 was changed to match.
+  - **The work cost is built into each operation;** it cannot be forgotten, and the proofs cover it.
+  - **Size limit: 2^28 bits** for one number, for memory in the browser.
+  - **No outside library in our code, nor its design copied;** the owner asked for "deep study and research from literature" instead. Lean and Mathlib check proofs only.
+  - **Bigint's small functions are reworded by its own session** so that our tool can read them, and proved in N1 ("Reword, prove in N1"). That session reports the owner's yes for the change.
+  - **Start only after the papers:** the owner brought twelve; none changes the design. IronSpec (OSDI 2024) adds one step: the theorems' statements are tested before anything is proved.
+  - **A reader on polynomial signs was stopped by the model's safety system.** The owner asked for the primes session's way: one retry with a fresh agent on another model.
+  - **Recorded in:** `docs/architecture/numerics/n1-spec.md`, the roadmap, the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n1/`.
