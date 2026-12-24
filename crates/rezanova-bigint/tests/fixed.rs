@@ -246,8 +246,49 @@ fn every_size_has_a_name() {
         Words15::WORDS,
         Words16::WORDS,
         Words17::WORDS,
+        Words18::WORDS,
+        Words19::WORDS,
+        Words20::WORDS,
+        Words21::WORDS,
+        Words22::WORDS,
+        Words23::WORDS,
+        Words24::WORDS,
+        Words25::WORDS,
     ];
-    assert!(words.iter().copied().eq(1..=17));
+    assert!(words.iter().copied().eq(1..=25));
+}
+
+/// One shifted number of `A` digits added to and taken from an accumulator of `W` digits.
+fn single_terms<const A: usize, const W: usize>() {
+    let r = &mut Mix::new((100 * A + W) as u64);
+    let bits = Fixed::<W>::BITS;
+    let (mut acc, mut exact) = (Fixed::<W>::ZERO, BigInt::ZERO);
+    for a in samples(32 * A as u32, 40, r) {
+        let x = fixed::<A>(&a);
+        for shift in (0..=bits)
+            .step_by(13)
+            .chain([31, 32, 33, bits - 1, bits + 40, u32::MAX])
+        {
+            let term = a.shl(u64::from(shift.min(4 * bits)));
+            acc.add_shl(&x, shift);
+            exact = wrapped(&(&exact + &term), bits);
+            assert_eq!(acc.to_bigint(), exact, "+ {a} << {shift}");
+            let shift = below(r, bits);
+            acc.sub_shl(&x, shift);
+            exact = wrapped(&(&exact - &a.shl(u64::from(shift))), bits);
+            assert_eq!(acc.to_bigint(), exact, "- {a} << {shift}");
+        }
+    }
+}
+
+#[test]
+fn shifted_numbers_without_a_product() {
+    single_terms::<2, 2>();
+    single_terms::<2, 6>();
+    single_terms::<8, 18>();
+    single_terms::<16, 34>();
+    single_terms::<34, 34>();
+    single_terms::<18, 50>();
 }
 
 #[test]

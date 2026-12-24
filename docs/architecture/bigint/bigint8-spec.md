@@ -12,9 +12,10 @@ The numerics crate, and through it Graphing's X2, adds up long sums of products 
 |---|---|---|
 | Value | `Fixed<D>`: unsigned, D digits of 32 bits, least significant first | Sign and exponent belong to the caller's number format |
 | Digits | 32 bits in **every** build | One algorithm and one proof; a size means the same everywhere |
-| Size | D is even; names count 64-bit words, `Words1` to `Words17` | A size is stated in words, never in digits |
+| Size | D is even; names count 64-bit words, `Words1` to `Words25` | A size is stated in words, never in digits |
 | Operands | at most 8 words in a product, checked when compiling | The kernel's buffers are this long |
 | Accumulator | a wider `Fixed`, taken modulo 2^`BITS`, read as signed in two's complement | Sums may pass below zero on the way |
+| Terms | `add_mul`, `sub_mul` for a·b·2ᵏ; `add_shl`, `sub_shl` for a·2ᵏ | Ball sums also have terms without a partner |
 | Lost bits | `shl` and `shr` say whether a set bit was lost | The caller rounds and must know |
 | Too long | `from_bigint` and `resize` return `None` | Nothing is cut off silently |
 

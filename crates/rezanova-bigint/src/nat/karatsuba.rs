@@ -17,7 +17,8 @@ use crate::limb::Limb;
 pub fn cmp_unnormalized(x: &[Limb], y: &[Limb]) -> Ordering {
     let n = x.len().max(y.len());
     for i in (0..n).rev() {
-        let (u, v) = (x.get(i).copied().unwrap_or(0), y.get(i).copied().unwrap_or(0));
+        let u = if i < x.len() { x[i] } else { 0 };
+        let v = if i < y.len() { y[i] } else { 0 };
         if u != v {
             return u.cmp(&v);
         }
@@ -27,7 +28,7 @@ pub fn cmp_unnormalized(x: &[Limb], y: &[Limb]) -> Ordering {
 
 /// `out = |x − y|` over `out.len()` digits (`x.len(), y.len() ≤ out.len()`); returns whether `x < y`.
 pub fn abs_diff_into(out: &mut [Limb], x: &[Limb], y: &[Limb]) -> bool {
-    let less = cmp_unnormalized(x, y) == Ordering::Less;
+    let less = matches!(cmp_unnormalized(x, y), Ordering::Less);
     let (big, small) = if less { (y, x) } else { (x, y) };
     out[..big.len()].copy_from_slice(big);
     out[big.len()..].fill(0);

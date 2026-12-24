@@ -50,7 +50,7 @@ const KARATSUBA: usize = 6;
 /// An unsigned integer of `D` digits of 32 bits, stored in place, least significant digit first.
 ///
 /// `D` is even, so that a value is a whole number of 64-bit words. Name a size by its words ([`Words1`] to
-/// [`Words17`]); no function speaks of digits.
+/// [`Words25`]); no function speaks of digits.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Fixed<const D: usize>([u32; D]);
 
@@ -62,8 +62,7 @@ macro_rules! names {
 }
 
 names! {
-    Words1 1 Words2 2 Words3 3 Words4 4 Words5 5 Words6 6 Words7 7 Words8 8 Words9 9 Words10 10 Words11 11
-    Words12 12 Words13 13 Words14 14 Words15 15 Words16 16 Words17 17
+    Words1 1 Words2 2 Words3 3 Words4 4 Words5 5 Words6 6 Words7 7 Words8 8 Words9 9 Words10 10 Words11 11 Words12 12 Words13 13 Words14 14 Words15 15 Words16 16 Words17 17 Words18 18 Words19 19 Words20 20 Words21 21 Words22 22 Words23 23 Words24 24 Words25 25
 }
 
 impl<const D: usize> Fixed<D> {
@@ -180,7 +179,7 @@ impl<const D: usize> Fixed<D> {
     pub fn trailing_zeros(&self) -> Option<u32> {
         for i in 0..D {
             if self.0[i] != 0 {
-                return Some(DIGIT * i as u32 + self.0[i].trailing_zeros());
+                return Some(DIGIT * i as u32 + low_zeros(self.0[i]));
             }
         }
         None
@@ -293,6 +292,26 @@ impl<const D: usize> Fixed<D> {
         const { assert!(D >= A + B, "the accumulator is at least as long as a product") };
         add_shifted(&mut self.0, &product(&a.0, &b.0), A + B, shift, true);
     }
+
+    /// Adds `a · 2^shift`, modulo 2^`BITS`: one term without a product. `a` must not be longer than this value (checked
+    /// at compile time); what the shift moves over the top is dropped.
+    #[inline]
+    pub fn add_shl<const A: usize>(&mut self, a: &Fixed<A>, shift: u32) {
+        const { assert!(D >= A, "the accumulator is at least as long as a term") };
+        add_shifted(&mut self.0, &a.0, A, shift, false);
+    }
+
+    /// Subtracts `a · 2^shift`, modulo 2^`BITS`: [`add_shl`](Self::add_shl) with the other sign.
+    #[inline]
+    pub fn sub_shl<const A: usize>(&mut self, a: &Fixed<A>, shift: u32) {
+        const { assert!(D >= A, "the accumulator is at least as long as a term") };
+        add_shifted(&mut self.0, &a.0, A, shift, true);
+    }
+}
+
+/// The zero bits below the lowest set bit of `x`, which is not zero.
+fn low_zeros(x: u32) -> u32 {
+    DIGIT - 1 - (x & 0u32.wrapping_sub(x)).leading_zeros()
 }
 
 /// `a · b` in the first `A + B` digits; the others are zero.
@@ -350,20 +369,20 @@ fn karatsuba<const A: usize, const B: usize>(out: &mut [u32; 2 * LONGEST], a: &[
     }
     let mut carry = 0i64;
     for i in 0..2 * h {
-        let sides = i64::from(low[i]) + i64::from(high[i]);
-        let cross = i64::from(cross[i]);
+        let sides = (low[i] as i64) + (high[i] as i64);
+        let cross = cross[i] as i64;
         let middle = if a_negative == b_negative {
             sides - cross
         } else {
             sides + cross
         };
-        let t = i64::from(out[h + i]) + middle + carry;
+        let t = (out[h + i] as i64) + middle + carry;
         out[h + i] = t as u32;
         carry = t >> DIGIT;
     }
     // The whole product is in range, so the carry dies out before the end.
     for i in 3 * h..4 * h {
-        let t = i64::from(out[i]) + carry;
+        let t = (out[i] as i64) + carry;
         out[i] = t as u32;
         carry = t >> DIGIT;
     }
@@ -393,7 +412,7 @@ fn halves_apart<const A: usize>(a: &[u32; A], h: usize) -> ([u32; LONGEST / 2], 
 
 /// `acc ± p[..n]·2^shift` (minus when `subtract` is set) in one pass, modulo 2^(32·D).
 #[inline(always)]
-fn add_shifted<const D: usize>(acc: &mut [u32; D], p: &[u32; 2 * LONGEST], n: usize, shift: u32, subtract: bool) {
+fn add_shifted<const D: usize, const P: usize>(acc: &mut [u32; D], p: &[u32; P], n: usize, shift: u32, subtract: bool) {
     let (whole, part) = ((shift / DIGIT) as usize, shift % DIGIT);
     // `spill`: the bits of the digit before that the shift moved into this one. `carry`: the carry, or the borrow.
     let (mut spill, mut carry) = (0u64, 0u64);
