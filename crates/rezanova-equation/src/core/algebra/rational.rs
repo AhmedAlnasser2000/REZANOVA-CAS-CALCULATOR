@@ -321,6 +321,10 @@ mod tests {
                     let free = &mut Ctx::new(u64::MAX, u64::MAX);
                     let value = in_steps(op, free, a, b).unwrap();
                     let (work, allocation) = free.usage();
+                    // Without limits first: at a limit, a sum that is too high would only never be charged.
+                    let unlimited = &mut Ctx::new(u64::MAX, u64::MAX);
+                    assert_eq!(now(op, unlimited, a, b).unwrap(), value, "{op}: {a:?} {b:?}");
+                    assert_eq!(unlimited.usage(), free.usage(), "{op}: {a:?} {b:?}");
                     for n in 0..=work + allocation + 1 {
                         let (w, l) = if n <= work {
                             (n, allocation)
@@ -335,7 +339,6 @@ mod tests {
                         let used = |c: &Ctx| (c.usage(), c.stopped());
                         assert_eq!(used(old), used(new), "{at}");
                     }
-                    assert_eq!(now(op, &mut Ctx::new(work, allocation), a, b).unwrap(), value);
                 }
             }
         }

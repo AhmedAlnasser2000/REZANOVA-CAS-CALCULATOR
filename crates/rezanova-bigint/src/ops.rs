@@ -151,6 +151,12 @@ impl BigInt {
         if self.is_zero() || bits == 0 {
             return self.clone();
         }
+        if let Some(v) = self.to_i64()
+            && bits < u64::from(v.unsigned_abs().leading_zeros())
+        {
+            // |v| · 2^bits stays below 2^63.
+            return BigInt::from(v << bits);
+        }
         let (neg, mag) = self.parts();
         BigInt::from_parts(neg, nat::shift::shl(mag.slice(), bits))
     }
@@ -159,6 +165,10 @@ impl BigInt {
     pub fn shr_floor(&self, bits: u64) -> BigInt {
         if bits == 0 || self.is_zero() {
             return self.clone();
+        }
+        if let Some(v) = self.to_i64() {
+            // An i64 shifted right by 63 or more is 0 or −1.
+            return BigInt::from(v >> if bits < 63 { bits } else { 63 });
         }
         let (neg, mag) = self.parts();
         let q = nat::shift::shr(mag.slice(), bits);

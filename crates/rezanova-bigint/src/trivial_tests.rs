@@ -41,6 +41,18 @@ fn old_gcd(a: &BigInt, b: &BigInt) -> BigInt {
     BigInt::from_parts(false, gcd_mag(GcdTier::Lehmer, am.slice(), bm.slice(), false))
 }
 
+fn old_left_shift(a: &BigInt, bits: u64) -> BigInt {
+    let (neg, mag) = a.parts();
+    BigInt::from_parts(neg, nat::shift::shl(mag.slice(), bits))
+}
+
+fn old_right_shift(a: &BigInt, bits: u64) -> BigInt {
+    let (neg, mag) = a.parts();
+    let q = nat::shift::shr(mag.slice(), bits);
+    let up = neg && nat::shift::low_bits_nonzero(mag.slice(), bits);
+    BigInt::from_parts(neg, if up { nat::add::add_limb(&q, 1) } else { q })
+}
+
 /// The gcd of two words until 2026-12-24.
 fn old_gcd_u64(mut a: u64, mut b: u64) -> u64 {
     if a == 0 {
@@ -104,6 +116,14 @@ fn every_operation_gives_what_it_gave_before() {
         }
         assert_eq!(a.square(), old_product(a, a), "{a} squared");
         assert_eq!(a - a, BigInt::ZERO);
+        for bits in (0..140).chain([1 << 20]) {
+            assert_eq!(a.shl(bits), old_left_shift(a, bits), "{a} << {bits}");
+        }
+        for bits in (0..260).chain([1 << 20, 1 << 37, u64::MAX]) {
+            assert_eq!(a.shr_floor(bits), old_right_shift(a, bits), "{a} >> {bits}");
+        }
+        assert_eq!(a.is_even(), nat::bit(a.parts().1.slice(), 0) == BigInt::ZERO.is_odd());
+        assert_eq!(a.is_odd(), !a.is_even());
     }
 }
 

@@ -169,7 +169,7 @@ impl BigInt {
     /// Whether the value is even.
     pub fn is_even(&self) -> bool {
         match &self.0 {
-            Repr::Small(v) => v & 1 == 0,
+            Repr::Small(v) => *v & 1 == 0,
             Repr::Large { mag, .. } => mag[0] & 1 == 0,
         }
     }
