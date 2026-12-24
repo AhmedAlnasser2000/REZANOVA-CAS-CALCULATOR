@@ -151,3 +151,106 @@ index 7adcd953..fce6b1fd 100644
  }
 
 ```
+
+## The chosen design, as measured (throwaway)
+
+Simple lists with the reviewer's sizes and growing chunks (`gemini-review-check.md`). The real crate is written anew from the plan; this stays as evidence.
+
+```rust
+const SIZES: [u16; 21] = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512];
+const INDEX: [u8; 65] = {
+    let mut t = [0u8; 65];
+    let (mut i, mut c) = (1, 1);
+    while i < 65 {
+        while (SIZES[c] as usize) < i * 8 { c += 1; }
+        t[i] = c as u8;
+        i += 1;
+    }
+    t
+};
+#[inline(always)]
+fn class(layout: &Layout) -> usize {
+    if layout.size() <= 512 && layout.align() <= 8 { INDEX[layout.size().div_ceil(8)] as usize } else { 0 }
+}
+
+use core::ptr::null_mut;
+static mut FREE: [*mut u8; 21] = [null_mut(); 21];
+static mut NEXT: *mut u8 = null_mut();
+static mut LEFT: usize = 0;
+static mut GROW: usize = 4096 - 128;
+#[cold]
+#[inline(never)]
+unsafe fn carve(c: usize) -> *mut u8 { unsafe {
+    let size = SIZES[c] as usize;
+    if LEFT < size {
+        while LEFT >= 8 {
+            let mut k = INDEX[(LEFT / 8).min(64)] as usize;
+            if SIZES[k] as usize > LEFT { k -= 1; }
+            let p = NEXT;
+            *(p as *mut *mut u8) = FREE[k];
+            FREE[k] = p;
+            NEXT = NEXT.add(SIZES[k] as usize);
+            LEFT -= SIZES[k] as usize;
+        }
+        let chunk = System.alloc(Layout::from_size_align_unchecked(GROW, 8));
+        if chunk.is_null() { OUT_OF_MEMORY.store(true, Ordering::Relaxed); return chunk; }
+        NEXT = chunk;
+        LEFT = GROW;
+        if GROW < 65408 { GROW = (GROW + 128) * 2 - 128; }
+    }
+    let p = NEXT;
+    NEXT = NEXT.add(size);
+    LEFT -= size;
+    p
+} }
+#[inline(always)]
+unsafe fn take(c: usize) -> *mut u8 { unsafe {
+    let p = FREE[c];
+    if p.is_null() { return carve(c); }
+    FREE[c] = *(p as *mut *mut u8);
+    p
+} }
+#[inline(always)]
+unsafe fn give(p: *mut u8, c: usize) { unsafe { *(p as *mut *mut u8) = FREE[c]; FREE[c] = p; } }
+
+unsafe impl GlobalAlloc for Watched {
+    #[inline]
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 { unsafe {
+        let c = class(&layout);
+        if c != 0 { return take(c); }
+        let p = System.alloc(layout);
+        if p.is_null() { OUT_OF_MEMORY.store(true, Ordering::Relaxed); }
+        p
+    } }
+    #[inline]
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 { unsafe {
+        let c = class(&layout);
+        if c != 0 {
+            let p = take(c);
+            if !p.is_null() { core::ptr::write_bytes(p, 0, layout.size()); }
+            return p;
+        }
+        let p = System.alloc_zeroed(layout);
+        if p.is_null() { OUT_OF_MEMORY.store(true, Ordering::Relaxed); }
+        p
+    } }
+    #[inline]
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) { unsafe {
+        let c = class(&layout);
+        if c != 0 { give(ptr, c) } else { System.dealloc(ptr, layout) }
+    } }
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 { unsafe {
+        let new = Layout::from_size_align_unchecked(new_size, layout.align());
+        let (from, to) = (class(&layout), class(&new));
+        if from == 0 && to == 0 {
+            let p = System.realloc(ptr, layout, new_size);
+            if p.is_null() { OUT_OF_MEMORY.store(true, Ordering::Relaxed); }
+            return p;
+        }
+        if from == to { return ptr; }
+        let p = self.alloc(new);
+        if !p.is_null() { core::ptr::copy_nonoverlapping(ptr, p, layout.size().min(new_size)); self.dealloc(ptr, layout); }
+        p
+    } }
+}
+```
