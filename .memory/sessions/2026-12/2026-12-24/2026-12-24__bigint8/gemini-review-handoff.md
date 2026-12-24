@@ -131,22 +131,28 @@ At 871 coefficients of 512 bits: 269 ms by small products, 11.7 ms by one big pr
 | Centre 1, 128 bits | 0.36 million | 55% | 47% |
 | Centre 1, 512 bits | 0.73 million | 67% | 58% |
 
-The size differences double at every step. In steps 1 to 4 all products lie in blocks of 128 or more, in steps 13 to 23 none. So both methods seem to be needed: one big product early, small sums late. Its estimate for one pass, with big products for blocks of 64 or more and small sums for the rest: 12.2 ms with today's `BigInt` against 1.6 ms with variant A at 128 bits; 59.6 against 30.4 ms at 512 bits.
+The size differences double at every step. In steps 1 to 4 all products lie in blocks of 128 or more, in steps 13 to 23 none. So both methods seem to be needed: one big product early, small sums late. What is left for small sums in one pass, when blocks of 64 or more use one big product. These are its counts times the speeds of section 5.3, without packing and radii:
+
+| | Products left for small sums | Today's `BigInt` | The small type |
+|---|---|---|---|
+| 128 bits, centre 0 / centre 1 | 136,000 / 164,000 | 18.7 / 22.6 ms | 3.7 / 4.5 ms |
+| 512 bits, centre 0 / centre 1 | 186,000 / 243,000 | 73 / 95 ms | 45 / 59 ms |
+
 
 ### 5.3 Sums with exponents
 
 The terms of a real sum are a·b·2ᵉ. Nanoseconds per product, e from 0 to 190 and known only at run time:
 
-| Words | No exponents (variant A) | Whole words: operands one word longer, word offset per term | Bit shift per term, on the product | Bit shift per term, on one operand |
-|---|---|---|---|---|
-| 1 | 3.7 | 13.1 | **12.5** | 13.6 |
-| 2 | 13.2 | 29.9 | 27.8 | **27.2** |
-| 3 | 32.2 | 49.9 | 47.8 | **46.7** |
-| 4 | 45.3 | 75.6 | 74.2 | **69.6** |
-| 6 | 94.0 | 148.6 | **132.6** | 139.9 |
-| 8 | 186.2 | 256.7 | **243.8** | 252.4 |
+| Words | Today's `BigInt` | Fixed, bit shift on the product | Fixed, bit shift on one operand | Fixed, whole-word offset, operands one word longer | Best gain |
+|---|---|---|---|---|---|
+| 1 | 119 | **12.5** | 13.6 | 13.1 | 9.5× |
+| 2 | 138 | 27.8 | **27.2** | 29.9 | 5.1× |
+| 3 | 166 | 47.8 | **46.7** | 49.9 | 3.6× |
+| 4 | 197 | 74.0 | **69.5** | 75.6 | 2.8× |
+| 6 | 281 | **132.6** | 138.5 | 148.6 | 2.1× |
+| 8 | 393 | **243.8** | 252 to 274 | 256.7 | **1.6×** |
 
-A bit shift for each term is as fast as whole-word alignment or up to 9% faster.
+**These are the figures that count,** because real sums have exponents: 9.5× at 1 word, down to 1.6× at 8. A bit shift for each term is as fast as whole-word alignment or up to 9% faster.
 
 ### 5.4 Today's app gains almost nothing
 
@@ -161,7 +167,7 @@ After the allocator, memory work inside the big-integer crate is at most about 4
   3. generic in the number of digits, with one name per size in words: fast and provable, but the number of digits differs between builds;
   4. one type per size from a macro: fast and provable, more code.
 
-  We lean to 3.
+  We lean to 3. The numerics session has tried it with the tool and can work with it.
 - **Operations without allocation:** add and subtract with the carry returned, compare, bit length, trailing zeros, shifts with "was any lost bit set?", `mul` (W × M words into W + M, checked at compile time), `add_mul` and `sub_mul` into a wider accumulator, conversions. Later: quotient with remainder and floor square root, up to 16 words by 8.
 - **A shared work meter first:** a trait `charge(&mut self, cost) -> Result<(), Stop>`, called before each operation, so that three crates do not each keep their own.
 
@@ -199,7 +205,7 @@ After the allocator, memory work inside the big-integer crate is at most about 4
 2. **Uneven coefficients.** How are blocks chosen well when exponents vary a lot (Johansson 2017, or something newer)? For typical polynomials whose roots are being isolated, how long are the blocks usually? Is the count in section 5.2 plausible for discriminants of plane curves, and is "within 3p + 512 bits" a sensible limit for a block? Can a scaling x → 2ᵏ·x, or one per block, make blocks longer, and at what cost in the error bounds?
 3. **Squaring.** P(x)·P(−x) = E(x²)² − x²·O(x²)², with E and O the even and odd parts. That needs two squarings of half the degree instead of one product. Does it move the crossover for either method?
 4. **The error bounds.** With balls, the radii need a product of their own. Is a rounded-up radius product in floating point (`f64` with an outward margin) sound and standard here, or should it be exact integers too?
-5. **The kernel.** Is variant A the best we can do on wasm32 without wide multiplication? Would Comba (column by column with a three-word accumulator), a 29- or 30-bit digit with late carries, or operand scanning with two accumulators beat it at 2, 4 and 8 words? Why was our SIMD version slower, and what would a good one look like?
+5. **The kernel.** Is variant A the best we can do on wasm32 without wide multiplication? Would Comba (column by column with a three-word accumulator), a 29- or 30-bit digit with late carries, or operand scanning with two accumulators beat it at 2, 4 and 8 words? At 8 words we gain only 1.6× with exponents, and we want more. Why was our SIMD version slower, and what would a good one look like?
 6. **Variant C at 3 words** is 1.5× faster than A, but slower at 2, 4 and 6. Is that likely real (how the compiler unrolls), or a trap of our measurement?
 7. **Code size.** Generic sizes multiply code. Which is better in WebAssembly: one copy per size, a few sizes (2, 4, 8 words), or one loop with a length and storage of fixed capacity?
 8. **Subtraction.** Sums contain terms of both signs. Two accumulators (plus and minus) and one subtraction at the end, two's complement, or columns of signed `i64`?

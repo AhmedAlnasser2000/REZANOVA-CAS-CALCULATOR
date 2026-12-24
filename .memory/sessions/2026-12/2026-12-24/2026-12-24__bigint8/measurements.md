@@ -56,22 +56,28 @@ From `bigint8-reply.md` in the numerics N0 dossier, not checked here. **Not Grap
 | Centre 1, 128 bits | 0.36 million | 55% | 47% |
 | Centre 1, 512 bits | 0.73 million | 67% | 58% |
 
-The size differences double at every step: 100% of the products of steps 1 to 4 are in blocks of 128 or more, and none of those of steps 13 to 23. Its estimate for one pass, when blocks of 64 or more use one big product and the rest small sums: 12.2 ms with today's `BigInt` against 1.6 ms with variant A at 128 bits, and 59.6 against 30.4 ms at 512 bits.
+The size differences double at every step: 100% of the products of steps 1 to 4 are in blocks of 128 or more, and none of those of steps 13 to 23. What is left for small sums when blocks of 64 or more use one big product: its counts times the speeds of §2b, without packing and radii. (Its first estimate used speeds without exponents and promised more.)
+
+| | Products left for small sums | Today's `BigInt` | The small type |
+|---|---|---|---|
+| 128 bits, centre 0 / centre 1 | 136,000 / 164,000 | 18.7 / 22.6 ms | 3.7 / 4.5 ms |
+| 512 bits, centre 0 / centre 1 | 186,000 / 243,000 | 73 / 95 ms | 45 / 59 ms |
+
 
 ## 2b. Sums with exponents, nanoseconds per product
 
 Each term is a·b·2ᵉ with e from 0 to 190, known only at run time; 256 terms; all forms equal to the exact sum:
 
-| Words | No exponents (variant A) | Whole words: operands one word longer, word offset per term | Bit shift per term, on the product | Bit shift per term, on one operand |
-|---|---|---|---|---|
-| 1 | 3.7 | 13.1 | **12.5** | 13.6 |
-| 2 | 13.2 | 29.9 | 27.8 | **27.2** |
-| 3 | 32.2 | 49.9 | 47.8 | **46.7** |
-| 4 | 45.3 | 75.6 | 74.2 | **69.6** |
-| 6 | 94.0 | 148.6 | **132.6** | 139.9 |
-| 8 | 186.2 | 256.7 | **243.8** | 252.4 |
+| Words | Today's `BigInt` | Fixed, bit shift on the product | Fixed, bit shift on one operand | Fixed, whole-word offset, operands one word longer | Best gain |
+|---|---|---|---|---|---|
+| 1 | 119 | **12.5** | 13.6 | 13.1 | 9.5× |
+| 2 | 138 | 27.8 | **27.2** | 29.9 | 5.1× |
+| 3 | 166 | 47.8 | **46.7** | 49.9 | 3.6× |
+| 4 | 197 | 74.0 | **69.5** | 75.6 | 2.8× |
+| 6 | 281 | **132.6** | 138.5 | 148.6 | 2.1× |
+| 8 | 393 | **243.8** | 252 to 274 | 256.7 | **1.6×** |
 
-Two runs agreed within 3%, except 3 and 6 words of the first column (32 to 46 and 94 to 132 ns). A bit shift for each term is as fast as whole words or up to 9% faster, and it needs no longer operands.
+`BigInt` is equally fast when it shifts the operand. In one of two runs the machine was disturbed at 3 and 4 words, for all forms alike; the gains agreed within 5%, except 8 words on one operand. A bit shift for each term is as fast as whole words or up to 9% faster, and it needs no longer operands.
 
 ## 2c. Digits read by two indexes, `a[i / 2][i % 2]`
 

@@ -22,9 +22,9 @@ Status: **draft. It waits for an outside review (Gemini, on the owner's request)
 
 ## 1. What the measurements say
 
-- **The gain is real:** sums of products run 21× faster at 1 word and 2× at 8. The numerics session asked us to stop below 1.5×.
+- **The gain is real, and smallest at the top:** sums of products with exponents run 9.5× faster at 1 word, 5× at 2, 2.8× at 4 and 1.6× at 8. The numerics session asked us to stop below 1.5×, so 8 words are close to the limit. (Without exponents the figures are 21× to 2×.)
 - **But a better way exists for long, even polynomials:** one big product beats even the new type from blocks of about 32 to 128 coefficients upward (`measurements.md` §2), and `BigInt` can do it today. For numerics' largest case, degree 870, it is 5 to 23 times faster if the coefficients can stay in one block.
-- **So the new type matters** for uneven polynomials that must be cut into short blocks, for single ball operations, and for low degrees. The numerics session counted it on a polynomial of the same kind as Graphing's (`measurements.md` §2a): 55 to 86% of the products lie in blocks of 64 or more, the rest in short ones. So its N3 needs **both** methods, and by its estimate the new type still saves 12.2 → 1.6 ms (128 bits) and 59.6 → 30.4 ms (512 bits) for a pass. Graphing's own 18 polynomials exist only on the owner's computer and should confirm this.
+- **So the new type matters** for uneven polynomials that must be cut into short blocks, for single ball operations, and for low degrees. The numerics session counted it on a polynomial of the same kind as Graphing's (`measurements.md` §2a): 55 to 86% of the products lie in blocks of 64 or more, the rest in short ones. So its N3 needs **both** methods, and the new type still saves 18.7 → 3.7 ms (128 bits) and 73 → 45 ms (512 bits) for a pass, as an estimate. Graphing's own 18 polynomials exist only on the owner's computer and should confirm this.
 
 ## 2. Design (draft)
 
@@ -35,7 +35,7 @@ Status: **draft. It waits for an outside review (Gemini, on the owner's request)
   - generic in the number of **digits**, `Fixed<const D: usize>`, with one name per size in words (`Fixed4 = Fixed<{ digits(4) }>`): fast and accepted, but the number of digits differs between builds, which a user who is generic in the size must not depend on;
   - one type per size from a macro: fast and accepted, more code to prove.
 
-  The session leans to the third way. It is asked in the outside review.
+  The session leans to the third way, and the numerics session has confirmed that its crate and its proof tool can live with it. It needs a name for each size and each accumulator width, a public constant with the size in 64-bit words, and every shift and length in bits, so that no digit is ever named. It is asked in the outside review.
 - **Operations,** none of which allocates:
   - add and subtract with the carry returned; compare; bit length; trailing zeros;
   - shifts, with "was any lost bit set?";
@@ -71,5 +71,6 @@ Status: **draft. It waits for an outside review (Gemini, on the owner's request)
 
 - **The count of block lengths rests on made-up polynomials.** The real ones may differ.
 - **Generic sizes multiply code** in a module that uses many of them. Measured in task 6 and in numerics.
+- **At 8 words the gain is only 1.6×.** If the finished code does not reach 1.5× there, the type stops at 6 words or the kernel changes first.
 - **Three functions are proved now** (`mul_basecase_into`, `mul_limb_add_in_place`, `mul_add2`; branch `claude/numerics-n0`). Changing one breaks its proof, so the numerics session is told first. This gate does not need to change them.
 - **The crate is published.** A public type cannot be taken back lightly, so its first version stays small (D2).
