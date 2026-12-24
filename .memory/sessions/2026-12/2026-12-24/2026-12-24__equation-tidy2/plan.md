@@ -152,8 +152,16 @@ Being planned (the first pull request is merged). The owner's decisions are in `
 | Chandrasekhar-7 | 448 | 7 | 236,654 | 6,845 | 18,682,689 | 218,494 |
 | Bacillus | 120 | 10 | 44,893 | 2,874 | 3,129,056 | 141,173 |
 
-- **Katsura-7** stops at the work limit after its preview, while the answer is written and read back. Expected to pass once each polynomial is read once; not measured.
+- **Katsura-7** stopped at the work limit while its preview was laid out (solved after 11.1 billion units). With the savings below it finishes with 19.5 of 20 billion: 336 roots, 8 polynomials of degree up to 126, 346,088 values, 7,753 once, 240,627 bytes.
+- **Where the work goes:** reading the roots back (all roots isolated again, the complex ones too, once per root) and each root's digits found six times. A trial that asks only for the real roots, reads each polynomial once and finds digits and position once gives the same documents and rows for eight problems: Bacillus 11.9 → 3.2 billion units, Katsura-6 2.2 → 0.8, d1 10.6 → 6.8, Chandrasekhar-7 9.2 → 6.4, S₆ 0.43 → 0.40.
+- **Drawing by terms:** the longest polynomial (34,060 characters) takes 170 ms whole and 155 ms by terms, with 5 ms for the slowest term (Node).
 - **The rows are not bounded today.** The three styles of Chandrasekhar-7 are 97 MB of text, and d1, which is shown today, has 9.8 MB.
 - **The page** (Chromium, from delivery to drawn): S₆ 4.4 s, Katsura-5 5.6 s, Katsura-6 20.4 s; with each polynomial written once 0.6 s, 0.8 s, 1.6 s. Chandrasekhar-7 takes 4.3 s that way, and 1.4 s with long polynomials folded.
 - **Recorded answers that repeat a polynomial in their text:** 49; 3 with one longer than 40 characters.
 - **Also in this task:** `test:affected` must select the tests that use the built engine when a Rust crate changes.
+
+**The work, in four tasks** (nothing is built before the owner approves the design in `tidy2-spec.md`, Part 5):
+- [ ] **5a. The engine stores and reads each polynomial once.** `result.rs` (the list, a root's number), `result_read.rs` (read once, real roots only for real roots), `presentation` (digits and position once per root), the TypeScript types and validator, the comparison tools. A converter writes every new recorded document out in the old form and compares it with the old one. Tampered lists are refused.
+- [ ] **5b. The rows.** Names, the closing list, references, terms and degree for folding, both copies, and the message for an answer that is too large. Planted mistakes for each rule.
+- [ ] **5c. The page.** Rows in steps, the Show chip (Show, Loading, Hide), tapping a name, wrapping. Browser tests with the largest answers at 1280 and 390 pixels that fail on a step above 100 ms.
+- [ ] **5d. Close.** The list of changed texts for the owner, then the records; the Guide; `test:affected`; all checks **including the golden corpus and every step of `ci-linux`**; the pull request on the owner's word, with the two golden texts.

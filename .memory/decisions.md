@@ -5064,7 +5064,8 @@
   - **Part 5, after the measurements** (owner, 2026-12-24, by dialog):
     - **Size limit:** "Keep today's limit (Recommended)", in place of the design's own higher limit for Equation. Each polynomial stored once brings the known problems under it. If Katsura-7 needs more, the session comes back with its numbers.
     - **Very long polynomials** (over about 300 characters): folded, with Show. "when revealing we shouldn't let the screen freeze the app while showing a loading sign in the chip so user doesn't think something crashed".
-    - **How a shared polynomial is shown:** open. The owner asked for a mock and an explanation (private page "Polynomial names mock").
+    - **How a shared polynomial is shown:** "option 1 is best", after a mock (private page "Polynomial names mock"): a name such as p₁ for a polynomial that two or more roots share and that is longer than 40 characters, written once at the end. Not chosen: a name for every shared one; a heading with its roots below.
+    - **The fix for main's `ci-linux`** (two golden texts) goes into part 5's pull request: "We will put the fixes with part 5 pr".
 - 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES-STUDY: the study of six reference tools, an outside review, and the owner's decisions for `rezanova-primes`. The roadmap follows.
   - **The study**, at the owner's word ("Study then review"):
     - PARI/GP 2.19.1, YAFU 3.1.9, FLINT (development head), GMP-ECM 7.0.5, primecount 9.1 and primesieve 13.0 were built and run live, and their sources read, for notes only;
