@@ -5117,3 +5117,24 @@
   - **Why:** the numerics session's written request (`bigint-request.md` in its dossier, on `claude/numerics-plan`) names numbers of 1 to 8 words without allocation as the only item that holds it up, before its gate N3.
   - **Its other requests:** one shared work-meter trait, adding and subtracting in place, high, low and middle products defined exactly, faster square roots (BIGINT7), and transform reuse and product trees later. None has a date. Proposed, not decided: the meter trait is BIGINT8's first step.
   - **Answers between sessions** ("Yes, answer directly"): the bigint session answers factual questions from the owner's other sessions directly and tells him what it said. Decisions stay with him.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Two rules for the shared certified-numerics crate, from Graphing's X2 request (owner, in the numerics session's brief: "Two points in it are not in our records yet, so record them").
+  - **Work cost:** every operation has a fixed, versioned work cost, charged before it runs. X2's two methods take equal turns counted in work, so every browser must count the same.
+  - **Review:** Graphing reviews the interface of each part it uses. Integration, the first user, reviews the interface as before.
+  - **Decided the same day, in a dialog on the session's proposals:**
+    - **Radii have 30-bit mantissas** ("30 bits"), not the 32 of Graphing's prototype. On Graphing's heaviest shape both proved the same balls, and 30 bits took 8–10% less time in Chrome's long sums.
+    - **What "first release" means** ("Build yes, show no"): workspaces may build on a part once it has its written proof and tests; the app shows no answer that rests on it until its machine check passes. **Replaced later the same day**, below.
+    - **Order** ("Graphing X2 first"): after the common base, X2's parts, then the constants and functions for Integration.
+    - **Name:** `rezanova-numerics`.
+  - **Decided after the outside review (Gemini), in plan mode; the plan was then approved:**
+    - **"Everything in each gate":** a gate closes only when all its code is machine-checked, and its part is released then. The separate check gates N5 and N10 are dropped. The session had recommended only the core rules in each gate; the cost is that X2 starts later.
+    - **"All sizes in N8":** tables, prime logarithms and bit-burst together.
+    - **"One tool each":** the numerics and primes crates choose their proof tools separately.
+    - **Commits:** the session commits and pushes to its own branch freely and asks before every pull request.
+  - **Decided for gate N0, whose specification was then approved** (`docs/architecture/numerics/n0-spec.md`):
+    - **Outside libraries for proofs** ("i allow you to install external libraries to run lean, only if you never include them in our src code because we use them for internal testing and records not to be shipped with us"). This covers both tools. It is an exception to the core's rule against outside libraries, for checking proofs only.
+    - **Proof checks:** a CI job of its own that runs only when the numerics code, its proofs or the parts of bigint they rely on change.
+    - **Trials:** Lean with Aeneas and Rocq with hax at the same time, one subagent per tool. If the ready-built Mathlib is blocked, the session asks instead of building it.
+    - **Records pull request:** now, before N0's own.
+  - **Follows from an earlier decision:** Graphing's K2 stays its own (this day's Graphing entry), so the binary64 layer in the findings' build order (`certified-numerics-findings-2026-12.md` §4) is not planned.
+  - **Recorded in:** `AGENTS.md` (**Sharing**), the approved roadmap `docs/architecture/numerics/numerics-roadmap.md`, the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-plan/`.

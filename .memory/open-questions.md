@@ -280,3 +280,13 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Who machine-checks multiplication?** The numerics crate is to be fully machine-checked. Cheap runtime checks such as q·d + r = n still multiply, and in WebAssembly products use Karatsuba from 31 digits (about 1,000 bits), inside that crate's own range. So Karatsuba, and Toom above 380 digits, need a proof or a stated limit.
   - **For the numerics session's design:** Graphing asks for 32-bit radius mantissas (`x2-numerics-needs.md` §3) where the design says 30. The accuracy promised near zeros needs a stated size for each function.
   - **Integration's fraction GCDs:** the note is in the BIGINT5 dossier; the owner passes it to the Integration session.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The numerics crate: open after its plan was approved (`docs/architecture/numerics/numerics-roadmap.md`; nothing is built).
+  - **For the owner, at the end of gate N0:** which proof tool, and whether `rezanova-bigint`'s basic operations and Karatsuba are proved first or named as a stated assumption (this also answers "Who machine-checks multiplication?" above).
+  - **For Graphing, through the owner:**
+    - Does its prototype already use even/odd squaring in the Graeffe step, and partial Taylor shifts near clusters? This tells how much of the cover's 7.1 s can still be saved.
+    - Does it accept the turn rule of the roadmap's §3 (run the method whose total would be smaller after its next step)?
+    - Before gate N3: the 18 benchmark polynomials and the prototype's times.
+  - **For Integration, before gate N6:** a short note with its functions, constants, precisions and how close to zero.
+  - **For the bigint and primes sessions:** one shared work-meter trait instead of one per crate (`bigint-request.md`, item 1).
+    - The bigint session's answer (2026-12-24, by message): it proposes the trait as BIGINT8's first step. The owner put BIGINT8 right after BIGINT5 (`decisions.md`, 2026-12-24). It measures the gain first and tells us if it is under about 1.5×.
