@@ -13,6 +13,10 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 - `CITATION.cff` gives the author's ORCID iD, and `TRADEMARK.md` states that the R logo and the coast backgrounds were made with AI image tools, with no copyright claimed in them and their use governed by the trademark policy.
 - Versions up to and including v0.3.0 were released under the MIT License, and those releases stay under it.
 
+### Changed — Faster integrals and equations
+
+- Integrals are solved about 2.8 times faster on typical problems and 1.8 times on heavy ones; equations 1.13 and 1.06 times (measured in Chromium). Most of the numbers are small whole numbers, and the engines no longer do the full work of fractions for them. Answers are unchanged.
+
 ### Added — rezanova-bigint on crates.io
 
 - The `rezanova-bigint` crate (REZANOVA's arbitrary-precision integers) is ready to publish to crates.io as version 0.1.0, with its own README, `LICENSE` and `NOTICE`, and a minimum supported Rust version of 1.88 that CI tests. It is the only crate of the workspace that is published.
