@@ -1,0 +1,91 @@
+# N2: rounding, radii and balls (`rezanova-numerics`)
+
+Date: 2026-12-24. Status: **draft for the outside review. Nothing is built, and nothing here is approved.** The owner approves the final version with N2's second plan. Plan: [numerics-roadmap.md](numerics-roadmap.md). Kind: `backend`. Evidence: `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n2/` (`trials.md`).
+
+## 1. What N2 delivers
+
+- **`Ball`:** a middle and a radius. The exact value always lies inside.
+- **`Rounded`:** a rounded number without an error bound, a type of its own. Integration's L² step uses it.
+- **Long sums of products,** rounded once, for Graphing's X2 and Integration's lattice stages.
+- **Bounds of log₂|x|** to q bits, for Graphing's hull.
+
+**Owner's decisions (2026-12-24):** `Rounded` is offered as a separate type; dividing by a ball that contains 0 is an error; square roots move to N6; this draft goes to an outside review before the plan.
+
+**Not in N2:** square roots, elementary functions, a "no information" ball (nothing in N2 would produce one), polynomials (N3), a path without memory allocation for single operations (N3), decimal text.
+
+## 2. Rounding
+
+`rnd(x, p)` is the multiple of 2^(top(x) − p) nearest to x. In a tie the even multiple is taken. `up` and `down` round the size of x up or down instead. A number of at most p bits stays as it is. p runs from 2 to `MAX_BITS`. top(x) is defined by 2^(top(x) − 1) ≤ |x| < 2^top(x).
+
+- **The error is known from sizes:** err(x, p) = 0 if x has at most p bits, otherwise 2^(top(x) − p − 1).
+- **Every single operation is the exact result rounded once,** quotients included.
+- **Far-apart numbers.** Let a be odd·2^e and K = min(e, top(a) − p − 2). If top(b) ≤ K, then a + b rounds like a ± 2^(K − 1) with b's sign, in all three directions. So a gap of 10^12 bits costs nothing.
+- **Quotients:** the numerator is shifted until the quotient has at least p + 2 bits. A remainder that is not 0 sets one more bit below them; then `rnd` decides rightly.
+
+## 3. The radius
+
+`Radius` is 0, or k·2^f with 2^29 ≤ k < 2^30 and |f| < 2^62. `up30(x)` is the smallest radius not below x, `dn30(x)` the largest one not above it. Every radius below is written with `up30` and `dn30` of exact values, so each has exactly one right answer.
+
+## 4. Balls
+
+x = (a, r) and y = (b, s) are middle and radius. e is the exact result of the middles; the new middle is always rnd(e, p).
+
+| Operation | New radius |
+|---|---|
+| x ± y | up30( up30(r + s) + err ) |
+| x · y | up30( up30( up30(A·s) + up30(up30(B + s)·r) ) + err ), with A = up30(\|a\|), B = up30(\|b\|) |
+| x ÷ y | **error `ZeroDivisor` if \|b\| ≤ s.** Otherwise up30( up30( up30(r + up30(Q·s)) ÷ dn30(\|b\| − s) ) + err ), with Q = up30(\|new middle\| + err) |
+| n ÷ d for integers | err; the error `ZeroDivisor` for d = 0 |
+| rounding x to p bits | up30(r + err) |
+| −x, x·2^k | the same radius, scaled |
+
+Exact balls (radius 0) stay exact whenever the result fits in p bits.
+
+- **Sign:** + or − if |a| > r, 0 if a = r = 0, otherwise undecided.
+- **Comparison:** decided if |b − a| > up30(r + s), or if both are the same exact number; otherwise undecided.
+- **log₂:** `log2_low(x, q)` and `log2_high(x, q)` are multiples of 2^−(q+1), below log₂(|a| − r) and above log₂(|a| + r) by at most 2^−q. They come from q + 1 squarings of a number of q + 6 bits, rounded down or up. The lower one is `None` if the ball contains 0.
+
+## 5. Long sums of products
+
+`sum_of_products` gives a ball for start ± Σ xᵢ·yᵢ. The start counts as one more product, with 1. n is the number of all products; the exponents may lie 10^12 apart.
+
+1. **The window.** E is the largest top(aᵢ) + top(bᵢ) over products that are not 0, and g the bit length of n. The window ends at L = E − p − g − 2.
+2. **The middles.** Each exact product is cut toward zero to a multiple of 2^L and added, without rounding. A product with top(aᵢ) + top(bᵢ) ≤ L is not multiplied at all. c counts the products that lost something. The sum S has fewer than p + 2g + 3 bits.
+3. **The radii.** Each part Aᵢ·sᵢ, Bᵢ·rᵢ and rᵢ·sᵢ is rounded up to a multiple of one unit, 2^(F − 31), where 2^F bounds every part. The sum of the units fits in 64 bits for up to 2^30 products.
+4. **The end.** The new middle is rnd(S, p), the new radius up30( up30( up30(radii) + up30(c·2^L) ) + err ).
+
+**What is promised for the middle:** it differs from the exact sum by at most 2^(E − p − 2) + err. After strong cancellation that is much against the sum itself, and the radius says so.
+
+**The memory of the window is our choice, not part of the answer:** fixed memory up to 512 bits, `BigInt` above. Both give the same number (tried; to be proved).
+
+## 6. Rounded numbers
+
+`Rounded` holds one exact number and hides where it came from. It never turns into a ball by itself; the user asks for its exact value.
+
+- +, −, ×, ÷ with p: the exact result rounded once. ÷ by 0: `ZeroDivisor`.
+- `sum_of_products`: §5 without radii. **It is not the exact sum rounded once;** the bound of §5 holds.
+- To the nearest integer (ties to even), from an integer, comparison, ⌊log₂|x|⌋.
+
+## 7. The cost
+
+As in N1: range from sizes, one charge, then the work. `ZeroDivisor` is known before the charge. Version 0 until N4.
+
+**Open:** the price of a long sum needs one look at all sizes, n steps, before anything is charged.
+
+## 8. What is proved
+
+- For every operation: the program equals its reference, for every valid input and every meter; a refusal comes before the work.
+- **Inside:** for all real numbers u in x and v in y, u ∘ v lies in the result.
+- **Not too wide:** the radius is at most (1 + 2^−20) times the bound without radius rounding, stated with the conditions on p and n that make it true.
+- The same answers with 64-bit and 32-bit digits, and with both kinds of window.
+- **Bigint, step B2:** add, subtract and basic division on digits now; `BigInt`'s own operators after BIGINT9.
+
+## 9. What is tested
+
+- The references tried first in Python against exact fractions (`trials.md`): done for this draft.
+- Golden files from Python on four builds; endpoints of balls; ties; full cancellation; gaps of 10^12; every limit from both sides.
+- Planted mistakes: a radius rounded down, half the rounding error, a missing r·s, the divisor's size without its radius, cut products not counted.
+
+## 10. Speed
+
+The final targets come with the second plan. From the trials: a long sum in the window at 64 and 128 bits takes about half the time of the same sum of bare `BigInt` products, and at 512 bits about the same.
