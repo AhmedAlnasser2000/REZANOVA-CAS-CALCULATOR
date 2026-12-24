@@ -38,6 +38,22 @@
    - Such a range is enough: what holds for every p in it holds for π.
    - B16, D23 and D03 are slow (126, 12 and 4 seconds), and each of them is linear in some unknown, or becomes so once an equation is factored. Substituting a linear unknown is planned for W3 (W2 decisions 36 and 41).
 
+## The papers' own problems (added after the owner brought them)
+
+Systems with the extra row of experiment 1; times native.
+
+| Problem | Today | Seconds |
+| --- | --- | --- |
+| x² + y² = 1, uy = vx | right; 3 cases, 2 are enough | 0.5 |
+| vxy + ux² + x = 0, uy² + x² = 0 | right, "tested"; 9 cases, 4 are enough | 1.5 |
+| (y + 1)x = s, (x + 1)y = s | right; 5 cases, 2 are enough: y is written as s/(x + 1), whose denominator can vanish | 0.4 |
+| Triangle with side a, height h, circumradius R (Yang and Xia) | stopped at the work limit | 5.3 |
+| Collins and Johnson (Hong) | right; numbered roots where signs are enough | 0.4 |
+| Solotareff (Hong) | right: (a, b) = (1, −11/27) | 3.3 |
+| ∀x: x⁴ + px² + qx + r ≥ 0 (Hong) | right; 8 rows, 5 sign conditions are enough | 0.4 |
+
+**To look at in W3a:** the triangle problem uses up the 2·10¹⁰ units in 5 s, where other problems need 105 to 130 s for them. A unit is charged there for much less time, as A10 is charged too little.
+
 ## The 167 problems of groups A to F
 
 | Id | Rows | Unknowns | Today | Seconds |

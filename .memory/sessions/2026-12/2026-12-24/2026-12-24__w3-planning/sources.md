@@ -30,16 +30,23 @@ Lazard and Rouillier 2007; Kapur, Sun and Wang 2010 and 2013; Weispfenning 1994 
 | Košta, Sturm, Better Answers to Real Questions | arXiv:1501.05098 | C |
 | Scharager and others, Verified Quadratic Virtual Substitution for Real Arithmetic | arXiv:2105.14183 | C, D |
 
+## Brought by the owner on 2026-12-24, and read
+
+| Paper | Read | What it gives W3 |
+| --- | --- | --- |
+| Hong, Simple solution formula construction in cylindrical algebraic decomposition based quantifier elimination, ISSAC 1992 | all but the printed long formulas | Conditions as signs of projection polynomials, kept few by three-valued logic minimization. 5 conditions in place of 401 for the quartic problem. Can fail when two different cells have the same signs |
+| Brown, Solution Formula Construction for Truth Invariant CAD's, thesis, 1999 | §1.5–1.6, §2.3, §4.1–4.2 and 4.6, §5.2–5.3, §7.2, §7.5.2 | When the signs are not enough: derivatives of the few polynomials in conflict, one at a time (chapter 4). A fast choice by covering, one cell at a time (§5.2). Shared conditions written once (§5.3). Numbered roots as conditions, always possible (chapter 7). The quartic problem is not definable by McCallum's smaller projection |
+| Yang, Xia, Real Solution Classification for Parametric Semi-Algebraic Systems, 2005 | all | Border polynomial (Theorem 6), and a larger set whose signs always give the number of solutions away from the boundary (Theorem 9). On the boundary: add it as an equation and repeat. A test problem where the border polynomial alone is not enough |
+| Chen, Golubitsky, Lemaire, Moreno Maza, Pan, Comprehensive Triangular Decomposition, 2007 | the talk's slides (the file is the talk, not the paper) | A complete division of the letters, over an algebraically closed field. Making the parts disjoint is the expensive step. Three small test systems |
+
+Their problems were run through today's solver (`measurement.md`), and three published answers were tested with exact arithmetic at 4,000 points each: no difference.
+
 ## Not reachable from here; the owner offered to bring them (2026-12-24)
 
 This session's network does not allow these sites, and ScienceDirect refuses automated readers.
 
 | Paper | Where | For |
 | --- | --- | --- |
-| Brown, Solution Formula Construction for Truth Invariant CAD's, thesis, 1999 | usna.edu/Users/cs/wcbrown/research/Thesis.html | **A3, first** |
-| Hong, Simple solution formula construction in cylindrical algebraic decomposition based quantifier elimination, ISSAC 1992 | ACM | **A3, first** |
-| Chen, Golubitsky, Lemaire, Moreno Maza, Pan, Comprehensive Triangular Decomposition, CASC 2007, 73–101 | csd.uwo.ca/~mmorenom/Publications/MorenoMaza-CASC-2007.pdf | **A2, first** |
-| Yang, Xia, Real Solution Classification for Parametric Semi-Algebraic Systems, 2005 | math.pku.edu.cn/teachers/xiabc/html/papers/A3L.pdf | **A2 and A3, first** |
 | McCallum, Weispfenning, Deciding polynomial-transcendental problems, J. Symbolic Comput. 47, 2012, 16–31 | ScienceDirect | B, later |
 | Weispfenning, Quantifier Elimination for Real Algebra: the Quadratic Case and Beyond, AAECC 8, 1997 | Springer | C, later |
 | Košta, New Concepts for Real Quantifier Elimination by Virtual Substitution, thesis | Saarland University | C, later |
