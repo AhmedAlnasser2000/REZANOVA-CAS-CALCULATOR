@@ -6,8 +6,9 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4, in order. **This fi
 
 | Gate | What it does | Status |
 |---|---|---|
-| **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration. It replaces SPIKE1. How to use it: `benchmarks/core/README.md`. | built, waiting for its pull request |
-| **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results, then every switch point measured again. | approved, starts after CORE-BENCH1 merges |
+| **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration. It replaces SPIKE1. How to use it: `benchmarks/core/README.md`. | merged, 2026-12-24 (`66fdb7a5`) |
+| **CORE-ALLOC1** | A fast allocator for small memory blocks, in a small shared crate for the Equation and Integration modules. Not bigint code: the core benchmark's profile showed 15–20% of the time in memory work. A prototype made typed Equation problems 1.43× faster. | next; the design is out for review |
+| **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results, then every switch point measured again. | approved, after CORE-ALLOC1 (owner, 2026-12-24). Every part is measured again first, and only the parts that pay are kept |
 | ~~BIGINT6~~ | **Not used.** The loops and half-GCD had this name for a few hours on 2026-12-24. The owner folded them into BIGINT5, so the switch points are measured once instead of twice. The number is not given to another gate. | folded into BIGINT5 |
 | **BIGINT7** | Fast square roots, k-th roots and perfect powers. | proposed |
 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. | proposed |
@@ -34,7 +35,9 @@ Before the owner approved this list, the session proposed other numbers. Nothing
 | Division, exact division, modular powers | BIGINT10 | BIGINT11 |
 | Product and remainder trees | BIGINT11 | BIGINT12 |
 
-## Why GCD comes first
+## Why GCD comes first in the bigint work
+
+**Since the core benchmark (2026-12-24)** the picture is smaller than this section says: GCD is 5% of typed Equation problems, 16% of heavy ones, 21% of typed Integration and 50% of heavy Integration, and the faster GCD gained at most a few percent on them. The allocator goes first for that reason.
 
 A profile of real problems (2026-12-24, native test build with 32-bit digits) puts 48–61% of the time in GCD for the Gröbner cases and 51–68% for four heavy Integration problems. Multiplication and memory cost much less there.
 

@@ -227,3 +227,13 @@
   source: chat-2026-12-24-bigint-session
   canonical_targets: .memory/decisions.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__core-bench1/
   notes: "commit and push to your branch freely, ask before pull requests. ask me also where needed". It covers this session's own branch (`claude/zen-keller-ydb5is` and its later gate branches), not `main`, and replaces "asked before each commit" in the plans' approval above.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: CORE-ALLOC1 (a small-block allocator) comes before BIGINT5, in one small shared crate owned by the bigint session. The crate may use `unsafe`. The design itself is not approved yet.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/decisions.md; docs/architecture/bigint/bigint-roadmap.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__core-alloc1/
+  notes: Two dialog answers, "Allocator first" and "One small shared crate". The second question said that an allocator cannot be written without `unsafe`.
