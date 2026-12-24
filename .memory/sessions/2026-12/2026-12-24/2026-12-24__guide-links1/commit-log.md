@@ -17,4 +17,5 @@
 
 Branch `claude/guide-links1`, from `main` at `cbf191c0`.
 
-- The design for the owner's approval, and the closing records of EQUATION-TIDY2 (records only)
+- The design for the owner's approval, and the closing records of EQUATION-TIDY2 (`523c9dcd`, records only)
+- Both tasks: the workspaces without Guide links, and the Guide, its control list and the tests brought up to date

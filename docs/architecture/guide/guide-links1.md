@@ -1,6 +1,6 @@
 # GUIDE-LINKS1: the workspaces without Guide links
 
-Date: 2026-12-24. Status: **design, waiting for the owner's approval.** The last small gate before W3 ([roadmap](../equation/equation-phase2-roadmap.md)).
+Date: 2026-12-24. Status: **approved by the owner and built on 2026-12-24; its pull request opens on the owner's word.** The last small gate before W3 ([roadmap](../equation/equation-phase2-roadmap.md)).
 
 ## Attribution
 - primary_agent: claude
@@ -37,7 +37,7 @@ That is 28 links and the Notebook entry. The messages themselves stay, word for 
 - **The Guide:** its articles, search, symbols, bookmarks and pictures.
 - **The way in:** Open Guide Page in the Menu, the only one.
 - **Inside the articles:** Copy Input, Open in New Tab and Try it here.
-- **Help for messages:** the Guide's search finds every message that had an Explain link and opens its section. A unit test and a browser test hold this.
+- **Help for messages:** the Guide's search finds every message that had an Explain link and opens its section. A unit test and a browser test hold this. The Guide's chapter on itself now says so: "To find out what a message means, type it into the Guide's search."
 - **The page strips** above Graphing and Notebook stay out. Graphing's logo and name are in its status bar, and Notebook shows its title four times without the strip.
 
 ## The owner's decisions (2026-12-24, by dialog, with now-and-after pictures)
@@ -53,8 +53,8 @@ Everything that only served the links is deleted, not hidden: `GuideLink`, `Guid
 
 Two tasks, one pull request:
 
-1. **The workspaces.** The links, the card, the entry and the code behind them. Each page's own tests, and pictures at 1280 and 390 pixels.
-2. **The Guide and the checks.** The article "Read, try and return" and two sentences elsewhere no longer describe the links. The control list loses their entries, so the census fails if one comes back. The browser tests of the links go; the search test stays.
+1. [x] **The workspaces.** The links, the card, the entry and the code behind them. Each page's own tests, and pictures at 1280 and 390 pixels.
+2. [x] **The Guide and the checks.** The article "Read, try and return" and two sentences elsewhere no longer describe the links. The control list loses their entries, so the census fails if one comes back. The browser tests of the links go; the search test stays.
 
 ## Tests
 

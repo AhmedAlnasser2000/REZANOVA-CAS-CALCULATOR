@@ -9,7 +9,6 @@ import {
   createMathClipboardEnvelope,
 } from '../lib/clipboard';
 import { MathEditor, MathEditorContainment } from './MathEditor';
-import { GuideLinkContext } from '../app/shell/guide-link-context';
 
 describe('MathEditor typing behavior', () => {
   it('disables smart superscript auto-exit so exponent typing stays intentional', () => {
@@ -419,26 +418,6 @@ describe('MathEditor typing behavior', () => {
     );
 
     expect(screen.getByTestId('math-editor')).not.toBe(firstField);
-  });
-
-  it('explains an editor crash from the Guide', () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    function BrokenEditor() {
-      throw new Error('mathlive render failed');
-      return null;
-    }
-    const openGuide = vi.fn();
-    try {
-      render(
-        <GuideLinkContext.Provider value={openGuide}>
-          <MathEditorContainment onRestart={vi.fn()} resetKey={0}><BrokenEditor /></MathEditorContainment>
-        </GuideLinkContext.Provider>,
-      );
-      fireEvent.click(screen.getByRole('button', { name: 'Explain' }));
-      expect(openGuide).toHaveBeenCalledWith('settings', 'runtime');
-    } finally {
-      consoleError.mockRestore();
-    }
   });
 
   it('contains render failures and exposes the editor restart action', async () => {
