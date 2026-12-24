@@ -27,6 +27,7 @@
 - `test:affected` did not select the tests that use the built engine when a Rust crate changes.
 - The app made its notation setting anew at every render, so every formula on the page was drawn again.
 - A step of drawing could grow to twice what it should be (131 ms). Steps are now sized by the speed of the one before.
+- The picture test of GUIDE8 (`e2e/guide8.spec.ts`) could fail on a busy computer: it took a drawing for finished when two looks half a second apart agreed. It now waits until the drawing matches.
 
 ## Calls of mine the owner may overturn
 - A polynomial of more than 300 characters gets a name also when only one row uses it.
@@ -36,5 +37,4 @@
 ## Remaining
 - The pull request on the owner's word, its CI, then the owner's merge.
 - Later gates: three shifts of large numbers that charge no work, cheaper factoring, and the points in `open-questions.md`.
-- `e2e/guide8.spec.ts` (GUIDE8) can fail on a busy computer: it takes a drawing for finished when two looks half a second apart agree. It passes alone.
 - The 56 parked slow runs keep their old records until their own gate. The website's stored examples show the old texts until they are generated again.

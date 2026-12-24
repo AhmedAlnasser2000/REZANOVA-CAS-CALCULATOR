@@ -16,7 +16,7 @@ The checks of parts 1 to 4 are in `plan.md`, Task 4. All of these ran on 2026-12
 
 | Check | Result |
 | --- | --- |
-| Equation's library tests | 553 passed, with 64-bit and with 32-bit digits; 17 more optimised at each size |
+| Equation's library tests | 553 passed, with 64-bit and with 32-bit digits; the 4 heavy ones passed optimised, at each size |
 | Lints and format | clean for 64-bit digits, 32-bit digits and both WebAssembly builds |
 | Recorded answers | 5,695 match natively at both digit sizes and in both WebAssembly builds, with the same totals of work and memory everywhere |
 | Stored form | 384 recorded answers change it; each one, written out again, equals the old one |
@@ -25,7 +25,7 @@ The checks of parts 1 to 4 are in `plan.md`, Task 4. All of these ran on 2026-12
 | Eight large problems | all shown within today's limit; S₆ also solved in the real browser, and its 64 values equal ±√2 ± √3 ± √5 ± √7 ± √11 ± √13 within 5·10⁻⁷ (before the merge) |
 | Selected unit and page tests | 434 and 191 passed; Notebook's and Integration's own suites are left to CI |
 | Golden corpus | 16 of 16 |
-| Browser, Chromium | Equation, status, tidy, large answers, security policy, offline use, canaries, History, every Guide spec: passed. `guide8` failed once beside a full Rust run and passed alone |
+| Browser, Chromium | Equation, status, tidy, large answers, security policy, offline use, canaries, History, every Guide spec: passed. `guide8`'s picture test had failed twice on a busy computer; it now waits for the finished drawing, passes three of three on a busy one, and still fails for a changed picture |
 | Static checks of `ci-linux` | 23 of 23, and the printed-fragments, result-intent and freshness checks |
 | Mistakes planted in the engine | 28 of 30 caught at first. One got a test (an interval that holds several roots). One is harmless (an empty number is refused at the next step) |
 | Mistakes planted in the page | 12 of 19 caught at first. Five got tests. Two are harmless (one has no effect, one only draws more slowly) |
