@@ -66,3 +66,10 @@ A browser compiles each function of a module when it is first called, and a bett
 - **Integration starts its engine when its tab opens,** as Equation does. Before this gate it waited for the first solve.
 - The two practice problems are in `src/lib/wasm-engine/rehearsal.ts`. A test solves each with the real engine, so a change of the request format cannot make them useless unnoticed.
 - `node tools/first-solve.mjs` measures the first solve without and with it.
+
+**Later visits.** Browsers keep compiled code between visits only for a module compiled straight from its response. The loader (`src/lib/wasm-engine/module.ts`) now does that, and compiles the bytes as before where a browser or server does not allow it. It works through the app's service worker too.
+
+| Equation, 4 typed problems, no rehearsal, Chromium | From bytes (before) | From the response |
+|---|---|---|
+| First solve on a later visit | 59 ms | 22 ms |
+| The same, served by a service worker | 63 ms | 18 ms |

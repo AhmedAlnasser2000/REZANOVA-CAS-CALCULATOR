@@ -6,12 +6,12 @@
  * them. This file imports nothing, so tools/first-solve.mjs can read it too.
  */
 
-/** x² = 2 over the reals. */
+/** ln x = 2 over the reals: among five typed problems it prepared the most code for others. */
 export const EQUATION_REHEARSAL = {
   name: 'solve',
   input: JSON.stringify({
-    rows: [{ kind: 'relation', json: ['Equal', ['Power', 'x', 2], 2], symbols: ['x'], signs: ['eq'], source: 0 }],
-    input: [{ math: 'x^2=2' }], targets: ['x'], domain: 'real', limits: { work: 20_000_000_000, allocation: 1_000_000_000_000 }, digits: 6,
+    rows: [{ kind: 'relation', json: ['Equal', ['Ln', 'x'], 2], symbols: ['x'], signs: ['eq'], source: 0 }],
+    input: [{ math: '\\ln x=2' }], targets: ['x'], domain: 'real', limits: { work: 20_000_000_000, allocation: 1_000_000_000_000 }, digits: 6,
   }),
 } as const;
 
