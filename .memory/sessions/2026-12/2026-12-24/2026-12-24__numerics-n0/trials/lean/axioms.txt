@@ -1,0 +1,4 @@
+'RoundShr.round_shr_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RadMul.rad_mul_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExpSeries.exp_series_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MulBasecase.mul_basecase_into_spec' depends on axioms: [propext, Classical.choice, Quot.sound]

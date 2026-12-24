@@ -105,6 +105,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "rezanova-numerics"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+]
+
+[[package]]
+name = "rezanova-numerics-check"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+ "rezanova-numerics",
+]
+
+[[package]]
 name = "rezanova-primes"
 version = "0.1.0"
 dependencies = [
