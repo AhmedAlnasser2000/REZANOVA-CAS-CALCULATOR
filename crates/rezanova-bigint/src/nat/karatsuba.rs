@@ -26,17 +26,21 @@ pub fn cmp_unnormalized(x: &[Limb], y: &[Limb]) -> Ordering {
 }
 
 /// `out = |x − y|` over `out.len()` digits (`x.len(), y.len() ≤ out.len()`); returns whether `x < y`.
+#[allow(
+    clippy::needless_range_loop,
+    reason = "by index, so that the proof tool (Lean with Aeneas) can read it"
+)]
 pub fn abs_diff_into(out: &mut [Limb], x: &[Limb], y: &[Limb]) -> bool {
     let less = cmp_unnormalized(x, y) == Ordering::Less;
     let (big, small) = if less { (y, x) } else { (x, y) };
     let mut borrow = 0;
-    for (i, d) in out.iter_mut().enumerate() {
+    for i in 0..out.len() {
         let (r, b) = sub_borrow(
             big.get(i).copied().unwrap_or(0),
             small.get(i).copied().unwrap_or(0),
             borrow,
         );
-        *d = r;
+        out[i] = r;
         borrow = b;
     }
     debug_assert_eq!(borrow, 0);
@@ -44,14 +48,18 @@ pub fn abs_diff_into(out: &mut [Limb], x: &[Limb], y: &[Limb]) -> bool {
 }
 
 /// `acc −= b` in place (`acc ≥ b` as numbers; `b.len() ≤ acc.len()`).
+#[allow(
+    clippy::needless_range_loop,
+    reason = "by index, so that the proof tool (Lean with Aeneas) can read it"
+)]
 pub fn sub_in_place(acc: &mut [Limb], b: &[Limb]) {
     let mut borrow = 0;
-    for (i, slot) in acc.iter_mut().enumerate() {
+    for i in 0..acc.len() {
         if i >= b.len() && borrow == 0 {
             break;
         }
-        let (d, br) = sub_borrow(*slot, b.get(i).copied().unwrap_or(0), borrow);
-        *slot = d;
+        let (d, br) = sub_borrow(acc[i], b.get(i).copied().unwrap_or(0), borrow);
+        acc[i] = d;
         borrow = br;
     }
     debug_assert_eq!(borrow, 0);

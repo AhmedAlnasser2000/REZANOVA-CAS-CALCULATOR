@@ -284,14 +284,14 @@ impl<const D: usize> Fixed<D> {
     #[inline]
     pub fn add_mul<const A: usize, const B: usize>(&mut self, a: &Fixed<A>, b: &Fixed<B>, shift: u32) {
         const { assert!(D >= A + B, "the accumulator is at least as long as a product") };
-        add_shifted::<false, D>(&mut self.0, &product(&a.0, &b.0), A + B, shift);
+        add_shifted(&mut self.0, &product(&a.0, &b.0), A + B, shift, false);
     }
 
     /// Subtracts `a · b · 2^shift`, modulo 2^`BITS`: [`add_mul`](Self::add_mul) with the other sign.
     #[inline]
     pub fn sub_mul<const A: usize, const B: usize>(&mut self, a: &Fixed<A>, b: &Fixed<B>, shift: u32) {
         const { assert!(D >= A + B, "the accumulator is at least as long as a product") };
-        add_shifted::<true, D>(&mut self.0, &product(&a.0, &b.0), A + B, shift);
+        add_shifted(&mut self.0, &product(&a.0, &b.0), A + B, shift, true);
     }
 }
 
@@ -391,9 +391,9 @@ fn halves_apart<const A: usize>(a: &[u32; A], h: usize) -> ([u32; LONGEST / 2], 
     (out, negative)
 }
 
-/// `acc ± p[..n]·2^shift` in one pass, modulo 2^(32·D).
+/// `acc ± p[..n]·2^shift` (minus when `subtract` is set) in one pass, modulo 2^(32·D).
 #[inline(always)]
-fn add_shifted<const SUBTRACT: bool, const D: usize>(acc: &mut [u32; D], p: &[u32; 2 * LONGEST], n: usize, shift: u32) {
+fn add_shifted<const D: usize>(acc: &mut [u32; D], p: &[u32; 2 * LONGEST], n: usize, shift: u32, subtract: bool) {
     let (whole, part) = ((shift / DIGIT) as usize, shift % DIGIT);
     // `spill`: the bits of the digit before that the shift moved into this one. `carry`: the carry, or the borrow.
     let (mut spill, mut carry) = (0u64, 0u64);
@@ -401,14 +401,14 @@ fn add_shifted<const SUBTRACT: bool, const D: usize>(acc: &mut [u32; D], p: &[u3
     while k < n && whole + k < D {
         let v = u64::from(p[k]) << part | spill;
         spill = v >> DIGIT;
-        let t = step::<SUBTRACT>(acc[whole + k], v & MASK, carry);
+        let t = step(acc[whole + k], v & MASK, carry, subtract);
         acc[whole + k] = t as u32;
         carry = (t >> DIGIT) & 1;
         k += 1;
     }
     let mut i = whole.saturating_add(n);
     while i < D && (spill | carry) != 0 {
-        let t = step::<SUBTRACT>(acc[i], spill, carry);
+        let t = step(acc[i], spill, carry, subtract);
         acc[i] = t as u32;
         carry = (t >> DIGIT) & 1;
         spill = 0;
@@ -418,8 +418,8 @@ fn add_shifted<const SUBTRACT: bool, const D: usize>(acc: &mut [u32; D], p: &[u3
 
 /// `x ± (v + carry)`: the new digit in the low half, the carry or borrow in the bit above it.
 #[inline(always)]
-fn step<const SUBTRACT: bool>(x: u32, v: u64, carry: u64) -> u64 {
-    if SUBTRACT {
+fn step(x: u32, v: u64, carry: u64, subtract: bool) -> u64 {
+    if subtract {
         u64::from(x).wrapping_sub(v).wrapping_sub(carry)
     } else {
         u64::from(x) + v + carry
