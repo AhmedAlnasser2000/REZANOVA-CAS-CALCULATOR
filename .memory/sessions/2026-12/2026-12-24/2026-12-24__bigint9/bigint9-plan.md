@@ -14,7 +14,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Status: **final draft, after the outside review (`gemini-review-check.md`). It waits for the owner's approval.** Kind: `backend`. Two pull requests:
+Status: **approved by the owner, 2026-12-24** ("We did sent a handoff for Gemini for this right? If yes then option 1"; it was sent, and `gemini-review-check.md` is the checked answer). Kind: `backend`. Two pull requests:
 
 - **Part A, speed:** short cuts in `rezanova-bigint`, and a short path for whole numbers in the fractions of Integration and Equation. No interface changes.
 - **Part B, functions:** the additive public interface of `rezanova-bigint`.
