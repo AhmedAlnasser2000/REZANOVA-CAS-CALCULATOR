@@ -460,3 +460,15 @@ fn main() {
     }
 }
 ```
+
+## 7. The real polynomials
+
+The numerics session counted needed products on Graphing's 18 benchmark polynomials, with Graphing's own step counts and precisions (its message of 2026-12-24; the table is `x2-blocks.md` in its N1 dossier). It confirms §4's estimate, which came from made-up polynomials:
+
+| Polynomials | Needed products in blocks of 64 or more |
+|---|---|
+| Degree 870 (256 and 512 bits) | 86 to 87% |
+| Degree 512 | 92% |
+| Degree 90 and below, and the Mignotte-like ones (64 bits) | 0 to 4%: the small type does nearly everything |
+
+So its gate N3 needs both ways of multiplying. The heaviest case runs at 512 bits, the largest operand `Fixed` multiplies. These are counts, not times.
