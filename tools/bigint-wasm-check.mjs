@@ -577,6 +577,22 @@ expect('digit_bits', [], digits, [32n]);
 expect('unknown-op', [], r(call(99)), 'status 3');
 expect('bad-shape', [], r(call(1, I(1n))), 'status 2');
 
+// ---------- shifts longer than memory (BIGINT8): in WebAssembly the number of whole digits does not fit 32 bits ----------
+const FAR = [1n << 36n, (1n << 37n) - 1n, 1n << 37n, (1n << 37n) + 1n, (1n << 37n) + 33n, 1n << 40n, (1n << 64n) - 1n];
+for (const k of FAR) {
+  for (const a of [1n, -1n, 2n, -6n, (1n << 63n), -(1n << 64n), (1n << 200n) - 1n, -((1n << 200n) + 1n)]) {
+    expect('far-shr', [a, k], r(call(20, I(a), U(k))), [a < 0n ? -1n : 0n]);
+    [a < 0n ? -1n : 0n, a > 0n ? 1n : 0n, 0n, 0n].forEach((q, d) =>
+      expect('far-shr-round', [a, k, d], r(call(37, I(a), U(k), U(d))), [q, 1n]));
+  }
+}
+// A left shift that cannot fit stops the module instead of answering wrongly. These calls come last: they end with a trap.
+for (const k of FAR) {
+  let got = 'stopped';
+  try { got = `a number of ${bitLen(call(19, I(1n), U(k)).values[0])} bits`; } catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e; }
+  expect('far-shl', [k], got, 'stopped');
+}
+
 if (failed > 0) {
   console.error(`BigInt check FAILED: ${failed} of ${checks} checks failed (first ${failures.length} shown)`);
   for (const f of failures) console.error(JSON.stringify(f));

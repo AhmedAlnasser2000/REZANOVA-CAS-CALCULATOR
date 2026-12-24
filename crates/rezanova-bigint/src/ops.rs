@@ -112,6 +112,9 @@ impl BigInt {
     }
 
     /// `self · 2^bits`.
+    ///
+    /// # Panics
+    /// When the result does not fit in memory.
     pub fn shl(&self, bits: u64) -> BigInt {
         if self.is_zero() || bits == 0 {
             return self.clone();

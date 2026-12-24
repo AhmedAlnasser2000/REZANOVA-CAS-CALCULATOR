@@ -91,6 +91,6 @@ pub fn trailing_zeros(a: &[Limb]) -> u64 {
 #[inline]
 pub fn bit(a: &[Limb], k: u64) -> bool {
     let bits = u64::from(crate::limb::LIMB_BITS);
-    let i = (k / bits) as usize;
-    i < a.len() && (a[i] >> (k % bits)) & 1 == 1
+    // Compared in 64 bits: in WebAssembly a `usize` has 32.
+    k / bits < a.len() as u64 && (a[(k / bits) as usize] >> (k % bits)) & 1 == 1
 }

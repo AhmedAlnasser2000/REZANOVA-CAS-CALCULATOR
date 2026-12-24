@@ -10,11 +10,20 @@ use super::trim;
 use crate::limb::{LIMB_BITS, Limb};
 
 /// `a · 2^bits`.
+///
+/// # Panics
+/// When the result does not fit in memory.
 pub fn shl(a: &[Limb], bits: u64) -> Vec<Limb> {
     if a.is_empty() {
         return Vec::new();
     }
-    let digits = (bits / u64::from(LIMB_BITS)) as usize;
+    let digits = bits / u64::from(LIMB_BITS);
+    // In WebAssembly a `usize` has 32 bits, so the number of digits must be checked before it is one.
+    assert!(
+        digits < usize::MAX as u64 - a.len() as u64,
+        "the result of a left shift does not fit in memory"
+    );
+    let digits = digits as usize;
     let s = (bits % u64::from(LIMB_BITS)) as u32;
     let mut out = vec![0; digits + a.len() + 1];
     if s == 0 {
@@ -59,12 +68,21 @@ pub fn shr(a: &[Limb], bits: u64) -> Vec<Limb> {
 
 /// Whether any of the low `bits` bits of `a` is set.
 pub fn low_bits_nonzero(a: &[Limb], bits: u64) -> bool {
-    let digits = (bits / u64::from(LIMB_BITS)) as usize;
+    let digits = bits / u64::from(LIMB_BITS);
     let s = (bits % u64::from(LIMB_BITS)) as u32;
-    if a[..digits.min(a.len())].iter().any(|&d| d != 0) {
-        return true;
+    let whole = if digits < a.len() as u64 {
+        digits as usize
+    } else {
+        a.len()
+    };
+    let mut i = 0;
+    while i < whole {
+        if a[i] != 0 {
+            return true;
+        }
+        i += 1;
     }
-    digits < a.len() && s > 0 && a[digits] & ((1 << s) - 1) != 0
+    whole < a.len() && s > 0 && a[whole] & ((1 << s) - 1) != 0
 }
 
 /// `a` shifted left by `s < LIMB_BITS` bits into a buffer one digit longer (unnormalized), for division.
