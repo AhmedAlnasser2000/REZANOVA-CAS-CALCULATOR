@@ -5055,3 +5055,18 @@
     - G2b: the relative van Hoeij;
     - G2c: efactor.
   - **Fault 2's fix:** adds rank witnesses as new encodings, with old forms still decoded. No frozen record holds those kinds (traced by probes over 21 test binaries), so no frozen-data approval was needed.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A: the outside review of G1 and G2's plan checked; decision 22 (owner).
+  - **Decision 22 ("Yes, typed obligations"; "First item of G2a"):** decision 15 is amended. A Risch run also branches on facts that are not single nonzero tests: not in Z or Q, Q-linear independence, irreducibility over the constants, torsion by specialization.
+    - The conditions record gets four obligation kinds: nonzero; not in Z or Q; Q-linearly independent; algebraically independent.
+    - "Not elementary" is given only when all the obligations used are proved.
+    - Example, checked exactly: s₂ = log(17 + 12√2) = 2·log(3 + 2√2) = 2s₁, both admissible in G1.
+  - **Checked against the code:** the review's "Zheng unit bug" and "Zheng mixed with the coprime base" are already handled in G1 (Prop. 3.3's lattice; the Baker tier demands independence of all algebraic logs; separate bases). The handoff's wording was loose. F3 and F4 become explicit tests.
+  - **Adopted into G2's plan (spec §11, amended):**
+    - zero divisors mod p by splitting the modulus and CRT;
+    - the GCD certificate's preconditions;
+    - Yun square-free factorization and content extraction;
+    - a primitive-element bridge for several algebraic constants;
+    - denominators in the constants in efactor, and algebraic leading coefficients;
+    - separability at good points;
+    - fixtures F1 and F3–F12.

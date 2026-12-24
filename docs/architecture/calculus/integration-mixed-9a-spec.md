@@ -102,6 +102,21 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
     - G2b: the relative van Hoeij over number fields;
     - G2c: efactor over Q(c)(α) with its certificates.
 
+2026-12-24 (after the outside review of G1 and G2's plan, checked; scratch `g2/review2-check.md`):
+22. **Decision 15 is amended: typed obligations** (owner: "Yes, typed obligations"; built first in G2a, "First item of G2a").
+    - A Risch run also branches on facts that are not single nonzero tests:
+      - a constant that is not an integer or not rational (pole and degree bounds; ratios in the structure theorem);
+      - Q-linear independence (the structure theorem, residues);
+      - irreducibility over the constants;
+      - non-torsion over the symbolic constants, which holds at the true values only if they have no hidden relation.
+    - Example, checked exactly: s₁ = log(3 + 2√2) and s₂ = log(17 + 12√2) are both admissible in G1, but s₂ = 2s₁. ∫ e^{(s₂/s₁)·ln x + x} dx = (x² − 2x + 2)eˣ, yet a run would branch on "s₂/s₁ is not a positive integer".
+    - The conditions record holds four kinds of obligation:
+      - nonzero;
+      - not in Z or not in Q;
+      - Q-linearly independent;
+      - algebraically independent (for irreducibility and torsion by specialization).
+    - "Not elementary" is given only when every obligation the run used is proved; otherwise the answer is "undecided", naming it. Verified answers still need only the nonzero conditions (decision 13).
+
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
 - **The structure theorem with algebraic levels.** Bronstein's book, Theorem 9.3.1 (Risch 1979) and Corollary 9.3.1
@@ -157,7 +172,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | G0a (done 2026-12-24, §8) | Study, read-only, before the outside review: where each Rust layer assumes constants in Q or a number field and what it needs over Q(c₁, …), with sizes; the fixture corpus checked exactly (scratch); both constants methods over Q(c₁, …) tried on real cases; the independence table drafted; the review handoff refined with these results. | G0a report; the refined handoff. |
 | G0b (done 2026-12-24, §9) | The outside review checked against the literature: three papers' worth of leads read in full, each claim adopted, refined or dropped; the constants method and the independence table settled; the gate list changed (decision 14). | The G0 report (§8, §9); the list recorded the same day. |
 | G1 (built 2026-12-24, §10) | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
-| G2a (planned, §11) | The three faults in the existing multivariate factoring and proof code (owner, 2026-12-24: fixed here), with rank witnesses as new encodings, old forms still decoded, and no frozen record affected; the flat factorization's square-free step proved by one image; the sparse modular GCD over Q(c₁, …)(α) (Javadi–Monagan 2007 with Javadi's 2011 fixes), certified by cofactors and coprimality witnesses (decision 20). | The faults' regression tests; every factoring certificate over two or more inner variables replayed with producers refused and decoded; GCDs of degree 5 and more over Q(c)(α); factor-g1's certificates unchanged. |
+| G2a (planned, §11) | First, decision 22's typed obligations in G1's conditions record and certifier (not in Z or Q, Q-linear independence, algebraic independence; proofs from the coprime base, Zheng, Baker, Lindemann–Weierstrass and Nesterenko), with the review's fixtures F1, F3 and F4 as tests. Then the three faults in the existing multivariate factoring and proof code (owner, 2026-12-24: fixed here), with rank witnesses as new encodings, old forms still decoded, and no frozen record affected; the flat factorization's square-free step proved by one image; the sparse modular GCD over Q(c₁, …)(α) (Javadi–Monagan 2007 with Javadi's 2011 fixes), certified by cofactors and coprimality witnesses (decision 20). | The faults' regression tests; every factoring certificate over two or more inner variables replayed with producers refused and decoded; GCDs of degree 5 and more over Q(c)(α); factor-g1's certificates unchanged. |
 | G2b (planned, §11) | Integration's own relative van Hoeij factoring over number fields (Belabas 2004; decision 18) on its Hensel lifting and LLL, with replayable certificates. | Exact divisions and irreducibility certificates replayed; Φ_n(X+Y) and Swinnerton-Dyer families against Trager. |
 | G2c (planned, §11) | efactor over Q(c₁, …)(α) (Javadi–Monagan 2009; decision 19): a good integer point, G2b on the image, Hensel lifting back, recombination; irreducibility by degree patterns, a good point, or Trager's norm; Trager as fallback; wired into `SymbolicConstants` and `AlgebraicField<'_, SymbolicConstants>`. | The measured blow-ups passing (x^n − c beyond n = 5, norms of degree 16 and more, two constants), with times; certificates replayed; frozen vectors unchanged. |
 | G3 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; an algebraic level can be inserted below existing transcendental levels; algebraic levels proved irreducible over the algebraic closure of the constants (Capelli) and separable. | Laws, derivation checks, irreducibility certificates. |
@@ -423,6 +438,37 @@ Sources: `.task_tmp/integration-9a/g2/rust-study.md`, `g2/literature-notes.md` a
 
   Each sub-gate is reported before its commit.
 - **Expected costs:** measured per stage while building, with a stop-and-look limit. The study's baselines are x² − c in 1.9 ms, x⁵ − c in 268 ms, a degree-3 GCD over Q(c₁, c₂)(α) in about 1 ms, and norm factorizations in 15–400 ms once the square-free step is fixed.
+
+### G2's plan, amended after the outside review (2026-12-24)
+
+Checked point by point (scratch `g2/review2-check.md`; fixtures checked exactly in `g2/fixtures_review2.py`).
+- **G2a**
+  - Decision 22's typed obligations come first.
+  - **Zero divisors mod p** (p splitting a minimal polynomial) are routine: the modulus is split mod p and recombined by CRT. A level over K is never split on that evidence; a D5 split in place is only for a level not certified irreducible.
+  - **The GCD certificate's preconditions:**
+    - p prime;
+    - denominators and the tower's leading coefficients nonzero mod p;
+    - the tower relations satisfied by the chosen roots, which need not stay irreducible mod p;
+    - the leading coefficients in the witnessed variable preserved;
+    - gcd 1.
+
+    The witnesses also evaluate the other variables, so content can't hide (F10).
+  - **Square-free factorization over K[x₁, …]** by Yun's algorithm with the modular GCD, each part certified by one coprimality witness. Content is extracted before factoring, with a primitivity certificate.
+- **G2b**
+  - A primitive-element bridge for towers of several algebraic constants (F12).
+  - LLL in exact integer arithmetic.
+- **G2c**
+  - **Denominators in the constants** for orders that are not integrally closed (F6: x² − (c + 1) over α² = c³ + c² has factors with 1/c), by a defect bound or by rational function reconstruction.
+  - **Algebraic leading coefficients** cleared by the conjugate product (F7). Wang's leading-coefficient precomputation for few constants; sparse Hensel lifting (Monagan–Tuncer; Chen–Monagan, ISSAC 2023) to be read in full at G2c for more.
+  - **The specialized tower must stay a field** (F12 collapses at c = 2).
+  - **Irreducibility at a good point** requires separability (∂m_j/∂α_j ∉ 𝔓), which makes the local ring regular. V₄ cases (x⁴ − 10x² + 1, F8) fall back to Trager's norm with Abbott's certificate.
+- **Exit evidence gains** the review's fixtures F1 (adjusted), F3–F12. F2 (residues on an elliptic curve) is for G11.
+- **Already handled in G1, now made explicit as tests:**
+  - the unit case of Zheng's lattice (log(2 + √3) + log(2 − √3) refused);
+  - Zheng's roots kept apart from the coprime base;
+  - logarithms of positive reals only;
+  - signs used only when equal in every embedding.
+- **For G6:** a symbol log β for algebraic β needs a fixed embedding from its source expression.
 
 ## Attribution
 
