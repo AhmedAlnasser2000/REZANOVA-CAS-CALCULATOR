@@ -19,7 +19,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { createGunzip, createZstdDecompress } from 'node:zlib';
-import { compareProved, gapsIn, mathlibImports, parseProved, publicFunctions, storedTranslation, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
+import { compareProved, gapsIn, mathlibImports, hasTwin, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const project = path.join(root, 'proofs/numerics');
@@ -35,13 +35,18 @@ const MULTIPLICATION = '--start-from=crate::nat::mul::mul_basecase_into';
 /** What is translated: a file of proofs/numerics/Generated/, the crate, the Lean namespace, and Charon's arguments. */
 const UNITS = [
   { file: 'Numerics.lean', crate: 'rezanova-numerics', namespace: 'numerics', args: [] },
+  { file: 'Integer64.lean', crate: 'door', namespace: 'integer64', args: ['--start-from=crate::integers', ...THROUGH_THE_DOOR] },
+  { file: 'Integer32.lean', crate: 'door', namespace: 'integer32', args: ['--start-from=crate::integers', ...THROUGH_THE_DOOR, '--', '--features', 'limb32'] },
   { file: 'Meters.lean', crate: 'door', namespace: 'meters', args: ['--start-from=crate::meters', ...THROUGH_THE_DOOR] },
   { file: 'Bigint64.lean', crate: 'rezanova-bigint', namespace: 'bigint64', args: [MULTIPLICATION] },
   { file: 'Bigint32.lean', crate: 'rezanova-bigint', namespace: 'bigint32', args: [MULTIPLICATION, '--', '--features', 'limb32'] },
 ];
 /** The lists of what is proved: one for each translation that Lean cannot load beside another. */
-const LISTS = ['Proved.lean', 'ProvedBigint.lean'];
+const LISTS = ['Proved.lean', 'ProvedBigint.lean', 'ProvedInteger64.lean'];
 const OUR_FILES = ['lakefile.toml', 'lean-toolchain', 'lake-manifest.json', ...LISTS, 'Proofs'];
+
+/** The lists in the work folder, with the ones written for 32-bit digits. */
+const listsIn = (folder) => readdirSync(folder).filter((f) => /^Proved\w*\.lean$/u.test(f));
 
 /** Runs a program; returns its output, or throws with the end of it. */
 function run(command, args, options = {}) {
@@ -103,7 +108,7 @@ function fetchMathlib() {
     ...readdirSync(path.join(library, 'Aeneas'), { recursive: true }).map((f) => path.join(library, 'Aeneas', f)),
     ...readdirSync(library).map((f) => path.join(library, f)),
     ...readdirSync(path.join(work, 'Proofs')).map((f) => path.join(work, 'Proofs', f)),
-    ...LISTS.map((f) => path.join(work, f)),
+    ...listsIn(work).map((f) => path.join(work, f)),
   ].filter((f) => f.endsWith('.lean'));
   const parts = mathlibImports(files.map((f) => readFileSync(f, 'utf8')));
   const wanted = `${readFileSync(path.join(work, 'lake-manifest.json'), 'utf8')}${parts.join('\n')}\n`;
@@ -156,7 +161,13 @@ async function check({ crates = path.join(root, 'crates'), edit = (_, text) => t
     writeFileSync(path.join(work, 'Generated', file), storedTranslation(text));
   }
   for (const entry of OUR_FILES) cpSync(path.join(project, entry), path.join(work, entry), { recursive: true });
+  // The proofs for 32-bit digits are written from those for 64-bit digits.
   for (const file of [...LISTS, ...readdirSync(path.join(work, 'Proofs')).map((f) => `Proofs/${f}`)]) {
+    const twin = twinName(file);
+    const text = readFileSync(path.join(work, file), 'utf8');
+    if (twin && (LISTS.includes(file) || hasTwin(text))) writeFileSync(path.join(work, twin), twinText(text));
+  }
+  for (const file of [...listsIn(work), ...readdirSync(path.join(work, 'Proofs')).map((f) => `Proofs/${f}`)]) {
     const text = edit(file, readFileSync(path.join(work, file), 'utf8'));
     writeFileSync(path.join(work, file), text);
     errors.push(...gapsIn(file, text).map((g) => `a gap in our proofs: ${g}`));

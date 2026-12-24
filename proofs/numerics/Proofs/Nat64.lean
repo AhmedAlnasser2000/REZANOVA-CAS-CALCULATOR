@@ -14,7 +14,12 @@ set_option maxRecDepth 4096
 
 namespace Nat64
 
-/-! ### What depends on the digit size. Below this part, the text for 32-bit digits is the same. -/
+/-! ### The digit size
+
+`tools/proofs-check.mjs` writes the files for 32-bit digits from the files for 64-bit digits. It changes the names of the
+files and the lines between these two marks. `Word` is a 64-bit word at both sizes. -/
+
+-- <digit size>
 
 abbrev Digit := U64
 local notation "BITS" => 64
@@ -27,13 +32,18 @@ abbrev zeros_above (d : Digit) : U32 := core.num.U64.leading_zeros d
 abbrev negated (d : Digit) : Digit := core.num.U64.wrapping_sub core.num.U64.MIN d
 theorem negated_val (d : Digit) : (negated d).val = (2^BITS - d.val) % 2^BITS := by
   rw [negated, core.num.U64.wrapping_sub_val_eq, digit_size, show (core.num.U64.MIN).val = 0 from rfl, zero_add]
-theorem low_digit_spec (x : U64) : rezanova_bigint.limb.width.low_digit x ⦃ d => d.val = x.val % 2^BITS ⦄ := by
+theorem low_digit_spec (x : Word) : rezanova_bigint.limb.width.low_digit x ⦃ d => d.val = x.val % 2^BITS ⦄ := by
   unfold rezanova_bigint.limb.width.low_digit
-  rw [WP.spec_ok]; exact (Nat.mod_eq_of_lt x.hBounds).symm
+  rw [WP.spec_ok]
+  first | exact (Nat.mod_eq_of_lt x.hBounds).symm | exact UScalar.cast_val_eq _ _
 theorem to_u64_spec (d : Digit) : rezanova_bigint.limb.width.to_u64 d ⦃ r => r.val = d.val ⦄ := by
-  unfold rezanova_bigint.limb.width.to_u64; simp
+  unfold rezanova_bigint.limb.width.to_u64
+  refine (WP.spec_ok _).mpr ?_
+  first | rfl | exact core.convert.num.FromU64U32.from_val_eq d
 abbrev CloneDigit := core.clone.CloneU64
 theorem clone_digit (x : Digit) : CloneDigit.clone x = ok x := rfl
+abbrev EqDigit := core.cmp.PartialEqU64
+theorem eq_digit (x y : Digit) : EqDigit.eq x y = ok (decide (x = y)) := rfl
 theorem leading_zeros_eq (d : Digit) : core.num.U64.leading_zeros d = ⟨BitVec.leadingZeros d.bv⟩ := rfl
 
 theorem digit_max : UScalar.max UScalarTy.U64 = 2^BITS - 1 := by rw [UScalar.max_def]; rfl
@@ -46,22 +56,34 @@ theorem add_carry_spec (a b c : Digit) (hc : c.val ≤ 1) : rezanova_bigint.limb
   have ha := a.hBounds; have hb := b.hBounds
   simp only [digit_max, digit_size] at h1 h2
   rw [width] at ha hb
-  have t : (core.convert.num.FromU64Bool.from true).val = 1 := rfl
-  have f : (core.convert.num.FromU64Bool.from false).val = 0 := rfl
-  apply (WP.spec_ok ((core.num.U64.overflowing_add (core.num.U64.overflowing_add a b).1 c).1,
+  have cv : ∀ x : Bool, (core.convert.num.FromU64Bool.from x).val = if x = true then 1 else 0 := by
+    intro x; cases x <;> rfl
+  have key : (core.num.U64.overflowing_add (core.num.U64.overflowing_add a b).1 c).1.val +
+      2^BITS * (core.convert.num.FromU64Bool.from ((core.num.U64.overflowing_add a b).2 ||
+        (core.num.U64.overflowing_add (core.num.U64.overflowing_add a b).1 c).2)).val = a.val + b.val + c.val ∧
+      (core.convert.num.FromU64Bool.from ((core.num.U64.overflowing_add a b).2 ||
+        (core.num.U64.overflowing_add (core.num.U64.overflowing_add a b).1 c).2)).val ≤ 1 := by
+    rw [cv]
+    generalize core.num.U64.overflowing_add a b = p at h1 h2 ⊢
+    obtain ⟨s1, c1⟩ := p
+    dsimp only at h1 h2 ⊢
+    generalize core.num.U64.overflowing_add s1 c = p at h2 ⊢
+    obtain ⟨s2, c2⟩ := p
+    dsimp only at h2 ⊢
+    by_cases g1 : a.val + b.val > 2^BITS - 1 <;> by_cases g2 : s1.val + c.val > 2^BITS - 1
+    · rw [ite_eq_left g1] at h1; rw [ite_eq_left g2] at h2
+      obtain ⟨h1, rfl⟩ := h1; obtain ⟨h2, rfl⟩ := h2; exfalso; omega
+    · rw [ite_eq_left g1] at h1; rw [ite_eq_right g2] at h2
+      obtain ⟨h1, rfl⟩ := h1; obtain ⟨h2, rfl⟩ := h2; simp only [Bool.or_false, ↓reduceIte]; omega
+    · rw [ite_eq_right g1] at h1; rw [ite_eq_left g2] at h2
+      obtain ⟨h1, rfl⟩ := h1; obtain ⟨h2, rfl⟩ := h2; simp only [Bool.or_true, ↓reduceIte]; omega
+    · rw [ite_eq_right g1] at h1; rw [ite_eq_right g2] at h2
+      obtain ⟨h1, rfl⟩ := h1; obtain ⟨h2, rfl⟩ := h2; simp only [Bool.or_self, Bool.false_eq_true, ↓reduceIte]; omega
+  simp only [lift, bind_ok]
+  exact (WP.spec_ok ((core.num.U64.overflowing_add (core.num.U64.overflowing_add a b).1 c).1,
     core.convert.num.FromU64Bool.from ((core.num.U64.overflowing_add a b).2 ||
-      (core.num.U64.overflowing_add (core.num.U64.overflowing_add a b).1 c).2))).mpr
-  split at h1 <;> split at h2 <;> obtain ⟨h1, e1⟩ := h1 <;> obtain ⟨h2, e2⟩ := h2 <;> rw [e1, e2]
-  · exfalso; omega
-  · refine ⟨?_, le_of_eq t⟩
-    show _ + 2^BITS * (core.convert.num.FromU64Bool.from true).val = _
-    rw [t]; omega
-  · refine ⟨?_, le_of_eq t⟩
-    show _ + 2^BITS * (core.convert.num.FromU64Bool.from true).val = _
-    rw [t]; omega
-  · refine ⟨?_, by show (core.convert.num.FromU64Bool.from false).val ≤ 1; rw [f]; omega⟩
-    show _ + 2^BITS * (core.convert.num.FromU64Bool.from false).val = _
-    rw [f]; omega
+      (core.num.U64.overflowing_add (core.num.U64.overflowing_add a b).1 c).2))).mpr key
+-- </digit size>
 
 /-! ### One digit -/
 

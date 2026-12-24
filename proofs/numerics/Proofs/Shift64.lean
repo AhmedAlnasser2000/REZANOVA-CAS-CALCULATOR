@@ -12,9 +12,11 @@ open integer64 Bigint Digits
 set_option maxRecDepth 4096
 
 namespace Nat64
+-- <digit size>
 local notation "BITS" => 64
 local notation "ZERO" => 0#u64
 local notation "ONE" => 1#u64
+-- </digit size>
 
 /-! ### `shl` -/
 

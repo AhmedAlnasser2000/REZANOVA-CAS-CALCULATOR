@@ -1,12 +1,12 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Copyright (c) 2026 Ahmed Faisal Alnasser
 
-/- What our crate uses of `rezanova-bigint`, and the facts its proofs assume about it (ASSUMPTIONS.md, A1 to A6).
+/- What our crate uses of `rezanova-bigint`, and the facts its proofs use about it (ASSUMPTIONS.md, A1 to A6).
 
 The facts are one structure, `Facts`, about any set of operations `Ops`. So nothing here is a Lean axiom:
 - a theorem about our crate takes the facts as a hypothesis;
-- `Facts model` proves that the facts do not contradict each other (this file, at the end);
-- a later file proves facts about bigint's translated code, for both digit sizes, as its functions get proved.
+- `Model.lean` proves that the facts do not contradict each other;
+- `BigInt64.lean` proves the facts A1 to A4 about bigint's translated code, for both digit sizes.
 
 Every fact has a size limit. Without one, "addition is exact" and "the 64-bit length is exact" contradict each other. -/
 import Aeneas
@@ -41,10 +41,11 @@ structure Ops where
   mul : T → T → Result T
   div_rem : T → T → Result (Option (T × T))
 
-/-- The facts. `fine x` says that `x` is stored as `rezanova-bigint` stores its numbers and fits in a real memory
+/-- The facts of step B1, A1 to A4. They are proved about bigint's own code, for both digit sizes (`BigInt64.lean`).
+`fine x` says that `x` is stored as `rezanova-bigint` stores its numbers and fits in a real memory
 (below 2^50 bits); `val x` is the integer it stands for. An operation that makes a new number promises something only
 up to 2^30 bits, which is four times our crate's own limit. -/
-structure Facts (O : Ops) where
+structure Known (O : Ops) where
   val : O.T → ℤ
   fine : O.T → Prop
   size : ∀ {x}, fine x → bits (val x) < 2^50
@@ -69,6 +70,9 @@ structure Facts (O : Ops) where
   shl : ∀ {x} {k : U64}, fine x → bits (val x) + k.val ≤ 2^30 →
     ∃ y, O.shl x k = ok y ∧ fine y ∧ val y = val x * 2^k.val
   shr_floor : ∀ {x} (k : U64), fine x → ∃ y, O.shr_floor x k = ok y ∧ fine y ∧ val y = val x / 2^k.val
+
+/-- All facts: those of step B1, and what is still assumed about sums, products and division (A5 and A6). -/
+structure Facts (O : Ops) extends Known O where
   -- A5, sums.
   neg : ∀ {x}, fine x → ∃ y, O.neg x = ok y ∧ fine y ∧ val y = - val x
   add : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →

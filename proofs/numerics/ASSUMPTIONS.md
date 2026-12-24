@@ -10,22 +10,36 @@ Our theorems hold if everything on this page holds. `node tools/proofs-check.mjs
 
 ## `rezanova-bigint`
 
-Our exact numbers call 18 things of `rezanova-bigint`. Lean knows them by name and type only; together they are `Dyadics.ops`. What we assume about them is one structure, `Bigint.Facts`, in `proofs/numerics/Proofs/Bigint.lean`. Every theorem that needs it takes it as a condition, so it is never a hidden axiom. `Bigint.facts_consistent` proves that the facts can all hold at once.
+Our exact numbers call 18 things of `rezanova-bigint`. Lean knows them by name and type only; together they are `Dyadics.ops`. What our proofs use about them is one structure, `Bigint.Facts`, in `proofs/numerics/Proofs/Bigint.lean`. Every theorem that needs it takes it as a condition, so it is never a hidden axiom. `Bigint.facts_consistent` proves that the facts can all hold at once.
 
 The steps B1 to B5, with deadlines, are in `docs/architecture/numerics/numerics-roadmap.md`. Until a part is proved, it stands here, and `crates/rezanova-numerics/tests/bigint_contract.rs` tests it on all four builds. A test is not a proof.
 
 **The numbers.** `numerics.rezanova_bigint.repr.BigInt` stands for a whole number below 2^50 bits. A shift to the left, a sum, a product or a division promises its result up to 2^30 bits, four times our own limit. **We also assume that memory does not run out:** an operation within its limit returns.
 
+### Proved by step B1
+
+A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit digits, from `BigInt` down to its digits (`BigInt64.known` and `BigInt32.known`; `proved.txt` lists each function). `Bigint.Known` holds them.
+
+| | The fact | Functions |
+|---|---|---|
+| A1 | The constants are 0 and 1. A machine integer becomes the same number. A copy is the same number. | `numerics.rezanova_bigint.repr.BigInt.ZERO` `numerics.rezanova_bigint.repr.BigInt.ONE` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone` |
+| A2 | Zero or not, odd or not, and the sign are right. The length is the number of bits of the absolute value, 0 for zero. The trailing zeros are how often 2 divides the number, and none for zero. | `numerics.rezanova_bigint.repr.BigInt.is_zero` `numerics.rezanova_bigint.repr.BigInt.is_odd` `numerics.rezanova_bigint.repr.BigInt.signum` `numerics.rezanova_bigint.repr.BigInt.bit_len` `numerics.rezanova_bigint.repr.BigInt.trailing_zeros` |
+| A3 | Equality and order are those of the numbers. | `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp` |
+| A4 | A shift to the left multiplies by 2^k. A shift to the right divides by 2^k and rounds down. | `numerics.rezanova_bigint.ops.BigInt.shl` `numerics.rezanova_bigint.ops.BigInt.shr_floor` |
+
+**What is left to trust here:**
+- **The same functions.** Our crate's proofs and these proofs read two separate translations. That both mean the same Rust functions is not a theorem; we read it off their names.
+- **One Rust detail.** `is_odd` uses `&` on a reference to an `i64`, which the tool does not know: `integer64.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand` and `integer32.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand`. We assume that it is `&` on the `i64` itself (`AndOnReference`).
+- **A stored number is as bigint stores it:** in an `i64` when it fits, otherwise without a zero digit on top, below 2^50 bits. The proofs show that every function of A1 and A4 gives such a number.
+
+### Still assumed
+
 | | We assume | Functions | Proved in step |
 |---|---|---|---|
-| A1 | The constants are 0 and 1. A machine integer becomes the same number. A copy is the same number. | `numerics.rezanova_bigint.repr.BigInt.ZERO` `numerics.rezanova_bigint.repr.BigInt.ONE` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone` | B1 |
-| A2 | Zero or not, odd or not, and the sign are right. The length is the number of bits of the absolute value, 0 for zero. The trailing zeros are how often 2 divides the number, and none for zero. | `numerics.rezanova_bigint.repr.BigInt.is_zero` `numerics.rezanova_bigint.repr.BigInt.is_odd` `numerics.rezanova_bigint.repr.BigInt.signum` `numerics.rezanova_bigint.repr.BigInt.bit_len` `numerics.rezanova_bigint.repr.BigInt.trailing_zeros` | B1 |
-| A3 | Equality and order are those of the numbers. | `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp` | B1 |
-| A4 | A shift to the left multiplies by 2^k. A shift to the right divides by 2^k and rounds down. | `numerics.rezanova_bigint.ops.BigInt.shl` `numerics.rezanova_bigint.ops.BigInt.shr_floor` | B1 |
 | A5 | The negative, the sum and the difference are exact. | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` | B2 |
 | A6 | The product is exact. Division by a number that is not zero gives the quotient rounded toward zero, and its remainder. | `numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul` `numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc` | B2; large products B3 to B5 |
 
-**Already proved, so not assumed:** the basic product `mul_basecase_into`, with 64-bit and with 32-bit digits. It says: if the output has as many digits as both factors together, the output's number is exactly the product.
+**Also proved:** the basic product `mul_basecase_into`, with 64-bit and with 32-bit digits. It says: if the output has as many digits as both factors together, the output's number is exactly the product.
 
 **Not used yet:** all other operations of `rezanova-bigint`. A gate adds each one here when its code first calls it, or proves it.
 

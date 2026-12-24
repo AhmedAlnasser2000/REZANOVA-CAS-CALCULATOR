@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareProved, gapsIn, mathlibImports, parseProved, publicFunctions, storedTranslation, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
+import { compareProved, gapsIn, hasTwin, mathlibImports, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
 
 const TRANSLATION = `/-- [rezanova_numerics::cost::words_of_bits]:
     Source: 'rezanova-numerics/src/cost.rs', lines 2:0-4:1
@@ -83,6 +83,18 @@ test('reads what Lean printed and names every difference from the expected list'
 test('reads several lists, in their own order, whichever Lean finished first', () => {
   const output = 'info: ProvedBigint.lean:9:0: b.f | T.b | propext | always\ninfo: Proved.lean:12:0: a.g | T.g | propext | always\ninfo: Proved.lean:7:0: a.f | T.f | propext | always\n';
   assert.deepEqual(parseProved(output).map((l) => l.split(' ')[0]), ['a.f', 'a.g', 'b.f']);
+});
+
+test('writes the proof for 32-bit digits: names everywhere, digits only between the marks', () => {
+  const text = 'import Proofs.Nat64\n-- <digit size>\nabbrev Digit := U64\nlocal notation "BITS" => 64\nlocal notation "ZERO" => 0#u64\ntheorem to_u64 (x : Word) : CloneU64 x\n-- </digit size>\ntheorem f (k : U64) : integer64.f k = 0#u64\n';
+  assert.equal(hasTwin(text), true);
+  assert.equal(hasTwin('theorem f (k : U64) : k = k\n'), false);
+  assert.equal(twinName('Proofs/Nat64.lean'), 'Proofs/Nat32.lean');
+  assert.equal(twinName('Proofs/Digits.lean'), undefined);
+  assert.equal(
+    twinText(text),
+    'import Proofs.Nat32\n-- <digit size>\nabbrev Digit := U32\nlocal notation "BITS" => 32\nlocal notation "ZERO" => 0#u32\ntheorem to_u64 (x : Word) : CloneU32 x\n-- </digit size>\ntheorem f (k : U64) : integer32.f k = 0#u64\n',
+  );
 });
 
 test('names a public function without a proof', () => {

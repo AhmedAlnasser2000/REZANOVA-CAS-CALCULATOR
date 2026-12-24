@@ -12,6 +12,9 @@ open Bigint
 namespace Digits
 variable {ty : UScalarTy}
 
+/-- A 64-bit machine word, whatever the digit size. -/
+abbrev Word := U64
+
 /-- `num [d₀, d₁, …] = d₀ + 2^w·d₁ + …`, with w the bits of a digit. -/
 def num : List (UScalar ty) → ℕ
   | [] => 0
@@ -181,6 +184,19 @@ theorem num_take_succ (l : List (UScalar ty)) (i : ℕ) : num (l.take (i+1)) =
   · next h =>
     rw [List.take_of_length_le (by omega), List.take_of_length_le (by omega)]; simp
 
+/-- A number without a zero on top is no longer than any bound on it allows. -/
+theorem clean_length {l : List (UScalar ty)} (hc : Clean l) {n : ℕ} (h : num l < 2^(ty.numBits * n)) :
+    l.length ≤ n := by
+  rcases empty_or_top l with rfl | ⟨l', d, rfl⟩
+  · simp
+  · have hd := clean_concat.mp hc
+    rw [num_append, num_cons, num_nil, Nat.mul_zero, Nat.add_zero] at h
+    have h1 : 2^(ty.numBits * l'.length) ≤ 2^(ty.numBits * l'.length) * d.val := Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hd)
+    have h2 : 2^(ty.numBits * l'.length) < 2^(ty.numBits * n) := by omega
+    have h3 := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp h2
+    have h4 := Nat.lt_of_mul_lt_mul_left h3
+    rw [List.length_append, List.length_singleton]; omega
+
 /-! ### The lowest set bit -/
 
 private theorem complement (n q : ℕ) : q &&& (2^n - (q + 1)) = 0 := by
@@ -329,6 +345,9 @@ theorem shl_u64 {x : U64} {k : U32} (hk : k.val < 64) (h : x.val * 2^k.val < 2^6
 theorem or_low {a d k : ℕ} (h : d < 2^k) : a * 2^k ||| d = a * 2^k + d := by
   rw [← Nat.shiftLeft_eq, Nat.shiftLeft_add_eq_or_of_lt h]
 
+theorem deref_val {T : Type} (v : alloc.vec.Vec T) : (alloc.vec.Vec.deref v).val = v.val := by
+  simp [alloc.vec.Vec.deref]
+
 theorem extend_spec {T : Type} (I : core.clone.Clone T) (hI : ∀ x, I.clone x = ok x) (v : alloc.vec.Vec T) (s : Slice T)
     (h : v.length + s.length ≤ Usize.max) :
     alloc.vec.Vec.extend_from_slice I v s ⦃ r => r.val = v.val ++ s.val ⦄ := by
@@ -345,5 +364,110 @@ theorem take_set {T : Type} (l : List T) (n : ℕ) (d : T) (h : n < l.length) : 
     cases n with
     | zero => simp
     | succ n => simp only [List.set_cons_succ, List.take_succ_cons, List.cons_append]; rw [ih n (by simpa using h)]
+
+theorem bits_natAbs (z : ℤ) : bits (z.natAbs : ℤ) = bits z := by
+  rcases Int.natAbs_eq z with h | h
+  · rw [← h]
+  · conv_rhs => rw [h, bits_neg]
+
+/-- A copy of a vector is the same vector. -/
+theorem clone_vec {T : Type} (I : core.clone.Clone T) (hI : ∀ x, I.clone x = ok x) (v : alloc.vec.Vec T) :
+    alloc.vec.CloneVec.clone I v = ok v := by
+  obtain ⟨s, hs, h⟩ := of_spec (Slice.clone_spec (clone := I.clone) (s := v.slice) (by intros; exact hI _))
+  unfold alloc.vec.CloneVec.clone
+  rw [hs]
+  have : s = v.slice := h.symm
+  rw [this]; exact Aeneas.Std.bind_tc_ok _ _
+
+/-- Equality of vectors is equality of their digits. -/
+theorem vec_eq {T : Type} [DecidableEq T] (I : core.cmp.PartialEq T T) (hI : ∀ x y, I.eq x y = ok (decide (x = y)))
+    (v w : alloc.vec.Vec T) : alloc.vec.partial_eq.PartialEqVec.eq I v w = ok (decide (v.val = w.val)) := by
+  have all : ∀ a b : List T, a.length = b.length →
+      List.allM (fun (x : T × T) => I.eq x.1 x.2) (List.zip a b) = ok (decide (a = b)) := by
+    intro a
+    induction a with
+    | nil => intro b h; rw [List.length_eq_zero_iff.mp h.symm]; rfl
+    | cons x a ih =>
+      intro b h
+      cases b with
+      | nil => simp at h
+      | cons y b =>
+        have h := ih b (by simpa using h)
+        simp only [List.zip_cons_cons, List.allM]
+        rw [hI x y]
+        refine (Aeneas.Std.bind_tc_ok _ _).trans ?_
+        by_cases hxy : x = y
+        · rw [decide_eq_true hxy]
+          exact h.trans (by simp [hxy])
+        · rw [decide_eq_false hxy]
+          simp [hxy]; rfl
+  unfold alloc.vec.partial_eq.PartialEqVec.eq
+  split
+  · next h => exact all _ _ h
+  · next h => congr 1; symm; rw [decide_eq_false_iff_not]; intro h'; exact h (congrArg List.length h')
+
+/-! ### 64-bit words, whatever the digit size -/
+
+theorem leading_zeros_u64 (d : U64) : (core.num.U64.leading_zeros d).val = 64 - bits (d.val : ℤ) := by
+  have hlt : d.val < 2^64 := d.hBounds
+  have e : core.num.U64.leading_zeros d = ⟨BitVec.leadingZeros d.bv⟩ := rfl
+  unfold bits
+  split
+  · next h =>
+    have h : d.val = 0 := by exact_mod_cast h
+    have hb : d.bv = 0 := by apply BitVec.eq_of_toNat_eq; exact h
+    rw [e, hb]; rfl
+  · next h =>
+    have h : d.val ≠ 0 := by exact_mod_cast h
+    have hb : d.bv ≠ 0 := by intro hb; apply h; simp [UScalar.val, hb]
+    have hl : Nat.log2 d.val < 64 := (Nat.log2_lt h).mpr hlt
+    have e' : Nat.log 2 d.bv.toNat = Nat.log2 d.val := by rw [Nat.log2_eq_log_two]; rfl
+    have w : (64 - Nat.log2 d.val - 1) % 2^32 = 64 - (Nat.log2 d.val + 1) := by omega
+    simp only [e, UScalar.val, BitVec.leadingZeros, hb, ↓reduceIte, e']
+    exact (BitVec.toNat_ofNat _ _).trans w
+
+theorem lowest_position_u64 {d : U64} {t q : ℕ} (hd : d.val = 2^t * (2*q+1)) :
+    (core.num.U64.leading_zeros (d &&& core.num.U64.wrapping_sub 0#u64 d)).val = 64 - (t + 1) ∧ t < 64 := by
+  have hlt : d.val < 2^64 := d.hBounds
+  have hpos : 0 < d.val := by rw [hd]; positivity
+  have hs : UScalar.size UScalarTy.U64 = 2^64 := by simp [UScalar.size_def]
+  have h1 : (core.num.U64.wrapping_sub 0#u64 d).val = 2^64 - d.val := by
+    rw [core.num.U64.wrapping_sub_val_eq, hs, show (0#u64).val = 0 from rfl, Nat.zero_add]
+    exact Nat.mod_eq_of_lt (by omega)
+  have h2 : (d &&& core.num.U64.wrapping_sub 0#u64 d).val = 2^t := by
+    rw [UScalar.val_and, h1, hd]; exact lowest_bit (hd ▸ hlt)
+  rw [leading_zeros_u64, h2, bits_two_pow]
+  refine ⟨rfl, ?_⟩
+  by_contra hc
+  have := Nat.pow_le_pow_right (n := 2) (by norm_num) (not_lt.mp hc)
+  have : 2^t ≤ d.val := by rw [hd]; exact Nat.le_mul_of_pos_right _ (by omega)
+  omega
+
+/-- The lowest bit of a machine integer says whether it is even. -/
+theorem i64_even (v : I64) : (v &&& 1#i64) = 0#i64 ↔ v.val % 2 = 0 := by
+  have h1 : (v &&& 1#i64).bv.toNat = v.bv.toNat % 2 := by
+    rw [IScalar.bv_and, BitVec.toNat_and]; exact Nat.and_one_is_mod _
+  have h2 : v.val % 2 = ((v.bv.toNat % 2 : ℕ) : ℤ) := by
+    show v.bv.toInt % 2 = _
+    rw [BitVec.toInt_eq_toNat_cond]
+    split <;> push_cast <;> omega
+  constructor
+  · intro h
+    rw [h] at h1
+    rw [h2, ← h1]; rfl
+  · intro h
+    have h3 : v.bv.toNat % 2 = 0 := by rw [h2] at h; exact_mod_cast h
+    have h4 : (v &&& 1#i64).bv = (0#i64).bv := BitVec.eq_of_toNat_eq (by rw [h1, h3]; rfl)
+    exact (IScalar.eq_equiv_bv_eq _ _).mpr h4
+
+/-- A machine integer read as 64 bits without a sign. -/
+theorem hcast_val (v : I64) : (IScalar.hcast .U64 v).val = if v.val < 0 then 2^64 - v.val.natAbs else v.val.natAbs := by
+  have h1 := v.hmin; have h2 := v.hmax
+  simp [IScalarTy.numBits] at h1 h2
+  have e := IScalar.hcast_val_eq .U64 v
+  have hn : (UScalarTy.U64).numBits = 64 := rfl
+  rw [hn] at e
+  have : ((IScalar.hcast .U64 v).val : ℤ) = v.val % 2^64 := by rw [e]; omega
+  split <;> omega
 
 end Digits

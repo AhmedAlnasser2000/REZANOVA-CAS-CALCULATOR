@@ -26,6 +26,27 @@ export function publicFunctions(text, { crate, namespace, lineOf }) {
 export const mathlibImports = (texts) =>
   [...new Set(texts.flatMap((t) => [...t.matchAll(/^(?:public )?(?:meta )?import (?:all )?(Mathlib(?:\.[\w']+)*)/gmu)].map((m) => m[1])))].sort();
 
+const DIGIT_SIZE = /-- <digit size>\n.*?-- <\/digit size>\n/gsu;
+
+/** Whether a proof file for 64-bit digits marks what depends on the digit size, so that its 32-bit twin can be written. */
+export const hasTwin = (text) => text.search(DIGIT_SIZE) >= 0;
+
+/** The name of the 32-bit twin of a file for 64-bit digits, or nothing. */
+export const twinName = (file) => (/64\.lean$/u.test(file) ? file.replace(/64\.lean$/u, '32.lean') : undefined);
+
+/** A proof file for 32-bit digits, from the one for 64-bit digits: other names everywhere, other digits between the marks. */
+export const twinText = (text) =>
+  text
+    .replace(/\b(Integer|Nat|Shift|BigInt|integer)64\b/gu, '$132')
+    .replace(/with 64-bit(\s)digits/gu, 'with 32-bit$1digits')
+    .replace(DIGIT_SIZE, (part) =>
+      part
+        .replace(/(?<=#)u64\b/gu, 'u32')
+        .replace(/\b(Clone|PartialEq|)U64\b/gu, '$1U32')
+        .replace(/FromU64Bool/gu, 'FromU32Bool')
+        .replace(/=> 64\b/gu, '=> 32'),
+    );
+
 /** The lines `function | theorem | assumptions | conditions` that the lists `Proved*.lean` printed, in the lists' order. */
 export const parseProved = (output) =>
   [...output.matchAll(/(?:info: )?(Proved\w*\.lean):(\d+):\d+:(?: info:)? (\S+ \| \S+ \| [^\n]+)/gu)]
