@@ -432,6 +432,8 @@ theorem add_cost_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
   have hmb : (num H b).m = H.val b.mant := rfl
   have hxa : (num H a).e = a.exp.val := rfl
   have hxb : (num H b).e = b.exp.val := rfl
+  have hba : bits (num H a).m = bits (H.val a.mant) := rfl
+  have hbb : bits (num H b).m = bits (H.val b.mant) := rfl
   step with (bit_len_spec H ha.fine) as ⟨n, hn, _⟩
   step with (bit_len_spec H hb.fine) as ⟨k, hk, _⟩
   split
@@ -521,6 +523,7 @@ theorem add_cost_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
           have hl : (if i1 ≥ low then ok i1 else ok low : Result U64) ⦃ l => l.val = max i1.val low.val ⦄ := by
             split <;> simp <;> scalar_tac
           step with hl as ⟨l, hl⟩
+          have hl' : l.val ≤ 2^30 := by omega
           step as ⟨sp, hsp⟩
           have hs : (sp.val : ℤ) = span (num H a) (num H b) := by
             simp only [span, hma, hmb, hxa, hxb, ← hn, ← hk]; omega
