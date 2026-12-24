@@ -22,3 +22,4 @@ Authored in the user's name with Claude as co-author. Branch `claude/graph-e0`, 
 
 - Stage 1, the harness and our own numbers: one commit.
 - Stage 2, the other tools: one commit.
+- Stages 4 to 6, the look, the state mock-ups and the report (records only): one commit on branch `claude/graph-e0-look`, from `main` `1089c5bfb`, in its own pull request. Prepared by claude / claude-opus-5-6 / opus-5.6 (live).

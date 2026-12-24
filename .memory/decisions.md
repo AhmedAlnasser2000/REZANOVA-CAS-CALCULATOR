@@ -5213,3 +5213,12 @@
   - **The strips** above Graphing and Notebook that the Guide gates took away: "Leave them out (Recommended)".
   - **Inside the articles:** "Keep all three (Recommended)": Copy Input, Open in New Tab, Try it here.
   - **The "Need help?" card in Settings,** older than the Guide gates: "Remove the card". Not chosen: a text that says where the Guide is; the old text.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-E0's rest, the look of Graphing (owner, from a mock sheet of seven choices: "go with your suggestions, and brighten the green"):
+  - **The seven:** proof is quiet; an undecided place gets four corner brackets; a label shows six digits and more on a click; one slim bar; three backgrounds (Dark, Light, Midnight), a plain or glowing line, and eight colours; a medium grid; satin 3D surfaces.
+  - **The grid's strength is a setting** (owner's addition: "have it as a setting so people who wants light, medium or strong grid"): Light, Medium, Strong, opening on Medium. That it is remembered for the person and holds for every graph is Claude's default, for the owner to correct.
+  - **The brighter green** moved the other dark colours too, because no brighter green kept its distance from them. The closest pair is 17.2 on dark, against 18.3 before and 2.8 in today's app.
+  - **The order:** the mock sheets first, then what is untrue or broken, then the new look ("With the mock sheets").
+  - **3D is part of E0** (owner, 2026-12-24).
+  - **Changes a contract:** a label shows six digits instead of the ladder's 16 by default.
+  - **Recorded in:** `docs/architecture/graphing/graphing-look.md` (new), the roadmap, the outcome ladder, the current state, the journal and E0's dossier (`look-report.md`).
