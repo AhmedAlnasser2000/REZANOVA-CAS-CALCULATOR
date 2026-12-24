@@ -70,7 +70,14 @@ By step, at centre 0 and 512 bits:
 
 At 128 bits and centre 1, the small type alone would do everything in about 4.3 ms, so there the big product hardly matters.
 
-**Correction, same day: this gain is too high.** Both speeds are for sums without exponents, and every real term needs a shift. The bigint session then measured the small type with a shift for each term (its `measurements.md` §2b): 27.2 ns at 2 words instead of 11.7, and 243.8 at 8 words instead of 163.4. The last column becomes 3.7 / 4.5 ms at 128 bits and 45.3 / 59.2 ms at 512 bits. Today's `BigInt` needs the shift too, and that is not measured, so the true gain is not known.
+**Correction, same day: this gain is too high.** Both speeds are for sums without exponents, and every real term needs a shift. The bigint session then measured the small type with a shift for each term (its `measurements.md` §2b): 27.2 ns at 2 words instead of 11.7, and 243.8 at 8 words instead of 163.4. The last column becomes 3.7 / 4.5 ms at 128 bits and 45.3 / 59.2 ms at 512 bits. Today's `BigInt` needs the shift too. The bigint session measured that as well: 138 ns at 2 words and 393 at 8.
+
+| With a shift for each term | Today's `BigInt` | The small type | Gain |
+|---|---|---|---|
+| 128 bits, centre 0 / centre 1 | 18.8 / 22.6 ms | 3.7 / 4.5 ms | 5.1 times |
+| 512 bits, centre 0 / centre 1 | 73.1 / 95.5 ms | 45.3 / 59.2 ms | 1.6 times |
+
+This table replaces the one above. It is still an estimate: speeds measured, counts from polynomials we made, no radii.
 
 **Not known:** the same counts on Graphing's 18 polynomials (up to 119,000 bits, and the centres its cover really uses). They must be taken at every Graeffe step, not on the starting polynomials, which look far more even.
 

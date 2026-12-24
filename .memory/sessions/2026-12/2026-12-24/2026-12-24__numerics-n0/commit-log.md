@@ -27,3 +27,4 @@ On branch `claude/numerics-n0`, made from the records branch `claude/numerics-pl
 - Records only: BIGINT5 is closed without being built, so step B2 no longer waits and the Karatsuba request is sent.
 - Records only: the answer to the bigint session about BIGINT8 (`bigint8-reply.md`), with the block study's script.
 - Records only: the bigint session's further measurements; our estimate of the small type's gain corrected; shifts in bits; sizes by name.
+- Records only: the small type's gain with shifts on both sides (5.1 times at 128 bits, 1.6 at 512).
