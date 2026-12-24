@@ -25,3 +25,4 @@ On branch `claude/numerics-n1`, made from `claude/numerics-n0` at `f1183ab7`. Th
 - The specification and the owner's decisions.
 - The type `Dyadic`, its costs and its tests (native, both digit sizes). The golden cases and the proofs follow, so `tools/proofs-check.mjs` does not pass on this branch yet.
 - 906 golden cases for the exact numbers, with answers and work counts from a separate Python program (`golden-cases.py.txt`).
+- Records: Graphing's package, the block count on its polynomials, and the fourth reader's report.

@@ -16,7 +16,7 @@
 
 Date: 2026-12-24. The reply: `gemini-review-reply.md`. The owner forbids reusing external libraries and asked for a study of the literature before N1 starts. Three readers read papers, not library code, and checked the reply (`literature/cost.md`, `form.md`, `proof.md`). Mathlib stays a tool for checking proofs only.
 
-**A fourth reader, on the sign of a polynomial at a point and on refining roots, was stopped by the model's safety system** (label "cryptanalysis"). Its work was not reviewed and is not used, and nobody has done it instead. So the reply's point 2, its Q12 and most of its Q11 are **not checked**. They concern Graphing's X2 and our N4, not N1's code.
+**A fourth reader, on the sign of a polynomial at a point and on refining roots, was stopped by the model's safety system** (label "cryptanalysis"). The owner asked for one retry the way the primes session does it: a fresh agent on another model. It finished (`literature/sign.md`). Its results concern Graphing's X2 and our N4, not N1's code; they are in the section "For X2 and N4" below.
 
 ## Right, and adopted for N1
 
@@ -54,8 +54,20 @@ Date: 2026-12-24. The reply: `gemini-review-reply.md`. The owner forbids reusing
 7. **One file of word lemmas** can replace our 64-bit and 32-bit twins.
 8. **For N2:** rounding up, the odd mantissa is (⌊M / 2^(s+t)⌋ | 1), with t the trailing ones of ⌊M / 2^s⌋. No carry pass. Not found in a paper.
 
+## For X2 and N4 (fourth reader)
+
+| Gemini's claim | Finding |
+|---|---|
+| The rational root test proves P(m/2^k) ≠ 0 cheaply | **Right,** for k > 0 and for whole numbers (session: 3,000 random cases). "More than 99.999%" has no support; what holds is that no point with k above the trailing zeros of the leading coefficient is a root |
+| The division test for an exact root | **Right,** every step (reader: 198,811 random cases) |
+| Exact Horner reaches 108 million bits | About 59 million for a deep point (reader, session); still hopeless |
+| Growing precision ends at O(log 1/\|P(x)\|) bits | **Incomplete.** Sagraloff and Mehlhorn, arXiv v2, Theorem 5(b), has more terms, and near close roots the need can approach the exact size |
+| Imbach and Moroz lower the precision needed in deep clusters | Not supported by their paper |
+
+**Missing from Gemini's list of operations:** rounded division and rounding down to a grid, which quadratic interval refinement and Newton steps use. Rounding is N2's. No paper the reader opened uses the "simplest number in an interval".
+
 ## Not checked
 
-- Everything on polynomial signs and root refinement (see above).
+- The journal versions behind `literature/sign.md`; its page numbers come from arXiv and Dagstuhl copies.
 - Chrome's speed for products above 24,576 words; an in-place shift in Chrome with our own crate.
 - The papers in `papers-wanted.md`. No result above rests on them.
