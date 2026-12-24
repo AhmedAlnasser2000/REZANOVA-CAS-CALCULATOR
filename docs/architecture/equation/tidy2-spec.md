@@ -1,6 +1,6 @@
 # EQUATION-TIDY2: tidier answers, and a proof that nothing is missing
 
-Date: 2026-12-24. Status: **design, waiting for the owner's approval. Nothing is built.** It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
+Date: 2026-12-24. Status: **design, waiting for the owner's approval. Nothing is built.** The owner first asked for an outside review ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md)); its results come into this design before the approval. It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
 
 ## Attribution
 - primary_agent: claude
@@ -139,9 +139,9 @@ A small table of exact steps, each an "exactly when". Over ℝ, for any expressi
 
 | Risk | What we do |
 |---|---|
-| A wrong line in the table would prove wrong answers | Few lines, each tested with wrong answers. An outside review of the table before Part 3 is built, if you want one |
+| A wrong line in the table would prove wrong answers | Few lines, each tested with wrong answers. An outside review of the tables before anything is built |
 | "Shorter" can flip between similar problems | One fixed count, and a tie keeps today's form |
-| The table over ℂ is where mistakes hide (branches) | It is separate, and every line is checked numerically on both sides of the cuts |
+| The table over ℂ is where mistakes hide (branches) | It is separate. A first numerical check of every line found no error; the build checks each on both sides of the cuts |
 | The new shared crates | Nothing here builds number theory or any-precision numerics. Square factors of large numbers use today's code; the primes crate can replace it later |
 | Many recorded answers change at once | One list, before anything is recorded |
 
@@ -150,4 +150,5 @@ A small table of exact steps, each an "exactly when". Over ℝ, for any expressi
 - Recorded answers: `crates/rezanova-equation/tests/vectors/responses.tsv`, 1,777 different answered problems, read on 2026-12-24.
 - Impossible cases and repeated conditions: the engine's own prover over 370 lists of cases: 356 recorded ones and the 14 new benchmark problems. 2 cases were undecided. The measuring test was temporary and is not kept.
 - Large answers: the measurements of EQUATION-CHECK1's [first handoff](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/gemini-handoff.md) (§3.3) and [evaluation](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation.md) (§4).
+- The tables: about 1.1 million values and 397 random nested problems, with no error in a line (handoff §3.9). The test programs were temporary.
 - Rules and safety: [SIMPLIFY-DESIGN1](simplify-design1-spec.md) §4.1, §4.2 and §5, tier S1 with parts of S2 and one rule of S3. The table: [Gemini's second review](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/gemini-review-2.md), question 5, as evaluated.
