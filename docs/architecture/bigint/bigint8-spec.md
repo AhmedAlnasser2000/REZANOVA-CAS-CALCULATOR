@@ -21,7 +21,7 @@ The numerics crate, and through it Graphing's X2, adds up long sums of products 
 
 ## 3. How it multiplies
 
-- Up to 2 words: row by row. From 3 words, with operands of equal size: one step of Karatsuba on the stack. Unequal operands: row by row.
+- Up to 2 words: row by row. From 3 words, with operands of equal size: one step of Karatsuba on the stack. Unequal operands: row by row. Measured in Chromium, nanoseconds for one shifted product in a sum, rows against Karatsuba: 32.4 and 39.2 at 2 words, 34.9 and 32.0 at 3, 59.8 and 51.0 at 4, 133.5 and 121.0 at 6, 224.9 and 207.5 at 8.
 - The shift is part of the pass that adds the product, so there is no second pass.
 - Column-by-column products and 28-bit digits with late carries were measured and are not faster.
 
@@ -31,13 +31,13 @@ The numerics crate, and through it Graphing's X2, adds up long sums of products 
 
 ## 5. Changes to the numbers of any size
 
-- **Faster loops in place (part B).** From 8 digits, adding to and subtracting from a number in place takes two 32-bit digits in one step. Karatsuba, Toom and long division use these loops; the add and subtract that make a new number do not. Packed polynomials of 64 to 256 coefficients multiply 1.2 to 1.3 times faster.
-- **Very long shifts.** In WebAssembly the number of whole digits in a shift was cut to 32 bits, so shifts by 2³⁷ bits or more answered wrongly. It is compared in 64 bits now. A left shift whose result cannot fit in memory stops.
+- **Faster loops in place (part B).** From 8 digits, adding to and subtracting from a number in place takes two 32-bit digits in one step. Karatsuba, Toom and long division use these loops; the add and subtract that make a new number do not. Products of packed polynomials below the transform's length become 1.2 to 1.3 times faster (64 to 256 coefficients of 1 word, 64 to 128 of 2 words, 64 of 4 words); their squares 1.1 to 1.2 times, also at 128 of 4 words and 64 to 128 of 8. Longer ones stay the same.
+- **Very long shifts.** In WebAssembly the number of whole digits in a shift was cut to 32 bits, so shifts by 2³⁷ bits or more answered wrongly. It is compared in 64 bits now. A left shift whose result cannot fit in memory stops, like any other allocation that is too large.
 - **Words the proof tool can read.** `trim`, `cmp`, `bit_len`, `trailing_zeros`, the borrowed magnitude and Karatsuba's helpers. Same results.
-- **Switch points unchanged.** Measured again (`benchmarks/bigint8/`): all are close to the best, except that Toom-3 would pay from about 243 digits instead of 380, by 3 to 9% in between.
+- **Switch points unchanged.** Measured again (`benchmarks/bigint8/`): all are close to the best, except that Toom-3 seems to pay earlier than its 380 digits. Two passes in each build put the point between 124 and 243 digits, with gains of 1 to 9% up to 380, close to the noise.
 
 ## 6. Rules for changes
 
 - Loops go by index, because the numerics session proves them with Lean and Aeneas.
 - No `unsafe`, no 128-bit arithmetic, no code for one platform only.
-- Every operation is tested at every size against `BigInt` (`tests/fixed.rs`) and, in both WebAssembly builds, against JavaScript's BigInt (`tools/bigint-wasm-check.mjs`).
+- Every operation is tested against `BigInt` (`tests/fixed.rs`) and, in both WebAssembly builds, against JavaScript's BigInt (`tools/bigint-wasm-check.mjs`): the ones on a single size at each of the 25 named sizes, products at 1 to 8 words and at unequal pairs.

@@ -531,12 +531,12 @@ for (let i = 0; i < 4000; i++) {
   checkScaled(m, BigInt(below(2400)) - 1250n, coin());
 }
 
-// ---------- numbers of a fixed size (BIGINT8): 1 to 8 words, accumulators of up to 17 ----------
+// ---------- numbers of a fixed size (BIGINT8): 1 to 25 words, products of up to 8 by 8 ----------
 const mod = (v, bits) => ((v % (1n << bits)) + (1n << bits)) % (1n << bits);
 const signedValue = (v, bits) => (v >> (bits - 1n) === 1n ? v - (1n << bits) : v);
 const sized = (words) => { const v = abs(randomInt(64 * words)); return below(6) === 0 ? (1n << BigInt(64 * words)) - 1n - v : v; };
 function lowestBit(v) { let k = 0n; if (v === 0n) return -1n; while (((v >> k) & 1n) === 0n) k += 1n; return k; }
-for (let words = 1; words <= 17; words++) {
+for (let words = 1; words <= 25; words++) {
   const bits = 64n * BigInt(words);
   for (let i = 0; i < 250; i++) {
     const [a, b] = [sized(words), i % 10 === 0 ? 0n : sized(words)];
@@ -550,6 +550,7 @@ for (let words = 1; words <= 17; words++) {
       a >> shift, a >> shift << shift === a ? 0n : 1n,
       a === 0n ? 0n : bitLen(a), low === -1n ? bits : low,
       signedValue(a, bits), mod(-a, bits),
+      a >> 64n === 0n ? 1n : 0n, a >> 64n === 0n ? a : 0n, a, a >> 128n === 0n ? 1n : 0n,
     ]);
   }
 }
@@ -564,13 +565,13 @@ for (const [wa, wb] of FIXED_PAIRS) {
     const plus = mod(acc + (a * b << shift), bits);
     const minus = mod(acc - (a * b << shift), bits);
     expect('fixed-products', [wa, wb, shift, acc, a, b], r(call(41, U(wa), U(wb), U(shift), I(acc), I(a), I(b))), [
-      a * b, plus, minus, signedValue(minus, bits),
+      a * b, plus, minus, signedValue(minus, bits), mod(acc + (a << shift), bits), mod(acc - (a << shift), bits),
     ]);
     acc = coin() ? plus : minus;
   }
 }
 expect('fixed-too-long', [], r(call(42, U(1), U(0), I(1n << 64n), I(0n))), 'status 2');
-expect('fixed-no-such-size', [], r(call(42, U(18), U(0), I(1n), I(0n))), 'status 2');
+expect('fixed-no-such-size', [], r(call(42, U(26), U(0), I(1n), I(0n))), 'status 2');
 
 const digits = r(call(27));
 expect('digit_bits', [], digits, [32n]);

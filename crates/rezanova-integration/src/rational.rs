@@ -3,7 +3,7 @@
 
 //! L1: canonical rationals (port of `core/rational.ts`): positive denominator, gcd 1, zero is 0/1.
 //!
-//! Canonical form makes equality structural; every constructor reduces.
+//! Canonical form makes equality structural. `new` reduces; `coprime` and `inverse` build what is reduced already.
 
 use rezanova_bigint::{BigInt, cost};
 
@@ -336,11 +336,17 @@ mod tests {
     #[test]
     fn a_tight_limit_stops_at_the_same_point() {
         let all = fractions();
+        // Negative, with a long numerator over a short denominator: `inverse` negates both, and their order counts.
+        let long = Rational {
+            num: -&BigInt::ONE.shl(200),
+            den: BigInt::from(3),
+        };
         for (a, b) in [
             (&all[3], &all[5]),
             (&all[4], &all[5]),
             (&all[12], &all[20]),
             (&all[27], &all[31]),
+            (&long, &all[5]),
         ] {
             for op in 0..3 {
                 let whole = &mut ctx();

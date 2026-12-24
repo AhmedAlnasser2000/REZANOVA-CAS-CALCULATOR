@@ -114,7 +114,7 @@ impl BigInt {
     /// `self · 2^bits`.
     ///
     /// # Panics
-    /// When the result does not fit in memory.
+    /// When the result is too long for memory to hold. Where the allocator itself refuses, the program aborts instead.
     pub fn shl(&self, bits: u64) -> BigInt {
         if self.is_zero() || bits == 0 {
             return self.clone();

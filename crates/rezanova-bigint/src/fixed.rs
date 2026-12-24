@@ -12,6 +12,43 @@
 //! ([`Fixed::is_negative`], [`Fixed::take_sign`]), it is exact as long as the final sum fits. One spare word above the
 //! longest shifted product is enough for 2^63 terms.
 //!
+//! **Sizes are checked when the program is built** (`cargo build` or `cargo test`; `cargo check` does not get that far).
+//! Each of these is refused:
+//!
+//! ```compile_fail
+//! // An accumulator shorter than a product.
+//! use rezanova_bigint::fixed::{Words2, Words3};
+//! Words3::ZERO.clone().add_mul(&Words2::ZERO, &Words2::ZERO, 0);
+//! ```
+//! ```compile_fail
+//! // An accumulator shorter than a term.
+//! use rezanova_bigint::fixed::{Words2, Words3};
+//! Words2::ZERO.clone().add_shl(&Words3::ZERO, 0);
+//! ```
+//! ```compile_fail
+//! // A product in a place that is not its size.
+//! use rezanova_bigint::fixed::{Words2, Words5};
+//! Words5::ZERO.clone().set_mul(&Words2::ZERO, &Words2::ZERO);
+//! ```
+//! ```compile_fail
+//! // An operand of more than 8 words.
+//! use rezanova_bigint::fixed::{Words1, Words9, Words11};
+//! Words11::ZERO.clone().add_mul(&Words9::ZERO, &Words1::ZERO, 0);
+//! ```
+//! ```compile_fail
+//! // A size that is not a whole number of words.
+//! let odd = rezanova_bigint::fixed::Fixed::<3>::ZERO;
+//! ```
+//! ```
+//! // The same calls with sizes that fit.
+//! use rezanova_bigint::fixed::{Words1, Words2, Words3, Words4, Words5, Words8, Words9};
+//! Words4::ZERO.clone().add_mul(&Words2::ZERO, &Words2::ZERO, 0);
+//! Words3::ZERO.clone().add_shl(&Words3::ZERO, 0);
+//! Words4::ZERO.clone().set_mul(&Words2::ZERO, &Words2::ZERO);
+//! Words9::ZERO.clone().add_mul(&Words8::ZERO, &Words1::ZERO, 0);
+//! let even = rezanova_bigint::fixed::Fixed::<4>::ZERO;
+//! ```
+//!
 //! **This module is new:** its interface may still change until the crate's first release that documents it as stable.
 //!
 //! ```
@@ -44,7 +81,7 @@ const DIGIT: u32 = 32;
 const MASK: u64 = 0xffff_ffff;
 /// The most digits an operand of a product may have: 8 words.
 const LONGEST: usize = 16;
-/// From this many digits, equal operands are multiplied by one step of Karatsuba (`benchmarks/bigint8/`).
+/// From this many digits, equal operands are multiplied by one step of Karatsuba (measured: the specification, §3).
 const KARATSUBA: usize = 6;
 
 /// An unsigned integer of `D` digits of 32 bits, stored in place, least significant digit first.
@@ -103,9 +140,14 @@ impl<const D: usize> Fixed<D> {
             return None;
         }
         let (_, mag) = v.parts();
+        Some(Self::from_limbs(mag.slice()))
+    }
+
+    /// The value of a magnitude that fits.
+    fn from_limbs(limbs: &[Limb]) -> Self {
         let mut out = Self::ZERO;
-        for (i, &limb) in mag.slice().iter().enumerate() {
-            let limb = to_u64(limb);
+        for i in 0..limbs.len() {
+            let limb = to_u64(limbs[i]);
             if LIMB_BITS == DIGIT {
                 out.0[i] = limb as u32;
             } else {
@@ -114,7 +156,7 @@ impl<const D: usize> Fixed<D> {
                 out.0[2 * i + 1] = (limb >> DIGIT) as u32;
             }
         }
-        Some(out)
+        out
     }
 
     /// The value as a `BigInt`.

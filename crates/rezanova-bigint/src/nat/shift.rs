@@ -12,7 +12,7 @@ use crate::limb::{LIMB_BITS, Limb};
 /// `a · 2^bits`.
 ///
 /// # Panics
-/// When the result does not fit in memory.
+/// When the result is too long for memory to hold. Where the allocator itself refuses, the program aborts instead.
 pub fn shl(a: &[Limb], bits: u64) -> Vec<Limb> {
     if a.is_empty() {
         return Vec::new();

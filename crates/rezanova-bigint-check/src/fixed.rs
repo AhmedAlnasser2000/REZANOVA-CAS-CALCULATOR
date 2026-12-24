@@ -19,7 +19,8 @@ fn read<const D: usize>(v: &BigInt) -> Result<Fixed<D>, Status> {
 }
 
 /// `a + b` and its carry, `a − b` and its borrow, the comparison (0, 1 or 2), `a·2^shift` and `a / 2^shift` each with
-/// "a set bit was lost", the bit length, the zero bits below (the size for zero), the value read as signed, and `−a`.
+/// "a set bit was lost", the bit length, the zero bits below (the size for zero), the value read as signed, `−a`, whether
+/// `a` fits one word, that word (0 if not) there and back, `a` in 25 words, and whether it fits 2.
 fn single<const D: usize>(shift: u32, a: &BigInt, b: &BigInt) -> Result<Vec<Arg>, Status> {
     let (x, y) = (read::<D>(a)?, read::<D>(b)?);
     let (mut sum, mut difference, mut left, mut right, mut negative) = (x, x, x, x, x);
@@ -46,10 +47,15 @@ fn single<const D: usize>(shift: u32, a: &BigInt, b: &BigInt) -> Result<Vec<Arg>
         Arg::U64(u64::from(x.trailing_zeros().unwrap_or(Fixed::<D>::BITS))),
         Arg::Int(x.to_bigint_signed()),
         Arg::Int(negative.to_bigint()),
+        word(x.to_u64().is_some()),
+        Arg::Int(Fixed::<D>::from_u64(x.to_u64().unwrap_or(0)).to_bigint()),
+        Arg::Int(x.resize::<50>().ok_or(Status::NoResult)?.to_bigint()),
+        word(x.resize::<4>().is_some_and(|y| y.to_bigint() == *a)),
     ])
 }
 
-/// `a·b`, then `acc + a·b·2^shift` and `acc − a·b·2^shift` modulo the accumulator's size, and the last read as signed.
+/// `a·b`, then `acc + a·b·2^shift` and `acc − a·b·2^shift` modulo the accumulator's size, the last read as signed, and
+/// `acc + a·2^shift` and `acc − a·2^shift`.
 fn sums<const A: usize, const B: usize, const P: usize, const W: usize>(
     shift: u32,
     acc: &BigInt,
@@ -57,16 +63,20 @@ fn sums<const A: usize, const B: usize, const P: usize, const W: usize>(
     b: &BigInt,
 ) -> Result<Vec<Arg>, Status> {
     let (x, y, mut plus) = (read::<A>(a)?, read::<B>(b)?, read::<W>(acc)?);
-    let mut minus = plus;
+    let (mut minus, mut more, mut less) = (plus, plus, plus);
     let mut product = Fixed::<P>::ZERO;
     product.set_mul(&x, &y);
     plus.add_mul(&x, &y, shift);
     minus.sub_mul(&x, &y, shift);
+    more.add_shl(&x, shift);
+    less.sub_shl(&x, shift);
     Ok(vec![
         Arg::Int(product.to_bigint()),
         Arg::Int(plus.to_bigint()),
         Arg::Int(minus.to_bigint()),
         Arg::Int(minus.to_bigint_signed()),
+        Arg::Int(more.to_bigint()),
+        Arg::Int(less.to_bigint()),
     ])
 }
 
@@ -85,7 +95,7 @@ pub fn run_single(words: u64, shift: u64, a: &BigInt, b: &BigInt) -> Result<Vec<
             }
         };
     }
-    sizes!(1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17)
+    sizes!(1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25)
 }
 
 /// [`sums`] for the listed pairs of sizes, in an accumulator one word longer than the product.

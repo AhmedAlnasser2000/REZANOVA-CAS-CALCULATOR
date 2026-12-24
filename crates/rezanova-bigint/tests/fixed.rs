@@ -120,15 +120,10 @@ fn one_size<const D: usize>() {
 
 #[test]
 fn single_values_and_pairs() {
-    one_size::<2>();
-    one_size::<4>();
-    one_size::<6>();
-    one_size::<8>();
-    one_size::<10>();
-    one_size::<12>();
-    one_size::<14>();
-    one_size::<16>();
-    one_size::<34>();
+    macro_rules! words {
+        ($($w:literal)*) => { $( one_size::<{ 2 * $w }>(); )* };
+    }
+    words!(1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25);
 }
 
 /// Products of `A` by `B` digits, exact into `P` = A + B digits, and added to accumulators of `W` digits.

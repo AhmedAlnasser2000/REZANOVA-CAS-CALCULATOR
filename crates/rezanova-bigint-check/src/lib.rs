@@ -453,7 +453,9 @@ mod tests {
                 i(63),
                 i(226),
                 Arg::Int(BigInt::ONE.shl(192) - BigInt::from(26)),
-                i(-26)
+                i(-26),
+                i(114),
+                i(86)
             ])
         );
         assert_eq!(
