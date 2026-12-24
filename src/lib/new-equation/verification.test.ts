@@ -20,9 +20,11 @@ const PROBLEMS: readonly [string, string[], string[], 'real' | 'complex', string
   ['truth', ['\\forall x: x^2\\ge 0'], [], 'real', 'verified', 'Verified exactly', /decided exactly for every value/],
   ['certified', ['x^5-x-1=0', 'x>0'], ['x'], 'real', 'verified', 'Verified exactly', /./],
   ['isolated', ['e^x=3-x'], ['x'], 'real', 'verified', '', /./],
-  ['nested', ['\\sin(x^2)=\\frac{1}{2}'], ['x'], 'real', 'tested', 'Tested, not proven', /no proof that it is complete/],
-  ['letters', ['\\sin x=a'], ['x'], 'real', 'tested', 'Tested, not proven', /tested at exact parameter values/],
-  ['one letter case', ['\\sqrt{a+x}=4'], ['x'], 'real', 'tested', 'Tested, not proven', /put back into the original rows/],
+  ['nested', ['\\sin(x^2)=\\frac{1}{2}'], ['x'], 'real', 'verified', 'Verified exactly', /proved exactly, and nothing else satisfies|every value of its integer/],
+  ['letters', ['\\sin x=a'], ['x'], 'real', 'verified', 'Verified exactly', /all of its parameter values/],
+  ['one letter case', ['\\sqrt{a+x}=4'], ['x'], 'real', 'verified', 'Verified exactly', /put back into the original rows exactly/],
+  ['degree 4 with a letter', ['z^4+z+1=b^4'], ['z'], 'real', 'tested', 'Tested, not proven', /tested at exact parameter values.*no proof that it is complete/],
+  ['a quotient over ℂ', ['\\frac{x^3+x+1}{x-m}=0'], ['x'], 'complex', 'tested', 'Tested, not proven', /no proof that it is complete/],
   ['digits', ['x^2+y^2=4', 'e^x=y'], ['x', 'y'], 'real', 'tested', 'Tested, not proven', /no proof that there are no other/],
 ];
 

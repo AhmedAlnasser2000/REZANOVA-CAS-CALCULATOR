@@ -5046,6 +5046,21 @@
   - **Delivery:** records only, in its own pull request, on the owner's word ("Open the records PR").
   - **Recorded in:** `AGENTS.md` (**Sharing**), the current state, the open questions, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/`.
 
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] EQUATION-TIDY2, planned with EQUATION-CHECK2 inside it (owner; design `docs/architecture/equation/tidy2-spec.md`, not approved yet).
+  - **EQUATION-CHECK1 is merged** (PR 157, `6a44116d`), by the owner before its CI finished.
+  - **One gate:** "Fold equation check2 in the same or as of equation tidy2".
+  - **How far tidying goes:** "Also use each case's equation (Recommended)". Not chosen: only the roadmap's list; also joining equal cases (stays in W5).
+  - **Conditions:** "The shorter one (Recommended)", multiplied out or factored, by one fixed rule.
+  - **The proof that nothing is missing:** "The checker unfolds it itself (Recommended)", also in place of running the solver again for simple problems. Not chosen: the solver writes its steps (W3 plans that kind of certificate).
+  - **Large answers:** "Same gate, second PR (Recommended)".
+  - **Outside review first** (owner: "Write gemeni handoff firts and later I will approve design"). The handoff is in the gate's dossier; the design is approved only after the reply is checked. Nothing is built before that.
+  - **After the review** (`review-evaluation.md` in the dossier): no line of the tables is wrong at its own conditions. The design gains the missing conditions, a stricter comparison of two lists of cases, a normal form for repeating answers, and the demand for all roots over ℂ.
+  - **How "shorter" is counted:** "Letters count double (Recommended)": each letter twice, each number and sign once, a tie stays multiplied out. Not chosen: every printed symbol counts one.
+  - **The design is approved** (owner, 2026-12-24: "Yes approved"), after two papers the owner brought. Plan: `plan.md` in the gate's dossier.
+  - **The first list is approved** (owner, 2026-12-24: "approved, do the steady order first, ask me where needed"): 180 of 1,777 recorded answers and 22 benchmark grades, all "pass". They are recorded together with the new order, so that the answers change once.
+  - **The order of terms:** "Textbook, pairs match (Recommended)". Letters, numbers, π, roots, 2πk, then i; the two answers of a ± pair read the same up to the sign, so an answer may begin with a minus. Not chosen: "Textbook, positive first" and "Powers first everywhere".
+  - **The second list is approved** (owner, 2026-12-24: "Yes approved"): 370 lines that read differently because of the order.
+  - **"Conditions used":** "Record them too (Recommended)". 147 sets of conditions in that panel are shorter or in the new order. They had been left out of both lists and were shown to the owner before anything was recorded.
 - 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES-STUDY: the study of six reference tools, an outside review, and the owner's decisions for `rezanova-primes`. The roadmap follows.
   - **The study**, at the owner's word ("Study then review"):
     - PARI/GP 2.19.1, YAFU 3.1.9, FLINT (development head), GMP-ECM 7.0.5, primecount 9.1 and primesieve 13.0 were built and run live, and their sources read, for notes only;
