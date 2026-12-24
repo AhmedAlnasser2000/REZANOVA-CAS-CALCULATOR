@@ -364,6 +364,12 @@ fn definitions_have_one_order() {
             "3 - ln(x) - √(x + 1)",
         ),
         (r#"["Add",["Exp","x"],["Multiply",-1,"x"]]"#, "-x + e^x"),
+        // It is set equal to 0, so a minus in front of every term says nothing.
+        (
+            r#"["Add",["Multiply",-1,["Ln","x"]],["Multiply",-2,["Exp","x"]]]"#,
+            "2e^x + ln(x)",
+        ),
+        (r#"["Multiply",-3,"x"]"#, "3x"),
     ] {
         assert_eq!(print_equation_math(&parse(json).unwrap(), &options).unwrap().text, want);
     }

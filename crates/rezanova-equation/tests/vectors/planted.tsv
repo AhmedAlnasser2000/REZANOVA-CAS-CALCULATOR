@@ -174,14 +174,14 @@ w3-qe-012	proven	3	3	0	0	0
 w3-par-001	proven	4	4	0	0	0
 w3-par-002	proven	27	26	1	0	0
 w3-par-004	proven	21	21	0	0	0
-w3-par-005	tested	11	11	0	0	0
-w3-par-006	tested	21	21	0	0	0
+w3-par-005	proven	11	11	0	0	0
+w3-par-006	proven	21	21	0	0	0
 w3-par-007	proven	15	15	0	0	0
 w3-par-008	proven	19	19	0	0	0
 w3-par-009	proven	2	2	0	0	0
 w3-par-010	proven	11	11	0	0	0
 w3-par-011	proven	2	2	0	0	0
-w3-par-012	tested	49	49	0	0	0
+w3-par-012	proven	49	49	0	0	0
 w3-ineq-001	proven	12	11	1	0	0
 w3-ineq-002	proven	12	10	2	0	0
 w4-cplx-002	proven	6	6	0	0	0
@@ -246,7 +246,7 @@ adv-num-005	proven	6	6	0	0	0
 adv-trans-001	proven	2	0	0	2	0
 adv-trans-002	proven	6	6	0	0	0
 adv-trans-003	proven	2	0	0	2	0
-adv-trans-004	tested	12	12	0	0	0
+adv-trans-004	proven	12	12	0	0	0
 adv-trans-005	proven	18	18	0	0	0
 w2-fact-011	proven	6	6	0	0	0
 w2-numfield-004	proven	6	6	0	0	0

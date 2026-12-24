@@ -30,7 +30,8 @@ use crate::js::{bigint_from_string, bigint_to_number, locale_compare};
 pub struct EquationPrintOptions {
     /// Display names for bound symbols (`r_1` → r₁ is the default for `r_<n>`).
     pub names: HashMap<String, PrintedEquationMath>,
-    /// Order the terms of a sum by descending degree in this variable (polynomial definitions).
+    /// Order the terms of a sum by descending degree in this variable: the definition of a root, set equal to 0 by the
+    /// caller, so a minus in front of every term is left out.
     pub descending_in: Option<String>,
     /// Symbols that stand for numbers (root binders), for relation layout.
     pub constants: HashSet<String>,
@@ -1146,7 +1147,15 @@ pub fn print_signed(value: &Json, options: &EquationPrintOptions) -> Option<Prin
 
 /// Print Equation math; `None` when the value cannot be printed (the caller falls back).
 pub fn print_equation_math(value: &Json, options: &EquationPrintOptions) -> Option<PrintedEquationMath> {
-    let out = (Printer { options }).print_as(value, 0, options.value).ok()?;
+    let printer = Printer { options };
+    // A definition is set equal to 0: −ln x − eˣ = 0 is ln x + eˣ = 0.
+    let turned = options.descending_in.is_some() && printer.terms(value).ok()?.iter().all(|t| t.negative);
+    let value = if turned {
+        &call("Negate", [value.clone()])
+    } else {
+        value
+    };
+    let out = printer.print_as(value, 0, options.value).ok()?;
     Some(PrintedEquationMath {
         latex: out.latex,
         text: out.text,

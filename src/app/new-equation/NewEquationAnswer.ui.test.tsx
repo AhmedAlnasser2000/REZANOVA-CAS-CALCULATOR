@@ -75,7 +75,7 @@ it('keeps the solver rows beside an explicit refutation', () => {
 });
 
 it('says "Tested, not proven" for an answer whose check has no proof, and when it is copied', async () => {
-  render(<NewEquationAnswer response={solve(['\\sin(x^2)=\\frac{1}{2}'])} style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
+  render(<NewEquationAnswer response={solve(['\\ln(x-1)+\\frac{1}{x-2}=3'])} style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
   expect(screen.getByRole('heading', { name: 'Answer' })).toBeTruthy();
   expect(screen.getByTestId('new-equation-answer').getAttribute('data-checked')).toBe('tested');
   const line = screen.getByTestId('new-equation-verified');

@@ -18,7 +18,7 @@ nabs-003	gap	5
 w5-denest-001	weaker form	3
 w5-cubic-001	weaker form	3
 w3-qe-001	pass	1
-w4-cplx-001	weaker form	1
+w4-cplx-001	pass	1
 w4-lambert-001	gap	5
 w5-floor-001	gap	5
 w6-ode-001	gap	5
@@ -126,10 +126,10 @@ p1-lambert-002	pass	1
 p1-lambert-003	pass	1
 p1-lambert-004	pass	1
 p1-lambert-005	pass	1
-p1-cplx-001	weaker form	1
-p1-cplx-002	weaker form	1
-p1-cplx-003	weaker form	1
-p1-cplx-004	weaker form	1
+p1-cplx-001	pass	1
+p1-cplx-002	pass	1
+p1-cplx-003	pass	1
+p1-cplx-004	pass	1
 p1-cplx-005	pass	1
 nabs-004	pass	1
 nabs-005	pass	1
@@ -141,10 +141,10 @@ nabs-010	pass	1
 w2-fact-001	pass	1
 w2-fact-002	pass	1
 w2-fact-003	pass	1
-w2-fact-004	weaker form	1
+w2-fact-004	pass	1
 w2-fact-005	pass	1
 w2-fact-006	pass	1
-w2-fact-007	weaker form	1
+w2-fact-007	pass	1
 w2-fact-008	pass	1
 w2-fact-009	pass	1
 w2-fact-010	weaker form	3
@@ -196,9 +196,9 @@ w3-par-014	gap	5
 w3-ineq-001	pass	1
 w3-ineq-002	pass	1
 w4-cplx-002	weaker form	3
-w4-cplx-003	weaker form	1
+w4-cplx-003	pass	1
 w4-cplx-004	weaker form	3
-w4-quad-001	weaker form	1
+w4-quad-001	pass	1
 w4-exp-001	pass	1
 w4-exp-002	pass	1
 w4-log-001	weaker form	3
@@ -350,7 +350,7 @@ w2-numfield-005	pass	1
 w2-mvfact-001	pass	1
 w2-mvfact-002	pass	1
 w2-mvfact-003	pass	1
-w2-mvfact-004	weaker form	1
+w2-mvfact-004	pass	1
 w2-mvfact-005	pass	1
 w2-cad-003	pass	1
 w2-cadspeed-001	gap	5
@@ -362,16 +362,16 @@ w2-cadspeed-006	review	3
 w2-cadspeed-007	review	3
 w2-cadspeed-008	pass	1
 letters-001	pass	1
-letters-002	weaker form	1
-letters-003	weaker form	1
+letters-002	pass	1
+letters-003	pass	1
 letters-004	pass	1
-letters-005	weaker form	1
-letters-006	weaker form	1
-letters-007	weaker form	1
+letters-005	pass	1
+letters-006	pass	1
+letters-007	pass	1
 letters-008	pass	1
-letters-009	weaker form	1
+letters-009	pass	1
 letters-010	pass	1
-letters-011	weaker form	1
+letters-011	pass	1
 letters-012	pass	1
 letters-013	pass	1
-letters-014	weaker form	1
+letters-014	pass	1
