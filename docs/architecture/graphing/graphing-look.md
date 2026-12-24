@@ -24,10 +24,11 @@ The states are the ladder's. Nothing depends on colour alone, a number is cut an
 | --- | --- | --- |
 | all proved | nothing | "Proved", 12 px, muted, in the status line |
 | exact | plain disc | `x = 2√3`; opened: "Exact value." |
+| proved, within a tiny range of a round number | plain disc | zeros after the point: `Maximum (−1.00000, 3.00000)`; a plain −1 is only for a value proved exactly (owner, 2026-12-25: "Zeros after the point") |
 | proved | plain disc | `x = 0.347296…`; opened: "Proved: exactly one root here, and every digit shown is right." |
 | proved count | disc in a 1.5 px ring at the true size, at least 22 px, with the number beside it | "2 roots here"; opened: "Proved: 2 roots in this ring. They may be one double root or two very close ones." |
 | undecided | the curve, inside four corner brackets: 1.5 px, arms 6 px, 4 px clear of the curve, at least 16 px across; past 24 px, light lines at 45° inside | status line: "Proved, except 1 marked place"; opened: "Undecided at this zoom. Nothing outside these marks is missing. Zoom in to look closer." |
-| still working | the curve in full colour at once, no markers; a 2 px line on the top edge | "Checking…" |
+| still working | the curve in full colour at once, no markers; after half a second, a 2 px line on the top edge | after half a second, "Checking…" |
 | out of memory | amber brackets with crossed lines | "Memory ran out in 1 marked place. Zoom in there to finish it." |
 | unsupported | nothing | the reason, in the row |
 
@@ -70,7 +71,7 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 | Light (`#141e1a`) | 0.15 / 0.075 | **0.20 / 0.10** | 0.44 / 0.15 |
 
 - It stands with the grid's other controls: the kind, major lines, minor lines and axis numbers, which stay as they are.
-- It is the person's own setting: it is remembered and holds for every graph, 2D and the 3D floor alike. (Claude's default, for the owner to correct; the alternative is to save it with each graph, as the theme is today.)
+- It is the person's own setting (owner, 2026-12-25): it is remembered and holds for every graph, 2D and the 3D floor alike. A graph sent to someone shows with their own strength.
 - At every strength a step of 1 or 5 is divided by five and a step of 2 by four, so that the minor lines pass through the whole numbers; the lines sit on device pixels. Today a step of 2 is divided by five, and its minor lines (0.4, 0.8, 1.2) miss them.
 
 ## 5. The frame and the 3D surface
@@ -86,11 +87,11 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 | # | Change | Needs | Size |
 | --- | --- | --- | --- |
 | 1 | 3D: a picked point's height is computed from the formula; nothing is printed where it disagrees with the drawn surface | interface | small |
-| 2 | A click on a named point keeps the point and its name; a free trace shows the shortest decimal inside the clicked pixel | interface | medium |
-| 3 | The PROVED and VERIFIED pills go, and so does "≈" beside a proved value | interface | small |
+| 2 | A click on a named point keeps the point and its name; a free trace shows the shortest decimal inside the clicked pixel. Built (GRAPH-TRUTH1, T1): the notes below | interface | medium |
+| 3 | The PROVED and VERIFIED pills go, and so does "≈" beside a proved value. Built (GRAPH-TRUTH1, T1) | interface | small |
 | 4 | The colour-blind phase map becomes a closed ring (`#e8b019`, `#f4f1ea`, `#3f7fe0`, `#1b2430` at 0, π/2, π, 3π/2), so it draws no false cut | interface | small |
 | 5 | Axis numbers are no longer cut or struck through, stay in view, and match the step | interface | small, then medium |
-| 6 | Typing `x^2-4` gives x² − 4 | the shared editor: the owner's decision, with the input session | small |
+| 6 | The empty page's hint no longer suggests `x² − 4`, because typing `x^2-4` straight puts the −4 in the power (§7) | interface | small |
 | 7 | "Enter an expression" shows only when every row is empty; each message says what is wrong and what to do | interface | small |
 | 8 | On Paper, open points are filled with the canvas colour and every label is readable | interface | small |
 | 9 | Five plain defects: the switch over the panel's title, the phone menu, the phone strip, the focus outline, the dead 3D button on complex maps | interface | small |
@@ -99,15 +100,26 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 | 12 | No false walls on `z = tan x`, no torn edge on a half-sphere | kernel | large |
 | 13 | No false corner on `sin(1/x)`; doubt marked in its place | kernel | large |
 
+**GRAPH-TRUTH1** builds the first group in six steps, one commit each: T1 points and labels (items 2 and 3); T2 3D numbers, light and controls (1, 10 and 14); T3 axis numbers (5); T4 colours and small defects (4, 8 and 9); T5 messages (6 and 7, and the half second); T6 lines (11). Items 12 and 13 wait for the kernel.
+
+How T1 writes a value:
+
+- Each coordinate has its own state: exact, proved with its own bound, or not proved. A coordinate is never proved by its neighbour's proof, and a bound is never assumed: it comes from rational arithmetic or from a guaranteed range.
+- A label shows six digits and an opened one up to sixteen, cut and never rounded, and only the digits that both ends of the proved range share. Dots follow a cut number.
+- "≈" stays on every value today's engine has not proved: limits at a hole, most values on complex maps, the parameter at a named point.
+- Names: `Root x = …`; every other point as a pair (`y-intercept (0, 1)`, `Maximum (…, …)`); `Hole (2, undefined) · limit ≈ 4`.
+- A click within 12 px of a named point takes it (20 px for a finger). The label stays until the next click, Escape or a move of the view. A click on the label, or Enter, opens more digits and one sentence. The curve stays selected while the view moves; a click on empty space lets it go.
+- "Proved: a root is here" is what today's engine can say. "Exactly one root" comes with the kernel.
+
 **Then, the look and the handling.** All interface work unless stated.
 
 | # | Change | Size |
 | --- | --- | --- |
-| 14 | 3D handling: a plain left drag turns, right drag moves, the wheel zooms to the surface under the pointer; arrows, +, − and Home | medium |
+| 14 | Moved to the first group (owner, 2026-12-25): the 3D controls, and a setting to change their keys and mouse buttons. A plain left drag turns, right drag moves, the wheel zooms to the surface under the pointer; arrows, +, − and Home. The owner tries them on a page before they are built | medium |
 | 15 | 2D: +, − and Home in the corner and on the keys; arrows pan; Fit frames the curves | medium |
 | 16 | The grid of §4, with its setting | small |
 | 17 | The frame of §5 | medium |
-| 18 | The rows of §5 | medium |
+| 18 | The rows of §5, and with them the compact slider row (§7): about 76 px instead of 201, with range, step and speed opening on demand | medium |
 | 19 | Markers shown without a click on the row being edited; a kind is hidden when its markers are closer than 12 px | medium |
 | 20 | Analyze docked beside the graph (300 px), one line per point, no duplicates | medium |
 | 21 | 3D view box with a height range; "Fit height" shows its factor. A proved cut edge needs the kernel | medium |
@@ -121,9 +133,14 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 
 Smaller items, unordered: one system of text sizes (16, 14, 12), corners (4, 8) and heights (32, 40); panels that open in 250 ms and close in 167 ms; tooltips on every icon; axis numbers and size lines on complex maps; the 3D key light on the camera; "See through" for surfaces.
 
-## 7. Open, for the owner
+## 7. Settled by question, and open
 
-1. **Exponent typing** (item 6). Today's behaviour is a recorded choice of the shared editor (EDITOR-KEYFLOW1): the caret stays in the exponent, so that `x^12` works. The proposal keeps that and lets `+`, `−` and `=` leave the exponent, unless they come first.
-2. **When "Checking…" appears.** Today a status label waits 120 ms, on purpose (motion rules §6). The studies propose 0.5 s to 1 s, so that short work shows nothing.
-3. **The slider row.** A compact row is a recorded candidate whose start the owner reserved (roadmap §2.3).
-4. **A light background inside a dark page.** Light looks like a cut-out unless the page around it is light too.
+Settled by the owner on 2026-12-25:
+
+1. **Exponent typing stays as it is** ("Keep it as today"): `+`, `−` and `=` stay in the exponent, as the shared editor does on purpose (EDITOR-KEYFLOW1), so a power like 2n + 1 needs no bracket. Only Graphing's misleading hint changes (item 6).
+2. **"Checking…" appears after half a second.** Today's "Drawing…" label waits 120 ms (motion rules §6) and changes with this.
+3. **The compact slider row is built with the new rows** (item 18), not after the switch to Rust as he first thought. The deeper analysis of a parameter (roadmap §2.3) still waits for the kernel.
+4. **The grid's strength is remembered for the person,** not with each graph.
+5. **A value proved only to within a tiny range of a round number shows zeros after the point** (`1.00000`). A plain `1` is for a value proved exactly, and "≈" for one that is not proved.
+
+Open: whether the page around the Light background turns light too. Light looks like a cut-out inside a dark page. It is a visual choice, so mock-ups come first, with item 24.

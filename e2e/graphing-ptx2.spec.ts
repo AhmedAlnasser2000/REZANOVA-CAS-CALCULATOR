@@ -49,8 +49,8 @@ test.describe('PTX2', () => {
     const onCircle = await realPoint(page, Math.cos(1), Math.sin(1));
     await page.mouse.click(onCircle.x, onCircle.y);
     await expect(callout(page)).toContainText(' · t = ');
-    // PTX-ENGINE1: the point is evaluated with guaranteed enclosures, so the badge is proved.
-    await expect(callout(page)).toHaveAttribute('data-ptx-badge', 'proved');
+    // PTX-ENGINE1: the point is evaluated with guaranteed enclosures, so nothing is marked ≈.
+    await expect(callout(page)).not.toContainText('≈');
     await page.keyboard.press('Escape');
     await enterExpression(page, 'r=3');
     const onPolar = await realPoint(page, 0, 3);
@@ -64,12 +64,12 @@ test.describe('PTX2', () => {
     const hole = await realPoint(page, 1, 2);
     await expect(page.getByTestId('graph-scene-points').locator('[data-marker="open"]')).toHaveCount(1);
     await page.mouse.move(hole.x, hole.y);
-    await expect(callout(page)).toHaveText('(1, undefined) · limit 2');
+    await expect(callout(page)).toHaveText('Hole (1, undefined) · limit ≈ 2');
     await enterExpression(page, String.raw`\lfloor x\rfloor`);
     await expect(page.getByTestId('graph-scene-points').locator('[data-marker="filled"]')).not.toHaveCount(0);
     const step = await realPoint(page, 2, 2);
     await page.mouse.move(step.x, step.y);
-    await expect(callout(page)).toHaveText('Endpoint (2, 2)');
+    await expect(callout(page)).toHaveText('Endpoint (≈ 2, ≈ 2)');
     await page.screenshot({ path: testInfo.outputPath('ptx2-holes-jumps.png') });
   });
 
@@ -82,7 +82,7 @@ test.describe('PTX2', () => {
     await page.keyboard.press('Escape');
     const zero = await complexPoint(page, 1, 0);
     await page.mouse.move(zero.x, zero.y);
-    await expect(page.getByTestId('graph-complex-root-readout')).toHaveText('Zero · z = 1');
+    await expect(page.getByTestId('graph-complex-root-readout')).toHaveText('Zero · z = 1.00000 + 0.00000i');
     const pole = await complexPoint(page, 0, 0);
     await page.mouse.move(pole.x, pole.y);
     await expect(page.getByTestId('graph-complex-root-readout')).toHaveText('Pole · z = 0');

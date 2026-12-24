@@ -452,7 +452,7 @@ export default function GraphWorkspacePage({
             grid={controller.session.surface.grid}
             onPaneViewChange={(values) => controller.updatePaneView('real', values)}
             onSelectItem={controller.selectItem}
-            onSizeChange={handleRealPaneSize} ptxAsymptotes={ptxAsymptotes} ptxDots={ptxDots} ptxStretches={ptxStretches}
+            onSizeChange={handleRealPaneSize} piecewiseConditions={piecewiseEvidenceByItem} ptxAsymptotes={ptxAsymptotes} ptxDots={ptxDots} ptxStretches={ptxStretches}
             ptxMirror={controller.session.surface.viewPolicy.mode === 'both' ? complexTraced : null}
             onViewportChange={saveRealView}
             itemRoutes={itemRoutes}

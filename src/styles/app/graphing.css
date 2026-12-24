@@ -1100,6 +1100,26 @@
   white-space: nowrap;
 }
 
+/* A label that stays put opens on a click: sixteen digits and one sentence. */
+.graph-trace-callout.is-held {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.graph-trace-callout.is-held:hover {
+  border-color: var(--graph-trace-accent, #5598ff);
+}
+
+.graph-trace-sentence {
+  display: block;
+  max-width: 34ch;
+  margin-top: 4px;
+  color: #b9c9c1;
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  white-space: normal;
+}
+
 .graph-trace-instructions {
   position: absolute;
   width: 1px;
@@ -1331,38 +1351,7 @@
   white-space: pre-line;
 }
 
-/* PTX: certainty badges on trace readouts, and the Complex pane's traced point mirrored in the Real pane. */
-.graph-ptx-badge {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 6px;
-  border-radius: 999px;
-  font: 600 10px/16px system-ui, sans-serif;
-  letter-spacing: .02em;
-  text-transform: uppercase;
-  vertical-align: 1px;
-}
-
-.graph-ptx-badge.is-exact {
-  color: #0b1a12;
-  background: #7fd8a4;
-}
-
-.graph-ptx-badge.is-proved {
-  color: #10170a;
-  background: #c9e88a;
-}
-
-.graph-ptx-badge.is-verified {
-  color: #0b1420;
-  background: #8fc2ff;
-}
-
-.graph-ptx-badge.is-numeric {
-  color: #eaf6f2;
-  background: rgba(191, 208, 198, .22);
-}
-
+/* PTX: the Complex pane's traced point mirrored in the Real pane. */
 .graph-ptx-mirror {
   position: absolute;
   top: 0;
@@ -1377,35 +1366,7 @@
   box-shadow: 0 0 0 3px rgba(242, 184, 75, 0.28);
 }
 
-/* PTX in the Real pane: the certainty badge after the trace text, and points of interest as grey dots. */
-.graph-trace-callout[data-ptx-badge]::after {
-  content: attr(data-ptx-badge);
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 6px;
-  border-radius: 999px;
-  color: #eaf6f2;
-  background: rgba(191, 208, 198, .22);
-  font: 600 10px/16px system-ui, sans-serif;
-  letter-spacing: .02em;
-  text-transform: uppercase;
-}
-
-.graph-trace-callout[data-ptx-badge="exact"]::after {
-  color: #0b1a12;
-  background: #7fd8a4;
-}
-
-.graph-trace-callout[data-ptx-badge="proved"]::after {
-  color: #10170a;
-  background: #c9e88a;
-}
-
-.graph-trace-callout[data-ptx-badge="verified"]::after {
-  color: #0b1420;
-  background: #8fc2ff;
-}
-
+/* PTX in the Real pane: points of interest as grey dots. */
 .graph-ptx-dots {
   position: absolute;
   inset: 0;

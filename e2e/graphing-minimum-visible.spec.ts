@@ -335,7 +335,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
       await expect(callout).toBeVisible();
       await expect(callout).toHaveAttribute('data-trace-item-id', sineItemId);
     }
-    await expect(callout).toContainText('(-1');
+    await expect(callout).toContainText('(−1');
   });
 
   test('aligns closest-point tracing with the final visible stroke under UI scaling', async ({ page }, testInfo) => {
@@ -555,7 +555,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await page.mouse.move(traceStart.x, traceStart.y);
     await expect(page.locator('.graph-trace-callout')).toBeHidden();
     await page.mouse.click(traceStart.x, traceStart.y);
-    await expect(page.locator('.graph-trace-callout')).toContainText('(4.000');
+    await expect(page.locator('.graph-trace-callout')).toContainText('(4, 2.00000)');
     const swept = screen(9, 3);
     await page.mouse.move(swept.x, swept.y, { steps: 8 });
     await expect(page.locator('.graph-trace-callout')).toContainText('(9');
@@ -896,9 +896,9 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Enter');
     // PTX2: a polar point is refined on r(θ) and reads its radius and angle.
-    await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [-\d.e]+ · θ = /u);
+    await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [−\d.]+…? · θ = /u);
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [-\d.e]+ · θ = /u);
+    await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [−\d.]+…? · θ = /u);
     await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
 
     await page.screenshot({
@@ -1006,7 +1006,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     const viewportAfter = await graphViewport.boundingBox();
     expect(viewportAfter).toEqual(viewportBefore);
 
-    const rootCard = overlay.locator('.graph-feature-card').filter({ hasText: 'x -2' }).first();
+    const rootCard = overlay.locator('.graph-feature-card').filter({ hasText: 'x = −2' }).first();
     await rootCard.hover();
     await expect(page.locator('.graph-analysis-marker.is-preview')).toBeVisible();
     await rootCard.getByRole('button', { name: 'Pin' }).click();
@@ -1017,7 +1017,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await overlay.getByRole('tab', { name: 'Features' }).click();
 
     const beforeRecenter = await page.getByTestId('graph-scene-grid').locator('[data-grid-line="axis"]').first().getAttribute('d');
-    await overlay.locator('.graph-feature-card').filter({ hasText: 'x -2' }).first().getByRole('button', { name: 'Recenter' }).click();
+    await overlay.locator('.graph-feature-card').filter({ hasText: 'x = −2' }).first().getByRole('button', { name: 'Recenter' }).click();
     await expect.poll(() => page.getByTestId('graph-scene-grid').locator('[data-grid-line="axis"]').first().getAttribute('d')).not.toBe(beforeRecenter);
 
     const resize = overlay.getByRole('separator', { name: 'Resize Analyze panel' });

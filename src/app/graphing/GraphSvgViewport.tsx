@@ -12,10 +12,10 @@ import {
   graphSceneBranchKey,
   GraphSvgReferenceRenderer,
   loadGraphComplexTraceEvaluator,
-  ptxNumber,
   type GraphComplexTraceValue,
   type GraphDocumentV4,
   type GraphGridPolicyV1,
+  type GraphPiecewiseConditionEvidenceV1,
   type GraphRendererPresentationFrame,
   type GraphViewportV1,
   type GraphSpatialSceneRuntimeV2,
@@ -39,8 +39,9 @@ import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { PtxAsymptoteLine, PtxDot } from './ptx/usePtxPointsOfInterest';
 import { placeAsymptotes } from './ptx/ptx-asymptote-layer';
 import { placeStretches, type PtxStretch } from './ptx/ptx-stretch-layer';
-import { ptxEndpointDots, ptxNextDot, ptxRealRefiners, ptxRealTraceBadge, ptxRealTraceText, ptxRefineRealTrace } from './ptx/ptx-real-trace';
-import { PTX_SNAP_RADIUS_PIXELS } from './ptx/ptx-snap';
+import { PTX_LABEL_DIGITS, PTX_OPEN_DIGITS, ptxShortestDecimal, ptxShownAt, ptxShownComplex, ptxShownEquation, ptxShownText, type PtxShown } from './ptx/ptx-number-text';
+import { ptxDotTracePoint, ptxEndpointDots, ptxNextDot, ptxRealRefiners, ptxRealTraceSentence, ptxRealTraceText, ptxRefineRealTrace, ptxTypedPoint, type PtxRealTracePoint } from './ptx/ptx-real-trace';
+import { ptxDotNear, PTX_PICK_RADIUS_FINGER_PIXELS, PTX_PICK_RADIUS_PIXELS, PTX_SNAP_RADIUS_PIXELS } from './ptx/ptx-snap';
 import { ptxRegionAt, ptxRegions } from './ptx/ptx-region-trace';
 
 export type GraphTraceRouteKind = 'explicit-y' | 'explicit-x' | 'point-set'
@@ -58,6 +59,8 @@ type Props = {
   gpuRendering?: 'auto' | 'off';
   grid?: GraphGridPolicyV1;
   pending: boolean;
+  /** The solved conditions of piecewise items in view, by item. */
+  piecewiseConditions?: ReadonlyMap<string, GraphPiecewiseConditionEvidenceV1>;
   presentation?: GraphRendererPresentationFrame;
   /** Asymptote lines to draw. */
   ptxAsymptotes?: readonly PtxAsymptoteLine[];
@@ -69,6 +72,8 @@ type Props = {
   ptxMirror?: PtxTracedPoint;
   scene: GraphSpatialSceneRuntimeV2 | SampledSceneRuntimeV2 | null;
   sceneViewport?: GraphViewportV1 | null;
+  /** The item whose points of interest are shown. */
+  selectedItemId?: string | null;
   viewport: GraphViewportV1;
   itemRoutes: Readonly<Record<string, GraphTraceRouteKind>>;
   onSizeChange: (size: { width: number; height: number }) => void;
@@ -91,6 +96,7 @@ function asSpatialScene(scene: GraphSpatialSceneRuntimeV2 | SampledSceneRuntimeV
 }
 
 const NO_DOTS: readonly PtxDot[] = [];
+const NO_CONDITIONS: ReadonlyMap<string, GraphPiecewiseConditionEvidenceV1> = new Map();
 const NO_LINES: readonly PtxAsymptoteLine[] = [];
 const NO_STRETCHES: readonly PtxStretch[] = [];
 
@@ -129,17 +135,15 @@ function placeMirror(element: HTMLDivElement | null, point: PtxTracedPoint | und
   if (!element.hidden) element.style.transform = `translate3d(${x - 6}px,${y - 6}px,0)`;
 }
 
-function formatTraceNumber(value: number) {
-  return String(Math.abs(value) < 1e-10 ? 0 : Number(value.toPrecision(6)));
-}
+/** A number the drawing computed, not proved. */
+const drawnNumber = (value: number) => ptxShownAt(value, 'sampled-estimate');
 
 /** Two callout lines for a real curve's Re/Im path: which part it is, then the whole value. */
-function complexPartCallout(part: 'real' | 'imaginary', x: number, value: GraphComplexTraceValue) {
-  const at = formatTraceNumber(x);
-  const imaginary = formatTraceNumber(Math.abs(value.im));
+function complexPartCallout(part: 'real' | 'imaginary', x: number, value: GraphComplexTraceValue, digits: number) {
+  const at = ptxShownText({ value: x, status: 'exact' }, digits);
   return [
-    `Complex part · ${part === 'imaginary' ? 'Im' : 'Re'} f(${at}) = ${formatTraceNumber(part === 'imaginary' ? value.im : value.re)}`,
-    `f(${at}) = ${formatTraceNumber(value.re)} ${value.im < 0 && imaginary !== '0' ? '−' : '+'} ${imaginary}i`,
+    `Complex part · ${ptxShownEquation(`${part === 'imaginary' ? 'Im' : 'Re'} f(${at})`, drawnNumber(part === 'imaginary' ? value.im : value.re), digits)}`,
+    ptxShownComplex(`f(${at})`, drawnNumber(value.re), drawnNumber(value.im), digits),
   ];
 }
 
@@ -168,8 +172,8 @@ function surfaceTargetAtScreen(
 
 export function GraphSvgViewport({
   grid = { kind: 'cartesian', major: true, minor: true, axisNumbers: true, angleLabels: false, unitCircle: false },
-  document = null, fixedView = false, gpuRendering = 'auto', itemRoutes, onSizeChange, onTraceItemChange, onViewportChange, pending,
-  presentation = { version: 1, contentRevision: 0, items: [] }, ptxAsymptotes = NO_LINES, ptxDots = NO_DOTS, ptxStretches = NO_STRETCHES, ptxMirror = null, scene, viewport, sceneViewport = viewport,
+  document = null, fixedView = false, gpuRendering = 'auto', itemRoutes, onSizeChange, onTraceItemChange, onViewportChange, pending, piecewiseConditions = NO_CONDITIONS,
+  presentation = { version: 1, contentRevision: 0, items: [] }, ptxAsymptotes = NO_LINES, ptxDots = NO_DOTS, ptxStretches = NO_STRETCHES, ptxMirror = null, scene, selectedItemId = null, viewport, sceneViewport = viewport,
 }: Props) {
   const mirrorRef = useRef<HTMLDivElement | null>(null);
   const mirrorPointRef = useRef(ptxMirror);
@@ -190,6 +194,14 @@ export function GraphSvgViewport({
   const traceMarkerRef = useRef<HTMLDivElement | null>(null);
   const traceLabelRef = useRef<HTMLDivElement | null>(null);
   const traceRef = useRef<GraphTraceTarget | null>(null);
+  /** What the label says at a number of digits, and the sentence under it once it is opened. */
+  const readingRef = useRef<{ text: (digits: number) => string; sentence: string } | null>(null);
+  const labelOpenRef = useRef(false);
+  /** A held trace stays where it is: on a named point that was clicked, or where a finger lifted. */
+  const heldRef = useRef(false);
+  /** A click whose curve had no named points yet: they are found once the curve is selected. */
+  const awaitingDotsRef = useRef<{ itemId: string; radius: number; screen: { x: number; y: number }; viewport: GraphViewportV1 } | null>(null);
+  const selectedItemRef = useRef(selectedItemId);
   // Exact complex evaluators for curves showing their complex values (ℂ), by item.
   const complexTraceRef = useRef(new Map<string, (z: { re: number; im: number }) => GraphComplexTraceValue | null>());
   const traceLockRef = useRef<TraceLock | null>(null);
@@ -321,15 +333,17 @@ export function GraphSvgViewport({
     placeStretches(stretchLayerRef.current, ptxStretches, presentation, liveViewportRef.current, sizeRef.current, spatialScene?.planarScene.paths ?? []);
   }, [presentation, ptxStretches, spatialScene]);
 
+  const conditionsRef = useRef(piecewiseConditions);
+  const conditionsOf = useCallback((itemId: string) => conditionsRef.current.get(itemId), []);
   useLayoutEffect(() => {
-    dotsRef.current = ptxDots;
-    snapDotsRef.current = [...ptxDots, ...ptxEndpointDots(spatialScene?.planarScene.pointBatches ?? [])];
-    placeDots(dotsLayerRef.current, ptxDots, liveViewportRef.current, sizeRef.current);
-  }, [ptxDots, spatialScene]);
-  useEffect(() => {
-    refinersRef.current = ptxRealRefiners(document, document ? graphParameterEnvironment(document) : {});
+    refinersRef.current = ptxRealRefiners(document, document ? graphParameterEnvironment(document) : {}, conditionsOf);
     regionsRef.current = ptxRegions(document, document ? graphParameterEnvironment(document) : {});
-  }, [document]);
+  }, [conditionsOf, document]);
+  useLayoutEffect(() => {
+    dotsRef.current = ptxDots; conditionsRef.current = piecewiseConditions; selectedItemRef.current = selectedItemId;
+    snapDotsRef.current = [...ptxDots, ...ptxEndpointDots(spatialScene?.planarScene.pointBatches ?? [], refinersRef.current, conditionsOf)];
+    placeDots(dotsLayerRef.current, ptxDots, liveViewportRef.current, sizeRef.current);
+  }, [conditionsOf, document, piecewiseConditions, ptxDots, selectedItemId, spatialScene]);
 
   useLayoutEffect(() => {
     mirrorPointRef.current = ptxMirror;
@@ -346,19 +360,41 @@ export function GraphSvgViewport({
       traceMarkerRef.current.hidden = true;
       delete traceMarkerRef.current.dataset.traceItemId;
     }
+    readingRef.current = null; labelOpenRef.current = false; heldRef.current = false;
     if (traceLabelRef.current) {
       traceLabelRef.current.hidden = true;
+      traceLabelRef.current.classList.remove('is-held', 'is-open');
       delete traceLabelRef.current.dataset.traceItemId;
     }
   }, []);
-  const clearTrace = useCallback(() => {
-    traceRef.current = null;
-    traceLockRef.current = null;
-    tracePointerRef.current = null;
+  /** Ends the trace and hides its label; the curve stays selected, so its named points stay too. */
+  const dropTrace = useCallback(() => {
+    traceRef.current = null; traceLockRef.current = null; tracePointerRef.current = null; awaitingDotsRef.current = null;
     hideTrace();
-    onTraceItemChange?.(null);
-  }, [hideTrace, onTraceItemChange]);
-  const publishTrace = useCallback((target: GraphTraceTarget | null, announce = false) => {
+  }, [hideTrace]);
+  const clearTrace = useCallback(() => { dropTrace(); onTraceItemChange?.(null); }, [dropTrace, onTraceItemChange]);
+  /** Writes the label: six digits, or sixteen with one sentence once it is opened. */
+  const writeLabel = useCallback(() => {
+    const label = traceLabelRef.current; const reading = readingRef.current; if (!label || !reading) return;
+    const open = labelOpenRef.current;
+    label.classList.toggle('is-open', open); label.classList.toggle('is-held', heldRef.current);
+    label.textContent = reading.text(open ? PTX_OPEN_DIGITS : PTX_LABEL_DIGITS);
+    if (heldRef.current) label.title = open ? 'Show fewer digits' : 'Show more digits'; else label.removeAttribute('title');
+    if (open) {
+      const sentence = window.document.createElement('small');
+      sentence.className = 'graph-trace-sentence'; sentence.textContent = reading.sentence; label.append(sentence);
+    }
+    // Kept inside the graph at its new width.
+    const anchor = label.dataset.anchor?.split(',').map(Number); if (!anchor) return;
+    const x = Math.max(8, Math.min(sizeRef.current.width - Math.max(150, label.offsetWidth) - 8, anchor[0]!));
+    const y = Math.max(8, Math.min(sizeRef.current.height - Math.max(30, label.offsetHeight) - 8, anchor[1]!));
+    label.style.transform = `translate3d(${x}px,${y}px,0)`;
+  }, []);
+  const toggleLabel = useCallback(() => {
+    if (!readingRef.current) return;
+    labelOpenRef.current = !labelOpenRef.current; writeLabel();
+  }, [writeLabel]);
+  const publishTrace = useCallback((target: GraphTraceTarget | null, announce = false, dot: PtxDot | null = null) => {
     if (!target) { traceRef.current = null; hideTrace(); return; }
     // PTX: a path point is put on the true curve (and onto a dot it has arrived at) before it is shown.
     // Parametric and polar curves are searched in t near the sampled t, toward the pointer.
@@ -369,7 +405,9 @@ export function GraphSvgViewport({
     // Only a sweep follows the pointer; clicks and arrow steps refine around the picked point itself.
     const pointerWorld = !announce && pointerScreen ? { x: vpNow.xMin + pointerScreen.x / sizeNow.width * (vpNow.xMax - vpNow.xMin),
       y: vpNow.yMax - pointerScreen.y / sizeNow.height * (vpNow.yMax - vpNow.yMin) } : undefined;
-    const certified = target.kind === 'path' && !graphComplexValuePart(target.pathId)
+    const certified: PtxRealTracePoint | null = dot ? ptxDotTracePoint(dot)
+      : target.kind === 'point' ? ptxTypedPoint(refinersRef.current.get(target.itemId), target.world)
+      : target.kind === 'path' && !graphComplexValuePart(target.pathId)
       ? ptxRefineRealTrace(refinersRef.current.get(target.itemId), target.itemId, target.world, viewportRef.current, sizeRef.current, snapDotsRef.current,
         sampledParameter, pointerWorld, target.pathId)
       : null;
@@ -385,20 +423,20 @@ export function GraphSvgViewport({
     marker.classList.toggle('is-open', certified?.dot?.feature === 'hole' || certified?.dot?.detail?.included === false);
     marker.classList.remove('is-region');
     marker.dataset.traceItemId = target.itemId;
-    const labelWidth = graphComplexValuePart(target.pathId) ? 240 : 150;
-    const lx = Math.max(8, Math.min(sizeRef.current.width - labelWidth, target.screen.x + 12));
-    const ly = Math.max(8, Math.min(sizeRef.current.height - 38, target.screen.y - 36));
-    label.hidden = false; label.style.transform = `translate3d(${lx}px,${ly}px,0)`;
+    label.hidden = false; label.dataset.anchor = `${target.screen.x + 12},${target.screen.y - 36}`;
     label.dataset.traceItemId = target.itemId;
     delete label.dataset.hoverDot;
     const part = graphComplexValuePart(target.pathId);
-    const complexValue = part ? complexTraceRef.current.get(target.itemId)?.({ re: target.world.x, im: 0 }) : null;
+    // Read at the shortest decimal inside the pixel, like every traced point.
+    const partInput = ptxShortestDecimal(target.world.x, (vpNow.xMax - vpNow.xMin) / sizeNow.width / 2);
+    const complexValue = part ? complexTraceRef.current.get(target.itemId)?.({ re: partInput, im: 0 }) : null;
     if (part && complexValue) {
-      // Label the Re/Im path as the complex part and show the whole value, evaluated exactly at x.
-      const lines = complexPartCallout(part, target.world.x, complexValue);
+      // Label the Re/Im path as the complex part and show the whole value there.
+      const lines = (digits: number) => complexPartCallout(part, partInput, complexValue, digits);
       label.classList.add('is-complex-part');
-      label.textContent = lines.join('\n');
-      if (announce) label.setAttribute('aria-label', `Trace point, ${lines.join('; ')}`); else label.removeAttribute('aria-label');
+      readingRef.current = { text: (digits) => lines(digits).join('\n'), sentence: 'Checked numerically, not proved.' };
+      writeLabel();
+      if (announce) label.setAttribute('aria-label', `Trace point, ${lines(PTX_LABEL_DIGITS).join('; ')}`); else label.removeAttribute('aria-label');
       return;
     }
     label.classList.remove('is-complex-part');
@@ -415,16 +453,57 @@ export function GraphSvgViewport({
       if (branchName && stroke) node.style.setProperty('--graph-trace-accent', stroke);
       else node.style.removeProperty('--graph-trace-accent');
     }
-    const badge = certified ? ptxRealTraceBadge(certified) : null;
-    if (badge) { label.dataset.ptxBadge = badge.badge; label.title = badge.detail; } else { delete label.dataset.ptxBadge; label.removeAttribute('title'); }
-    const text = certified ? ptxRealTraceText(certified)
-      : `(${formatTraceNumber(target.world.x)}, ${formatTraceNumber(target.world.y)}${target.world.z === undefined ? '' : `, ${formatTraceNumber(target.world.z)}`})`;
-    const route = routesRef.current[target.itemId];
-    label.textContent = text + (!certified?.parameter && !certified?.dot && target.parameterValue !== undefined && typeof route === 'object'
-      ? ` · ${route.parameterSymbol}=${formatTraceNumber(target.parameterValue)}` : '')
-      + (branchName ? ` · ${branchName.toLowerCase()}` : '');
-    if (announce) label.setAttribute('aria-label', `Trace point ${text}`); else label.removeAttribute('aria-label');
-  }, [hideTrace, onTraceItemChange]);
+    const { world, parameterValue } = target; const route = routesRef.current[target.itemId];
+    const text = (digits: number) => {
+      if (certified) return ptxRealTraceText(certified, digits);
+      const numbers: PtxShown[] = [world.x, world.y, ...(world.z === undefined ? [] : [world.z])].map(drawnNumber);
+      return `(${numbers.map((number) => ptxShownText(number, digits)).join(', ')})`;
+    };
+    const parameter = !certified?.parameter && !certified?.dot && parameterValue !== undefined && typeof route === 'object'
+      ? ` · ${ptxShownEquation(route.parameterSymbol, drawnNumber(parameterValue))}` : '';
+    readingRef.current = { text: (digits) => text(digits) + parameter + (branchName ? ` · ${branchName.toLowerCase()}` : ''),
+      sentence: certified ? ptxRealTraceSentence(certified) : 'Read from the drawn curve, not proved.' };
+    writeLabel();
+    if (announce) label.setAttribute('aria-label', `Trace point ${text(PTX_LABEL_DIGITS)}`); else label.removeAttribute('aria-label');
+  }, [hideTrace, onTraceItemChange, writeLabel]);
+  /** Takes a named point: its label stays on it until the next click, Escape, or a move of the view. */
+  const holdDot = useCallback((dot: PtxDot) => {
+    const vp = viewportRef.current; const size = sizeRef.current; const scene = sceneRef.current?.planarScene;
+    const selected = selectedItemRef.current;
+    const itemId = selected && dot.itemIds.includes(selected) ? selected : dot.itemIds[0]!;
+    // The curve's own vertex nearest the point, so that the arrow keys step on from there.
+    let best: { pathId: string; vertexIndex: number; gap: number } | null = null;
+    for (const path of scene?.paths ?? []) {
+      if (path.itemId !== itemId || graphComplexValuePart(path.pathId)) continue;
+      for (let vertex = 0; vertex * 2 < path.coordinates.length; vertex += 1) {
+        const gap = Math.hypot((path.coordinates[vertex * 2]! - dot.x) / (vp.xMax - vp.xMin), (path.coordinates[vertex * 2 + 1]! - dot.y) / (vp.yMax - vp.yMin));
+        if (gap < (best?.gap ?? Infinity)) best = { pathId: path.pathId, vertexIndex: vertex, gap };
+      }
+    }
+    const along = best ? { pathId: best.pathId } : {};
+    awaitingDotsRef.current = null; labelOpenRef.current = false; heldRef.current = true;
+    traceLockRef.current = { itemId, kind: 'path', ...along };
+    publishTrace({ kind: 'path', itemId, ...along, ...(best ? { vertexIndex: best.vertexIndex } : {}), sceneRevision: scene?.sceneRevision ?? 0,
+      world: { x: dot.x, y: dot.y }, distancePixels: 0,
+      screen: { x: (dot.x - vp.xMin) / (vp.xMax - vp.xMin) * size.width, y: (vp.yMax - dot.y) / (vp.yMax - vp.yMin) * size.height } }, true, dot);
+  }, [publishTrace]);
+  /** The named point nearest a place on the graph. */
+  const dotNear = useCallback((screen: { x: number; y: number }, radius: number) => {
+    const vp = viewportRef.current; const size = sizeRef.current;
+    return ptxDotNear(screen, snapDotsRef.current, (x, y) => ({ x: (x - vp.xMin) / (vp.xMax - vp.xMin) * size.width, y: (vp.yMax - y) / (vp.yMax - vp.yMin) * size.height }), radius);
+  }, []);
+  // The first click on a curve selects it, and only then are its named points found. If the click was on one of
+  // them, and neither the pointer nor the view has moved on, the label takes it.
+  useEffect(() => {
+    const waiting = awaitingDotsRef.current;
+    if (!waiting || selectedItemId !== waiting.itemId) return;
+    const pointer = tracePointerRef.current ?? waiting.screen;
+    if (viewportRef.current !== waiting.viewport || traceLockRef.current?.itemId !== waiting.itemId
+      || Math.hypot(pointer.x - waiting.screen.x, pointer.y - waiting.screen.y) > waiting.radius) { awaitingDotsRef.current = null; return; }
+    // The points of the curve selected before stay until this one's are found, so only its own count.
+    const near = dotNear(waiting.screen, waiting.radius);
+    if (near?.dot.itemIds.includes(waiting.itemId)) holdDot(near.dot);
+  }, [dotNear, holdDot, ptxDots, selectedItemId]);
 
   useEffect(() => {
     const curves = (document?.items ?? []).flatMap((item) => (item.kind === 'relation' && item.relation.kind === 'explicit-y'
@@ -476,7 +555,7 @@ export function GraphSvgViewport({
     const wheel = (event: WheelEvent) => {
       // A fixed view leaves the wheel to the page, so the article scrolls over the graph.
       if (fixedView) return;
-      event.preventDefault(); clearTrace(); host.dataset.interacting = 'true';
+      event.preventDefault(); dropTrace(); host.dataset.interacting = 'true';
       const pointer = clientToScreen(event.clientX, event.clientY);
       const x = Math.max(0, Math.min(sizeRef.current.width, pointer.x));
       const y = Math.max(0, Math.min(sizeRef.current.height, pointer.y));
@@ -500,7 +579,7 @@ export function GraphSvgViewport({
     };
     host.addEventListener('wheel', wheel, { passive: false }); host.addEventListener('dragstart', prevent); host.addEventListener('selectstart', prevent);
     return () => { host.removeEventListener('wheel', wheel); host.removeEventListener('dragstart', prevent); host.removeEventListener('selectstart', prevent); };
-  }, [clearTrace, clientToScreen, fixedView, motion, onViewportChange, requestView]);
+  }, [clientToScreen, dropTrace, fixedView, motion, onViewportChange, requestView]);
 
   // Reset the refs as well: StrictMode remounts reuse them, and a cancelled
   // but still-set frame id would make every later requestView a no-op.
@@ -531,7 +610,8 @@ export function GraphSvgViewport({
       hideTrace(); if (!fixedView) event.currentTarget.dataset.interacting = 'true';
       return;
     }
-    clearTrace();
+    // The curve stays selected while pressed: a tap on empty space lets it go, a drag only moves the view.
+    dropTrace();
     const target = isFinger(event.pointerType) ? touchTraceTarget(screen) : null;
     pressRef.current = { pointerType: event.pointerType, startClientX: event.clientX, startClientY: event.clientY,
       moved: false, tracing: Boolean(target) };
@@ -576,7 +656,8 @@ export function GraphSvgViewport({
     traceFrameRef.current = requestAnimationFrame(() => {
       traceFrameRef.current = null;
       const screen = tracePointerRef.current;
-      if (!screen) return;
+      // A named point keeps its label, and a click since then may have ended this trace or started another.
+      if (!screen || heldRef.current || traceLockRef.current !== lock) return;
       const route = routesRef.current[lock.itemId];
       const target = route === 'real-surface' && sceneRef.current
         ? surfaceTargetAtScreen(sceneRef.current, viewportRef.current, sizeRef.current, screen, lock.itemId)
@@ -599,6 +680,10 @@ export function GraphSvgViewport({
       ? hitTestGraphTraceIndex({ index, scene: currentScene, screen,
           maximumDistancePixels: isFinger(pointerType) ? 28 : CLICK_DISTANCE })
       : null;
+    // A named point within reach is what the click meant, unless the click is on another curve and off the point itself.
+    const radius = isFinger(pointerType) ? PTX_PICK_RADIUS_FINGER_PIXELS : PTX_PICK_RADIUS_PIXELS;
+    const near = pendingRef.current ? null : dotNear(screen, radius);
+    if (near && (!current || near.dot.itemIds.includes(current.itemId) || near.distance <= PTX_SNAP_RADIUS_PIXELS + 2)) { holdDot(near.dot); return; }
     const target = current ?? (spatialScene && !pendingRef.current
       ? surfaceTargetAtScreen(spatialScene, viewportRef.current, sizeRef.current, screen) : null);
     if (target) {
@@ -608,6 +693,8 @@ export function GraphSvgViewport({
         ...(target.pathId ? { pathId: target.pathId } : {}),
         ...(target.pointBatchId ? { pointBatchId: target.pointBatchId } : {}),
       };
+      tracePointerRef.current = screen;
+      if (target.itemId !== selectedItemRef.current) awaitingDotsRef.current = { itemId: target.itemId, radius, screen, viewport: viewportRef.current };
       publishTrace(target, true);
     }
     else {
@@ -623,8 +710,13 @@ export function GraphSvgViewport({
     if (!press || !gesture.has(event.pointerId)) return;
     if (gesture.up(event.pointerId) > 0) { gestureBaseRef.current = liveViewportRef.current; return; }
     pressRef.current = null; delete event.currentTarget.dataset.interacting;
-    // A finger tracing a curve leaves its trace where it lifted.
-    if (press.tracing) return;
+    if (press.tracing) {
+      // A finger tracing a curve leaves its trace where it lifted; a tap takes the named point under it.
+      const still = Math.hypot(event.clientX - press.startClientX, event.clientY - press.startClientY) <= 8;
+      if (still && event.type !== 'pointercancel') { tapAt(event.clientX, event.clientY, press.pointerType); }
+      if (traceRef.current && !heldRef.current) { heldRef.current = true; writeLabel(); }
+      return;
+    }
     if (press.moved && fixedView) return;
     if (press.moved) {
       // The release is the pan's definite end: the view is saved.
@@ -638,18 +730,18 @@ export function GraphSvgViewport({
   /** Hovering inside a region (with no trace running) shows the point and each condition it meets with a ✓. */
   const hoverRegion = (screen: { x: number; y: number }) => {
     const vp = viewportRef.current; const size = sizeRef.current;
-    const x = vp.xMin + screen.x / size.width * (vp.xMax - vp.xMin); const y = vp.yMax - screen.y / size.height * (vp.yMax - vp.yMin);
+    // The shortest decimals inside the pixel: the point the conditions are evaluated at is the point shown.
+    const x = ptxShortestDecimal(vp.xMin + screen.x / size.width * (vp.xMax - vp.xMin), (vp.xMax - vp.xMin) / size.width / 2);
+    const y = ptxShortestDecimal(vp.yMax - screen.y / size.height * (vp.yMax - vp.yMin), (vp.yMax - vp.yMin) / size.height / 2);
     const region = pendingRef.current ? null : ptxRegionAt(regionsRef.current, x, y);
     const marker = traceMarkerRef.current; const label = traceLabelRef.current;
     if (!region || !marker || !label) return null;
-    const units = Math.max((vp.xMax - vp.xMin) / size.width, (vp.yMax - vp.yMin) / size.height);
     marker.hidden = false; marker.classList.remove('is-open'); marker.classList.add('is-region');
     marker.style.transform = `translate3d(${screen.x - 6}px,${screen.y - 6}px,0)`;
     label.hidden = false; label.dataset.hoverDot = `region:${region.itemId}`; label.classList.remove('is-complex-part');
     label.style.transform = `translate3d(${Math.max(8, Math.min(size.width - 260, screen.x + 12))}px,${Math.max(8, Math.min(size.height - 38, screen.y - 36))}px,0)`;
-    // The point is the pointer itself: its coordinates to the pixel, and each condition evaluated there.
-    label.textContent = `(${ptxNumber(x, units)}, ${ptxNumber(y, units)}) · ${region.text}`;
-    delete label.dataset.ptxBadge; label.title = 'Inside the region: every condition holds at this point';
+    label.classList.remove('is-held', 'is-open'); label.removeAttribute('title');
+    label.textContent = `(${ptxShownText({ value: x, status: 'exact' })}, ${ptxShownText({ value: y, status: 'exact' })}) · ${region.text}`;
     return region;
   };
 
@@ -668,9 +760,8 @@ export function GraphSvgViewport({
     marker.classList.remove('is-region');
     label.hidden = false; label.dataset.hoverDot = dot.key; label.classList.remove('is-complex-part');
     label.style.transform = `translate3d(${Math.max(8, Math.min(size.width - 190, x + 12))}px,${Math.max(8, Math.min(size.height - 38, y - 36))}px,0)`;
-    const point = { x: dot.x, y: dot.y, level: dot.level, errorBound: dot.errorBound, residual: 0, dot };
-    label.textContent = ptxRealTraceText(point);
-    const badge = ptxRealTraceBadge(point); label.dataset.ptxBadge = badge.badge; label.title = badge.detail;
+    label.classList.remove('is-held', 'is-open'); label.removeAttribute('title');
+    label.textContent = ptxRealTraceText(ptxDotTracePoint(dot));
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -690,10 +781,11 @@ export function GraphSvgViewport({
           if (gap < best) { best = gap; vertexIndex = vertex; }
         }
       }
-      if (next) publishTrace({ ...current, world: { x: next.x, y: next.y }, ...(vertexIndex === undefined ? {} : { vertexIndex }) }, true);
+      if (next) publishTrace({ ...current, world: { x: next.x, y: next.y }, ...(vertexIndex === undefined ? {} : { vertexIndex }) }, true, next);
       return;
     }
-    if (event.key === 'Enter' && !traceRef.current) {
+    if (event.key === 'Enter' && traceRef.current) { event.preventDefault(); toggleLabel(); return; }
+    if (event.key === 'Enter') {
       event.preventDefault();
       const first = firstGraphTraceTarget(currentScene, viewportRef.current, sizeRef.current);
       if (first) {
@@ -731,8 +823,9 @@ export function GraphSvgViewport({
     <svg aria-hidden="true" className="graph-ptx-stretches" data-testid="graph-ptx-stretches" ref={stretchLayerRef} />
     <div className="graph-ptx-dots" ref={dotsLayerRef} />
     <div className="graph-ptx-mirror" data-testid="graph-ptx-mirror" hidden ref={mirrorRef} />
-    <div aria-live="polite" className="graph-trace-callout" hidden ref={traceLabelRef} role="status" />
-    <span className="graph-trace-instructions" id="graph-trace-instructions">Click a curve or point to trace it. Move to sweep, use arrows to step, and Escape to clear.</span>
+    <div aria-live="polite" className="graph-trace-callout" hidden ref={traceLabelRef} role="status"
+      onClick={toggleLabel} onPointerDown={(event) => event.stopPropagation()} onPointerMove={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()} />
+    <span className="graph-trace-instructions" id="graph-trace-instructions">Click a curve or point to trace it. Move to sweep, use arrows to step, Enter for more digits, and Escape to clear.</span>
     {gpuStatus.candidates > 0 ? <span className={`graph-real-renderer is-${gpuStatus.gpuItems > 0 ? 'gpu' : 'cpu'}`}
       data-testid="graph-real-renderer"
       title={gpuStatus.reasons.length > 0 ? [...new Set(gpuStatus.reasons)].join('; ')

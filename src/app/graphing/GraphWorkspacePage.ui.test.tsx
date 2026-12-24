@@ -679,10 +679,11 @@ describe('GraphWorkspacePage', () => {
     expect(await screen.findByRole('complementary', { name: 'Analyze graph' })).toBeVisible();
     // One analysis for the panel (the marker search of the now selected item runs beside it, through the same call).
     await waitFor(() => expect(runGraphAnalyzeWithOoe.mock.calls.filter(([request]) => request.requestId.includes('.analysis.'))).toHaveLength(1));
-    expect(screen.getByText('exact proved')).toBeVisible();
-    expect(screen.getByText('sampled estimate')).toBeVisible();
+    // Proof is quiet: only the finding that is not proved says so.
+    expect(screen.queryByText(/^(?:Exact|Proved)$/u)).toBeNull();
+    expect(screen.getByText('Read from samples')).toBeVisible();
 
-    const rootCard = screen.getByText('x 2').closest<HTMLElement>('.graph-feature-card')!;
+    const rootCard = screen.getByText('x = 2').closest<HTMLElement>('.graph-feature-card')!;
     fireEvent.mouseEnter(rootCard);
     expect(document.querySelector('.graph-analysis-marker.is-preview')).not.toBeNull();
     fireEvent.click(rootCard.querySelectorAll('button')[1]!);
@@ -697,7 +698,7 @@ describe('GraphWorkspacePage', () => {
     expect(screen.queryByText('Complex solve')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Features' }));
     const viewportBefore = onUpdateSession.mock.calls.at(-1)?.[0].surface.viewportRevision;
-    const currentRootCard = screen.getByText('x 2').closest<HTMLElement>('.graph-feature-card')!;
+    const currentRootCard = screen.getByText('x = 2').closest<HTMLElement>('.graph-feature-card')!;
     fireEvent.click(currentRootCard.querySelectorAll('button')[0]!);
     await waitFor(() => expect(onUpdateSession.mock.calls.at(-1)?.[0].surface.viewportRevision).toBeGreaterThan(viewportBefore));
   });

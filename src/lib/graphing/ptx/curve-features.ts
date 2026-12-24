@@ -107,7 +107,8 @@ function proveAlong(h: PtxRealFunction, path: Path, s: number, errorBound: numbe
   const proof = extremum ? ptxProveRealExtremum(h, s, errorBound, extremum) : ptxProveRealZero(h, s, errorBound);
   if (!proof || !path.enclose) return null;
   const e = path.enclose(proof.lo, proof.hi);
-  const spread = Math.max(e.x.hi - e.x.lo, e.y.hi - e.y.lo) / 2;
+  // The point shown lies anywhere in the range, so the whole width bounds its error.
+  const spread = Math.max(e.x.hi - e.x.lo, e.y.hi - e.y.lo);
   return Number.isFinite(spread) ? { level: 'interval-proved' as const, errorBound: Math.max(spread, Number.EPSILON) } : null;
 }
 

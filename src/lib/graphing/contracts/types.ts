@@ -881,11 +881,11 @@ export type GraphAnalysisEvidenceV1 = {
   relationValue?: GraphFeatureValueV1;
   /**
    * What kind of point it is, where the feature alone does not say: which way
-   * a turning point faces, which end of a curve, whether an end or corner
+   * a turning point or extremum faces, which end of a curve, whether an end or corner
    * belongs to the curve or region, and the curve parameter there.
    */
   detail?: {
-    kind?: 'highest' | 'lowest' | 'leftmost' | 'rightmost' | 'start' | 'end';
+    kind?: 'highest' | 'lowest' | 'leftmost' | 'rightmost' | 'start' | 'end' | 'maximum' | 'minimum';
     included?: boolean;
     parameter?: { symbol: string; value: number };
     /**

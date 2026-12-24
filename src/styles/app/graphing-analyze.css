@@ -150,18 +150,7 @@
 .graph-feature-card > div:first-child span { color: #9db2a7; font-family: 'IBM Plex Mono', monospace; font-size: 0.69rem; }
 .graph-feature-actions { grid-column: 1 / -1; display: flex; gap: 6px; }
 
-.graph-evidence-badge {
-  align-self: start;
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: rgba(133, 151, 142, 0.13);
-  color: #a8bbb1;
-  font-size: 0.6rem;
-  white-space: nowrap;
-}
-.graph-evidence-badge.is-exact-proved { background: rgba(98, 230, 144, 0.14); color: #80eca2; }
-.graph-evidence-badge.is-interval-proved { background: rgba(190, 230, 120, 0.15); color: #c9e88a; }
-.graph-evidence-badge.is-numeric-validated { background: rgba(80, 163, 255, 0.15); color: #88baff; }
+.graph-feature-doubt { align-self: start; color: #a8bbb1; font-size: 0.69rem; white-space: nowrap; }
 
 .graph-evidence-card { margin-bottom: 8px; padding: 10px; }
 .graph-evidence-card header { justify-content: space-between; gap: 8px; }

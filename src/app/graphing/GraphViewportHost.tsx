@@ -6,6 +6,7 @@ import {
   type GraphDocumentV4,
   type GraphGridPolicyV1,
   type GraphPaneViewStateV1,
+  type GraphPiecewiseConditionEvidenceV1,
   type GraphRendererPresentationFrame,
   type GraphViewportV1,
   type GraphSpatialSceneRuntimeV2,
@@ -30,6 +31,8 @@ type Props = {
   paneView: GraphPaneViewStateV1;
   pending: boolean;
   presentation: GraphRendererPresentationFrame;
+  /** The solved conditions of piecewise items in view, by item. */
+  piecewiseConditions?: ReadonlyMap<string, GraphPiecewiseConditionEvidenceV1>;
   /** Asymptote lines to draw (dashed, labelled at the pane edge). */
   ptxAsymptotes?: readonly PtxAsymptoteLine[];
   /** Points of interest of the selected item, drawn as dots. */
@@ -45,7 +48,7 @@ type Props = {
 
 export function GraphViewportHost({
   document, fixedView = false, gpuRendering, grid, itemRoutes, onPaneViewChange, onSelectItem, onSizeChange, onViewportChange,
-  paneView, pending, presentation, ptxAsymptotes, ptxDots, ptxStretches, ptxMirror, scene, sceneViewport, selectedItemId, viewport,
+  paneView, pending, piecewiseConditions, presentation, ptxAsymptotes, ptxDots, ptxStretches, ptxMirror, scene, sceneViewport, selectedItemId, viewport,
 }: Props) {
   const [fallbackReason, setFallbackReason] = useState<'context-lost' | 'unavailable' | null>(null);
   const [retrySequence, setRetrySequence] = useState(0);
@@ -88,6 +91,7 @@ export function GraphViewportHost({
       onTraceItemChange={onSelectItem}
       onViewportChange={onViewportChange}
       pending={pending}
+      {...(piecewiseConditions ? { piecewiseConditions } : {})}
       presentation={presentation}
       ptxAsymptotes={ptxAsymptotes}
       ptxDots={ptxDots}
@@ -95,6 +99,7 @@ export function GraphViewportHost({
       ptxMirror={ptxMirror}
       scene={scene}
       sceneViewport={sceneViewport}
+      selectedItemId={selectedItemId}
       viewport={viewport}
     /> : null}
     {fallbackReason ? <div className="graph-renderer-fallback" role="status">

@@ -21,8 +21,8 @@ import { GraphPointerGesture, gestureViewport } from './graph-pointer-gesture';
 import { useGraphComplexGpu } from './useGraphComplexGpu';
 import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphComplexLocusGpu } from './useGraphComplexLocusGpu';
-import { ptxBadge, ptxComplexReadout, ptxComplexTracePoint, ptxNearBranchCut, type PtxComplexTrace } from './ptx/ptx-complex-trace';
-import { ptxComplexText } from '../../lib/graphing';
+import { ptxComplexReadout, ptxComplexTracePoint, ptxNearBranchCut, type PtxComplexTrace } from './ptx/ptx-complex-trace';
+import { ptxShortestDecimal, ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx/ptx-number-text';
 import { usePtxComplexTrace, type PtxPaneFrame, type PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { PtxDot } from './ptx/usePtxPointsOfInterest';
 import {
@@ -164,6 +164,10 @@ function paint(canvas: HTMLCanvasElement, tile: GraphComplexDomainTileRuntimeV1,
   }
   context.setLineDash([]);
 }
+
+/** The point the pointer reads at, and a value computed there. */
+const pointed = (value: number): PtxShown => ({ value, status: 'exact' });
+const computed = (value: number) => ptxShownAt(value, 'numeric-validated');
 
 export function GraphComplexViewport({ displayMode, document, gpuRendering, onDisplayModeChange, onPaneViewChange,
   onSelectItem, onSizeChange, onTracedPointChange, onViewportChange, paneView, planeItems = [], presentation, ptxDots = NO_DOTS, tile, viewport,
@@ -388,7 +392,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     // A z-map's zeros and poles (dots and rings) read out like roots when the pointer is on them.
     const dot = root || (displayMode === 'components' && tile) ? null : complexDots.find((candidate) => Math.hypot(
       (candidate.x - re) / (live.xMax - live.xMin) * bounds.width, (candidate.y - im) / (live.yMax - live.yMin) * bounds.height) <= 8);
-    const dotText = dot ? `${dot.feature === 'complex-pole' ? 'Pole' : dot.feature === 'complex-zero' ? 'Zero' : 'Intersection'} · z = ${ptxComplexText(dot.x, dot.y, dot.errorBound)}` : null;
+    const dotText = dot ? `${dot.feature === 'complex-pole' ? 'Pole' : dot.feature === 'complex-zero' ? 'Zero' : 'Intersection'} · ${ptxShownComplex('z', dot.shown?.x ?? ptxShownAt(dot.x, dot.level, dot.errorBound), dot.shown?.y ?? ptxShownAt(dot.y, dot.level, dot.errorBound))}` : null;
     setRootReadout(root ? complexPlaneRootText(root) : dotText);
     return root !== null || dot !== undefined && dot !== null;
   };
@@ -401,8 +405,10 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     const localX = (event.clientX - bounds.left) % localWidth;
     const localY = (event.clientY - bounds.top) % localHeight;
     const live = liveRef.current;
-    const zRe = live.xMin + localX / localWidth * (live.xMax - live.xMin);
-    const zIm = live.yMax - localY / localHeight * (live.yMax - live.yMin);
+    // The shortest decimals inside the pixel, so that the number read is the point evaluated.
+    const [reUnit, imUnit] = [(live.xMax - live.xMin) / localWidth, (live.yMax - live.yMin) / localHeight];
+    const zRe = ptxShortestDecimal(live.xMin + localX * reUnit, reUnit / 2);
+    const zIm = ptxShortestDecimal(live.yMax - localY * imUnit, imUnit / 2);
     // Trace reads the CPU evaluator at the exact point, never GPU pixels.
     const value = traceEvaluator({ re: zRe, im: zIm });
     return value ? { zRe, zIm, wRe: value.re, wIm: value.im, magnitude: value.magnitude, phase: value.phase } : null;
@@ -482,12 +488,11 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
 />
       : <div className="graph-complex-3d-placeholder">The 3D Riemann surface view arrives in a later Graphing milestone.</div>}
     {ptxReadout ? <output className="graph-complex-trace graph-ptx-readout" data-ptx-level={ptxReadout.level}
-      data-testid="graph-complex-ptx-readout" title={ptxReadout.detail}>
-      {ptxReadout.lines.map((line, index) => <span key={line}>{index > 0 ? <br /> : null}{line}
-        {index === 0 ? <b className={`graph-ptx-badge is-${ptxBadge(ptxReadout.level)}`}>{ptxBadge(ptxReadout.level)}</b> : null}</span>)}
+      data-testid="graph-complex-ptx-readout" title={ptxReadout.sentence}>
+      {ptxReadout.lines.map((line, index) => <span key={line}>{index > 0 ? <br /> : null}{line}</span>)}
     </output> : null}
     {!ptxReadout && rootReadout ? <output className="graph-complex-trace" data-testid="graph-complex-root-readout">{rootReadout}</output> : null}
-    {!ptxReadout && !rootReadout && trace && Number.isFinite(trace.wRe) ? <output className="graph-complex-trace">z = {trace.zRe.toPrecision(4)} {trace.zIm < 0 ? '−' : '+'} {Math.abs(trace.zIm).toPrecision(4)}i<br />
-      w = {trace.wRe.toPrecision(4)} {trace.wIm < 0 ? '−' : '+'} {Math.abs(trace.wIm).toPrecision(4)}i · |w| {trace.magnitude.toPrecision(4)} · arg {trace.phase.toPrecision(4)}</output> : null}
+    {!ptxReadout && !rootReadout && trace && Number.isFinite(trace.wRe) ? <output className="graph-complex-trace">{ptxShownComplex('z', pointed(trace.zRe), pointed(trace.zIm))}<br />
+      {ptxShownComplex('w', computed(trace.wRe), computed(trace.wIm))} · {ptxShownEquation('|w|', computed(trace.magnitude))} · {ptxShownEquation('arg w', computed(trace.phase))}</output> : null}
   </section>;
 }

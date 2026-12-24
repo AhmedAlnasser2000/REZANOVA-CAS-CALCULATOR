@@ -5216,9 +5216,15 @@
 
 - 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-E0's rest, the look of Graphing (owner, from a mock sheet of seven choices: "go with your suggestions, and brighten the green"):
   - **The seven:** proof is quiet; an undecided place gets four corner brackets; a label shows six digits and more on a click; one slim bar; three backgrounds (Dark, Light, Midnight), a plain or glowing line, and eight colours; a medium grid; satin 3D surfaces.
-  - **The grid's strength is a setting** (owner's addition: "have it as a setting so people who wants light, medium or strong grid"): Light, Medium, Strong, opening on Medium. That it is remembered for the person and holds for every graph is Claude's default, for the owner to correct.
+  - **The grid's strength is a setting** (owner's addition: "have it as a setting so people who wants light, medium or strong grid"): Light, Medium, Strong, opening on Medium. It is remembered for the person and holds for every graph ("For the person").
   - **The brighter green** moved the other dark colours too, because no brighter green kept its distance from them. The closest pair is 17.2 on dark, against 18.3 before and 2.8 in today's app.
   - **The order:** the mock sheets first, then what is untrue or broken, then the new look ("With the mock sheets").
   - **3D is part of E0** (owner, 2026-12-24).
   - **Changes a contract:** a label shows six digits instead of the ladder's 16 by default.
+  - **Exponent typing: "Keep it as today".** `x^2-4` keeps the −4 in the power, as the shared editor does on purpose; only Graphing's hint changes. Not chosen: `+`, `−` and `=` leaving the power, everywhere or in Graphing only.
+  - **"Checking…" after "Half a second".** Not chosen: one second; today's 120 ms.
+  - **The 3D controls come with the 3D fixes, and people can change them** (owner: "i hope we also fix the controls because i didnt like them for now and also set key binding in case users want to change controls"). They move from the second group to the first (GRAPH-TRUTH1, step T2).
+  - **The compact slider row: "With the new rows".** This replaces his thinking of 2026-12-09, after the switch to Rust.
+  - **GRAPH-TRUTH1, the first group, goes ahead** in six steps (T1–T6), interface work only, one commit per step after its report, and one pull request at the end.
+  - **How a proved number close to a round one is written: "Zeros after the point".** `Maximum (−1.00000, 3.00000)`; a plain −1 is only for a value proved exactly, a long number is cut with dots, and "≈" marks what is not proved.
   - **Recorded in:** `docs/architecture/graphing/graphing-look.md` (new), the roadmap, the outcome ladder, the current state, the journal and E0's dossier (`look-report.md`).
