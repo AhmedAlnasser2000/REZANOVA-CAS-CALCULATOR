@@ -1,6 +1,6 @@
 # CORE-ALLOC1: a small-block allocator, and a warm first solve
 
-Status: being built (owner, 2026-12-24). Plan, outside review and evidence: `.memory/sessions/2026-12/2026-12-24/2026-12-24__core-alloc1/`.
+Status: complete, merged 2026-12-24 (#161, `ecd21865`). Plan, outside review and evidence: `.memory/sessions/2026-12/2026-12-24/2026-12-24__core-alloc1/`.
 
 ## 1. Why
 
