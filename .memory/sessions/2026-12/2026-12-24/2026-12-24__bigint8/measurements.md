@@ -278,3 +278,139 @@ polys! { 1 k1 p1 r1; 2 k2 p2 r2; 3 k3 p3 r3; 4 k4 p4 r4; 6 k6 p6 r6; 8 k8 p8 r8;
 #[cfg(test)]
 mod tests { #[test] fn equal() { for f in [super::c1, super::c2, super::c3, super::c4, super::c6, super::c8, super::o1, super::o2, super::o3, super::o4, super::o6, super::o8, super::q1, super::q2, super::q3, super::q4, super::q6, super::q8, super::r1, super::r2, super::r3, super::r4, super::r6, super::r8] { assert_eq!(f(), 1); } } }
 ```
+
+## 5. After the outside review
+
+The second round of prototypes (one-pass shift, Comba, Karatsuba on the stack, 28-bit digits; half squares; BIGINT5's loops on packed products) is in `gemini-review-check.md`. Its code:
+
+```rust
+//! PROTOTYPE: kernels for sums of a·b·2^e (e per term, run time), after the second outside review.
+use rezanova_bigint::BigInt;
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static A: rezanova_alloc::Pool<std::alloc::System> = rezanova_alloc::Pool::new(std::alloc::System);
+pub const TERMS: usize = 256;
+const M32: u64 = 0xffff_ffff;
+fn digits(s: &mut u64) -> u32 { *s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407); (*s >> 32) as u32 }
+fn big(d: &[u32]) -> BigInt { let mut v = BigInt::ZERO; for &x in d.iter().rev() { v = &v.shl(32) + &BigInt::from(u64::from(x)); } v }
+
+/// Operand scanning: row by row.
+#[inline]
+fn rows<const D: usize, const P: usize>(a: &[u32; D], b: &[u32; D]) -> [u32; P] {
+    let mut p = [0u32; P];
+    for i in 0..D { let (x, mut c) = (u64::from(a[i]), 0u64); for j in 0..D { let t = x * u64::from(b[j]) + u64::from(p[i + j]) + c; p[i + j] = t as u32; c = t >> 32; } p[i + D] = c as u32; }
+    p
+}
+/// Comba: column by column, halves summed apart, so nothing overflows for up to 2^31 products.
+#[inline]
+fn comba<const D: usize, const P: usize>(a: &[u32; D], b: &[u32; D]) -> [u32; P] {
+    let (mut p, mut carry) = ([0u32; P], 0u64);
+    for k in 0..2 * D - 1 {
+        let (mut lo, mut hi) = (carry, 0u64);
+        let (from, to) = (k.saturating_sub(D - 1), if k < D { k } else { D - 1 });
+        for i in from..=to { let t = u64::from(a[i]) * u64::from(b[k - i]); lo += t & M32; hi += t >> 32; }
+        p[k] = lo as u32; carry = hi + (lo >> 32);
+    }
+    p[2 * D - 1] = carry as u32;
+    p
+}
+/// One level of Karatsuba on the stack: D = 2·H.
+#[inline]
+fn kara<const D: usize, const P: usize, const H: usize>(a: &[u32; D], b: &[u32; D]) -> [u32; P] {
+    let part = |x: &[u32; D], at: usize| -> [u32; H] { std::array::from_fn(|i| x[at + i]) };
+    let (a0, a1, b0, b1) = (part(a, 0), part(a, H), part(b, 0), part(b, H));
+    let diff = |x: &[u32; H], y: &[u32; H]| -> ([u32; H], bool) { let mut o = [0u32; H]; let mut br = 0u64; for i in 0..H { let t = u64::from(x[i]).wrapping_sub(u64::from(y[i])).wrapping_sub(br); o[i] = t as u32; br = (t >> 32) & 1; } let neg = br == 1; if neg { let mut c = 1u64; for v in &mut o { let t = u64::from(!*v) + c; *v = t as u32; c = t >> 32; } } (o, neg) };
+    let (l, h) = (rows::<H, D>(&a0, &b0), rows::<H, D>(&a1, &b1));
+    let ((da, sa), (db, sb)) = (diff(&a1, &a0), diff(&b1, &b0));
+    let m = rows::<H, D>(&da, &db);
+    let mut p = [0u32; P];
+    for i in 0..D { p[i] = l[i]; p[i + D] = h[i]; }
+    // middle = l + h − (a1 − a0)(b1 − b0)
+    let mut c = 0i64;
+    for i in 0..D { let t = i64::from(p[H + i]) + i64::from(l[i]) + i64::from(h[i]) + if sa == sb { -i64::from(m[i]) } else { i64::from(m[i]) } + c; p[H + i] = t as u32; c = t >> 32; }
+    let mut k = H + D; while c != 0 && k < P { let t = i64::from(p[k]) + c; p[k] = t as u32; c = t >> 32; k += 1; }
+    p
+}
+/// acc += p·2^e in one pass.
+#[inline]
+fn add_shifted<const P: usize, const W: usize>(acc: &mut [u32; W], p: &[u32; P], e: u32) {
+    let (off, s) = ((e / 32) as usize, e % 32);
+    let (mut c, mut prev) = (0u64, 0u64);
+    for k in 0..P { let v = u64::from(p[k]) << s | prev; prev = v >> 32; let t = u64::from(acc[off + k]) + (v & M32) + c; acc[off + k] = t as u32; c = t >> 32; }
+    c += prev; let mut k = off + P;
+    while c != 0 && k < W { let t = u64::from(acc[k]) + c; acc[k] = t as u32; c = t >> 32; k += 1; }
+}
+/// The two passes of the first prototype: shift, then add.
+#[inline]
+fn add_two_passes<const P: usize, const Q: usize, const W: usize>(acc: &mut [u32; W], p: &[u32; P], e: u32) {
+    let mut q = [0u32; Q]; let (w, s) = (((e % 64) / 32) as usize, e % 32);
+    for i in 0..P { let v = u64::from(p[i]) << s; q[i + w] |= v as u32; if i + w + 1 < Q { q[i + w + 1] |= (v >> 32) as u32; } }
+    let off = 2 * (e / 64) as usize; let mut c = 0u64;
+    for i in 0..Q { let t = u64::from(acc[off + i]) + u64::from(q[i]) + c; acc[off + i] = t as u32; c = t >> 32; }
+    let mut k = off + Q; while c != 0 && k < W { let t = u64::from(acc[k]) + c; acc[k] = t as u32; c = t >> 32; k += 1; }
+}
+// ---- 28-bit limbs with room for carries; operands aligned once to a multiple of 28 bits ----
+const M28: u64 = (1 << 28) - 1;
+fn to28<const L: usize>(d: &[u32], shift: u32) -> [[u32; 4]; L] { let v = big(d).shl(u64::from(shift)); let (_, b) = v.to_le_bytes(); let bit = |i: usize| b.get(i / 8).map_or(0, |x| u32::from(x >> (i % 8) & 1)); std::array::from_fn(|q| std::array::from_fn(|r| (0..28).fold(0, |s, t| s | bit((4 * q + r) * 28 + t) << t))) }
+#[inline]
+fn settle<const C: usize>(col: &mut [u64; C]) { let mut c = 0; for v in col.iter_mut() { let t = *v + c; *v = t & M28; c = t >> 28; } }
+#[inline]
+fn scalar28<const L: usize, const C: usize>(col: &mut [u64; C], off: usize, a: &[[u32; 4]; L], b: &[[u32; 4]; L]) {
+    for i in 0..4 * L { let x = u64::from(a[i / 4][i % 4]); for q in 0..L { for r in 0..4 { col[off + i + 4 * q + r] += x * u64::from(b[q][r]); } } }
+}
+fn value28(col: &[u64]) -> BigInt { let mut v = BigInt::ZERO; for &x in col.iter().rev() { v = &v.shl(28) + &BigInt::from(x); } v }
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+mod lanes {
+    use core::arch::wasm32::*;
+    pub type Pair = v128;
+    pub fn zero() -> v128 { u64x2_splat(0) }
+    /// Columns in two rows of pairs: `cols[p][m]` holds columns 2m + p and 2m + p + 1, so no lane ever moves.
+    #[inline(always)]
+    pub fn add<const L: usize, const M: usize>(cols: &mut [[v128; M]; 2], off: usize, a: &[[u32; 4]; L], b: &[[u32; 4]; L]) {
+        let b: [v128; L] = std::array::from_fn(|q| u32x4(b[q][0], b[q][1], b[q][2], b[q][3]));
+        for i in 0..4 * L {
+            let x = u32x4_splat(a[i / 4][i % 4]); let (row, at) = ((off + i) % 2, (off + i) / 2); let row = &mut cols[row];
+            for q in 0..L { row[at + 2 * q] = u64x2_add(row[at + 2 * q], u64x2_extmul_low_u32x4(x, b[q])); row[at + 2 * q + 1] = u64x2_add(row[at + 2 * q + 1], u64x2_extmul_high_u32x4(x, b[q])); }
+        }
+    }
+    #[inline(always)]
+    pub fn flush<const M: usize, const C: usize>(cols: &mut [[v128; M]; 2], out: &mut [u64; C]) { for p in 0..2 { for m in 0..M { let v = cols[p][m]; if 2 * m + p + 1 < C { out[2 * m + p] += u64x2_extract_lane::<0>(v); out[2 * m + p + 1] += u64x2_extract_lane::<1>(v); } cols[p][m] = u64x2_splat(0); } } }
+}
+#[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+mod lanes {
+    pub type Pair = [u64; 2];
+    pub fn zero() -> Pair { [0; 2] }
+    pub fn add<const L: usize, const M: usize>(cols: &mut [[Pair; M]; 2], off: usize, a: &[[u32; 4]; L], b: &[[u32; 4]; L]) { for i in 0..4 * L { let x = u64::from(a[i / 4][i % 4]); for j in 0..4 * L { let (row, at) = ((off + i) % 2, (off + i) / 2); cols[row][at + j / 2][j % 2] += x * u64::from(b[j / 4][j % 4]); } } }
+    pub fn flush<const M: usize, const C: usize>(cols: &mut [[Pair; M]; 2], out: &mut [u64; C]) { for p in 0..2 { for m in 0..M { if 2 * m + p + 1 < C { out[2 * m + p] += cols[p][m][0]; out[2 * m + p + 1] += cols[p][m][1]; } cols[p][m] = [0; 2]; } } }
+}
+macro_rules! kernels { ($($n:literal $l:literal $m:ident;)*) => { $( pub mod $m { use super::*;
+    pub const D: usize = 2 * $n; const P: usize = 4 * $n; const W: usize = 4 * $n + 10; const L: usize = $l; const C: usize = 8 * L + 10; const M: usize = 4 * L + 5; const EVERY: usize = 255 / (4 * L);
+    type Set = (Vec<([u32; D], [u32; D], u32)>, Vec<([[u32; 4]; L], [[u32; 4]; L], usize)>, Vec<(BigInt, BigInt, u64)>);
+    fn set() -> Set { let mut s = 5 + $n; let mut one = |k: &mut u64| -> [u32; D] { std::array::from_fn(|i| digits(k) | if i == D - 1 { 1 << 31 } else { 0 }) }; let mut r = (vec![], vec![], vec![]);
+        for _ in 0..TERMS { let (a, b, ea, eb) = (one(&mut s), one(&mut s), digits(&mut s) % 96, digits(&mut s) % 96); r.0.push((a, b, ea + eb)); r.1.push((to28(&a, ea % 28), to28(&b, eb % 28), (ea / 28 + eb / 28) as usize)); r.2.push((big(&a), big(&b), u64::from(ea + eb))); } r }
+    thread_local! { static S: Set = set(); }
+    pub fn with_acc(f: impl Fn(&mut [u32; W], &[u32; D], &[u32; D], u32)) -> [u32; W] { S.with(|s| { let mut acc = [0; W]; for (a, b, e) in std::hint::black_box(&s.0) { f(&mut acc, a, b, *e); } acc }) }
+    pub fn x() -> [u32; W] { with_acc(#[inline(always)] |acc, a, b, e| add_two_passes::<P, { P + 2 }, W>(acc, &rows(a, b), e)) }
+    pub fn f() -> [u32; W] { with_acc(#[inline(always)] |acc, a, b, e| add_shifted::<P, W>(acc, &rows(a, b), e)) }
+    pub fn c() -> [u32; W] { with_acc(#[inline(always)] |acc, a, b, e| add_shifted::<P, W>(acc, &comba(a, b), e)) }
+    pub fn k() -> [u32; W] { with_acc(#[inline(always)] |acc, a, b, e| add_shifted::<P, W>(acc, &kara::<D, P, { D / 2 }>(a, b), e)) }
+    pub fn s() -> [u64; C] { S.with(|s| { let mut col = [0u64; C]; for t in std::hint::black_box(&s.1).chunks(EVERY) { for (a, b, off) in t { scalar28(&mut col, *off, a, b); } settle(&mut col); } col }) }
+    pub fn v() -> [u64; C] { S.with(|s| { let mut col = [0u64; C]; let mut cols = [[lanes::zero(); M]; 2]; for t in std::hint::black_box(&s.1).chunks(EVERY) { for (a, b, off) in t { lanes::add(&mut cols, *off, a, b); } lanes::flush(&mut cols, &mut col); settle(&mut col); } col }) }
+    pub fn g() -> BigInt { S.with(|s| { let mut acc = BigInt::ZERO; for (a, b, e) in std::hint::black_box(&s.2) { acc = &acc + &(a * b).shl(*e); } acc }) }
+    pub fn check() -> [bool; 6] { let e = g(); [big(&x()) == e, big(&f()) == e, big(&c()) == e, big(&k()) == e, value28(&s()) == e, value28(&v()) == e] }
+} )* } }
+kernels! { 1 1 w1; 2 2 w2; 3 2 w3; 4 3 w4; 6 4 w6; 8 5 w8; }
+macro_rules! exports { ($($m:ident $x:ident $f:ident $c:ident $k:ident $s:ident $v:ident $g:ident $ok:ident;)*) => { $(
+    #[unsafe(no_mangle)] pub extern "C" fn $x(n: u32) -> u32 { (0..n).fold(0, |t, _| t ^ std::hint::black_box($m::x())[3]) }
+    #[unsafe(no_mangle)] pub extern "C" fn $f(n: u32) -> u32 { (0..n).fold(0, |t, _| t ^ std::hint::black_box($m::f())[3]) }
+    #[unsafe(no_mangle)] pub extern "C" fn $c(n: u32) -> u32 { (0..n).fold(0, |t, _| t ^ std::hint::black_box($m::c())[3]) }
+    #[unsafe(no_mangle)] pub extern "C" fn $k(n: u32) -> u32 { (0..n).fold(0, |t, _| t ^ std::hint::black_box($m::k())[3]) }
+    #[unsafe(no_mangle)] pub extern "C" fn $s(n: u32) -> u32 { (0..n).fold(0, |t, _| t ^ std::hint::black_box($m::s())[3] as u32) }
+    #[unsafe(no_mangle)] pub extern "C" fn $v(n: u32) -> u32 { (0..n).fold(0, |t, _| t ^ std::hint::black_box($m::v())[3] as u32) }
+    #[unsafe(no_mangle)] pub extern "C" fn $g(n: u32) -> u32 { (0..n).fold(0, |t, _| t ^ std::hint::black_box($m::g()).bit_len() as u32) }
+    #[unsafe(no_mangle)] pub extern "C" fn $ok() -> u32 { u32::from($m::check() == [true; 6]) }
+)* } }
+exports! { w1 x1 f1 c1 k1 s1 v1 g1 r1; w2 x2 f2 c2 k2 s2 v2 g2 r2; w3 x3 f3 c3 k3 s3 v3 g3 r3; w4 x4 f4 c4 k4 s4 v4 g4 r4; w6 x6 f6 c6 k6 s6 v6 g6 r6; w8 x8 f8 c8 k8 s8 v8 g8 r8; }
+#[cfg(test)]
+mod tests { #[test] fn equal() { use super::*; assert_eq!([w1::check(), w2::check(), w3::check(), w4::check(), w6::check(), w8::check()], [[true; 6]; 6]); } }
+```
