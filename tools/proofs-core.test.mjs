@@ -80,6 +80,11 @@ test('reads what Lean printed and names every difference from the expected list'
   ]);
 });
 
+test('reads several lists, in their own order, whichever Lean finished first', () => {
+  const output = 'info: ProvedBigint.lean:9:0: b.f | T.b | propext | always\ninfo: Proved.lean:12:0: a.g | T.g | propext | always\ninfo: Proved.lean:7:0: a.f | T.f | propext | always\n';
+  assert.deepEqual(parseProved(output).map((l) => l.split(' ')[0]), ['a.f', 'a.g', 'b.f']);
+});
+
 test('names a public function without a proof', () => {
   const lines = parseProved(OUTPUT);
   assert.deepEqual(unprovedFunctions(['a.f', 'a.g'], lines), []);

@@ -273,7 +273,7 @@ theorem combine_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (minu
           push_cast; ring
 
 /-- **`add`** charges the reference's price and gives a + b. -/
-theorem add_spec {M : Type} (I : meter.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
+theorem add_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
     Paid I m (addPrice (num H a) (num H b)) (fun d => Good H d ∧ value H d = value H a + value H b)
       (dyadic.Dyadic.add I a b m) := by
   refine paid I m (add_cost_spec H ha hb) (work := fun m' => do
@@ -283,7 +283,7 @@ theorem add_spec {M : Type} (I : meter.Meter M) (m : M) {a b : dyadic.Dyadic} (h
   exact ⟨d, ⟨hg, by rw [hv]; simp [sgn]⟩, fun m' => by simp [hd]⟩
 
 /-- **`sub`** charges the reference's price and gives a − b. -/
-theorem sub_spec {M : Type} (I : meter.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
+theorem sub_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
     Paid I m (addPrice (num H a) (num H b)) (fun d => Good H d ∧ value H d = value H a - value H b)
       (dyadic.Dyadic.sub I a b m) := by
   refine paid I m (add_cost_spec H ha hb) (work := fun m' => do

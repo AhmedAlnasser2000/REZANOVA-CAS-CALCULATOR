@@ -6,6 +6,7 @@
 //   node tools/proofs-check.mjs            the whole check, from a clean start
 //   node tools/proofs-check.mjs --update   writes the translation and proved.txt again; read the difference afterwards
 //   node tools/proofs-check.mjs --faults   plants one mistake for each thing the check promises; each must be caught
+//                                          (with a word after it: only the faults whose name has that word)
 // The outside tools (proofs/numerics/tools.json) go into a cache folder outside the repository, about 7 GB:
 // REZANOVA_PROOFS_CACHE, or ~/.cache/rezanova-proofs. They only check proofs; nothing of them enters our code or ships.
 import { spawn, spawnSync } from 'node:child_process';
@@ -28,14 +29,19 @@ const tools = JSON.parse(readFileSync(path.join(project, 'tools.json'), 'utf8'))
 const leanFolder = path.join(cache, tools.lean.folder);
 const aeneasFolder = path.join(cache, `aeneas-${tools.aeneas.version}`);
 
-/** What is translated: a file of proofs/numerics/Generated/, the crate, the Lean namespace, and Charon's arguments. */
+/** bigint's methods, read through the helper crate proofs/numerics/door. */
+const THROUGH_THE_DOOR = ['--include=rezanova_bigint::_', '--opaque=rezanova_bigint::nat::mul::mul', '--opaque=rezanova_bigint::nat::mul::square'];
 const MULTIPLICATION = '--start-from=crate::nat::mul::mul_basecase_into';
+/** What is translated: a file of proofs/numerics/Generated/, the crate, the Lean namespace, and Charon's arguments. */
 const UNITS = [
   { file: 'Numerics.lean', crate: 'rezanova-numerics', namespace: 'numerics', args: [] },
+  { file: 'Meters.lean', crate: 'door', namespace: 'meters', args: ['--start-from=crate::meters', ...THROUGH_THE_DOOR] },
   { file: 'Bigint64.lean', crate: 'rezanova-bigint', namespace: 'bigint64', args: [MULTIPLICATION] },
   { file: 'Bigint32.lean', crate: 'rezanova-bigint', namespace: 'bigint32', args: [MULTIPLICATION, '--', '--features', 'limb32'] },
 ];
-const OUR_FILES = ['lakefile.toml', 'lean-toolchain', 'lake-manifest.json', 'Proved.lean', 'Proofs'];
+/** The lists of what is proved: one for each translation that Lean cannot load beside another. */
+const LISTS = ['Proved.lean', 'ProvedBigint.lean'];
+const OUR_FILES = ['lakefile.toml', 'lean-toolchain', 'lake-manifest.json', ...LISTS, 'Proofs'];
 
 /** Runs a program; returns its output, or throws with the end of it. */
 function run(command, args, options = {}) {
@@ -97,7 +103,7 @@ function fetchMathlib() {
     ...readdirSync(path.join(library, 'Aeneas'), { recursive: true }).map((f) => path.join(library, 'Aeneas', f)),
     ...readdirSync(library).map((f) => path.join(library, f)),
     ...readdirSync(path.join(work, 'Proofs')).map((f) => path.join(work, 'Proofs', f)),
-    path.join(work, 'Proved.lean'),
+    ...LISTS.map((f) => path.join(work, f)),
   ].filter((f) => f.endsWith('.lean'));
   const parts = mathlibImports(files.map((f) => readFileSync(f, 'utf8')));
   const wanted = `${readFileSync(path.join(work, 'lake-manifest.json'), 'utf8')}${parts.join('\n')}\n`;
@@ -107,14 +113,24 @@ function fetchMathlib() {
   writeFileSync(note, wanted);
 }
 
+/** The helper crate, copied and pointed at the bigint of `crates`. */
+function openDoor(crates) {
+  const door = path.join(cache, 'door');
+  rmSync(door, { recursive: true, force: true });
+  cpSync(path.join(project, 'door'), door, { recursive: true, filter: (p) => !['target', 'Cargo.lock'].includes(path.basename(p)) });
+  const manifest = path.join(door, 'Cargo.toml');
+  writeFileSync(manifest, replaceOnce(readFileSync(manifest, 'utf8'), '../../../crates/', `${crates}/`));
+  return door;
+}
+
 /** Translates one unit of the crates in `crates`; returns the tool's own text. */
-async function translate({ file, crate, namespace, args }, crates) {
+async function translate({ file, crate, namespace, args }, crates, door) {
   const out = path.join(cache, 'translated');
   mkdirSync(out, { recursive: true });
   const name = file.replace('.lean', '').toLowerCase();
   const llbc = path.join(out, `${name}.llbc`);
   const env = { ...process.env, CARGO_TARGET_DIR: path.join(out, `target-${name}`), RUSTFLAGS: '' };
-  await runBeside(path.join(aeneasFolder, 'charon'), ['cargo', '--preset=aeneas', `--dest-file=${llbc}`, ...args], { cwd: path.join(crates, crate), env });
+  await runBeside(path.join(aeneasFolder, 'charon'), ['cargo', '--preset=aeneas', `--dest-file=${llbc}`, ...args], { cwd: crate === 'door' ? door : path.join(crates, crate), env });
   await runBeside(path.join(aeneasFolder, 'aeneas'), ['-backend', 'lean', llbc, '-dest', out, '-namespace', namespace, '-no-progress-bar'], { cwd: out });
   return readFileSync(path.join(out, file), 'utf8');
 }
@@ -126,7 +142,8 @@ async function translate({ file, crate, namespace, args }, crates) {
  */
 async function check({ crates = path.join(root, 'crates'), edit = (_, text) => text, retranslate = false, clean = true, assumptions = readFileSync(path.join(project, 'ASSUMPTIONS.md'), 'utf8') } = {}) {
   const errors = [];
-  const translated = await Promise.all(UNITS.map(async (unit) => ({ ...unit, text: await translate(unit, crates) })));
+  const door = openDoor(crates);
+  const translated = await Promise.all(UNITS.map(async (unit) => ({ ...unit, text: await translate(unit, crates, door) })));
   rmSync(path.join(work, 'Generated'), { recursive: true, force: true });
   rmSync(path.join(work, 'Proofs'), { recursive: true, force: true });
   if (clean) rmSync(path.join(work, '.lake/build'), { recursive: true, force: true });
@@ -139,7 +156,7 @@ async function check({ crates = path.join(root, 'crates'), edit = (_, text) => t
     writeFileSync(path.join(work, 'Generated', file), storedTranslation(text));
   }
   for (const entry of OUR_FILES) cpSync(path.join(project, entry), path.join(work, entry), { recursive: true });
-  for (const file of ['Proved.lean', ...readdirSync(path.join(work, 'Proofs')).map((f) => `Proofs/${f}`)]) {
+  for (const file of [...LISTS, ...readdirSync(path.join(work, 'Proofs')).map((f) => `Proofs/${f}`)]) {
     const text = edit(file, readFileSync(path.join(work, file), 'utf8'));
     writeFileSync(path.join(work, file), text);
     errors.push(...gapsIn(file, text).map((g) => `a gap in our proofs: ${g}`));
@@ -181,7 +198,7 @@ function replaceOnce(text, from, to) {
   return text.replace(from, () => to);
 }
 
-const METER = 'rezanova-numerics/src/meter.rs';
+const METER = 'rezanova-bigint/src/cost.rs';
 const COST = 'rezanova-numerics/src/cost.rs';
 const DYADIC = 'rezanova-numerics/src/dyadic.rs';
 const MUL = 'rezanova-bigint/src/nat/mul.rs';
@@ -189,15 +206,15 @@ const inProof = (name) => (from, to) => (file, text) => (file === `Proofs/${name
 const inMeter = inProof('Meter');
 /** Each promise of the check, broken on purpose: the options that break it, and what the check must then say. */
 const FAULTS = [
-  ['the Rust changed, the translation did not', () => ({ crates: crateCopy(METER, 'amount.work > self.work_left', 'amount.work >= self.work_left') }), /is not the translation of today's Rust/u],
-  ['a budget refuses its last unit', () => ({ crates: crateCopy(METER, 'amount.work > self.work_left', 'amount.work >= self.work_left'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Meter/u],
+  ['the Rust changed, the translation did not', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))') }), /is not the translation of today's Rust/u],
+  ['a budget refuses its last unit', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Meter/u],
   ['a digit equal to 1 is skipped in a product', () => ({ crates: crateCopy(MUL, 'if m == 0 {\n            continue;', 'if m <= 1 {\n            continue;'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Mul/u],
   // No test can see this one: the answers and the charges stay the same.
   ['the work comes before the charge', () => ({ crates: crateCopy(DYADIC, 'budget.charge(self.add_cost(other)?)?;\n        Ok(self.combine(other, false))', 'let cost = self.add_cost(other)?;\n        let sum = self.combine(other, false);\n        budget.charge(cost)?;\n        Ok(sum)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sum/u],
   ['two assumed facts contradict each other', () => ({ edit: inProof('Bigint')('fine x → bits (val x) + k.val ≤ 2^30 →', 'fine x →') }), /Lean refuses a proof: .*Proofs\/Model/u],
   ['a theorem gets one more condition', () => ({ edit: inProof('Dyadic')('theorem refusal_from (s : meter.Stop) :', 'theorem refusal_from (s : meter.Stop) (_more : s = s) :') }), /not in proved\.txt: \S+ \| Dyadics\.refusal_from \| [^|]+ \| Eq/u],
-  ['a proof has a gap', () => ({ edit: inMeter('  simp [lift, saturating_add_val]\n', '  sorry\n') }), /a gap in our proofs: Proofs\/Meter\.lean/u],
-  ['a proof uses one more assumption', () => ({ edit: inMeter('  simp [lift, saturating_add_val]\n', '  have _more := @rezanova_bigint.repr.BigInt.bit_len\n  simp [lift, saturating_add_val]\n') }), /not in proved\.txt: numerics\.cost\.plus .*bit_len/u],
+  ['a proof has a gap', () => ({ edit: inMeter('  unfold cost.plus\n', '  sorry\n') }), /a gap in our proofs: Proofs\/Meter\.lean/u],
+  ['a proof uses one more assumption', () => ({ edit: inMeter('  unfold cost.plus\n', '  have _more := @rezanova_bigint.repr.BigInt.bit_len\n  unfold cost.plus\n') }), /not in proved\.txt: numerics\.cost\.plus .*bit_len/u],
   ['an assumption is not written in ASSUMPTIONS.md', () => ({ assumptions: '' }), /an assumption that ASSUMPTIONS\.md does not name: \S*bit_len/u],
   ['a new public function has no proof', () => ({ crates: crateCopy(COST, '/// The size of an integer', '/// Twice a size.\npub fn twice(size: u64) -> u64 {\n    size.saturating_add(size)\n}\n\n/// The size of an integer'), retranslate: true }), /a public function without a proof: numerics\.cost\.twice/u],
 ];
@@ -208,7 +225,9 @@ const started = Date.now();
 await setUp();
 if (mode === '--faults') {
   let missed = 0;
-  for (const [name, plant, expected] of FAULTS) {
+  const chosen = FAULTS.filter(([name]) => name.includes(process.argv[3] ?? ''));
+  if (chosen.length === 0) throw new Error(`no fault has "${process.argv[3]}" in its name`);
+  for (const [name, plant, expected] of chosen) {
     const { errors } = await check({ ...plant(), clean: false });
     const caught = errors.find((e) => expected.test(e));
     if (!caught) missed += 1;

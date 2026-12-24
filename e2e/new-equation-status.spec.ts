@@ -61,10 +61,11 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['nar
     await expect(answer(page)).toHaveAttribute('data-checked', 'yes');
     await picture('verified');
 
-    await solve(page, '\\sin(x^2)=\\frac{1}{2}');
+    // Its root is certain; that there is no other has no proof.
+    await solve(page, '\\sin x+\\ln x+2^x=0');
     await expect(line.locator('summary')).toHaveText('Tested, not proven');
     if (!(await line.getAttribute('open').then(v => v !== null))) await line.locator('summary').click();
-    await expect(line).toContainText('the engine has no proof');
+    await expect(line).toContainText('The engine has no proof that there are no other solutions.');
     await expect(answer(page)).toHaveAttribute('data-checked', 'tested');
     await picture('tested');
 

@@ -37,7 +37,7 @@ use crate::core::parameters::verify::{Values, condition_holds};
 use crate::core::periodic::rectangular::complex_bounds;
 use crate::core::representation::enclosure::{Bounds, Enclosed, enclose};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, ExactValue, evaluate_exact};
-use crate::core::representation::expression::{ExprId, ExpressionStore, Func, Node};
+use crate::core::representation::expression::{Constant, ExprId, ExpressionStore, Func, Node};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain, condition_key, condition_negation};
 use crate::core::representation::solution_set::{PointValue, compare_values, value_expression, value_key};
 use crate::core::systems::groebner::{Order, Poly, Term, check_cofactors, groebner_tracked, normalize};
@@ -101,7 +101,11 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
     let letters = store.free_symbols(&exprs)?;
     if letters.len() <= 1 {
         let letter = letters.first().map_or("_", String::as_str).to_string();
-        return one_letter(store, conditions, &letter, domain);
+        return Ok(match one_letter(store, conditions, &letter, domain)? {
+            // c ≥ 0 and c ≠ √(c²).
+            Held::Unknown => by_names(store, conditions, domain)?.unwrap_or(Held::Unknown),
+            held => held,
+        });
     }
     // The conditions on one letter alone, and the signs each letter can take under them.
     let mut table = SignTable::over(store, conditions, domain)?;
@@ -160,19 +164,8 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
     if let Some(Some(values)) = store.capped(EXAMPLE_CAP, |s| example(s, conditions, &letters, &own, domain))? {
         return Ok(Held::At(values));
     }
-    if let Some((names, relaxed)) = named_functions(store, conditions, domain)? {
-        return Ok(match can_hold(store, &relaxed, domain)? {
-            Held::Never => Held::Never,
-            Held::Unknown => Held::Unknown,
-            // More may hold for the names than for what they stand for.
-            Held::At(mut values) => {
-                values.retain(|l, _| !names.contains(l));
-                match all_hold(store, conditions, &values, domain)? {
-                    Some(true) => Held::At(values),
-                    _ => Held::Unknown,
-                }
-            }
-        });
+    if let Some(held) = by_names(store, conditions, domain)? {
+        return Ok(held);
     }
     if domain != Domain::Real {
         let never = store.capped(IDEAL_CAP, |s| never_over_c(s, conditions, &letters))?;
@@ -193,6 +186,25 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
         }
         Some(None) | None => Held::Unknown,
     })
+}
+
+/// Whether the conditions can hold, read with names for their functions and roots; `None` without any.
+fn by_names(store: &mut ExpressionStore, conditions: &[Condition], domain: Domain) -> Res<Option<Held>> {
+    let Some((names, relaxed)) = named_functions(store, conditions, domain)? else {
+        return Ok(None);
+    };
+    Ok(Some(match can_hold(store, &relaxed, domain)? {
+        Held::Never => Held::Never,
+        Held::Unknown => Held::Unknown,
+        // More may hold for the names than for what they stand for.
+        Held::At(mut values) => {
+            values.retain(|l, _| !names.contains(l));
+            match all_hold(store, conditions, &values, domain)? {
+                Some(true) => Held::At(values),
+                _ => Held::Unknown,
+            }
+        }
+    }))
 }
 
 /// Whether `given` implies `c`: neither its negation nor a point where it is undefined can hold with them.
@@ -217,6 +229,23 @@ pub fn implies(store: &mut ExpressionStore, given: &[Condition], c: &Condition, 
             },
             None => Implied::Unknown,
         });
+    }
+    // 1/√(eᵃ) > 0: read from the form, where nothing else is needed for it to have a value.
+    let minus = store.neg(e)?;
+    let read = domain == Domain::Real
+        && match c.kind {
+            ConditionKind::Positive | ConditionKind::Nonnegative => above_zero(store, e)?,
+            ConditionKind::Nonzero | ConditionKind::NotEqual => above_zero(store, e)? || above_zero(store, minus)?,
+            _ => false,
+        };
+    if read && let Some(list) = needs(store, e, domain)? {
+        let mut all = true;
+        for n in &list {
+            all &= above_zero(store, n.expr)?;
+        }
+        if all {
+            return Ok(Implied::Yes);
+        }
     }
     let mut against = vec![not];
     match fraction_of(store, e, &letters)? {
@@ -249,19 +278,55 @@ pub fn implies(store: &mut ExpressionStore, given: &[Condition], c: &Condition, 
     Ok(if all { Implied::Yes } else { Implied::Unknown })
 }
 
+/// Whether `e` > 0 over ℝ, wherever it has a value, can be read from its form: numbers and π, eᵘ, and sums, products and
+/// powers of such.
+pub fn above_zero(store: &mut ExpressionStore, e: ExprId) -> Res<bool> {
+    let mut open = vec![e];
+    while let Some(n) = open.pop() {
+        store.ctx.tick(1)?;
+        match store.node(n).clone() {
+            Node::Number(q) if q.num.is_positive() => {}
+            Node::Constant(Constant::Pi) | Node::Apply { func: Func::Exp, .. } => {}
+            Node::Add(parts) | Node::Mul(parts) => open.extend(parts),
+            Node::Pow { base, exponent } if store.number_value(exponent).is_some() => open.push(base),
+            _ => return Ok(false),
+        }
+    }
+    Ok(true)
+}
+
 /// What must hold for `e` to be defined: a base of a negative power not zero, a radicand of an even root not negative
-/// (over ℝ), the argument of a logarithm positive (over ℝ). `None` where the list is not known here.
+/// (over ℝ), the argument of a logarithm positive (over ℝ) or not zero (over ℂ), that of arcsin and arccos from −1 to 1.
+/// `None` where the list is not known here.
 pub fn needs(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<Option<Vec<Condition>>> {
     let real = domain == Domain::Real;
     let mut out: Vec<Condition> = Vec::new();
     for n in store.postorder(&[e])? {
         let c = match store.node(n).clone() {
-            Node::Number(_) | Node::Symbol(_) | Node::Constant(_) | Node::Add(_) | Node::Mul(_) => continue,
+            Node::Number(_)
+            | Node::Symbol(_)
+            | Node::Constant(_)
+            | Node::Algebraic { .. }
+            // One real number, whatever defines it.
+            | Node::Isolated { .. }
+            | Node::Add(_)
+            | Node::Mul(_) => continue,
             Node::Apply {
                 func: Func::Exp | Func::Sin | Func::Cos | Func::Abs,
                 ..
             } => continue,
+            Node::Apply { func: Func::Atan, .. } if real => continue,
+            Node::Apply {
+                func: Func::Asin | Func::Acos,
+                arg,
+            } if real => {
+                let one = store.integer(1)?;
+                let (above, below) = (store.sub(one, arg)?, store.add2(one, arg)?);
+                out.push(Condition::unary(ConditionKind::Nonnegative, above));
+                Condition::unary(ConditionKind::Nonnegative, below)
+            }
             Node::Apply { func: Func::Log, arg } if real => Condition::unary(ConditionKind::Positive, arg),
+            Node::Apply { func: Func::Log, arg } => Condition::unary(ConditionKind::Nonzero, arg),
             Node::Pow { base, exponent } => {
                 let Some(q) = store.number_value(exponent).cloned() else {
                     return Ok(None);

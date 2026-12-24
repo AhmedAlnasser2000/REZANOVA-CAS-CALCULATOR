@@ -98,7 +98,7 @@ theorem product_valid {m n e : ℤ} (hm : m % 2 = 1) (hn : n % 2 = 1) (hb : bits
   rw [Int.mul_emod, hm, hn]; rfl
 
 /-- **`mul`** charges the reference's price and gives a · b. -/
-theorem mul_spec {M : Type} (I : meter.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
+theorem mul_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
     Paid I m (mulPrice (num H a) (num H b)) (fun d => Good H d ∧ value H d = value H a * value H b)
       (dyadic.Dyadic.mul I a b m) := by
   refine paid I m (mul_cost_spec H ha hb) fun hp => ?_
@@ -197,7 +197,7 @@ theorem mul_int_cost_spec {a : dyadic.Dyadic} (ha : Good H a) (k : I64) :
     exact hc
 
 /-- **`mul_int`** charges the reference's price and gives a · k. -/
-theorem mul_int_spec {M : Type} (I : meter.Meter M) (m : M) {a : dyadic.Dyadic} (ha : Good H a) (k : I64) :
+theorem mul_int_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a : dyadic.Dyadic} (ha : Good H a) (k : I64) :
     Paid I m (mulIntPrice (num H a) k.val) (fun d => Good H d ∧ value H d = value H a * k.val)
       (dyadic.Dyadic.mul_int I a k m) := by
   refine paid I m (mul_int_cost_spec H ha k) fun hp => ?_
@@ -304,7 +304,7 @@ theorem mul_pow2_cost_spec {a : dyadic.Dyadic} (ha : Good H a) (k : I64) :
     exact hc
 
 /-- **`mul_pow2`** charges the reference's price and gives a · 2^k. -/
-theorem mul_pow2_spec {M : Type} (I : meter.Meter M) (m : M) {a : dyadic.Dyadic} (ha : Good H a) (k : I64) :
+theorem mul_pow2_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a : dyadic.Dyadic} (ha : Good H a) (k : I64) :
     Paid I m (mulPow2Price (num H a) k.val) (fun d => Good H d ∧ value H d = value H a * 2^k.val)
       (dyadic.Dyadic.mul_pow2 I a k m) := by
   refine paid I m (mul_pow2_cost_spec H ha k) fun hp => ?_

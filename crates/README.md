@@ -18,6 +18,8 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - `rezanova-integration-wasm/`: Integration's WebAssembly boundary: a lowered problem in, the verified result out, as versioned JSON (test builds add the vector replay).
 - `rezanova-numerics/`: the shared certified-numerics crate (owner's exception, 2026-12-23): numbers with proved error bounds ([roadmap](../docs/architecture/numerics/numerics-roadmap.md)). Today only its work meter.
 - `rezanova-numerics-check/`: raw WebAssembly exports used only to check `rezanova-numerics` against its golden files (not shipped).
+- `rezanova-primes/`: the shared number-theory crate (owner's exception, 2026-12-24): prime proofs with certificates, factoring and sieves ([PRIMES1 specification](../docs/architecture/primes/primes1-spec.md)).
+- `rezanova-primes-check/`: raw WebAssembly exports used only to check `rezanova-primes` against its golden files (not shipped).
 
 **Rules:**
 - The toolchain is pinned in `rust-toolchain.toml`. Run cargo from this folder so the pin applies.

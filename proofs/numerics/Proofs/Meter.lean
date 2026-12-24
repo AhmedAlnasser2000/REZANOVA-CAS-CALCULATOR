@@ -7,14 +7,12 @@
 changes `self` returns the new `self` beside its result. -/
 import Aeneas
 import Mathlib.Tactic
+import Proofs.Saturate
 import Generated.Numerics
 open Aeneas Aeneas.Std Result
 open numerics
 
 namespace Meter
-
-/-- The most a 64-bit amount can hold. -/
-abbrev top : ℕ := 2^64 - 1
 
 /-- Rounding up a division by 64, in whole numbers. -/
 private theorem ceil_64 (n : ℕ) : ⌈(n : ℚ) / 64⌉₊ = (n + 63) / 64 := by
@@ -27,15 +25,6 @@ private theorem ceil_64 (n : ℕ) : ⌈(n : ℚ) / 64⌉₊ = (n + 63) / 64 := b
     rw [div_le_iff₀ (by norm_num)] at h
     have : n ≤ ⌈(n : ℚ) / 64⌉₊ * 64 := by exact_mod_cast h
     omega
-
-/-- Rust's `saturating_add` on 64-bit words. -/
-private theorem saturating_add_val (a b : U64) :
-    (core.num.U64.saturating_add a b).val = min (a.val + b.val) top := by
-  have hmax : UScalar.max .U64 = top := by rw [UScalar.max_def]; rfl
-  simp only [core.num.U64.saturating_add, UScalar.saturating_add, UScalar.val, hmax]
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
-  · exact min_comm _ _
-  · exact lt_of_le_of_lt (min_le_left _ _) (by norm_num)
 
 /-- A size is the number of whole 64-bit words that hold the bits, and at least 1. -/
 theorem words_of_bits_spec (bits : U64) :
@@ -68,51 +57,5 @@ theorem plus_spec (a b : rezanova_bigint.cost.Cost) :
       r.work.val = min (a.work.val + b.work.val) top ∧ r.words.val = min (a.words.val + b.words.val) top ⦄ := by
   unfold cost.plus
   simp [lift, saturating_add_val]
-
-/-- `Unmetered` accepts every charge. -/
-theorem unmetered_charge_spec (m : meter.Unmetered) (c : rezanova_bigint.cost.Cost) :
-    meter.Unmetered.Insts.Rezanova_numericsMeterMeter.charge m c ⦃ (answer, _) => answer = .Ok () ⦄ := by
-  simp [meter.Unmetered.Insts.Rezanova_numericsMeterMeter.charge]
-
-/-- `Counting` accepts every charge and adds it to its totals, which stop at the top. -/
-theorem counting_charge_spec (m : meter.Counting) (c : rezanova_bigint.cost.Cost) :
-    meter.Counting.Insts.Rezanova_numericsMeterMeter.charge m c ⦃ (answer, m') =>
-      answer = .Ok () ∧
-      m'.work.val = min (m.work.val + c.work.val) top ∧
-      m'.words.val = min (m.words.val + c.words.val) top ⦄ := by
-  unfold meter.Counting.Insts.Rezanova_numericsMeterMeter.charge
-  step with plus_spec as ⟨total, hwork, hwords⟩
-  simp_all
-
-/-- `Budget`:
-- a charge that both amounts cover is accepted, and exactly its cost is taken;
-- a refused charge takes nothing;
-- it is refused for `Work` if the work is short, and for `Memory` if only the words are.
-
-The amounts are natural numbers, so "exactly its cost is taken" also says that no amount goes below zero. -/
-theorem budget_charge_spec (m : meter.Budget) (c : rezanova_bigint.cost.Cost) :
-    meter.Budget.Insts.Rezanova_numericsMeterMeter.charge m c ⦃ (answer, m') =>
-      (c.work.val ≤ m.work_left.val ∧ c.words.val ≤ m.words_left.val →
-        answer = .Ok () ∧
-        m'.work_left.val + c.work.val = m.work_left.val ∧
-        m'.words_left.val + c.words.val = m.words_left.val) ∧
-      (m.work_left.val < c.work.val → answer = .Err .Work ∧ m' = m) ∧
-      (c.work.val ≤ m.work_left.val ∧ m.words_left.val < c.words.val → answer = .Err .Memory ∧ m' = m) ⦄ := by
-  unfold meter.Budget.Insts.Rezanova_numericsMeterMeter.charge
-  split
-  · rename_i short
-    have h : m.work_left.val < c.work.val := by scalar_tac
-    simp; omega
-  · rename_i covered
-    have h : c.work.val ≤ m.work_left.val := by scalar_tac
-    split
-    · rename_i short
-      have h' : m.words_left.val < c.words.val := by scalar_tac
-      simp; omega
-    · rename_i covered'
-      have h' : c.words.val ≤ m.words_left.val := by scalar_tac
-      step as ⟨i, hi⟩
-      step as ⟨j, hj⟩
-      simp; omega
 
 end Meter

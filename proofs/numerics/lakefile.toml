@@ -22,3 +22,4 @@ globs = ["Proofs.+"]
 # What is proved, and what each proof rests on.
 [[lean_lib]]
 name = "Proved"
+globs = ["Proved", "ProvedBigint"]

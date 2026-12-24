@@ -176,13 +176,13 @@ fn the_problems_of_the_review_pass_the_checker() {
             r#"["Equal",["Sin",["Cos",["Exp","x"]]],["Rational",1,2]]"#,
             vec!["x"],
             Real,
-            Evidence::Tested,
+            Evidence::Proven,
         ),
         (
             r#"["Equal",["Divide",["Subtract",["Exp","x"],1],["Subtract",1,"x"]],0]"#,
             vec!["x"],
             Complex,
-            Evidence::Tested,
+            Evidence::Proven,
         ),
     ] {
         let mut s = store();

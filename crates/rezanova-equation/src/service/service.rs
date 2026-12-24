@@ -14,9 +14,10 @@ use rezanova_contract::json::Json;
 
 use crate::core::decide::decide_equation;
 use crate::core::execution::{Code, Ctx, EqError, Refinement, Stop};
-use crate::core::parameters::assume::assume_outcome;
+use crate::core::parameters::assume::{assume_outcome, assumption_condition};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
+use crate::core::tidy;
 use crate::new_equation::error::equation_error;
 use crate::new_equation::rows::RowNote;
 use crate::new_equation::types::{EquationRequest, read_request};
@@ -193,9 +194,15 @@ fn run(
         Ok(assumed) => (assumed.outcome, assumed.complete),
         Err(e) => (resource_outcome(e)?, true),
     };
+    let mut given = Vec::with_capacity(assumptions.len());
+    for r in &assumptions {
+        given.push(assumption_condition(store, r)?);
+    }
+    // The answer as it is shown; `outcome` is what the checker checks (EQUATION-TIDY2).
+    let shown = tidy::shown(store, &problem, &given, &outcome)?;
     let digits = request.digits as usize;
     if matches!(outcome, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-        let preview = preview_equation_document(store, &problem, &outcome, &assumptions)
+        let preview = preview_equation_document(store, &problem, &shown, &assumptions)
             .map_err(Failure::from)
             .and_then(|doc| present_all(store, &doc, digits).map_err(Failure::from));
         match preview {
@@ -224,13 +231,15 @@ fn run(
             &full
         },
     };
-    let projected =
-        project_equation_outcome(store, &problem, &outcome, (!assumptions.is_empty()).then_some(assumed))?.document;
+    let assumed = (!assumptions.is_empty()).then_some(assumed);
+    let projected = project_equation_outcome(store, &problem, &outcome, &shown, assumed)?.document;
     // The problem as the page read it, copied into the answer unchanged (W0B-2 CONTRACT1).
     let document = with_stored_problem(projected, request.json.get("problem"))?;
     let presentations = present_all(store, &document, digits)?;
     // A typed stop leaves the conditions out; any other failure is the run's.
-    let shown = match domain_conditions(store, &problem) {
+    let needs = domain_conditions(store, &problem)
+        .and_then(|conditions| tidy::conditions_used(store, problem.domain, &given, conditions));
+    let used = match needs {
         Ok(conditions) => match project_conditions(store, &problem, &conditions) {
             Ok(projected) => present_condition_list(&projected),
             Err(ResultError::Core(EqError {
@@ -250,7 +259,7 @@ fn run(
         ("document", document),
         ("rowNotes", notes_json(&notes)),
         ("presentations", presentations),
-        ("domainConditions", shown),
+        ("domainConditions", used),
         ("assumptionsComplete", Json::Bool(complete)),
         ("usage", usage(Some(&store.ctx))),
     ]))
@@ -347,6 +356,29 @@ mod tests {
             .and_then(Json::as_str)
             .unwrap_or("");
         (kind.to_string(), text.to_string())
+    }
+
+    /// "Conditions used" without those that the others or the assumptions imply (EQUATION-TIDY2 part 2).
+    #[test]
+    fn conditions_used_are_needed() {
+        let conditions = |rows: &[(&str, &str, &str)]| {
+            let r = execute_equation(&rows_request(rows, 20_000_000_000), &mut |_| {});
+            r.get("domainConditions").map(Json::to_text).unwrap_or_default()
+        };
+        const RATIO: (&str, &str, &str) = (
+            r#"["Equal",["Divide","x",["Multiply","k","T"]],1]"#,
+            r#"["T","k","x"]"#,
+            "eq",
+        );
+        const K: (&str, &str, &str) = (r#"["Greater","k",0]"#, r#"["k"]"#, "order");
+        const T: (&str, &str, &str) = (r#"["Greater","T",0]"#, r#"["T"]"#, "order");
+        assert!(conditions(&[RATIO]).contains("≠ 0"), "{}", conditions(&[RATIO]));
+        assert!(conditions(&[RATIO, K]).contains("≠ 0"));
+        assert_eq!(conditions(&[RATIO, K, T]), "[]");
+        // x > 0 of the logarithm says x ≠ 0 of the quotient.
+        const LN: (&str, &str, &str) = (r#"["Equal",["Divide",["Ln","x"],"x"],0]"#, r#"["x"]"#, "eq");
+        let ln = conditions(&[LN]);
+        assert!(ln.contains("> 0") && !ln.contains("≠"), "{ln}");
     }
 
     /// |x − |x − 1|| = 1 (W1a): answered with little work, shown as a point beside an interval; with a parameter,

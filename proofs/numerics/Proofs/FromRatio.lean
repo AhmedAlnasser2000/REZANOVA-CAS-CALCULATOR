@@ -51,7 +51,7 @@ def FromRatio (n d : ℤ) (r : Option dyadic.Dyadic) : Prop :=
   | some x => d ≠ 0 ∧ Good H x ∧ value H x = (n:ℚ) / d
 
 /-- **`from_ratio`** charges the reference's price, and finds the number equal to n/d whenever there is one. -/
-theorem from_ratio_spec {M : Type} (I : meter.Meter M) (m : M) {n d : Big} (hn : H.fine n) (hd : H.fine d) :
+theorem from_ratio_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {n d : Big} (hn : H.fine n) (hd : H.fine d) :
     Paid I m (fromRatioPrice (H.val n) (H.val d)) (FromRatio H (H.val n) (H.val d))
       (dyadic.Dyadic.from_ratio I n d m) := by
   refine paid I m (from_ratio_cost_spec H hn hd) fun hp => ?_

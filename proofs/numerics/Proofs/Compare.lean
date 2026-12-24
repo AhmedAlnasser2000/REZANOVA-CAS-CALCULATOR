@@ -80,7 +80,7 @@ theorem compare_scaled (m n f : ℤ) : compare ((m:ℚ) * 2^f) ((n:ℚ) * 2^f) =
   · rw [compare_gt_iff_gt.mpr h, compare_gt_iff_gt.mpr (mul_lt_mul_of_pos_right (by exact_mod_cast h) hp)]
 
 /-- An operation that never refuses by itself: its cost, the charge, the work. -/
-theorem paid_always {M α : Type} (I : meter.Meter M) (m : M) {p : Price} {Right : α → Prop}
+theorem paid_always {M α : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {p : Price} {Right : α → Prop}
     {price : Result rezanova_bigint.cost.Cost} {work : M → Result (core.result.Result α meter.Refusal × M)}
     (hc : price ⦃ c => Is c p ⦄) (hw : ∃ r, Right r ∧ ∀ m', work m' = ok (.Ok r, m')) :
     Paid I m (some p) Right (do
@@ -156,7 +156,7 @@ theorem compare_tops {x y : Num} (hs : x.m.sign = y.m.sign) (hx : x.m ≠ 0)
       rw [compare_lt_iff_lt.mpr h1, compare_lt_iff_lt.mpr this]
 
 /-- **`compare`** charges the reference's price and gives the order of a and b. -/
-theorem compare_spec {M : Type} (I : meter.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
+theorem compare_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) :
     Paid I m (some (comparePrice (num H a) (num H b))) (fun o => o = compare (value H a) (value H b))
       (dyadic.Dyadic.compare I a b m) := by
   refine paid_always I m (compare_cost_spec H ha hb) ⟨_, rfl, fun m' => ?_⟩

@@ -16,11 +16,11 @@ use rezanova_bigint::BigInt;
 use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::insertion::InsertionMap;
-use crate::core::parameters::prover::{Held, Implied, all_hold, can_hold, implies, written};
+use crate::core::parameters::prover::{Held, can_hold};
+use crate::core::parameters::same_cases::Compared;
 use crate::core::parameters::solve::simplify_cases;
-use crate::core::parameters::specialize::instantiate;
 use crate::core::parameters::tidy::tidy_conditions;
-use crate::core::parameters::verify::{Values, cases_of, same_set};
+use crate::core::parameters::verify::cases_of;
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
 use crate::core::representation::relation::{
     Condition, ConditionKind, Domain, Op, Relation, RelationProblem, condition_negation,
@@ -438,13 +438,6 @@ fn fail<T>(reason: &'static str) -> Res<T> {
     })
 }
 
-fn no_method<T>(reason: &'static str) -> Res<T> {
-    Err(EqError {
-        code: Code::NotChecked,
-        reason,
-    })
-}
-
 fn norm(store: &mut ExpressionStore, s: &SolutionSet, domain: Domain) -> Res<String> {
     let n = normalize_set(store, s, domain)?;
     set_key(store, &n)
@@ -462,149 +455,8 @@ fn unchanged(full: &EquationOutcome, assumed: &EquationOutcome) -> bool {
     }
 }
 
-/// The full and the assumed answer as cases, with the assumptions, for the checker.
-struct Assumed<'a> {
-    domain: Domain,
-    given: Vec<Condition>,
-    full: &'a [Case],
-    kept: &'a [Case],
-    full_keys: Vec<String>,
-    kept_keys: Vec<String>,
-}
-
-impl Assumed<'_> {
-    /// The two answers compared at one point where the assumptions hold: exactly one kept case holds there, with the
-    /// set of the full answer's case. A difference is a contradiction, written with the point's values. A point where
-    /// the full answer itself has no single case, or a condition is not decided, says nothing.
-    fn compare_at(&self, store: &mut ExpressionStore, at: &Values) -> Res<bool> {
-        if all_hold(store, &self.given, at, self.domain)? != Some(true) {
-            return Ok(false);
-        }
-        let mut holding = [Vec::new(), Vec::new()];
-        for (which, cases) in [self.full, self.kept].into_iter().enumerate() {
-            for (i, c) in cases.iter().enumerate() {
-                match all_hold(store, &c.conditions, at, self.domain)? {
-                    Some(true) => holding[which].push(i),
-                    Some(false) => {}
-                    None => return Ok(false),
-                }
-            }
-        }
-        let [&[f], kept] = [holding[0].as_slice(), holding[1].as_slice()] else {
-            return Ok(false);
-        };
-        let reason = match kept {
-            [k] if self.kept_keys[*k] == self.full_keys[f] => return Ok(true),
-            [k] => {
-                // Two written forms may still agree at the point.
-                let a = instantiate(store, &self.kept[*k].set, at, self.domain)?;
-                let b = instantiate(store, &self.full[f].set, at, self.domain)?;
-                if let (Some(a), Some(b)) = (&a, &b)
-                    && same_set(store, a, b)?
-                {
-                    return Ok(true);
-                }
-                "the answer under the assumptions differs from the full answer"
-            }
-            [] => "no case covers these values, which the assumptions allow",
-            _ => "two cases with different answers hold for these values",
-        };
-        let values = written(store, at)?;
-        store.ctx.refute(values);
-        fail(reason)
-    }
-
-    /// Whether `given` and `from` imply every condition of `to`. A point where they do not is compared.
-    fn implied(&self, store: &mut ExpressionStore, from: &[Condition], to: &[Condition]) -> Res<bool> {
-        let mut known = self.given.clone();
-        known.extend(from.iter().copied());
-        for c in to {
-            match implies(store, &known, c, self.domain)? {
-                Implied::Yes => {}
-                Implied::No(at) => {
-                    self.compare_at(store, &at)?;
-                    return Ok(false);
-                }
-                Implied::Unknown => return Ok(false),
-            }
-        }
-        Ok(true)
-    }
-
-    /// Whether the assumed answer equals the full one wherever the assumptions hold, given that the full answer's
-    /// cases cover every value once:
-    /// - every full case is impossible under the assumptions, or implies a kept case with the same set;
-    /// - every kept case implies a full case with the same set, so it holds only there; otherwise no full case with
-    ///   another set can hold with it.
-    fn proven(&self, store: &mut ExpressionStore) -> Res<bool> {
-        for (f, case) in self.full.iter().enumerate() {
-            let mut with = self.given.clone();
-            with.extend(case.conditions.iter().copied());
-            match can_hold(store, &with, self.domain)? {
-                Held::Never => continue,
-                Held::At(at) => {
-                    self.compare_at(store, &at)?;
-                }
-                Held::Unknown => {}
-            }
-            let mut found = false;
-            for k in (0..self.kept.len()).filter(|&k| self.kept_keys[k] == self.full_keys[f]) {
-                if self.implied(store, &case.conditions, &self.kept[k].conditions)? {
-                    found = true;
-                    break;
-                }
-            }
-            if !found {
-                return Ok(false);
-            }
-        }
-        for (k, case) in self.kept.iter().enumerate() {
-            let mut tied = false;
-            for f in (0..self.full.len()).filter(|&f| self.full_keys[f] == self.kept_keys[k]) {
-                if self.implied(store, &case.conditions, &self.full[f].conditions)? {
-                    tied = true;
-                    break;
-                }
-            }
-            if tied {
-                continue;
-            }
-            for f in (0..self.full.len()).filter(|&f| self.full_keys[f] != self.kept_keys[k]) {
-                let mut both = self.given.clone();
-                both.extend(case.conditions.iter().chain(&self.full[f].conditions).copied());
-                match can_hold(store, &both, self.domain)? {
-                    Held::Never => {}
-                    Held::At(at) => {
-                        self.compare_at(store, &at)?;
-                        return Ok(false);
-                    }
-                    Held::Unknown => return Ok(false),
-                }
-            }
-        }
-        Ok(true)
-    }
-
-    /// One exact point inside each kept case, compared.
-    fn tested(&self, store: &mut ExpressionStore) -> Res<()> {
-        for case in self.kept {
-            let mut with = self.given.clone();
-            with.extend(case.conditions.iter().copied());
-            let compared = match can_hold(store, &with, self.domain)? {
-                Held::Never => true,
-                Held::At(at) => self.compare_at(store, &at)?,
-                Held::Unknown => false,
-            };
-            if !compared {
-                return no_method("no exact value was found inside a case under the assumptions");
-            }
-        }
-        Ok(())
-    }
-}
-
 /// Evidence for an assumed outcome against the full (separately checked) outcome (`verifyAssumedOutcome`): proven when
-/// the two agree wherever the assumptions hold (`Assumed::proven`), otherwise tested at one exact point inside each
+/// the two agree wherever the assumptions hold (`Compared::proven`), otherwise tested at one exact point inside each
 /// kept case; re-deriving must give the same outcome in both.
 pub fn verify_assumed_outcome(
     store: &mut ExpressionStore,
@@ -633,7 +485,7 @@ pub fn verify_assumed_outcome(
         cases.iter().map(|c| norm(store, &c.set, domain)).collect()
     };
     let (full_keys, kept_keys) = (keys(store, &full_cases)?, keys(store, &kept_cases)?);
-    let check = Assumed {
+    let check = Compared {
         domain,
         given,
         full: &full_cases,

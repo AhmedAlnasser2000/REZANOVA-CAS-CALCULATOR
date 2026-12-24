@@ -98,7 +98,7 @@ def Fraction (a : dyadic.Dyadic) (r : Big × Big) : Prop :=
     value H a = (H.val r.1 : ℚ) / H.val r.2
 
 /-- **`to_ratio`** charges the reference's price and gives the number as a fraction in lowest terms. -/
-theorem to_ratio_spec {M : Type} (I : meter.Meter M) (m : M) {a : dyadic.Dyadic} (ha : Good H a) :
+theorem to_ratio_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {a : dyadic.Dyadic} (ha : Good H a) :
     Paid I m (toRatioPrice (num H a)) (Fraction H a) (dyadic.Dyadic.to_ratio I a m) := by
   refine paid I m (to_ratio_cost_spec H ha) fun hp => ?_
   have hl := ha.bits_le; have he := ha.exp_lt

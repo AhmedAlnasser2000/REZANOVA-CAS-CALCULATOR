@@ -55,7 +55,7 @@ noncomputable def value (d : dyadic.Dyadic) : ℚ := (num H d).value
 theorem value_zero {d : dyadic.Dyadic} (h : H.val d.mant = 0) : value H d = 0 := (value_zero_iff _).mpr h
 
 /-- What a meter's refusal becomes. -/
-def refusal : meter.Stop → meter.Refusal
+def refusal : rezanova_bigint.cost.Stop → meter.Refusal
   | .Work => .Work
   | .Memory => .Memory
 
@@ -64,7 +64,7 @@ def refusal : meter.Stop → meter.Refusal
 - otherwise the operation **is** this short program: charge that price, once; if the meter refuses, answer its refusal;
   if it accepts, answer `r`, which is right.
 So `r` does not depend on the meter, and a meter that panics or never ends makes the operation do the same. -/
-def Paid {M α : Type} (I : meter.Meter M) (m : M) (p : Option Price) (Right : α → Prop)
+def Paid {M α : Type} (I : rezanova_bigint.cost.Meter M) (m : M) (p : Option Price) (Right : α → Prop)
     (out : Result (core.result.Result α meter.Refusal × M)) : Prop :=
   match p with
   | none => out = ok (.Err .Range, m)
@@ -255,18 +255,18 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
 /-! ### Charging -/
 
 /-- A meter's refusal keeps its reason: work stays work, and memory stays memory. -/
-theorem refusal_from (s : meter.Stop) : meter.Refusal.Insts.CoreConvertFromStop.from s = ok (refusal s) := by
+theorem refusal_from (s : rezanova_bigint.cost.Stop) : meter.Refusal.Insts.CoreConvertFromStop.from s = ok (refusal s) := by
   cases s <;> rfl
 
 /-- What the translation makes of `?` on a refusal of the meter. -/
-theorem refused (α : Type) (s : meter.Stop) :
+theorem refused (α : Type) (s : rezanova_bigint.cost.Stop) :
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual α
       meter.Refusal.Insts.CoreConvertFromStop (core.result.Result.Err s) = ok (.Err (refusal s)) := by
   cases s <;> simp [core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
     meter.Refusal.Insts.CoreConvertFromStop.from, refusal]
 
 /-- The shape every charged operation has in the translation: its cost function, the charge, the work. -/
-def chargeFirst {M α : Type} (I : meter.Meter M) (m : M)
+def chargeFirst {M α : Type} (I : rezanova_bigint.cost.Meter M) (m : M)
     (price : Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal))
     (work : M → Result (core.result.Result α meter.Refusal × M)) : Result (core.result.Result α meter.Refusal × M) := do
   let r ← price
@@ -288,13 +288,13 @@ def chargeFirst {M α : Type} (I : meter.Meter M) (m : M)
 
 /-- **Charged before the work, whatever the work is.** `work` is arbitrary here: it may be wrong, panic or never end.
 If the meter refuses, none of that matters. An operation that worked first could not satisfy this. -/
-theorem refused_before_work {M α : Type} (I : meter.Meter M) (m m' : M) {price c s}
+theorem refused_before_work {M α : Type} (I : rezanova_bigint.cost.Meter M) (m m' : M) {price c s}
     (hc : price = ok (.Ok c)) (hm : I.charge m c = ok (.Err s, m')) (work : M → Result (core.result.Result α meter.Refusal × M)) :
     chargeFirst I m price work = ok (.Err (refusal s), m') := by
   simp [chargeFirst, hc, hm, core.result.Result.Insts.CoreOpsTry.branch, refused]
 
 /-- A right price and right work, whatever meter comes back from the charge, make a paid operation. -/
-theorem paid {M α : Type} (I : meter.Meter M) (m : M) {p : Option Price} {Right : α → Prop} {price work}
+theorem paid {M α : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {p : Option Price} {Right : α → Prop} {price work}
     (hc : Priced p price) (hw : p ≠ none → ∃ r, Right r ∧ ∀ m', work m' = ok (.Ok r, m')) :
     Paid I m p Right (chargeFirst I m price work) := by
   cases p with
@@ -400,7 +400,7 @@ private theorem pow_lt {z e : ℤ} {t : ℕ} (h0 : z ≠ 0) (hd : (2:ℤ)^t ∣ 
   omega
 
 /-- **`new(m, e)`** charges the reference's price and gives m·2^e in its one form. -/
-theorem new_spec {M : Type} (I : meter.Meter M) (m : M) {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (e : I64) :
+theorem new_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (e : I64) :
     Paid I m (newPrice (H.val x) e.val) (fun d => Good H d ∧ value H d = (H.val x : ℚ) * 2^e.val)
       (dyadic.Dyadic.new I x e m) := by
   refine paid I m (new_cost_spec H hf e) (work := fun m' => do

@@ -28,9 +28,9 @@ theorem one_charge {c d : rezanova_bigint.cost.Cost} {p : Price} (hc : Is c p) (
 /-! ### What `Paid` rejects -/
 
 /-- A meter that refuses everything. -/
-private def never : meter.Meter Unit := { charge := fun _ _ => ok (.Err .Work, ()) }
+private def never : rezanova_bigint.cost.Meter Unit := { charge := fun _ _ => ok (.Err .Work, ()) }
 /-- A meter that accepts everything and counts how often it is asked. -/
-private def asked : meter.Meter ℕ := { charge := fun n _ => ok (.Ok (), n + 1) }
+private def asked : rezanova_bigint.cost.Meter ℕ := { charge := fun n _ => ok (.Ok (), n + 1) }
 
 /-- Work before the charge: rejected, because that work may fail. -/
 example (p : Price) (Right : Unit → Prop) : ¬ Paid never () (some p) Right (do

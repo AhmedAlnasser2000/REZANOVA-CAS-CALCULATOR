@@ -223,6 +223,8 @@ pub struct Layout<'a> {
     used: Vec<String>,
     binder: InsertionMap<String, Json>,
     constants: BTreeSet<String>,
+    /// Names of whole numbers in the solution sets.
+    whole: BTreeSet<String>,
     cell_variable: BTreeMap<String, String>,
     domain: EvaluationDomain,
     targets: Vec<String>,
@@ -246,6 +248,26 @@ fn binder_symbols(b: &Json) -> Vec<String> {
     } else {
         vec![field(b, "symbol").as_str().unwrap_or("").to_string()]
     }
+}
+
+/// The names of the whole numbers in the families of a document.
+fn whole_names(v: &Json) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut open = vec![v];
+    while let Some(v) = open.pop() {
+        match v {
+            Json::Array(items) => open.extend(items),
+            Json::Object(pairs) => {
+                out.extend(names(field(v, "integerParameters")));
+                if field(v, "kind").as_str() == Some("interval-family") {
+                    out.extend(field(v, "parameter").as_str().map(str::to_string));
+                }
+                open.extend(pairs.iter().map(|(_, v)| v));
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 impl<'a> Layout<'a> {
@@ -273,6 +295,7 @@ impl<'a> Layout<'a> {
             used: Vec::new(),
             binder,
             constants,
+            whole: whole_names(doc),
             cell_variable: BTreeMap::new(),
             domain,
             targets,
@@ -293,6 +316,7 @@ impl<'a> Layout<'a> {
     fn with_constants(&self) -> EquationPrintOptions {
         EquationPrintOptions {
             constants: self.constants.iter().cloned().collect(),
+            whole: self.whole.iter().cloned().collect(),
             ..EquationPrintOptions::default()
         }
     }
@@ -306,7 +330,11 @@ impl<'a> Layout<'a> {
     /// Exact display of a math leaf (proven rewrites when the core is available).
     fn exact(&mut self, v: &Json) -> Res<P> {
         let json = self.exact_json(v)?;
-        Ok(print_equation_math(&json, &self.with_constants()).map_or_else(
+        let options = EquationPrintOptions {
+            value: true,
+            ..self.with_constants()
+        };
+        Ok(print_equation_math(&json, &options).map_or_else(
             || {
                 let c = canonical_latex(v);
                 P::new(c.clone(), c)

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { fastest, loadProblems, verdict } from './core-bench-core.mjs';
+import { fastest, loadProblems, marked, verdict } from './core-bench-core.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const row = (over) => ({ group: 'g', id: 'p', baseMs: 5, newMs: 5, same: true, ...over });
@@ -50,6 +50,14 @@ test('a group where many problems look slower fails at once, without running the
 
 test('an answer that differs fails, however fast it is', () => {
   assert.deepEqual(verdict([at(2, { same: false })]).failures, [{ group: 'g', id: 'p', why: 'the answers differ', ratio: 2 }]);
+});
+
+test('a marked module is another file with the same code', () => {
+  const module = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 7, 5, 1, 1, 102, 0, 0, 10, 4, 1, 2, 0, 11]);
+  const other = marked(module);
+  assert.ok(!other.equals(module));
+  assert.ok(other.subarray(0, module.length).equals(module));
+  assert.deepEqual(WebAssembly.Module.exports(new WebAssembly.Module(other)), WebAssembly.Module.exports(new WebAssembly.Module(module)));
 });
 
 test('the problems come from their recorded sources, without the parked and the too slow', () => {

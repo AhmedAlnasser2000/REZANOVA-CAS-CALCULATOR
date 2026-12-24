@@ -31,6 +31,22 @@ structure rezanova_bigint.cost.Cost where
   work : Std.U64
   words : Std.U64
 
+/-- [rezanova_bigint::cost::Stop]
+    Name pattern: [rezanova_bigint::cost::Stop]
+    Visibility: public -/
+@[discriminant isize, rust_type "rezanova_bigint::cost::Stop"]
+inductive rezanova_bigint.cost.Stop where
+| Work : rezanova_bigint.cost.Stop
+| Memory : rezanova_bigint.cost.Stop
+
+/-- Trait declaration: [rezanova_bigint::cost::Meter]
+    Name pattern: [rezanova_bigint::cost::Meter]
+    Visibility: public -/
+@[rust_trait "rezanova_bigint::cost::Meter"]
+structure rezanova_bigint.cost.Meter (Self : Type _) where
+  charge : Self → rezanova_bigint.cost.Cost → Result ((core.result.Result
+    Unit rezanova_bigint.cost.Stop) × Self)
+
 /-- [rezanova_bigint::repr::BigInt]
     Name pattern: [rezanova_bigint::repr::BigInt]
     Visibility: public -/
@@ -66,7 +82,7 @@ axiom rezanova_bigint.ops.BigInt.shr_floor
     rezanova_bigint.repr.BigInt
 
 /-- [rezanova_bigint::ops::{impl core::ops::arith::Add<&'_0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt> for &'_1 rezanova_bigint::repr::BigInt}::add]:
-    Source: 'rezanova-bigint/src/ops.rs', lines 143:12-143:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 168:0-168:29
+    Source: 'rezanova-bigint/src/ops.rs', lines 146:12-146:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 171:0-171:29
     Name pattern: [rezanova_bigint::ops::{core::ops::arith::Add<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::add]
     Visibility: public -/
 @[rust_fun
@@ -77,7 +93,7 @@ axiom Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add
     rezanova_bigint.repr.BigInt
 
 /-- [rezanova_bigint::ops::{impl core::ops::arith::Sub<&'_0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt> for &'_1 rezanova_bigint::repr::BigInt}::sub]:
-    Source: 'rezanova-bigint/src/ops.rs', lines 143:12-143:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 169:0-169:29
+    Source: 'rezanova-bigint/src/ops.rs', lines 146:12-146:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 172:0-172:29
     Name pattern: [rezanova_bigint::ops::{core::ops::arith::Sub<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::sub]
     Visibility: public -/
 @[rust_fun
@@ -88,7 +104,7 @@ axiom Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub
     rezanova_bigint.repr.BigInt
 
 /-- [rezanova_bigint::ops::{impl core::ops::arith::Mul<&'_0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt> for &'_1 rezanova_bigint::repr::BigInt}::mul]:
-    Source: 'rezanova-bigint/src/ops.rs', lines 143:12-143:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 170:0-170:29
+    Source: 'rezanova-bigint/src/ops.rs', lines 146:12-146:52; this code is generated from a macro invocation at: 'rezanova-bigint/src/ops.rs', lines 173:0-173:29
     Name pattern: [rezanova_bigint::ops::{core::ops::arith::Mul<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::mul]
     Visibility: public -/
 @[rust_fun
@@ -521,38 +537,25 @@ def dyadic.Dyadic.new_cost
         else let c ← cost.one_pass bits
              ok (core.result.Result.Ok c)
 
-/-- [rezanova_numerics::meter::Stop]
-    Visibility: public -/
-@[discriminant isize]
-inductive meter.Stop where
-| Work : meter.Stop
-| Memory : meter.Stop
-
-/-- Trait declaration: [rezanova_numerics::meter::Meter]
-    Visibility: public -/
-structure meter.Meter (Self : Type _) where
-  charge : Self → rezanova_bigint.cost.Cost → Result ((core.result.Result
-    Unit meter.Stop) × Self)
-
-/-- [rezanova_numerics::meter::{impl core::convert::From<rezanova_numerics::meter::Stop> for rezanova_numerics::meter::Refusal}::from]:
+/-- [rezanova_numerics::meter::{impl core::convert::From<rezanova_bigint::cost::Stop> for rezanova_numerics::meter::Refusal}::from]:
     Visibility: public -/
 def meter.Refusal.Insts.CoreConvertFromStop.from
-  (stop : meter.Stop) : Result meter.Refusal := do
+  (stop : rezanova_bigint.cost.Stop) : Result meter.Refusal := do
   match stop with
-  | meter.Stop.Work => ok meter.Refusal.Work
-  | meter.Stop.Memory => ok meter.Refusal.Memory
+  | rezanova_bigint.cost.Stop.Work => ok meter.Refusal.Work
+  | rezanova_bigint.cost.Stop.Memory => ok meter.Refusal.Memory
 
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::convert::From<rezanova_numerics::meter::Stop> for rezanova_numerics::meter::Refusal}] -/
+/-- Trait implementation: [rezanova_numerics::meter::{impl core::convert::From<rezanova_bigint::cost::Stop> for rezanova_numerics::meter::Refusal}] -/
 @[reducible]
 def meter.Refusal.Insts.CoreConvertFromStop : core.convert.From meter.Refusal
-  meter.Stop := {
+  rezanova_bigint.cost.Stop := {
   «from» := meter.Refusal.Insts.CoreConvertFromStop.from
 }
 
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::new]:
     Visibility: public -/
 def dyadic.Dyadic.new
-  {M : Type _} (meterMeterInst : meter.Meter M)
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
   (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) (budget : M) :
   Result ((core.result.Result dyadic.Dyadic meter.Refusal) × M)
   := do
@@ -560,7 +563,7 @@ def dyadic.Dyadic.new
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (r1, budget1) ← meterMeterInst.charge budget val
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -712,15 +715,15 @@ def dyadic.Dyadic.combine
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::add]:
     Visibility: public -/
 def dyadic.Dyadic.add
-  {M : Type _} (meterMeterInst : meter.Meter M) (self : dyadic.Dyadic)
-  (other : dyadic.Dyadic) (budget : M) :
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : dyadic.Dyadic) (other : dyadic.Dyadic) (budget : M) :
   Result ((core.result.Result dyadic.Dyadic meter.Refusal) × M)
   := do
   let r ← dyadic.Dyadic.add_cost self other
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (r1, budget1) ← meterMeterInst.charge budget val
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -740,15 +743,15 @@ def dyadic.Dyadic.add
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::sub]:
     Visibility: public -/
 def dyadic.Dyadic.sub
-  {M : Type _} (meterMeterInst : meter.Meter M) (self : dyadic.Dyadic)
-  (other : dyadic.Dyadic) (budget : M) :
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : dyadic.Dyadic) (other : dyadic.Dyadic) (budget : M) :
   Result ((core.result.Result dyadic.Dyadic meter.Refusal) × M)
   := do
   let r ← dyadic.Dyadic.add_cost self other
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (r1, budget1) ← meterMeterInst.charge budget val
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -800,15 +803,15 @@ def dyadic.Dyadic.mul_cost
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mul]:
     Visibility: public -/
 def dyadic.Dyadic.mul
-  {M : Type _} (meterMeterInst : meter.Meter M) (self : dyadic.Dyadic)
-  (other : dyadic.Dyadic) (budget : M) :
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : dyadic.Dyadic) (other : dyadic.Dyadic) (budget : M) :
   Result ((core.result.Result dyadic.Dyadic meter.Refusal) × M)
   := do
   let r ← dyadic.Dyadic.mul_cost self other
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (r1, budget1) ← meterMeterInst.charge budget val
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -868,15 +871,15 @@ def dyadic.Dyadic.mul_int_cost
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mul_int]:
     Visibility: public -/
 def dyadic.Dyadic.mul_int
-  {M : Type _} (meterMeterInst : meter.Meter M) (self : dyadic.Dyadic)
-  (factor : Std.I64) (budget : M) :
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : dyadic.Dyadic) (factor : Std.I64) (budget : M) :
   Result ((core.result.Result dyadic.Dyadic meter.Refusal) × M)
   := do
   let r ← dyadic.Dyadic.mul_int_cost self factor
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (r1, budget1) ← meterMeterInst.charge budget val
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -937,15 +940,15 @@ def dyadic.Dyadic.mul_pow2_cost
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mul_pow2]:
     Visibility: public -/
 def dyadic.Dyadic.mul_pow2
-  {M : Type _} (meterMeterInst : meter.Meter M) (self : dyadic.Dyadic)
-  (k : Std.I64) (budget : M) :
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : dyadic.Dyadic) (k : Std.I64) (budget : M) :
   Result ((core.result.Result dyadic.Dyadic meter.Refusal) × M)
   := do
   let r ← dyadic.Dyadic.mul_pow2_cost self k
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (r1, budget1) ← meterMeterInst.charge budget val
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -998,12 +1001,12 @@ def dyadic.Dyadic.compare_cost
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::compare]:
     Visibility: public -/
 def dyadic.Dyadic.compare
-  {M : Type _} (meterMeterInst : meter.Meter M) (self : dyadic.Dyadic)
-  (other : dyadic.Dyadic) (budget : M) :
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : dyadic.Dyadic) (other : dyadic.Dyadic) (budget : M) :
   Result ((core.result.Result Ordering meter.Refusal) × M)
   := do
   let c ← dyadic.Dyadic.compare_cost self other
-  let (r, budget1) ← meterMeterInst.charge budget c
+  let (r, budget1) ← rezanova_bigintcostMeterInst.charge budget c
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -1077,7 +1080,7 @@ def dyadic.Dyadic.from_ratio_cost
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::from_ratio]:
     Visibility: public -/
 def dyadic.Dyadic.from_ratio
-  {M : Type _} (meterMeterInst : meter.Meter M)
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
   (num : rezanova_bigint.repr.BigInt) (den : rezanova_bigint.repr.BigInt)
   (budget : M) :
   Result ((core.result.Result (Option dyadic.Dyadic) meter.Refusal) × M)
@@ -1086,7 +1089,7 @@ def dyadic.Dyadic.from_ratio
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (r1, budget1) ← meterMeterInst.charge budget val
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -1168,8 +1171,8 @@ def dyadic.Dyadic.to_ratio_cost
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::to_ratio]:
     Visibility: public -/
 def dyadic.Dyadic.to_ratio
-  {M : Type _} (meterMeterInst : meter.Meter M) (self : dyadic.Dyadic)
-  (budget : M) :
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : dyadic.Dyadic) (budget : M) :
   Result ((core.result.Result (rezanova_bigint.repr.BigInt ×
     rezanova_bigint.repr.BigInt) meter.Refusal) × M)
   := do
@@ -1177,7 +1180,7 @@ def dyadic.Dyadic.to_ratio
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (r1, budget1) ← meterMeterInst.charge budget val
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -1207,69 +1210,6 @@ def dyadic.Dyadic.to_ratio
         (rezanova_bigint.repr.BigInt × rezanova_bigint.repr.BigInt)
         (core.convert.FromSame meter.Refusal) residual
     ok (r1, budget)
-
-/-- [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Stop}::clone]:
-    Visibility: public -/
-def meter.Stop.Insts.CoreCloneClone.clone
-  (self : meter.Stop) : Result meter.Stop := do
-  ok self
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Stop}] -/
-@[reducible]
-def meter.Stop.Insts.CoreCloneClone : core.clone.Clone meter.Stop := {
-  clone := meter.Stop.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::marker::Copy for rezanova_numerics::meter::Stop}] -/
-@[reducible]
-def meter.Stop.Insts.CoreMarkerCopy : core.marker.Copy meter.Stop := {
-  cloneInst := meter.Stop.Insts.CoreCloneClone
-}
-
-/-- [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Stop}::fmt]:
-    Visibility: public -/
-def meter.Stop.Insts.CoreFmtDebug.fmt
-  (self : meter.Stop) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | meter.Stop.Work => core.fmt.Formatter.write_str f (toStr "Work")
-  | meter.Stop.Memory => core.fmt.Formatter.write_str f (toStr "Memory")
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Stop}] -/
-@[reducible]
-def meter.Stop.Insts.CoreFmtDebug : core.fmt.Debug meter.Stop := {
-  fmt := meter.Stop.Insts.CoreFmtDebug.fmt
-}
-
-/-- [rezanova_numerics::meter::{impl core::cmp::PartialEq<rezanova_numerics::meter::Stop> for rezanova_numerics::meter::Stop}::eq]:
-    Visibility: public -/
-def meter.Stop.Insts.CoreCmpPartialEqStop.eq
-  (self : meter.Stop) (other : meter.Stop) : Result Bool := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  ok (self1 = other1)
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::cmp::PartialEq<rezanova_numerics::meter::Stop> for rezanova_numerics::meter::Stop}] -/
-@[reducible]
-def meter.Stop.Insts.CoreCmpPartialEqStop : core.cmp.PartialEq meter.Stop
-  meter.Stop := {
-  eq := meter.Stop.Insts.CoreCmpPartialEqStop.eq
-}
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::marker::StructuralPartialEq for rezanova_numerics::meter::Stop}] -/
-@[reducible]
-def meter.Stop.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq meter.Stop := {
-}
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::cmp::Eq for rezanova_numerics::meter::Stop}] -/
-@[reducible]
-impl_def meter.Stop.Insts.CoreCmpEq : core.cmp.Eq meter.Stop := {
-  partialEqInst := meter.Stop.Insts.CoreCmpPartialEqStop
-  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    meter.Stop.Insts.CoreCmpEq
-}
 
 /-- [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Refusal}::clone]:
     Visibility: public -/
@@ -1333,211 +1273,6 @@ impl_def meter.Refusal.Insts.CoreCmpEq : core.cmp.Eq meter.Refusal := {
   partialEqInst := meter.Refusal.Insts.CoreCmpPartialEqRefusal
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
     meter.Refusal.Insts.CoreCmpEq
-}
-
-/-- [rezanova_numerics::meter::Unmetered]
-    Visibility: public -/
-@[reducible]
-def meter.Unmetered := Unit
-
-/-- [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Unmetered}::clone]:
-    Visibility: public -/
-def meter.Unmetered.Insts.CoreCloneClone.clone
-  (self : meter.Unmetered) : Result meter.Unmetered := do
-  ok self
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Unmetered}] -/
-@[reducible]
-def meter.Unmetered.Insts.CoreCloneClone : core.clone.Clone meter.Unmetered
-  := {
-  clone := meter.Unmetered.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::marker::Copy for rezanova_numerics::meter::Unmetered}] -/
-@[reducible]
-def meter.Unmetered.Insts.CoreMarkerCopy : core.marker.Copy meter.Unmetered
-  := {
-  cloneInst := meter.Unmetered.Insts.CoreCloneClone
-}
-
-/-- [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Unmetered}::fmt]:
-    Visibility: public -/
-def meter.Unmetered.Insts.CoreFmtDebug.fmt
-  (self : meter.Unmetered) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  core.fmt.Formatter.write_str f (toStr "Unmetered")
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Unmetered}] -/
-@[reducible]
-def meter.Unmetered.Insts.CoreFmtDebug : core.fmt.Debug meter.Unmetered := {
-  fmt := meter.Unmetered.Insts.CoreFmtDebug.fmt
-}
-
-/-- [rezanova_numerics::meter::{impl core::default::Default for rezanova_numerics::meter::Unmetered}::default]:
-    Visibility: public -/
-def meter.Unmetered.Insts.CoreDefaultDefault.default
-  : Result meter.Unmetered := do
-  ok ()
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::default::Default for rezanova_numerics::meter::Unmetered}] -/
-@[reducible]
-def meter.Unmetered.Insts.CoreDefaultDefault : core.default.Default
-  meter.Unmetered := {
-  default := meter.Unmetered.Insts.CoreDefaultDefault.default
-}
-
-/-- [rezanova_numerics::meter::{impl rezanova_numerics::meter::Meter for rezanova_numerics::meter::Unmetered}::charge]:
-    Visibility: public -/
-def meter.Unmetered.Insts.Rezanova_numericsMeterMeter.charge
-  (self : meter.Unmetered) (_amount : rezanova_bigint.cost.Cost) :
-  Result ((core.result.Result Unit meter.Stop) × meter.Unmetered)
-  := do
-  ok (core.result.Result.Ok (), self)
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl rezanova_numerics::meter::Meter for rezanova_numerics::meter::Unmetered}] -/
-@[reducible]
-def meter.Unmetered.Insts.Rezanova_numericsMeterMeter : meter.Meter
-  meter.Unmetered := {
-  charge := meter.Unmetered.Insts.Rezanova_numericsMeterMeter.charge
-}
-
-/-- [rezanova_numerics::meter::Counting]
-    Visibility: public -/
-structure meter.Counting where
-  work : Std.U64
-  words : Std.U64
-
-/-- [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Counting}::clone]:
-    Visibility: public -/
-def meter.Counting.Insts.CoreCloneClone.clone
-  (self : meter.Counting) : Result meter.Counting := do
-  ok self
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Counting}] -/
-@[reducible]
-def meter.Counting.Insts.CoreCloneClone : core.clone.Clone meter.Counting := {
-  clone := meter.Counting.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::marker::Copy for rezanova_numerics::meter::Counting}] -/
-@[reducible]
-def meter.Counting.Insts.CoreMarkerCopy : core.marker.Copy meter.Counting := {
-  cloneInst := meter.Counting.Insts.CoreCloneClone
-}
-
-/-- [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Counting}::fmt]:
-    Visibility: public -/
-def meter.Counting.Insts.CoreFmtDebug.fmt
-  (self : meter.Counting) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugU64 self.work
-  let dyn1 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.words
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr "Counting work words")
-    dyn dyn1
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Counting}] -/
-@[reducible]
-def meter.Counting.Insts.CoreFmtDebug : core.fmt.Debug meter.Counting := {
-  fmt := meter.Counting.Insts.CoreFmtDebug.fmt
-}
-
-/-- [rezanova_numerics::meter::{impl core::default::Default for rezanova_numerics::meter::Counting}::default]:
-    Visibility: public -/
-def meter.Counting.Insts.CoreDefaultDefault.default
-  : Result meter.Counting := do
-  ok
-    {
-      work := (core.default.DefaultU64.default),
-      words := (core.default.DefaultU64.default)
-    }
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::default::Default for rezanova_numerics::meter::Counting}] -/
-@[reducible]
-def meter.Counting.Insts.CoreDefaultDefault : core.default.Default
-  meter.Counting := {
-  default := meter.Counting.Insts.CoreDefaultDefault.default
-}
-
-/-- [rezanova_numerics::meter::{impl rezanova_numerics::meter::Meter for rezanova_numerics::meter::Counting}::charge]:
-    Visibility: public -/
-def meter.Counting.Insts.Rezanova_numericsMeterMeter.charge
-  (self : meter.Counting) (amount : rezanova_bigint.cost.Cost) :
-  Result ((core.result.Result Unit meter.Stop) × meter.Counting)
-  := do
-  let total ← cost.plus { work := self.work, words := self.words } amount
-  ok (core.result.Result.Ok (), { work := total.work, words := total.words })
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl rezanova_numerics::meter::Meter for rezanova_numerics::meter::Counting}] -/
-@[reducible]
-def meter.Counting.Insts.Rezanova_numericsMeterMeter : meter.Meter
-  meter.Counting := {
-  charge := meter.Counting.Insts.Rezanova_numericsMeterMeter.charge
-}
-
-/-- [rezanova_numerics::meter::Budget]
-    Visibility: public -/
-structure meter.Budget where
-  work_left : Std.U64
-  words_left : Std.U64
-
-/-- [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Budget}::clone]:
-    Visibility: public -/
-def meter.Budget.Insts.CoreCloneClone.clone
-  (self : meter.Budget) : Result meter.Budget := do
-  ok self
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::clone::Clone for rezanova_numerics::meter::Budget}] -/
-@[reducible]
-def meter.Budget.Insts.CoreCloneClone : core.clone.Clone meter.Budget := {
-  clone := meter.Budget.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::marker::Copy for rezanova_numerics::meter::Budget}] -/
-@[reducible]
-def meter.Budget.Insts.CoreMarkerCopy : core.marker.Copy meter.Budget := {
-  cloneInst := meter.Budget.Insts.CoreCloneClone
-}
-
-/-- [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Budget}::fmt]:
-    Visibility: public -/
-def meter.Budget.Insts.CoreFmtDebug.fmt
-  (self : meter.Budget) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugU64 self.work_left
-  let dyn1 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.words_left
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "Budget work_left words_left") dyn dyn1
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Budget}] -/
-@[reducible]
-def meter.Budget.Insts.CoreFmtDebug : core.fmt.Debug meter.Budget := {
-  fmt := meter.Budget.Insts.CoreFmtDebug.fmt
-}
-
-/-- [rezanova_numerics::meter::{impl rezanova_numerics::meter::Meter for rezanova_numerics::meter::Budget}::charge]:
-    Visibility: public -/
-def meter.Budget.Insts.Rezanova_numericsMeterMeter.charge
-  (self : meter.Budget) (amount : rezanova_bigint.cost.Cost) :
-  Result ((core.result.Result Unit meter.Stop) × meter.Budget)
-  := do
-  if amount.work > self.work_left
-  then ok (core.result.Result.Err meter.Stop.Work, self)
-  else
-    if amount.words > self.words_left
-    then ok (core.result.Result.Err meter.Stop.Memory, self)
-    else
-      let i ← self.work_left - amount.work
-      let i1 ← self.words_left - amount.words
-      ok (core.result.Result.Ok (), { work_left := i, words_left := i1 })
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl rezanova_numerics::meter::Meter for rezanova_numerics::meter::Budget}] -/
-@[reducible]
-def meter.Budget.Insts.Rezanova_numericsMeterMeter : meter.Meter meter.Budget
-  := {
-  charge := meter.Budget.Insts.Rezanova_numericsMeterMeter.charge
 }
 
 end numerics

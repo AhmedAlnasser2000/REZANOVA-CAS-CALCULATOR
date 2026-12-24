@@ -26,8 +26,11 @@ export function publicFunctions(text, { crate, namespace, lineOf }) {
 export const mathlibImports = (texts) =>
   [...new Set(texts.flatMap((t) => [...t.matchAll(/^(?:public )?(?:meta )?import (?:all )?(Mathlib(?:\.[\w']+)*)/gmu)].map((m) => m[1])))].sort();
 
-/** The lines `function | theorem | assumptions | conditions` that Proved.lean printed. */
-export const parseProved = (output) => [...output.matchAll(/(?:info: )?Proved\.lean:\d+:\d+:(?: info:)? (\S+ \| \S+ \| [^\n]+)/gu)].map((m) => m[1].trim());
+/** The lines `function | theorem | assumptions | conditions` that the lists `Proved*.lean` printed, in the lists' order. */
+export const parseProved = (output) =>
+  [...output.matchAll(/(?:info: )?(Proved\w*\.lean):(\d+):\d+:(?: info:)? (\S+ \| \S+ \| [^\n]+)/gu)]
+    .sort(([, a, m], [, b, n]) => a.localeCompare(b) || m - n)
+    .map(([, , , line]) => line.trim());
 
 /** What differs between the lines printed now and the expected file. */
 export function compareProved(lines, expectedText) {

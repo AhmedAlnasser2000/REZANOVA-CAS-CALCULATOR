@@ -5,6 +5,7 @@ Machine-checked proofs about our Rust code, for our own checking and records. **
 | In `numerics/` | What it is |
 |---|---|
 | `Proofs/` | Our proofs, written by us |
+| `door/` | A helper crate with one function for each method of `rezanova-bigint` that a proof is about: the tool cannot start from another crate's methods. Never built with our code |
 | `Generated/` | Our Rust, translated to Lean by Aeneas. Never edited by hand |
 | `Proved.lean`, `proved.txt` | Which theorem is about which function, and everything it assumes |
 | `ASSUMPTIONS.md` | The assumptions in plain words |

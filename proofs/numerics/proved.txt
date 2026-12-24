@@ -1,9 +1,6 @@
 numerics.cost.words_of_bits | Meter.words_of_bits_spec | Classical.choice, Quot.sound, propext | always
 numerics.cost.words | Meter.words_spec | Classical.choice, Quot.sound, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.bit_len, propext | Eq
 numerics.cost.plus | Meter.plus_spec | Classical.choice, Quot.sound, propext | always
-numerics.meter.Unmetered.Insts.Rezanova_numericsMeterMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext | always
-numerics.meter.Counting.Insts.Rezanova_numericsMeterMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext | always
-numerics.meter.Budget.Insts.Rezanova_numericsMeterMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext | always
 numerics.meter.Refusal.Insts.CoreConvertFromStop.from | Dyadics.refusal_from | Quot.sound, propext | always
 numerics.dyadic.Dyadic.ZERO | Dyadics.zero_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
 numerics.dyadic.Dyadic.ONE | Dyadics.one_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
@@ -36,5 +33,8 @@ Dyadics.value | Dyadics.one_answer | Bigint.Facts, Classical.choice, Dyadics.ops
 Costs.Is | Dyadics.one_charge | nothing | Costs.Is
 Bigint.Facts | Bigint.facts_consistent | Classical.choice, Quot.sound, propext | always
 Dyadics.ops | Dyadics.ops | Quot.sound, numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg, numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add, numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul, numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub, numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc, numerics.rezanova_bigint.ops.BigInt.shl, numerics.rezanova_bigint.ops.BigInt.shr_floor, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq, numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from, numerics.rezanova_bigint.repr.BigInt.ONE, numerics.rezanova_bigint.repr.BigInt.ZERO, numerics.rezanova_bigint.repr.BigInt.bit_len, numerics.rezanova_bigint.repr.BigInt.is_odd, numerics.rezanova_bigint.repr.BigInt.is_zero, numerics.rezanova_bigint.repr.BigInt.signum, numerics.rezanova_bigint.repr.BigInt.trailing_zeros, propext | names
+meters.rezanova_bigint.cost.Unmetered.Insts.Rezanova_bigintCostMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext | always
+meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext | always
+meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext | always
 bigint64.nat.mul.mul_basecase_into | Mul64.mul_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq
 bigint32.nat.mul.mul_basecase_into | Mul32.mul_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq
