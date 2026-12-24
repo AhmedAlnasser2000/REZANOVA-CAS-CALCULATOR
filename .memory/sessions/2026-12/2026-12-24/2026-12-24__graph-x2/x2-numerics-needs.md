@@ -48,6 +48,15 @@ Prototype: `annuli.rs`, and the cascade's first filter in `signs.rs`.
 - **The sign cascade's first filter:** a ball value of Q on a root's isolating interval, with a three-valued sign (certainly positive, certainly negative, undecided).
 - **Cost that matters:** on the biggest curve polynomial (degree 870), the cover is 7.1 s of the 10.2 s total natively. Ball speed sets X2's speed on big inputs directly.
 
-## 4. Not needed by X2
+## 4. A fixed work cost for every operation (added 2026-12-24, after the hand-over study)
+
+Dsc's hand-over is by turns between Dsc and the root-radius filter (`decisions.md`, 2026-12-24; `x2-handover-results.md`). Turns are counted in work, never time, so that every engine and browser stops at the same points and gives the same answer. The filter and ANewDsc run on the crate's numbers, so X2 needs from the crate what `rezanova-bigint` gives in its cost model (`cost.rs`):
+- for each operation of sections 1 to 3 (dyadic arithmetic, each polynomial step, ball arithmetic), a work figure that depends only on operand sizes and precision, identical on 32-bit WebAssembly and 64-bit native builds;
+- figures that track real time on the deciding engine (Chrome, SIMD build) within a small factor, the same for small operations (64-bit balls, where the fixed cost per operation dominates) and very large ones (products of millions of words, which grow faster than n·log n). In the prototype, a meter that undercharged one method by 1.3–1.8 times in a browser moved the turns from twice the faster method to 2.5–2.9 times;
+- a figure charged before an operation runs, as in `cost.rs`, and unchanged by later speed-ups of the crate's internal algorithms (a versioned model, like `cost.rs`'s `MODEL_VERSION`).
+
+The prototype's own meter (`.task_tmp/graph-x2/x2-bench/src/meter.rs`, calibrated natively) is evidence only. This section went to the numerics session as a handoff through the owner on 2026-12-24, before its plan; the plan (#163) holds it as its §3, with cost version 1 fixed in N4, in Chrome.
+
+## 5. Not needed by X2
 
 Complex balls are needed by X3a, not X2. Elementary functions belong to X3b, which is still to be reconciled (`open-questions.md`, 2026-12-24).
