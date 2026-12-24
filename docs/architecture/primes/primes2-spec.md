@@ -1,6 +1,6 @@
 # PRIMES2 specification: `rezanova-primes` P2 (big-number primality and N±1 proofs)
 
-Date: 2026-12-24. Status: **draft for the owner's approval.** Roadmap: `docs/architecture/primes/primes-roadmap.md` (P2). Previous gate: PRIMES1 (P0 + P1), `docs/architecture/primes/primes1-spec.md`, merged as PR #165.
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24; to be planned, reviewed by Gemini, then built.** Roadmap: `docs/architecture/primes/primes-roadmap.md` (P2). Previous gate: PRIMES1 (P0 + P1), `docs/architecture/primes/primes1-spec.md`, merged as PR #165.
 
 ## 1. Intent
 
