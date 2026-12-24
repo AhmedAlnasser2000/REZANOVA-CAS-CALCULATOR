@@ -1,0 +1,41 @@
+# The core benchmark
+
+Is a change to the Rust core faster or slower on real problems, with the same answers? This benchmark says so for Equation, Integration and Graphing at once (CORE-BENCH1, owner 2026-12-24; it replaced SPIKE1).
+
+Every change to `rezanova-bigint`'s kernels, switch points or number format runs it (`AGENTS.md`, **Changing `rezanova-bigint`**). It is also useful before and after any speed work in a workspace.
+
+## Running it
+
+```bash
+node tools/core-bench.mjs
+```
+
+This compares your tree with the commit it branched from. It needs Node 26, Rust and Playwright's Chromium, and a quiet machine. It never runs in CI.
+
+| Option | What it does |
+|---|---|
+| `--base <commit>` | compare with another commit |
+| `--same` | compare your tree with itself, to see how noisy the machine is. It must pass |
+| `--group <name>` | run one group only (repeat it for more) |
+| `--record <name>` | also write `results-<name>.json` here |
+| `--scan` | time every problem once and list those over the limit |
+
+## How it decides
+
+- **Both builds, in turn.** The browser build (SIMD) of each side is loaded into one Chromium page, and every problem runs on both, five times, swapping who goes first.
+- **Same answers.** One byte of difference fails, however fast it is.
+- **No problem more than 2% slower.** One that looks slower runs again, 21 rounds. It fails only if it is still slower. Problems under 1 ms are too short to judge alone and count in their group.
+- **No group more than 1% slower** (geometric mean).
+
+## The problems
+
+| Group | Where they come from |
+|---|---|
+| `equation-typed` | the Equation benchmark's page requests, `benchmarks/equation/requests.jsonl`, without the parked ones |
+| `equation-heavy` | `benchmarks/equation/w2e-stress-requests.jsonl`, and SPIKE1's CAD and Gröbner cases in `cases.json` |
+| `integration-typed`, `integration-heavy` | the page problems that end in an answer, `crates/rezanova-integration/tests/vectors/page.tsv`; the `seeded…` ones are the heavy ones |
+| `graph-heavy` | four cases of Graphing's exact tier in `cases.json`. The app does not use that tier yet, so there is no typed group |
+
+- **Equation and Integration run through the modules the app ships.** `rezanova-bench` runs the rest.
+- **`problems.json`** names the problems left out because one run takes more than 5 seconds in Chromium. A `null` time means it was still running after 15 seconds. Run `--scan` after adding problems.
+- **`answers.txt`** pins the answers of `cases.json`, checked natively with 64-bit and 32-bit digits (`rezanova-bench`'s tests).

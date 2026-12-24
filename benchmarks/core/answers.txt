@@ -1,0 +1,13 @@
+cad-small 0a37472e289f629f
+cad-small-zero 8b53246cdae31eb7
+cad-medium a737850dcb3ef6b5
+cad-medium-zero b36e53a6d14bd3cb
+cad-heavy 4cc67799a86a51e0
+cad-heavy-zero 90885bcaf9f23be9
+groebner-small f30f810b79adbc12
+groebner-medium 70d6824f703b1051
+groebner-heavy bb3a38dad2ef3883
+graph-resultant cc799944dcfb86e1
+graph-curves d7b91041076afe9b
+graph-squarefree a485b943b93d48fe
+graph-crt ee4be0303270489a

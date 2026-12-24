@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2, W0A-4 INPUT1, PORT1, GRAPH-KERNEL1 K1) in order, inside crates/ so its pinned toolchain
+// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-3 BIGINT2, W0A-4 INPUT1, PORT1, GRAPH-KERNEL1 K1) in order, inside crates/ so its pinned toolchain
 // applies: policy (with the float rule of Graphing's kernel), the module rule of Graphing's kernel, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
 // both digit sizes (Integration's, with its frozen vectors and records, optimized: RUST-CI-PERFORMANCE1 G2), the
 // WebAssembly release builds, the comparison with JavaScript's BigInt, the input

@@ -1,37 +1,32 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! The three timed kernels (W0A-2 SPIKE1): a case is prepared once (inputs parsed into engine values) and then run
-//! with a fresh metered context each time, producing a canonical JSON text.
+//! Equation's CAD and Gröbner kernels, from SPIKE1 (W0A-2): a case is read once and then run with a fresh metered
+//! context each time, giving a canonical JSON text.
 
 use std::str::FromStr;
 
 use rezanova_bigint::BigInt;
+use rezanova_contract::json::Json;
 use rezanova_equation::core::algebra::domain::ZZ;
-use rezanova_equation::core::algebra::factor::factor_z;
-use rezanova_equation::core::algebra::polynomial::{self as poly};
+use rezanova_equation::core::algebra::polynomial as poly;
 use rezanova_equation::core::algebra::rational::{Rational, rational};
 use rezanova_equation::core::algebraic::root_of::{RealRoot, real_roots_z};
 use rezanova_equation::core::cad::recursive::{RPoly, derivative_in, from_terms, resultant};
 use rezanova_equation::core::cad::sign::{Value, sign_at_point};
-use rezanova_equation::core::execution::{Ctx, EqError, Refinement};
+use rezanova_equation::core::execution::{Ctx, Res};
 use rezanova_equation::core::systems::groebner::{Order, Poly, Term, basis_json, groebner, normalize};
 
-use crate::json::Json;
+use crate::{BenchError, bad};
 
 /// The distinct real roots of an integer polynomial, ascending, without their multiplicities.
-fn real_roots(ctx: &mut Ctx, p: &[BigInt]) -> rezanova_equation::core::execution::Res<Vec<RealRoot>> {
+fn real_roots(ctx: &mut Ctx, p: &[BigInt]) -> Res<Vec<RealRoot>> {
     Ok(real_roots_z(ctx, p)?.into_iter().map(|(r, _)| r).collect())
 }
 
-/// A prepared case.
+/// A case read into engine values.
 #[derive(Clone, Debug)]
-pub enum Prepared {
-    /// Factorization over ℚ of an integer polynomial.
-    Factor {
-        /// Ascending coefficients.
-        coefficients: Vec<BigInt>,
-    },
+pub enum EquationCase {
     /// CAD projection and exact signs.
     Cad {
         /// Number of variables.
@@ -52,48 +47,33 @@ pub enum Prepared {
     },
 }
 
-/// Why a case could not be prepared or run.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SpikeError {
-    /// The case text is malformed.
-    Case(String),
-    /// The engine failed.
-    Engine(EqError),
+fn big(v: &Json) -> Result<BigInt, BenchError> {
+    BigInt::from_str(v.as_str().ok_or_else(|| bad("integer text expected"))?).map_err(|_| bad("bad integer"))
 }
 
-impl From<EqError> for SpikeError {
-    fn from(e: EqError) -> SpikeError {
-        SpikeError::Engine(e)
-    }
-}
-
-fn bad(what: &str) -> SpikeError {
-    SpikeError::Case(what.to_string())
-}
-
-fn big(v: &Json) -> Result<BigInt, SpikeError> {
-    BigInt::from_str(v.str().ok_or_else(|| bad("integer text expected"))?).map_err(|_| bad("bad integer"))
-}
-
-fn bigs(v: Option<&Json>) -> Result<Vec<BigInt>, SpikeError> {
-    v.and_then(Json::arr)
+fn bigs(v: Option<&Json>) -> Result<Vec<BigInt>, BenchError> {
+    v.and_then(Json::as_array)
         .ok_or_else(|| bad("integer list expected"))?
         .iter()
         .map(big)
         .collect()
 }
 
-fn exponents(t: &Json) -> Result<Vec<u64>, SpikeError> {
-    let e = t
-        .get("e")
-        .and_then(Json::arr)
-        .ok_or_else(|| bad("exponents expected"))?;
-    e.iter().map(|v| v.uint().ok_or_else(|| bad("exponent"))).collect()
+fn uint(v: &Json) -> Option<u64> {
+    v.as_safe_integer().and_then(|x| u64::try_from(x).ok())
 }
 
-fn rpoly(ctx: &mut Ctx, v: Option<&Json>, n: usize) -> Result<RPoly, SpikeError> {
+fn exponents(t: &Json) -> Result<Vec<u64>, BenchError> {
+    let e = t
+        .get("e")
+        .and_then(Json::as_array)
+        .ok_or_else(|| bad("exponents expected"))?;
+    e.iter().map(|v| uint(v).ok_or_else(|| bad("exponent"))).collect()
+}
+
+fn rpoly(ctx: &mut Ctx, v: Option<&Json>, n: usize) -> Result<RPoly, BenchError> {
     let mut list = Vec::new();
-    for t in v.and_then(Json::arr).ok_or_else(|| bad("terms expected"))? {
+    for t in v.and_then(Json::as_array).ok_or_else(|| bad("terms expected"))? {
         let e = exponents(t)?;
         if e.len() != n {
             return Err(bad("exponent count"));
@@ -107,63 +87,11 @@ fn rpoly(ctx: &mut Ctx, v: Option<&Json>, n: usize) -> Result<RPoly, SpikeError>
     Ok(from_terms(ctx, &list, n)?)
 }
 
-fn parse_rational(ctx: &mut Ctx, s: &str) -> Result<Rational, SpikeError> {
+fn parse_rational(ctx: &mut Ctx, s: &str) -> Result<Rational, BenchError> {
     let (n, d) = s.split_once('/').unwrap_or((s, "1"));
     let n = BigInt::from_str(n).map_err(|_| bad("rational numerator"))?;
     let d = BigInt::from_str(d).map_err(|_| bad("rational denominator"))?;
     Ok(rational(ctx, n, d)?)
-}
-
-/// The case's id.
-pub fn case_id(c: &Json) -> Result<&str, SpikeError> {
-    c.get("id").and_then(Json::str).ok_or_else(|| bad("case id"))
-}
-
-/// Parses a case into engine values (untimed).
-pub fn prepare(c: &Json) -> Result<Prepared, SpikeError> {
-    let mut setup = Ctx::unbounded();
-    match c.get("kernel").and_then(Json::str) {
-        Some("factor") => Ok(Prepared::Factor {
-            coefficients: bigs(c.get("coefficients"))?,
-        }),
-        Some("cad") => {
-            let n = c.get("n").and_then(Json::uint).ok_or_else(|| bad("n"))? as usize;
-            if !(2..=3).contains(&n) {
-                return Err(bad("n must be 2 or 3"));
-            }
-            let f = rpoly(&mut setup, c.get("f"), n)?;
-            let g = rpoly(&mut setup, c.get("g"), n)?;
-            let h = rpoly(&mut setup, c.get("h"), n)?;
-            let list = c
-                .get("coordinates")
-                .and_then(Json::arr)
-                .ok_or_else(|| bad("coordinates"))?;
-            let coordinates = list.iter().map(|p| bigs(Some(p))).collect::<Result<Vec<_>, _>>()?;
-            if coordinates.len() + 1 < n {
-                return Err(bad("too few coordinates"));
-            }
-            Ok(Prepared::Cad {
-                n,
-                f,
-                g,
-                h,
-                coordinates,
-            })
-        }
-        Some("groebner") => {
-            let mut polys = Vec::new();
-            for p in c.get("polys").and_then(Json::arr).ok_or_else(|| bad("polys"))? {
-                let mut terms = Vec::new();
-                for t in p.arr().ok_or_else(|| bad("terms"))? {
-                    let c = parse_rational(&mut setup, t.get("c").and_then(Json::str).ok_or_else(|| bad("c"))?)?;
-                    terms.push(Term { e: exponents(t)?, c });
-                }
-                polys.push(normalize(&mut setup, Order::Grevlex, &terms)?);
-            }
-            Ok(Prepared::Groebner { polys })
-        }
-        _ => Err(bad("unknown kernel")),
-    }
 }
 
 fn strings(v: &[BigInt]) -> String {
@@ -179,33 +107,55 @@ fn value(r: &RealRoot) -> Value {
     }
 }
 
-impl Prepared {
-    /// Runs the kernel with a fresh metered context and returns its canonical output.
-    pub fn run(&self) -> Result<String, SpikeError> {
-        self.run_with(Refinement::default())
+impl EquationCase {
+    /// Reads a `cad` case (untimed).
+    pub fn cad(c: &Json) -> Result<EquationCase, BenchError> {
+        let mut setup = Ctx::unbounded();
+        let n = c.get("n").and_then(uint).ok_or_else(|| bad("n"))? as usize;
+        if !(2..=3).contains(&n) {
+            return Err(bad("n must be 2 or 3"));
+        }
+        let f = rpoly(&mut setup, c.get("f"), n)?;
+        let g = rpoly(&mut setup, c.get("g"), n)?;
+        let h = rpoly(&mut setup, c.get("h"), n)?;
+        let list = c
+            .get("coordinates")
+            .and_then(Json::as_array)
+            .ok_or_else(|| bad("coordinates"))?;
+        let coordinates = list.iter().map(|p| bigs(Some(p))).collect::<Result<Vec<_>, _>>()?;
+        if coordinates.len() + 1 < n {
+            return Err(bad("too few coordinates"));
+        }
+        Ok(EquationCase::Cad {
+            n,
+            f,
+            g,
+            h,
+            coordinates,
+        })
     }
 
-    /// [`Prepared::run`] with a chosen interval refinement (W0A-6 SIGNREFINE1: bisection is the baseline).
-    pub fn run_with(&self, refinement: Refinement) -> Result<String, SpikeError> {
+    /// Reads a `groebner` case (untimed).
+    pub fn groebner(c: &Json) -> Result<EquationCase, BenchError> {
+        let mut setup = Ctx::unbounded();
+        let mut polys = Vec::new();
+        for p in c.get("polys").and_then(Json::as_array).ok_or_else(|| bad("polys"))? {
+            let mut terms = Vec::new();
+            for t in p.as_array().ok_or_else(|| bad("terms"))? {
+                let c = parse_rational(&mut setup, t.get("c").and_then(Json::as_str).ok_or_else(|| bad("c"))?)?;
+                terms.push(Term { e: exponents(t)?, c });
+            }
+            polys.push(normalize(&mut setup, Order::Grevlex, &terms)?);
+        }
+        Ok(EquationCase::Groebner { polys })
+    }
+
+    /// Runs the kernel with a fresh metered context and returns its canonical output.
+    pub fn run(&self) -> Result<String, BenchError> {
         let mut ctx = Ctx::unbounded();
-        ctx.set_refinement(refinement);
         let ctx = &mut ctx;
         match self {
-            Prepared::Factor { coefficients } => {
-                let p = poly::make::<ZZ>(ctx, coefficients.clone())?;
-                let r = factor_z(ctx, &p)?;
-                let factors: Vec<String> = r
-                    .factors
-                    .iter()
-                    .map(|(f, m)| format!("{{\"c\":{},\"m\":{m}}}", strings(f)))
-                    .collect();
-                Ok(format!(
-                    "{{\"unit\":\"{}\",\"factors\":[{}]}}",
-                    r.unit.text(),
-                    factors.join(",")
-                ))
-            }
-            Prepared::Cad {
+            EquationCase::Cad {
                 n,
                 f,
                 g,
@@ -264,7 +214,7 @@ impl Prepared {
                     signs_text.join(",")
                 ))
             }
-            Prepared::Groebner { polys } => {
+            EquationCase::Groebner { polys } => {
                 let basis = groebner(ctx, Order::Grevlex, polys)?;
                 Ok(format!("{{\"basis\":{}}}", basis_json(&basis)))
             }

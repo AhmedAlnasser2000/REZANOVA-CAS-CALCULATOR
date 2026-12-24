@@ -1,5 +1,7 @@
 # W0A-2 SPIKE1 — running the bench on your own computer (JavaScriptCore)
 
+**Closed on 2026-12-24.** SPIKE1 was removed when the core benchmark replaced it (CORE-BENCH1, `benchmarks/core/README.md`), so this run can no longer be made.
+
 Date: 2026-12-02. This covers the user's part of W0A-2 SPIKE1 (decision, 2026-12-02). The cloud machine has no WebKit, so the JavaScriptCore figures come from your own computer, in a local VS Code session. The other details are in the [spec](w0a2-spike1-spec.md) and the [report](w0a2-spike1-report.md).
 
 ## What you need
