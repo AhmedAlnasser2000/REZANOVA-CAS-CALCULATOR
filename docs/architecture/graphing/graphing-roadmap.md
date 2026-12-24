@@ -140,7 +140,7 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 | Need | Provider | State |
 | --- | --- | --- |
 | **Big-integer gate 1, W0A-9 BIGINT4:** `shr_round`, `to_f64_scaled` with `to_f64_round`, `ext_gcd_until` | Equation session builds; Graphing reviews the interface | decided 2026-12-04 (`.memory/decisions.md`, "The `rezanova-bigint` extension for Graphing"); built and merged on 2026-12-04, with Graphing's review requests folded in |
-| **Big-integer gate 2:** an opaque fixed-capacity magnitude type and an exact rounded product | Equation session, only if Graphing's measurement asks for it | Graphing measures before X3a; the user sets the bar. Probably not needed: BIGINT8 (#161) built `Fixed`, numbers of 1 to 25 words without the heap, for the numerics crate, and X3a's arithmetic comes from that crate (N7). Confirmed at X3a. |
+| **Big-integer gate 2:** an opaque fixed-capacity magnitude type and an exact rounded product | Equation session, only if Graphing's measurement asks for it | Graphing measures before X3a; the user sets the bar. Probably not needed: BIGINT8 (#167) built `Fixed`, numbers of 1 to 25 words without the heap, for the numerics crate, and X3a's arithmetic comes from that crate (N7). Confirmed at X3a. |
 | The WebAssembly loader (shared or per workspace) | W0C-1, Equation session | open |
 | The shared input layer | the input sessions | W0B-1, after the strip-and-theme pause |
 | The theme foundation (semantic tokens) that the experience track's look work reads | G2 THEME1, Equation session | after BIGINT4 there |
