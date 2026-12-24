@@ -7,7 +7,7 @@
 //! The engines ask for up to 60 million blocks in one problem, and 97% of them are 128 bytes or smaller. [`Pool`]
 //! serves blocks of up to 512 bytes itself and leaves everything else to the allocator it is built on:
 //! - a size is rounded up to one of 20 ([`SIZES`]), and each has a list of freed blocks, the last one freed first;
-//! - with an empty list, the block is cut from the current chunk; chunks come from the source and grow from 4 KiB to
+//! - with an empty list, the block is cut from the current chunk; chunks come from the source and grow from 16 KiB to
 //!   64 KiB, and the end of a chunk goes on the lists;
 //! - a chunk is never returned, and a freed block serves its own size only. An engine instance runs one problem and
 //!   is discarded, so nothing builds up between problems.
@@ -65,7 +65,7 @@ const CLASS: [u8; LIMIT / ALIGN + 1] = {
 /// What a chunk leaves of a round size for the source's own bookkeeping, so that a 64 KiB chunk with it still fits one
 /// page of WebAssembly memory.
 const SPARE: usize = 128;
-const FIRST_CHUNK: usize = 4 * 1024 - SPARE;
+const FIRST_CHUNK: usize = 16 * 1024 - SPARE;
 const LAST_CHUNK: usize = 64 * 1024 - SPARE;
 
 /// The class that serves `layout`, or 0 for a block the source serves.

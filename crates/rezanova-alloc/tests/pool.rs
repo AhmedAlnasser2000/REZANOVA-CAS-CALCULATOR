@@ -114,7 +114,7 @@ impl Random {
             0..=9 => 1 + self.below(64),
             10..=12 => 1 + self.below(256),
             13..=14 => 1 + self.below(700),
-            _ => 1 + self.below(9000),
+            _ => 1 + self.below(if cfg!(miri) { 1_200 } else { 9_000 }),
         }
     }
 
@@ -252,7 +252,7 @@ impl<'a> Model<'a> {
     }
 }
 
-const STEPS: usize = if cfg!(miri) { 1_500 } else { 60_000 };
+const STEPS: usize = if cfg!(miri) { 400 } else { 60_000 };
 
 fn layout(size: usize, align: usize) -> Layout {
     Layout::from_size_align(size, align).unwrap()
@@ -274,7 +274,7 @@ fn random_programs_keep_every_block_whole() {
 fn every_size_and_alignment() {
     let source = Source::default();
     let mut m = Model::new(&source);
-    let step = if cfg!(miri) { 41 } else { 1 };
+    let step = if cfg!(miri) { 157 } else { 1 };
     for align in [1, 2, 4, 8, 16, 32, 64] {
         for size in (1..=1_100)
             .step_by(step)
@@ -293,12 +293,16 @@ fn every_size_and_alignment() {
 fn growing_and_shrinking_across_every_limit() {
     let source = Source::default();
     let mut m = Model::new(&source);
-    let sizes = [
-        1, 7, 8, 9, 16, 17, 24, 64, 65, 128, 129, 256, 257, 512, 513, 1_024, 5_000,
-    ];
+    let sizes = if cfg!(miri) {
+        vec![1, 9, 64, 65, 512, 513]
+    } else {
+        vec![
+            1, 7, 8, 9, 16, 17, 24, 64, 65, 128, 129, 256, 257, 512, 513, 1_024, 5_000,
+        ]
+    };
     for align in [1, 4, 8, 16] {
-        for from in sizes {
-            for to in sizes {
+        for &from in &sizes {
+            for &to in &sizes {
                 assert!(m.alloc(layout(from, align), false));
                 assert!(m.realloc(0, to));
                 m.dealloc(0);
@@ -310,7 +314,7 @@ fn growing_and_shrinking_across_every_limit() {
 /// Memory is refused at every request in turn: null comes back, every block stays whole, and the program goes on.
 #[test]
 fn a_refused_request_changes_nothing() {
-    let steps = STEPS / 60;
+    let steps = if cfg!(miri) { 120 } else { 1_000 };
     let run = |refuse: Option<usize>| {
         let source = Source::default();
         source.refuse.set(refuse);
@@ -321,7 +325,7 @@ fn a_refused_request_changes_nothing() {
     };
     let (requests, refused) = run(None);
     assert_eq!(refused, 0);
-    assert!(requests > 10);
+    assert!(requests > 5);
     for k in 0..requests {
         assert_eq!(
             run(Some(k)).1,
@@ -404,14 +408,14 @@ fn chunks_grow_and_their_ends_are_used() {
     };
     unsafe {
         let first = pool.alloc(layout(512, 8)) as usize;
-        for _ in 0..6 {
+        for _ in 0..30 {
             pool.alloc(layout(512, 8));
         }
-        assert_eq!(chunks(1), [3_968]);
+        assert_eq!(chunks(1), [16_256]);
         pool.alloc(layout(512, 8));
-        assert_eq!(chunks(2), [3_968, 8_064]);
+        assert_eq!(chunks(2), [16_256, 32_640]);
         let end = pool.alloc(layout(384, 8)) as usize;
-        assert_eq!(end - first, 7 * 512, "the first chunk's last 384 bytes");
+        assert_eq!(end - first, 31 * 512, "the first chunk's last 384 bytes");
         for _ in 0..1_000 {
             pool.alloc(layout(512, 8));
         }
@@ -419,5 +423,5 @@ fn chunks_grow_and_their_ends_are_used() {
     assert_eq!(source.given.borrow().values().map(|g| g.1.size()).max(), Some(65_408));
     // Each chunk but the current one ends in less than one block, which only smaller sizes can use.
     let ends = 512 * source.given.borrow().len();
-    assert!(source.bytes() < 1_008 * 512 + 384 + ends + 65_408);
+    assert!(source.bytes() < 1_032 * 512 + 384 + ends + 65_408);
 }

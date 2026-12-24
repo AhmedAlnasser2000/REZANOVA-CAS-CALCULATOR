@@ -27,7 +27,7 @@ A general allocator (`dlmalloc`, Rust's default in WebAssembly) searches and joi
 
 **How:**
 - Each size has a list of freed blocks. A freed block holds the address of the next one. The last block freed is the first one used again.
-- With an empty list, the block is cut from the current chunk. Chunks come from `S`: 4 KiB, then twice as much each time, up to 64 KiB, each less 128 bytes. With `dlmalloc`'s own bytes a full 64 KiB chunk would take two pages of memory.
+- With an empty list, the block is cut from the current chunk. Chunks come from `S`: 16, 32 and then always 64 KiB, each less 128 bytes. With `dlmalloc`'s own bytes a full 64 KiB chunk would take two pages of memory.
 - The end of a chunk that is too short for the block asked for goes on the lists.
 - A chunk is never returned, and a freed block serves its own size only.
 
