@@ -148,6 +148,25 @@ describe('runs that begin while the engine is still loading (CORE-ALLOC1)', () =
     expect(workers.every(w => w.terminated)).toBe(true);
   });
 
+  it('pressing Solve many times leaves the last run its answer, and no worker behind', async () => {
+    const { p, workers } = pool((_, input) => answer(`echo ${input}`));
+    p.warm();
+    for (const round of ['while loading', 'once loaded']) {
+      const runs: Promise<unknown>[] = [];
+      let stop = new AbortController();
+      for (let i = 0; i < 10; i++) {
+        stop.abort(); // each press stops the run before it
+        stop = new AbortController();
+        runs.push(soon(p.run('solve', `${round} ${i}`, stop.signal)));
+      }
+      const outcomes = await Promise.all(runs);
+      expect(outcomes.slice(0, 9)).toEqual(Array(9).fill({ kind: 'stopped' }));
+      expect(outcomes[9]).toEqual(answer(`echo ${round} 9`));
+      expect(workers.filter(w => !w.terminated)).toHaveLength(1);
+    }
+    await p.dispose();
+  });
+
   it('a run stopped before the engine was ready takes nothing from the next one', async () => {
     const { p, workers } = pool((_, input) => answer(`echo ${input}`));
     p.warm();

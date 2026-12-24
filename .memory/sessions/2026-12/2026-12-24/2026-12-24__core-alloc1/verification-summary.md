@@ -57,7 +57,7 @@
 | WebAssembly modules, plain and SIMD: product exports and the typed memory stop | pass |
 | Every recorded answer and work count replayed: Equation plain and SIMD, Integration plain | pass |
 | The same, Integration SIMD | runs in the pull request's CI |
-| Engine loader (21 tests), the engines' unit tests and the page tests (75) | pass |
+| Engine loader (22 tests), the engines' unit tests and the page tests (75) | pass |
 | Browser tests of the built app: both engines, offline, phone keyboard, security policy (44) | pass |
 | The built app: two engine workers after opening, one closed after its rehearsal, no console error | pass (a throwaway test) |
 | Memory protocol, file sizes, dead code, lint, types | pass |
@@ -69,7 +69,8 @@
 1. **A bug in the engine loader, also on `main` today: fixed.** Two runs that begin while the engine is still loading got the same worker. The first one's end terminated it, and the second never answered.
    - Reproduced with the pool's fakes and in the built app: on a slow connection (the module delayed by 4 s), Solve and then Restart, or Solve, a correction and Solve, stayed on "computing" for good. With the fix both answer.
    - From reading the code, not seen in the app: two tabs solving during the load could mix up their answers.
-   - This gate would have exposed Integration to it, because its engine now loads ahead. The fix takes the worker before waiting for it (`pool.ts`), with two tests.
+   - This gate would have exposed Integration to it, because its engine now loads ahead. The fix takes the worker before waiting for it (`pool.ts`), with three tests.
+   - Ten presses in a row (the owner's question), on both pages of the built app, while loading and once loaded, at 0 and 120 ms apart: the last press gets its verified answer, one ready worker is left, no page error.
 2. **The memory-stop check by a real solve never reached the solve: fixed.** Both modules' checks now take in the input first and then run a recorded problem that runs out on its way. With plenty of memory the checks fail, as they should.
 3. **An untested line** (a real run while the rehearsal's own worker is loading): it has a test now, and removing the line fails it.
 4. **After a failed first load the rehearsal does not come back: left as it is.** The next load happens inside a real run, which prepares the code itself.
