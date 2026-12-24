@@ -75,6 +75,26 @@ pub fn inspect(value: &Json, label: &str, limits: Limits) -> Result<Inspection, 
     })
 }
 
+/// The size of a value, whatever the bounds.
+pub fn measure(value: &Json) -> Inspection {
+    let mut size = Inspection {
+        node_count: 0,
+        depth: 0,
+        byte_length: value.to_text().len(),
+    };
+    let mut stack: Vec<(&Json, usize)> = vec![(value, 1)];
+    while let Some((v, depth)) = stack.pop() {
+        size.node_count += 1;
+        size.depth = size.depth.max(depth);
+        match v {
+            Json::Array(items) => stack.extend(items.iter().map(|x| (x, depth + 1))),
+            Json::Object(pairs) => stack.extend(pairs.iter().map(|(_, x)| (x, depth + 1))),
+            _ => {}
+        }
+    }
+    size
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,14 +112,13 @@ mod tests {
     fn counts_as_typescript_counts() {
         // inspectJsonCompatibleStructuredValue(JSON.parse(text), …) in Node 24: nodeCount 6, depth 4, byteLength 29.
         let v = parse(r#"{"a":[1,{"b":"é"}],"c":null}"#).expect("parse");
-        assert_eq!(
-            inspect(&v, "Canonical result", Limits::DEFAULT),
-            Ok(Inspection {
-                node_count: 6,
-                depth: 4,
-                byte_length: 29
-            })
-        );
+        let size = Inspection {
+            node_count: 6,
+            depth: 4,
+            byte_length: 29,
+        };
+        assert_eq!(inspect(&v, "Canonical result", Limits::DEFAULT), Ok(size));
+        assert_eq!(measure(&v), size);
     }
 
     #[test]

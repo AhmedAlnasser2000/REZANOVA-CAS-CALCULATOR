@@ -63,10 +63,11 @@ test('bookmarks and last article survive restart on a phone', async ({ page }) =
   await expect(main.getByRole('heading',{name:'Bookmarks'})).toHaveCount(0);
 });
 
-test('context link opens Guide and a worked problem preserves the source Equation tab', async ({ page }) => {
+test('a worked problem opened from the Guide preserves the Equation tab in use', async ({ page }) => {
   await setMathFieldLatex(page,'x=7','new-equation-row-1');
-  await page.getByTestId('new-equation-page').getByRole('button',{name:'Guide',exact:true}).click();
-  await page.getByText('Open in New Tab').click();
+  await guide(page);
+  await find(page,'New Equation','New Equation');
+  await page.getByText('Open in New Tab').first().click();
   const tabs = page.locator('.workspace-tab[data-workspace-kind="new-equation"]');
   await expect(tabs).toHaveCount(2);
   await expect(page.getByTestId('new-equation-answer')).toHaveCount(0);
@@ -109,7 +110,7 @@ test.describe('installed Guide', () => {
   });
 });
 
-test('a refused example links back to the matching recovery section', async ({ page }, info) => {
+test('the message of a refused example leads to its section through the search', async ({ page }, info) => {
   await guide(page);
   await find(page, 'When the method cannot decide', 'Fix an Integration request');
   await page.getByText('Open in New Tab').click();
@@ -117,7 +118,9 @@ test('a refused example links back to the matching recovery section', async ({ p
   const result = page.getByTestId('integration-result');
   await expect(result.getByRole('alert')).toContainText('independent exponential families');
   await result.screenshot({path:info.outputPath('unsupported.png')});
-  await result.getByRole('button', {name:'Explain'}).click();
+  await expect(result).toContainText('Unsupported structure');
+  await guide(page);
+  await find(page, 'Unsupported structure', 'Fix an Integration request');
   await expect(page.locator('[data-section="syntax"]')).toBeFocused();
 });
 

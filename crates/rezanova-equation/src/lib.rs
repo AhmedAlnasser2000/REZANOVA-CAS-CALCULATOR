@@ -22,3 +22,4 @@ pub mod presentation;
 pub mod result;
 pub mod result_read;
 pub mod service;
+pub mod stored_polynomials;

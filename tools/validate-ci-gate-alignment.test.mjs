@@ -12,6 +12,7 @@ import {
   EQUATION_ENGINE_COMMAND,
   CHECKOUT_ACTION_REF,
   FOCUSED_BROWSER_SMOKE_COMMAND,
+  EQUATION_BROWSER_SPECS,
   GUIDE_BROWSER_SPECS,
   CODEX_AGENT_WORKFLOW_COMMAND,
   GUARDED_UNIT_CI_COMMAND,
@@ -32,6 +33,8 @@ import {
 import {
   CARGO_FUZZ_INSTALL_COMMAND,
   FUZZ_REPLAY_COMMAND,
+  PROOFS_COMMAND,
+  PROOFS_FAULTS_COMMAND,
   FUZZ_WEEKLY_COMMAND,
   ATTEST_ACTION_REF,
   RELEASE_EVIDENCE_COMMANDS,
@@ -84,6 +87,9 @@ function fixture(overrides = {}) {
       '  fuzz-replay:',
       `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`,
       `      - run: ${FUZZ_REPLAY_COMMAND}`,
+      '  proofs:',
+      `      - run: ${PROOFS_COMMAND}`,
+      `      - run: ${PROOFS_FAULTS_COMMAND}`,
     ].join('\n'),
     releaseWorkflow: [
       'permissions:',
@@ -302,6 +308,17 @@ describe('CI gate alignment validation', () => {
   it('lists every Guide browser spec on disk, so a new one joins CI (GUIDE7)', () => {
     const onDisk = readdirSync('e2e').filter((file) => /^guide.*\.spec\.ts$/u.test(file)).map((file) => `e2e/${file}`);
     assert.deepEqual([...GUIDE_BROWSER_SPECS].sort(), onDisk.sort());
+  });
+
+  it('rejects CI whose browser smoke leaves out an Equation spec, and lists every one on disk (EQUATION-TIDY2)', () => {
+    const input = fixture();
+    input.ciWorkflow = input.ciWorkflow.replace(' e2e/new-equation-large.spec.ts', '');
+    assert.throws(
+      () => validateCiGateAlignment(input),
+      /CI e2e-linux job must run e2e\/new-equation-large\.spec\.ts in its focused browser smoke/u,
+    );
+    const onDisk = readdirSync('e2e').filter((file) => /^new-equation.*\.spec\.ts$/u.test(file)).map((file) => `e2e/${file}`);
+    assert.deepEqual([...EQUATION_BROWSER_SPECS].sort(), onDisk.sort());
   });
 
   it('rejects CI without the executable seam-impact runner and full history', () => {

@@ -43,7 +43,6 @@ import {
   runtimeElapsedMs,
 } from '../runtime/runtimeElapsedTime';
 import { usePendingElapsedNow } from '../runtime/usePendingElapsedNow';
-import { GuideLink } from './GuideLink';
 import {
   buildHistoryDateGroups,
   buildHistoryLedgerRows,
@@ -629,7 +628,6 @@ export function HistoryPage({
           </div>
         </div>
         <div>
-          <GuideLink article="history" />
           <button
             type="button"
             className="history-page-delete-selected"

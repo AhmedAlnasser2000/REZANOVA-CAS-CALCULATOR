@@ -1,0 +1,51 @@
+Axioms:
+usize_max_bound : u32_max <= usize_max
+usize_max : Z
+ClassicalDedekindReals.sig_forall_dec :
+  forall P : nat -> Prop,
+  (forall n : nat, {P n} + {~ P n}) ->
+  {n : nat | ~ P n} + {forall n : nat, P n}
+isize_min_bound : isize_min <= i32_min
+isize_min : Z
+isize_max_bound : i32_max <= isize_max
+isize_max : Z
+FunctionalExtensionality.functional_extensionality_dep :
+  forall (A : Type) (B : A -> Type) (f g : forall x : A, B x),
+  (forall x : A, f x = g x) -> f = g
+Axioms:
+usize_max_bound : u32_max <= usize_max
+usize_max : Z
+ClassicalDedekindReals.sig_not_dec : forall P : Prop, {~ ~ P} + {~ P}
+ClassicalDedekindReals.sig_forall_dec :
+  forall P : nat -> Prop,
+  (forall n : nat, {P n} + {~ P n}) ->
+  {n : nat | ~ P n} + {forall n : nat, P n}
+isize_min_bound : isize_min <= i32_min
+isize_min : Z
+isize_max_bound : i32_max <= isize_max
+isize_max : Z
+FunctionalExtensionality.functional_extensionality_dep :
+  forall (A : Type) (B : A -> Type) (f g : forall x : A, B x),
+  (forall x : A, f x = g x) -> f = g
+Axioms:
+usize_max_bound : u32_max <= usize_max
+usize_max : Z
+ClassicalDedekindReals.sig_forall_dec :
+  forall P : nat -> Prop,
+  (forall n : nat, {P n} + {~ P n}) ->
+  {n : nat | ~ P n} + {forall n : nat, P n}
+isize_min_bound : isize_min <= i32_min
+isize_min : Z
+isize_max_bound : i32_max <= isize_max
+isize_max : Z
+Axioms:
+usize_max_bound : u32_max <= usize_max
+usize_max : Z
+ClassicalDedekindReals.sig_forall_dec :
+  forall P : nat -> Prop,
+  (forall n : nat, {P n} + {~ P n}) ->
+  {n : nat | ~ P n} + {forall n : nat, P n}
+isize_min_bound : isize_min <= i32_min
+isize_min : Z
+isize_max_bound : i32_max <= isize_max
+isize_max : Z

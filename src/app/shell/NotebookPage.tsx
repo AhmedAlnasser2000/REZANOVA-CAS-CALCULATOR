@@ -61,7 +61,6 @@ import { useNotebookDocumentAnalysis } from './notebook/useNotebookDocumentAnaly
 import { NotebookFileBackstage } from './notebook/library/NotebookFileBackstage';
 import { useNotebookLibrarySession } from './notebook/library/useNotebookLibrarySession';
 import { NotebookPdfExportDialog } from './notebook/publication';
-import { GuideExplain } from './GuideExplain';
 
 const NotebookDocxExportDialog = lazy(async () => {
   const module = await import('./notebook/publication/NotebookDocxExportDialog');
@@ -369,7 +368,7 @@ function NotebookPageContent({
           {librarySession.saveStatus === 'failed' ? (
             <div className="notebook-open-recovery">
               <div>
-                <strong>{failureTitle}</strong><GuideExplain message={failureTitle} scope="notebook" />
+                <strong>{failureTitle}</strong>
                 <p>{librarySession.openFailure?.message ?? librarySession.saveError}</p>
                 <p>The original local record has not been rewritten.</p>
               </div>
@@ -529,7 +528,7 @@ function NotebookPageContent({
               {librarySession.saveStatus === 'failed' ? (
                 <div className="notebook-save-failure" role="alert">
                   <div>
-                    <strong>Save failed</strong><GuideExplain message="Save failed" scope="notebook" />
+                    <strong>Save failed</strong>
                     <span>{librarySession.saveError ?? 'The local copy could not be updated.'}</span>
                   </div>
                   <button type="button" onClick={() => void librarySession.saveNow()}>Retry</button>

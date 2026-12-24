@@ -98,3 +98,33 @@ fn a_repeated_factorization_is_read_back() {
     );
     assert!(first_work > second_work);
 }
+
+fn over_q(c: &mut Ctx, p: &[BigInt]) -> Vec<Rational> {
+    p.iter().map(|x| rational(c, x.clone(), BigInt::ONE).unwrap()).collect()
+}
+
+/// EQUATION-TIDY2 part 5: a factor is irreducible, so the run knows its own factorization already.
+#[test]
+fn a_factor_is_remembered_as_irreducible() {
+    let mut c = ctx();
+    let poly = cases().remove(0);
+    let a = q(&mut c, &poly);
+    let found = factor_q(&mut c, &a).unwrap().factors;
+    assert!(!found.is_empty());
+    for (factor, _) in found {
+        let own = over_q(&mut c, &factor);
+        let start = c.usage().0;
+        let again = factor_q(&mut c, &own).unwrap();
+        assert_eq!(
+            c.usage().0 - start,
+            1 + own.len() as u64,
+            "read back, not factored: {factor:?}"
+        );
+        assert_eq!(again.factors, vec![(factor.clone(), 1)]);
+        assert!(again.unit.num.is_one() && again.unit.den.is_one());
+        // The same factorization as without the memory.
+        let mut fresh = ctx();
+        let own = over_q(&mut fresh, &factor);
+        assert_eq!(factor_q(&mut fresh, &own).unwrap(), again);
+    }
+}

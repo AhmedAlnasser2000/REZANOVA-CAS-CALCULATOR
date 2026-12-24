@@ -18,7 +18,6 @@ import {
   type NotebookSurfaceState,
 } from '../../lib/notebook';
 import { NotebookPage } from './NotebookPage';
-import { GuideLinkContext } from './guide-link-context';
 
 function RecoveryHarness({
   exportSavePort,
@@ -93,24 +92,18 @@ describe('NotebookPage recovery', () => {
     expect(await screen.findByRole('button', { name: /Available Notebook/ })).toBeInTheDocument();
   });
 
-  it('explains an open failure from the Guide', async () => {
-    const user = userEvent.setup();
+  it('says that a Notebook from a newer version needs an update', async () => {
     const record = createNotebookStoredRecordV1(createNotebookRichDocument({ idPrefix: 'newer', title: 'Newer' }),
       { libraryId: 'library.newer' });
     const base = createInMemoryNotebookLibraryPort([record]);
     const library: NotebookLibraryPort = { ...base, async load() {
       throw 'NOTEBOOK_SCHEMA_NEWER: This Notebook requires a newer REZANOVA version.';
     } };
-    const openGuide = vi.fn();
     render(
-      <GuideLinkContext.Provider value={openGuide}>
-        <RecoveryHarness exportSavePort={{ save: vi.fn(async () => 'saved' as const) }}
-          initialState={createNotebookLibrarySurfaceState({ libraryId: record.libraryId, revision: record.revision, title: 'Newer' })}
-          library={library} />
-      </GuideLinkContext.Provider>,
+      <RecoveryHarness exportSavePort={{ save: vi.fn(async () => 'saved' as const) }}
+        initialState={createNotebookLibrarySurfaceState({ libraryId: record.libraryId, revision: record.revision, title: 'Newer' })}
+        library={library} />,
     );
     expect(await screen.findByText('Update REZANOVA to open this Notebook')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Explain' }));
-    expect(openGuide).toHaveBeenCalledWith('library', 'failures');
   });
 });

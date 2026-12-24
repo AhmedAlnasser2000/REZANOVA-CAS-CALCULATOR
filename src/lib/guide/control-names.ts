@@ -52,6 +52,7 @@ export function censusName(page: CensusPage, role: CensusRole, rawName: string):
     if (/^Play [^ ]+$/u.test(name)) return 'Play <parameter>';
   }
   if (page === 'equation' && name.startsWith('Stop solving for ')) return 'Stop solving for <name>';
+  if (page === 'equation' && name.startsWith('Go to ')) return 'Go to <polynomial>'; // p₁ in a row of the answer
   if (page === 'settings' && role === 'button') {
     const category = /^(General|Display|Math|Runtime|Notebook|Equation|Graphing|Privacy|Language) .+$/u.exec(name);
     if (category) return category[1]; // a category, named with a summary of its current values

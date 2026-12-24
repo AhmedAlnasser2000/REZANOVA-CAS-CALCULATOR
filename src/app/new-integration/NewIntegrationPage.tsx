@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { GuideLink } from '../shell/GuideLink';
-import { GuideExplain } from '../shell/GuideExplain';
 import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import type { MathfieldElement } from 'mathlive';
@@ -67,7 +65,7 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
   }
   const beginImport = (action: 'open' | 'verify') => {importAction.current = action; setNotice(''); file.current?.click();};
   return <main className="new-integration-page" data-testid="new-integration-page">
-    <header><div><h1>New Integration</h1><p>Exact rational and exponential integration · editable mathematical expressions</p></div><GuideLink article="integrate" /><button onClick={runtime.open}>New tab</button></header>
+    <header><div><h1>New Integration</h1><p>Exact rational and exponential integration · editable mathematical expressions</p></div><button onClick={runtime.open}>New tab</button></header>
     <section className="ni-editor" aria-label="Integral expression">
       <MathEditor ref={editor} value={draft.source} onChange={changeSource} onSubmit={() => void runtime.run(instance.id)}
         onPasteCanonicalize={text => text} placeholder="Enter an integral with its differential" dataTestId="new-integration-editor" />
@@ -84,15 +82,15 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
     </details>
     <div className="ni-actions"><button onClick={() => beginImport('open')}>Open saved problem</button><button onClick={() => beginImport('verify')}>Verify against current problem</button>
       <input ref={file} data-testid="integration-artifact-file" type="file" accept=".json,application/json" hidden onChange={e => {void importFile(e.target.files?.[0]); e.target.value = '';}} /></div>
-    {(notice || view.notice) && <p role="status">{notice || view.notice}<GuideExplain message={notice || view.notice || ''} scope="integration" /></p>}
+    {(notice || view.notice) && <p role="status">{notice || view.notice}</p>}
     {view.running && <p role="status">{view.phase==='exporting'?'Preparing the downloadable saved-problem file…':view.phase==='checking'?'Checking the answer exactly…':'Computing the answer…'}</p>}
     {(doc || preview) && <section ref={resultSection} className="ni-panel ni-result" data-testid="integration-result" data-checked={preview?(view.verificationFailure?'failed':'no'):doc?.outcomeKind==='error'?undefined:'yes'} aria-label="Integration result">
       <h2>{preview ? preview.presentation.negative?'Proposed non-elementarity':'Antiderivative' : doc?.title}{preview && <span className="ni-unchecked-badge" data-testid="integration-unchecked">{view.verificationFailure?'Unverified':view.unchecked?'Not checked':'Not checked yet'}</span>}</h2>
       {earlier && <p>Result for an earlier request:</p>}
       {earlier && <MathStatic className="ni-math" latex={shownRequest?.source} block normalizeDisplay={false} />}
-      {!preview && doc?.outcomeKind === 'error' ? <p role="alert">{doc.error}<GuideExplain message={doc.title} scope="integration" fallbackArticle="integration-help" /></p> : <>
+      {!preview && doc?.outcomeKind === 'error' ? <p role="alert">{doc.error}</p> : <>
         {preview && (view.verificationFailure
-          ? <p role="alert"><strong>Verification failed</strong> — {view.verificationFailure} <GuideExplain message="Verification failed" scope="integration" /></p>
+          ? <p role="alert"><strong>Verification failed</strong> — {view.verificationFailure}</p>
           : <p role="status">{checkStatus(view.unchecked)}</p>)}
         {presentation?.negative ? <p>{presentation.explanation}</p> : <p>{preview?'Formal local complex primitive · unverified.':'Verified · formal local complex primitive.'} Logarithm choices differ locally by constants.</p>}
         {presentation && <div className="ni-formal-answer">
@@ -112,7 +110,7 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
         </div>}
         <div className="ni-actions"><button onClick={copyAnswer}>{presentation?.negative ? 'Copy conclusion' : 'Copy LaTeX'}</button>
           <button disabled={!!preview || !result?.artifact} onClick={exportArtifact}>Export derivation</button></div>
-        {!preview && result?.exportUnavailable && <p role="status">{result.exportUnavailable}<GuideExplain message={result.exportUnavailable} scope="integration" /></p>}
+        {!preview && result?.exportUnavailable && <p role="status">{result.exportUnavailable}</p>}
         <details><summary>Conditions</summary>
           {presentation?.conditions.length === 0 && <p>No nontrivial restrictions.</p>}
           {presentation?.conditions.map((c, i) => <div className="ni-condition" key={i}><span>{c.origins.map((origin, j) => <Fragment key={origin}>{j > 0 && ' · '}<span>{origin}</span></Fragment>)}</span><MathStatic className="ni-math" latex={c.latex} block normalizeDisplay={false} /></div>)}

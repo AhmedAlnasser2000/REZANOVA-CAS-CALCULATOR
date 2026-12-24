@@ -12,7 +12,8 @@
 //!   - up to ten primes with Musser's degree sets (proving irreducibility when only 0 and n remain);
 //!   - then Zassenhaus at the best prime if it has at most `threshold` modular factors, else van Hoeij's
 //!     recombination (`van_hoeij.rs`), which first removes the true factors irreducible at that prime.
-//! - **A cache of factorizations over ℚ** within one context (user decision 2026-12-11).
+//! - **A cache of factorizations over ℚ** within one context (user decision 2026-12-11). Each factor found is
+//!   irreducible, so its own factorization is known too (EQUATION-TIDY2 part 5).
 
 use rezanova_bigint::BigInt;
 
@@ -381,6 +382,16 @@ pub fn factor_q(ctx: &mut Ctx, a: &[Rational]) -> Res<Factorization> {
         return Ok(hit.clone());
     }
     let result = factor_q_uncached(ctx, a)?;
+    for (factor, _) in &result.factors {
+        // Reading an answer back asks whether each of its polynomials is irreducible: the run has proven it here.
+        ctx.tick(1 + factor.len() as u64)?;
+        let own = factor.iter().map(|c| (c.clone(), BigInt::ONE)).collect();
+        let unit = rational(ctx, BigInt::ONE, BigInt::ONE)?;
+        ctx.factor_cache.entry(own).or_insert_with(|| Factorization {
+            unit,
+            factors: vec![(factor.clone(), 1)],
+        });
+    }
     ctx.factor_cache.insert(key, result.clone());
     Ok(result)
 }
