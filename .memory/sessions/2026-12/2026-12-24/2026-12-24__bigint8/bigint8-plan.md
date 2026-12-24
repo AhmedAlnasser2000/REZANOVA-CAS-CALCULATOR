@@ -47,8 +47,9 @@ Status: **draft. It waits for an outside review (Gemini, on the owner's request)
 | D1 | Build the type now, or first measure how Graphing's real polynomials fall into blocks? | **Measure first.** It costs the owner one file transfer and may shrink the gate |
 | D2 | Which operations in the first version? | Everything that sums need: add, subtract, compare, shifts, `mul`, `add_mul`, `sub_mul`, conversions. Division and square root follow when numerics reaches them |
 | D3 | Also give `BigInt` an in-place `add_mul`? It gives 5.5× at 1 word but nothing at 8 | **No.** `Fixed` is better at every size here. In-place addition of large numbers stays in BIGINT9 |
-| D4 | Must this code be machine-checked, as numerics requires of its own? | The numerics session's proof tool decides what is possible; asked before the interface is fixed |
+| D4 | Must this code be machine-checked, as numerics requires of its own? | Partly answered: the owner chose Lean with Aeneas, and a date for the proof of each part of bigint that numerics uses (`docs/architecture/numerics/numerics-roadmap.md` §5). So `Fixed` is written in the form that tool accepts: loops by index, no `iter_mut().enumerate()` |
 | D5 | Do the meter first, in this same pull request? | **Yes.** It is small, and both waiting sessions then stop keeping their own |
+| D6 | Write two of Karatsuba's helper loops by index, five lines with the same results, so the proof tool can read them? Asked by the numerics session, needed before its N3 closes (`bigint-request-karatsuba.md` in its N0 dossier) | **Yes, in this pull request, if it costs no speed in Chromium.** Not measured yet |
 
 ## 4. Tasks, once approved
 
@@ -64,4 +65,5 @@ Status: **draft. It waits for an outside review (Gemini, on the owner's request)
 
 - **It may be built for a case that hardly occurs.** D1 is there to find out.
 - **Generic sizes multiply code** in a module that uses many of them. Measured in task 6 and in numerics.
+- **Three functions are proved now** (`mul_basecase_into`, `mul_limb_add_in_place`, `mul_add2`; branch `claude/numerics-n0`). Changing one breaks its proof, so the numerics session is told first. This gate does not need to change them.
 - **The crate is published.** A public type cannot be taken back lightly, so its first version stays small (D2).
