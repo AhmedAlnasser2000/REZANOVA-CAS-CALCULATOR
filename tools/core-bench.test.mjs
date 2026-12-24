@@ -16,14 +16,15 @@ test('a side is as fast as its fastest run, over all its copies and rounds', () 
   assert.equal(fastest([[5.2, 9, 5.1], [6.4, 6.4, 6.5], [5.3, 5, 5.2]]), 5);
 });
 
-test('a problem that looks slower runs again, and fails only if it is slower both times', () => {
-  const first = verdict([at(0.97)]);
-  assert.deepEqual(first.rerun, ['p']);
-  assert.deepEqual(first.failures, []);
-  assert.deepEqual(verdict([at(0.97, { second: { baseMs: 5, newMs: 5 / 0.96 } })]).failures, [{ group: 'g', id: 'p', why: 'slower', ratio: 0.96 }]);
-  const cleared = verdict([at(0.9, { second: { baseMs: 5, newMs: 5 / 1.01 } })]);
-  assert.deepEqual([cleared.rerun, cleared.failures], [[], []]);
-  assert.equal(cleared.groups[0].mean, 1.01, 'the second run replaces the first');
+test('a problem that looks slower runs again twice, and fails only if it is slower every time', () => {
+  const run = (r) => ({ baseMs: 5, newMs: 5 / r });
+  const state = (...again) => { const v = verdict([at(0.97, { again: again.map(run) })]); return [v.rerun, v.failures]; };
+  assert.deepEqual(state(), [['p'], []]);
+  assert.deepEqual(state(0.96), [['p'], []], 'still slower: once more');
+  assert.deepEqual(state(0.96, 0.95), [[], [{ group: 'g', id: 'p', why: 'slower', ratio: 0.95 }]]);
+  assert.deepEqual(state(0.96, 0.99), [[], []]);
+  assert.deepEqual(state(1.01), [[], []]);
+  assert.equal(verdict([at(0.9, { again: [run(1.01)] })]).groups[0].mean, 1.01, 'the last run counts');
 });
 
 test('a problem under a millisecond counts in its group only', () => {

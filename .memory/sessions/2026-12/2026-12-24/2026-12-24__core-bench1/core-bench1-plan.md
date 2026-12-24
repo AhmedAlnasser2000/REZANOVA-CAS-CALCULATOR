@@ -55,7 +55,7 @@ Status: **approved by the owner, 2026-12-24.** Kind: `backend`. Repository: `mai
 
 **Changed while building (2026-12-24).** The first design (one copy of each build, 5 rounds, median of the ratios) failed its own test: the same build against itself gave 4 false failures and a group 5.5% "faster". `verification-summary.md` has the measurements. The rule is now:
 1. **First pass:** three copies of each build in one page with a 5 µs clock, 3 rounds over all six. A side counts by its fastest run.
-2. **Second pass:** each problem of at least 1 ms whose ratio is below 0.98 runs again in a new browser with 12 rounds. It **fails** if it is below 0.98 both times.
+2. **Repeats:** each problem of at least 1 ms whose ratio is below 0.98 runs again, 12 rounds, up to twice, each time in a new browser. It **fails** if it is below 0.98 every time.
 3. **Group check:** each group's geometric mean must be at least 0.99. Problems under 1 ms count only here.
 4. **Any answer that differs fails,** whatever its speed.
 

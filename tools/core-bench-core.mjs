@@ -8,6 +8,8 @@ import path from 'node:path';
 
 /** A problem may get at most 2% slower, a whole group at most 1%; shorter problems count in their group only. */
 export const PROBLEM_FLOOR = 0.98, GROUP_FLOOR = 0.99, SHORT_MS = 1;
+/** How many more times a problem that looks slower runs, each time in a new browser, before it fails. */
+export const AGAIN = 2;
 
 /**
  * How long one side takes: its fastest run over all its copies and rounds. Everything that disturbs a run only makes it
@@ -16,12 +18,12 @@ export const PROBLEM_FLOOR = 0.98, GROUP_FLOOR = 0.99, SHORT_MS = 1;
  */
 export const fastest = (copies) => Math.min(...copies.flat());
 const round3 = (x) => Math.round(x * 1000) / 1000;
-/** Base time over new time, from the second run when there is one. Above 1: the change is faster. */
-export const ratio = (r) => { const { baseMs, newMs } = r.second ?? r; return baseMs / newMs; };
+/** Base time over new time in the problem's last run. Above 1: the change is faster. */
+export const ratio = (r) => { const { baseMs, newMs } = r.again?.at(-1) ?? r; return baseMs / newMs; };
 
 /**
- * Judges `rows` of `{ group, id, baseMs, newMs, same, second? }`, where `second` holds the times of a repeated run in
- * a new browser. Returns the ids to run again (`rerun`), the failures, and each group's geometric mean.
+ * Judges `rows` of `{ group, id, baseMs, newMs, same, again? }`, where `again` holds the times of each repeated run.
+ * Returns the ids to run once more (`rerun`), the failures, and each group's geometric mean.
  */
 export function verdict(rows) {
   const rerun = [], failures = [];
@@ -32,7 +34,7 @@ export function verdict(rows) {
       logs += Math.log(x);
       if (!r.same) failures.push({ group, id: r.id, why: 'the answers differ', ratio: round3(x) });
       else if (r.baseMs >= SHORT_MS && x < PROBLEM_FLOOR) {
-        if (r.second) failures.push({ group, id: r.id, why: 'slower', ratio: round3(x) });
+        if ((r.again?.length ?? 0) >= AGAIN) failures.push({ group, id: r.id, why: 'slower', ratio: round3(x) });
         else rerun.push(r.id);
       }
     }

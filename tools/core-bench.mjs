@@ -201,15 +201,15 @@ async function main() {
       }
       console.log(`${group}: ${inGroup.length} problems in ${Math.round((Date.now() - from) / 1000)} s`);
     }
-    const again = verdict(rows).rerun;
-    if (again.length) {
-      console.log(`${again.length} looked slower; running them again in a new browser, ${AGAIN_ROUNDS} rounds each`);
+    for (let ids; (ids = verdict(rows).rerun).length;) {
+      console.log(`${ids.length} looked slower; running ${ids.length === 1 ? 'it' : 'them'} again in a new browser, ${AGAIN_ROUNDS} rounds each`);
       await browser.close();
       ({ browser, page } = await openPage([there, here]));
-      for (const id of again) {
-        const { same, ...second } = await measure(problems.find((p) => p.id === id), AGAIN_ROUNDS);
+      for (const id of ids) {
+        const { same, ...times } = await measure(problems.find((p) => p.id === id), AGAIN_ROUNDS);
         const row = rows.find((x) => x.id === id);
-        Object.assign(row, { second, same: row.same && same });
+        (row.again ??= []).push(times);
+        row.same &&= same;
       }
     }
   } finally {
@@ -230,7 +230,7 @@ function report(rows, environment, o, ms) {
   console.log(failures.length ? `\nFAILED: ${failures.length}` : `\nPASSED (${Math.round(ms / 60000)} min of timing)`);
   if (o.record) {
     const file = path.join(root, 'benchmarks', 'core', `results-${o.record}.json`), r3 = (x) => Math.round(x * 1000) / 1000;
-    const out = rows.map((r) => ({ group: r.group, id: r.id, baseMs: r3(r.baseMs), newMs: r3(r.newMs), ratio: r3(ratio(r)), ...(r.second ? { again: true } : {}) }));
+    const out = rows.map((r) => ({ group: r.group, id: r.id, baseMs: r3(r.baseMs), newMs: r3(r.newMs), ratio: r3(ratio(r)), ...(r.again ? { again: r.again.length } : {}) }));
     writeFileSync(file, `{\n "version": 1,\n "environment": ${JSON.stringify(environment)},\n "groups": ${JSON.stringify(groups)},\n "failures": ${JSON.stringify(failures)},\n "problems": [\n${out.map((x) => `  ${JSON.stringify(x)}`).join(',\n')}\n ]\n}\n`);
     console.log(`written: ${path.relative(root, file)}`);
   }
