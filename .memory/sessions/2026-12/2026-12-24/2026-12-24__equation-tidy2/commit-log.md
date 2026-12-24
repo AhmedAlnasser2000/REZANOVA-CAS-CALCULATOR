@@ -35,3 +35,4 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Main merged in (`20193697`), and the checks after it (`3833783b`, records only)
 - The first pull request is opened at the owner's word (`ad828ed1`, records only); merged by the owner as PR 164 (`1aa2f50d`)
 - After the merge: two golden texts in the new order (`claude/equation-tidy2-golden`)
+- Part 5, first step: the display uses what the run has already proven (`claude/equation-tidy2-golden`)

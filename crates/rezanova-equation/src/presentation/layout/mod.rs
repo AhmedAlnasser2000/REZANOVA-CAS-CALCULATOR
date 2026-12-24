@@ -111,6 +111,10 @@ pub struct Core {
     pub values: BTreeMap<String, ExprId>,
     /// The closed forms proven equal to their binders.
     pub forms: BTreeMap<String, ExprId>,
+    /// The digits found so far, by the value's MathJSON: the three styles, on screen and copied, show the same ones.
+    pub digits: BTreeMap<String, Option<Decimal>>,
+    /// The position found so far of a real root among its polynomial's real roots, by the root's symbol.
+    pub ranks: BTreeMap<String, Option<(usize, usize)>>,
 }
 
 /// The value as the reader takes it: `{ mathJson, canonicalLatex }`.
@@ -402,12 +406,24 @@ impl<'a> Layout<'a> {
         if self.core.is_none() {
             return Ok(None);
         }
-        let Some(value) = self.point_value(v)? else {
-            return Ok(None);
+        let key = math_json(v).to_text();
+        if let Some(known) = self.core.as_deref().and_then(|core| core.digits.get(&key)) {
+            return Ok(known.clone());
+        }
+        let found = match self.point_value(v)? {
+            Some(value) => {
+                let (digits, domain) = (self.digits, self.domain);
+                let core = self.core.as_deref_mut().expect("core");
+                decimal_of(&mut core.store, &value, digits, domain)?
+            }
+            None => None,
         };
-        let (digits, domain) = (self.digits, self.domain);
-        let core = self.core.as_deref_mut().expect("core");
-        decimal_of(&mut core.store, &value, digits, domain)
+        self.core
+            .as_deref_mut()
+            .expect("core")
+            .digits
+            .insert(key, found.clone());
+        Ok(found)
     }
 
     fn point_value(&mut self, v: &Json) -> Res<Option<PointValue>> {
@@ -1102,6 +1118,9 @@ impl<'a> Layout<'a> {
         let Some(core) = self.core.as_deref_mut() else {
             return Ok(None);
         };
+        if let Some(known) = core.ranks.get(symbol) {
+            return Ok(*known);
+        }
         let Some(PointValue::Algebraic { root, .. }) = core.binders.algebraic.get(&symbol.to_string()) else {
             return Ok(None);
         };
@@ -1110,7 +1129,8 @@ impl<'a> Layout<'a> {
         };
         let v = v.clone();
         let run = |store: &mut ExpressionStore| -> Res<(usize, usize)> {
-            let roots = store.roots.roots(&mut store.ctx, &v.poly)?;
+            // Every real root of the polynomial counts, also those that the answer leaves out.
+            let roots = store.roots.real_roots(&mut store.ctx, &v.poly)?;
             let reals: Vec<_> = roots
                 .iter()
                 .filter_map(|r| match r {
@@ -1126,10 +1146,9 @@ impl<'a> Layout<'a> {
             }
             Ok((1 + below, reals.len()))
         };
-        match run(&mut core.store) {
-            Ok(r) => Ok(Some(r)),
-            Err(_) => Ok(None),
-        }
+        let found = run(&mut core.store).ok();
+        core.ranks.insert(symbol.to_string(), found);
+        Ok(found)
     }
 
     fn definition(&mut self, b: &Json) -> Res<()> {

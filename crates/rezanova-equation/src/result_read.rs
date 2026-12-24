@@ -210,7 +210,12 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
             coefficients.push(c.num.clone());
         }
         let minimal = minimal_polynomial(&mut store.ctx, &coefficients)?;
-        let roots = store.roots.roots(&mut store.ctx, &minimal)?;
+        // A real root needs the real roots alone (EQUATION-TIDY2 part 5): the others are never compared with it.
+        let roots = if kind == "real-algebraic" {
+            store.roots.real_roots(&mut store.ctx, &minimal)?
+        } else {
+            store.roots.roots(&mut store.ctx, &minimal)?
+        };
         let mut matches: Vec<RootOf> = Vec::new();
         if kind == "real-algebraic" {
             let lo = rational_of(store, field(b, "lo"))?;
