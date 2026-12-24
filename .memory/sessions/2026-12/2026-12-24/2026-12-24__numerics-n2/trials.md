@@ -67,4 +67,18 @@ With exponents spread over 200 bits, products below the window are skipped: 20 n
 ## 4. Papers
 
 - **Read for this:** Johansson, *Arb*, IEEE Trans. Computers 2017 (arXiv 1611.02831), on what a ball result must promise; Johansson, *Faster arbitrary-precision dot product and matrix multiplication*, 2019 (arXiv 1901.04289), on one window for a whole sum; van der Hoeven, *Ball arithmetic*, 2009 (hal-00432152), §3.2, on radii after rounding.
-- **Not found on the allowed sites:** Nguyen and Stehlé, *An LLL algorithm with quadratic complexity*, SIAM J. Comput. 39(3), 2009. It says what L² needs from its rounded numbers.
+- **Brought by the owner on 2026-12-24:** Nguyen and Stehlé, *An LLL algorithm with quadratic complexity*, SIAM J. Comput. 39(3), 2009, pp. 874–903. Next section.
+
+## 5. What L² needs from `Rounded` (Nguyen and Stehlé 2009; `l2.py.txt`)
+
+| The paper | Our draft |
+|---|---|
+| p. 877: numbers of ℓ + 1 bits; +, −, ×, ÷ give a closest number, so the error is at most 2^(−ℓ−1) of the exact result. Any tie rule is allowed | **Met by rounding to nearest** with p = ℓ + 1 bits. Cutting off would double the error and leave the paper's model |
+| p. 889: a sum of n terms, added step by step, is off by at most n·u ÷ (1 − n·u) times the sum of the terms' sizes, u = 2^(−ℓ−1) (after Higham 1993) | **Met by the long sum for n ≥ 2:** its error is at most (2 + u)·u times that sum. By the bounds of the draft's §5: the cut parts are at most u times the largest term, and the last rounding at most u times the sum. In 58,504 trials the largest was 1.34·u, and none broke the paper's bound. So the proof of its Theorem 3 also holds with our sum |
+| p. 885, steps 6 and 7: **every partial sum** sⱼ is needed, not only the last one | **Missing in the draft.** One window can give them all; to be settled with Integration |
+| p. 885 f.: a closest integer to a rounded number; any tie | Met |
+| p. 895, Theorem 6: the precision follows from the number of rows alone | See below |
+
+**The precision for a proved result** (Theorem 3's condition; Theorem 6 asks for about 10 bits more), with δ = 0.99 and η = 0.51: 105 bits for 50 rows, 139 for 70, 190 for 100, 357 for 200, 440 for 250. **So all sizes Integration plans, up to 250 rows, stay below 512 bits,** where the fast window works. With δ = 0.75 and η = 0.55 it is 513 bits for 200 rows.
+
+**A flaw in the draft, found by the test:** a long sum of a single product is cut first and rounded afterwards, so in 3 cases it missed the correctly rounded product by up to 10% of the allowed error. The draft now sends a single product through ×.

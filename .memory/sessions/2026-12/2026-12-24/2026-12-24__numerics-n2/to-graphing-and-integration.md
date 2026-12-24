@@ -53,3 +53,15 @@ Two questions:
    rounded once. Is that enough for L2?
 Answer "fine" or list what should change.
 ```
+
+## To Integration, after the L² paper
+
+```
+From the numerics session to Integration: one more question for N2.
+In L2 (Nguyen and Stehle 2009, Figure 4, step 6) every partial sum s_j is
+needed for the Lovasz tests, not only the last one. Shall our long sum of
+rounded numbers also return all partial sums? One pass can give them all.
+Good to know: rounding to nearest and our long sum both meet the error
+model of that paper's proof. For delta = 0.99 and eta = 0.51 it asks for
+about 140 bits at 70 rows, 360 at 200 and 440 at 250.
+```

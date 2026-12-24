@@ -56,6 +56,8 @@ Exact balls (radius 0) stay exact whenever the result fits in p bits.
 
 **What is promised for the middle:** it differs from the exact sum by at most 2^(E − p − 2) + err. After strong cancellation that is much against the sum itself, and the radius says so.
 
+**A single product** (n = 1) is x·y rounded once, by §4 or §6, not a cut sum.
+
 **The memory of the window is our choice, not part of the answer:** fixed memory up to 512 bits, `BigInt` above. Both give the same number (tried; to be proved).
 
 ## 6. Rounded numbers
@@ -63,7 +65,8 @@ Exact balls (radius 0) stay exact whenever the result fits in p bits.
 `Rounded` holds one exact number and hides where it came from. It never turns into a ball by itself; the user asks for its exact value.
 
 - +, −, ×, ÷ with p: the exact result rounded once. ÷ by 0: `ZeroDivisor`.
-- `sum_of_products`: §5 without radii. **It is not the exact sum rounded once;** the bound of §5 holds.
+- `sum_of_products`: §5 without radii. **It is not the exact sum rounded once;** the bound of §5 holds. For two or more products the error is at most (2 + 2^−p)·2^−p times the sum of the products' sizes, which is within what the proof of L² allows (Nguyen and Stehlé 2009, p. 889; `trials.md` §5).
+- **Open:** L² needs every partial sum of such a sum (p. 885). One window can give them all; Integration says whether it wants that.
 - To the nearest integer (ties to even), from an integer, comparison, ⌊log₂|x|⌋.
 
 ## 7. The cost
