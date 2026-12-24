@@ -1,4 +1,4 @@
-# Request to the bigint session: two loops of Karatsuba, after BIGINT5
+# Request to the bigint session: two loops of Karatsuba
 
 ## Attribution
 
@@ -10,7 +10,7 @@
 - recorded_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Date: 2026-12-24. From the numerics session. **Not sent yet.** It is meant for the time after BIGINT5, and before the numerics gate N3 closes.
+Date: 2026-12-24. From the numerics session. **Sent the same day,** after the bigint session wrote that BIGINT5 is closed without being built (its branch `claude/zen-keller-ydb5is`, `951b1f22`). Needed before the numerics gate N3 closes; no hurry before that.
 
 **What we ask.** Write two loops by index, as `add_in_place` already is. Our proof tool (Aeneas, `nightly-2026.12.24`) cannot translate them as they are: `sub_in_place`, and the subtraction in `abs_diff_into`. The results stay identical.
 

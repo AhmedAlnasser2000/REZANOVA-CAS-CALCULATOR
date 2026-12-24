@@ -62,4 +62,3 @@ The owner chose Lean with Aeneas, and a deadline for every part of bigint (`deci
 
 - Graphing's and Integration's review of the meter, through the owner.
 - The owner's word.
-- `bigint-request-karatsuba.md` is sent after BIGINT5.

@@ -93,7 +93,7 @@ N0 is a milestone of its own: the proof tool decides how the code is written, so
 | Step | What | Used for products of | Before this gate closes |
 |---|---|---|---|
 | B1 | Basic multiplication (**proved in N0**, both digit sizes), basic squaring, comparison, shifts, bit length | up to 960 bits | N1 |
-| B2 | Add, subtract, basic division; after BIGINT5, which may change add and subtract | | N2 |
+| B2 | Add, subtract, basic division. BIGINT5 was closed without changing them (2026-12-24); BIGINT9, which has no date, may take up the add and subtract loops again, and the bigint session tells us before it is planned | | N2 |
 | B3 | Karatsuba; needs about 5 changed lines in bigint (`bigint-request-karatsuba.md` in the N0 dossier) | up to about 12,000 bits | N3 |
 | B4 | Toom-3 and Toom-4 | up to about 61,000 bits | N4 |
 | B5 | The transform. A study at N4 says whether it is possible | above about 61,000 bits | N8 |

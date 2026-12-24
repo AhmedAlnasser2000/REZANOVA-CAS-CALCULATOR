@@ -61,4 +61,4 @@ Charon and Aeneas translate the Rust, and neither is proved. Lean's models of Ru
 
 - The basic product is used below 31 digits: up to 960 bits in WebAssembly and 1,920 natively (`thresholds.rs`, `MUL_KARATSUBA`). Graphing's balls of 64 to 512 bits lie inside.
 - Karatsuba, Toom and the transform lie above. The tools cannot translate Toom and the transform today. The subagents estimate Karatsuba at 500 to 900 lines of Lean, or 3 to 5 times S4a in Rocq.
-- The add and subtract loops may change in BIGINT5, so their proofs wait for it.
+- The add and subtract loops may change in BIGINT5, so their proofs wait for it. (Update, same day: BIGINT5 was closed without changing them, so they need not wait.)
