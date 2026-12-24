@@ -1,8 +1,78 @@
-numerics.cost.words_of_bits | Meter.words_of_bits_spec | Classical.choice, Quot.sound, propext
-numerics.cost.words | Meter.words_spec | Classical.choice, Quot.sound, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.bit_len, propext
-numerics.cost.plus | Meter.plus_spec | Classical.choice, Quot.sound, propext
-meters.rezanova_bigint.cost.Unmetered.Insts.Rezanova_bigintCostMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext
-meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext
-meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext
-bigint64.nat.mul.mul_basecase_into | Mul64.mul_basecase_into_spec | Classical.choice, Quot.sound, propext
-bigint32.nat.mul.mul_basecase_into | Mul32.mul_basecase_into_spec | Classical.choice, Quot.sound, propext
+numerics.cost.words_of_bits | Meter.words_of_bits_spec | Classical.choice, Quot.sound, propext | always
+numerics.cost.words | Meter.words_spec | Classical.choice, Quot.sound, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.bit_len, propext | Eq
+numerics.cost.plus | Meter.plus_spec | Classical.choice, Quot.sound, propext | always
+numerics.cost.one_pass | Costs.one_pass_spec | Classical.choice, Quot.sound, propext | always
+numerics.cost.sum | Costs.sum_spec | Classical.choice, Quot.sound, propext | always
+numerics.cost.product | Costs.product_figure | Classical.choice, Quot.sound, propext | always
+numerics.cost.exact_division | Costs.exact_division_figure | Classical.choice, Quot.sound, propext | always
+numerics.meter.Refusal.Insts.CoreConvertFromStop.from | Dyadics.refusal_from | Quot.sound, propext | always
+numerics.dyadic.Dyadic.ZERO | Dyadics.zero_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.dyadic.Dyadic.ONE | Dyadics.one_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.dyadic.Dyadic.new_cost | Dyadics.new_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.dyadic.Dyadic.new | Dyadics.new_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.dyadic.Dyadic.mantissa | Dyadics.parts_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.dyadic.Dyadic.exponent | Dyadics.parts_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.dyadic.Dyadic.signum | Dyadics.signum_value | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.is_zero | Dyadics.is_zero_exact | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.floor_log2_abs | Dyadics.floor_log2_abs_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.add_cost | Dyadics.add_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.add | Dyadics.add_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.sub | Dyadics.sub_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.midpoint_cost | Dyadics.midpoint_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.midpoint | Dyadics.midpoint_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.mul_cost | Dyadics.mul_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.mul | Dyadics.mul_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.mul_int_cost | Dyadics.mul_int_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.mul_int | Dyadics.mul_int_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.mul_pow2_cost | Dyadics.mul_pow2_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.mul_pow2 | Dyadics.mul_pow2_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.compare_cost | Dyadics.compare_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.compare | Dyadics.compare_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.from_ratio_cost | Dyadics.from_ratio_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.dyadic.Dyadic.from_ratio | Dyadics.from_ratio_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.dyadic.Dyadic.to_ratio_cost | Dyadics.to_ratio_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.to_ratio | Dyadics.to_ratio_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.dyadic.Dyadic.Insts.CoreCloneClone.clone | Dyadics.clone_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.dyadic.Dyadic.Insts.CoreCmpPartialEqDyadic.eq | Dyadics.eq_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+Dyadics.chargeFirst | Dyadics.refused_before_work | Classical.choice, Quot.sound, propext | Eq
+Dyadics.value | Dyadics.one_answer | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, Eq
+Costs.Is | Dyadics.one_charge | nothing | Costs.Is
+Bigint.Facts | Bigint.facts_consistent | Classical.choice, Quot.sound, propext | always
+Dyadics.ops | Dyadics.ops | Quot.sound, numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg, numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add, numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul, numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub, numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc, numerics.rezanova_bigint.ops.BigInt.shl, numerics.rezanova_bigint.ops.BigInt.shr_floor, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq, numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from, numerics.rezanova_bigint.repr.BigInt.ONE, numerics.rezanova_bigint.repr.BigInt.ZERO, numerics.rezanova_bigint.repr.BigInt.bit_len, numerics.rezanova_bigint.repr.BigInt.is_odd, numerics.rezanova_bigint.repr.BigInt.is_zero, numerics.rezanova_bigint.repr.BigInt.signum, numerics.rezanova_bigint.repr.BigInt.trailing_zeros, propext | names
+meters.rezanova_bigint.cost.Unmetered.Insts.Rezanova_bigintCostMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext | always
+meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext | always
+meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext | always
+bigint64.nat.mul.mul_basecase_into | Mul64.mul_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq
+bigint32.nat.mul.mul_basecase_into | Mul32.mul_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq
+bigint64.nat.mul.square_basecase_into | Square64.square_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
+bigint32.nat.mul.square_basecase_into | Square32.square_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
+integer32.integers.zero | BigInt32.zero_fact | Classical.choice, Quot.sound, propext | always
+integer32.integers.one | BigInt32.one_fact | Classical.choice, Quot.sound, propext | always
+integer32.integers.from_i64 | BigInt32.from_i64_fact | Quot.sound, propext | always
+integer32.integers.copy | BigInt32.clone_fact | Classical.choice, Quot.sound, propext | always
+integer32.integers.is_zero | BigInt32.is_zero_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+integer32.integers.is_odd | BigInt32.is_odd_fact | Classical.choice, Quot.sound, integer32.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand, propext | BigInt32.AndOnReference, BigInt32.Fine
+integer32.integers.signum | BigInt32.signum_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+integer32.integers.bit_len | BigInt32.bit_len_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+integer32.integers.trailing_zeros | BigInt32.trailing_zeros_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+integer32.integers.equal | BigInt32.eq_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+integer32.integers.compare | BigInt32.cmp_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+integer32.integers.shl | BigInt32.shl_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine, LE.le
+integer32.integers.shr_floor | BigInt32.shr_floor_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+BigInt32.ops | BigInt32.step_b1 | Classical.choice, Quot.sound, integer32.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand, propext | BigInt32.AndOnReference
+BigInt32.val | BigInt32.stored_once | Classical.choice, Quot.sound, propext | BigInt32.Fine, Eq
+integer64.integers.zero | BigInt64.zero_fact | Classical.choice, Quot.sound, propext | always
+integer64.integers.one | BigInt64.one_fact | Classical.choice, Quot.sound, propext | always
+integer64.integers.from_i64 | BigInt64.from_i64_fact | Quot.sound, propext | always
+integer64.integers.copy | BigInt64.clone_fact | Classical.choice, Quot.sound, propext | always
+integer64.integers.is_zero | BigInt64.is_zero_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+integer64.integers.is_odd | BigInt64.is_odd_fact | Classical.choice, Quot.sound, integer64.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand, propext | BigInt64.AndOnReference, BigInt64.Fine
+integer64.integers.signum | BigInt64.signum_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+integer64.integers.bit_len | BigInt64.bit_len_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+integer64.integers.trailing_zeros | BigInt64.trailing_zeros_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+integer64.integers.equal | BigInt64.eq_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+integer64.integers.compare | BigInt64.cmp_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+integer64.integers.shl | BigInt64.shl_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine, LE.le
+integer64.integers.shr_floor | BigInt64.shr_floor_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+BigInt64.ops | BigInt64.step_b1 | Classical.choice, Quot.sound, integer64.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand, propext | BigInt64.AndOnReference
+BigInt64.val | BigInt64.stored_once | Classical.choice, Quot.sound, propext | BigInt64.Fine, Eq

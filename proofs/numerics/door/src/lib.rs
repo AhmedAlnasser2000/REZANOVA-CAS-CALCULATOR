@@ -17,3 +17,49 @@ pub mod meters {
         meter.charge(amount)
     }
 }
+
+/// `BigInt`'s small functions (step B1), with either digit size.
+pub mod integers {
+    use core::cmp::Ordering;
+    use rezanova_bigint::BigInt;
+
+    pub fn zero() -> BigInt {
+        BigInt::ZERO
+    }
+    pub fn one() -> BigInt {
+        BigInt::ONE
+    }
+    pub fn from_i64(v: i64) -> BigInt {
+        BigInt::from(v)
+    }
+    pub fn copy(a: &BigInt) -> BigInt {
+        a.clone()
+    }
+    pub fn is_zero(a: &BigInt) -> bool {
+        a.is_zero()
+    }
+    pub fn is_odd(a: &BigInt) -> bool {
+        a.is_odd()
+    }
+    pub fn signum(a: &BigInt) -> i32 {
+        a.signum()
+    }
+    pub fn bit_len(a: &BigInt) -> u64 {
+        a.bit_len()
+    }
+    pub fn trailing_zeros(a: &BigInt) -> Option<u64> {
+        a.trailing_zeros()
+    }
+    pub fn equal(a: &BigInt, b: &BigInt) -> bool {
+        a == b
+    }
+    pub fn compare(a: &BigInt, b: &BigInt) -> Ordering {
+        a.cmp(b)
+    }
+    pub fn shl(a: &BigInt, k: u64) -> BigInt {
+        a.shl(k)
+    }
+    pub fn shr_floor(a: &BigInt, k: u64) -> BigInt {
+        a.shr_floor(k)
+    }
+}

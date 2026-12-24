@@ -1,6 +1,6 @@
 # Graphing Roadmap
 
-Date: 2026-12-04, updated 2026-12-24. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks, the exact rationals, exact directed rounding, intervals with decorations, the tape with its evaluator, lists and shortening, the WebAssembly boundary, the comparison with today's evaluator on a corpus of the repository's formulas, exact typed numbers inside operations, exact values on a cell, and the fast paths for both with a first short run of its speed). The exact tier's first part, X1, is built and merged (pull request #120, 2026-12-16; [X1 specification](x1-exact-spec.md)), in three gates: X1a (the prime fields: primes, arithmetic modulo 31-bit and 62-bit primes, transforms, the per-point subresultant chain and its tiles), X1b (one variable over Z: the resultant and the subresultant chain, the certified gcd and square-free split, with the fast algorithms per prime above their measured crossovers) and X1c (two variables over Z: the resultants in y and in x, the subresultant chains with those of the truncations in y, the certified gcd and square-free split of curves). X2's methods were chosen by a benchmark (2026-12-16 to 2026-12-24; §1), with Dsc's hand-over by equal turns; X2 is built on the shared certified-numerics crate and pauses for its parts if needed. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
+Date: 2026-12-04, updated 2026-12-25. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined); E0's rest settled the look on 2026-12-25 ([the look](graphing-look.md); nothing of it is built). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks, the exact rationals, exact directed rounding, intervals with decorations, the tape with its evaluator, lists and shortening, the WebAssembly boundary, the comparison with today's evaluator on a corpus of the repository's formulas, exact typed numbers inside operations, exact values on a cell, and the fast paths for both with a first short run of its speed). The exact tier's first part, X1, is built and merged (pull request #120, 2026-12-16; [X1 specification](x1-exact-spec.md)), in three gates: X1a (the prime fields: primes, arithmetic modulo 31-bit and 62-bit primes, transforms, the per-point subresultant chain and its tiles), X1b (one variable over Z: the resultant and the subresultant chain, the certified gcd and square-free split, with the fast algorithms per prime above their measured crossovers) and X1c (two variables over Z: the resultants in y and in x, the subresultant chains with those of the truncations in y, the certified gcd and square-free split of curves). X2's methods were chosen by a benchmark (2026-12-16 to 2026-12-24; §1), with Dsc's hand-over by equal turns; X2 is built on the shared certified-numerics crate and pauses for its parts if needed. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
 
 Companion documents:
 
@@ -9,6 +9,7 @@ Companion documents:
 - [Research record](graphing-exact-tier-research.md): the papers behind this roadmap, what each is used for, and the corrections made along the way.
 - [Research handoff](graphing-research-handoff.md): the state of today's TypeScript engine and the first survey (2026-12-02).
 - [Motion rules](graphing-motion-rules.md): how a moving value or view reaches the picture and when a picture is finished (GRAPH-MOTION1, 2026-12-09).
+- [The look](graphing-look.md): how the graph, its answer states and its frame look in 2D and 3D, and the order of that work (GRAPH-E0, 2026-12-25).
 
 ## 1. Decisions
 
@@ -40,6 +41,8 @@ All by the user. Earlier Graphing decisions (2026-12-02) are in `AGENTS.md` (Nat
 | 2026-12-24 | **Dsc's hand-over is by equal turns** ("Take turns after the limit"; results in the X2 dossier, `x2-handover-results.md`). Dsc runs alone until its work reaches the least work the root-radius filter can ever take, which depends on the degree only. Past that point Dsc and the filter take equal turns, each keeping its progress, and the first to finish gives the answer. Work is counted by a deterministic meter from operand sizes, never by a clock, so every engine and browser gives the same answer. The total is never more than twice the faster method's, the best any strategy can guarantee (Kao, Ma, Sipser, Yin 1998, citing Azar, Broder, Manasse 1993). Every typed input measured finishes in Dsc before the turns start. The alternative, stopping Dsc at that point, was 15 to 20 times slower where Dsc would have finished just after it. |
 | 2026-12-24 | **K2 stays Graphing's own** ("K2 stays Graphing's own"). Its double-word and triple-word arithmetic and its correctly rounded elementary functions work at fixed double precision for drawing; the shared certified-numerics crate covers any precision (X2, X3a, X3b). |
 | 2026-12-24 | **The turns go by the step rule** that the numerics plan proposed (`docs/architecture/numerics/numerics-roadmap.md` §3; "Accept, cover counts first"). At each step, the method whose total work would be smaller after its next step runs. The faster method's total stays within its own full cost until it finishes, so the slower one never passes it, and the total stays within twice the faster method's. No step is cut in half, because the numerics crate charges each step's cost before it runs. The filter's first step is its whole cheapest cover (its δ = 1/d² Graeffe steps at 64 bits), so Dsc runs alone until its total would pass that, as decided. |
+| 2026-12-25 | **The look is settled** ([the look](graphing-look.md)), from a mock sheet: proof is quiet; an undecided place gets four corner brackets; labels show six digits and more on a click; one slim bar; three backgrounds, a plain or glowing line and eight colours; a medium grid with a setting for Light, Medium and Strong; satin 3D surfaces. **3D is part of E0** (owner, 2026-12-24). |
+| 2026-12-25 | **What is untrue or broken comes first** in the interface work, before the new look ([the look](graphing-look.md) §6). |
 
 ## 2. The three tracks
 
@@ -85,9 +88,9 @@ Slider animation, the look of the graph, syntax, lists in the interface, and 3D.
 | --- | --- |
 | **E0** investigation | Why slider animation feels static; what Desmos, GeoGebra, Equation.io and Graphest do; what the look needs; mock-ups for how visibly the ladder's states show. It splits the later parts into "pure UI" and "needs the kernel". |
 | **GRAPH-MOTION1** the waits redefined | Built (2026-12-09), pure UI. The live lane for sliders, Play and the view; continuous sliders with an optional step; Play on a frame clock with four modes and five speeds; the finished picture, the markers and the analysis without fixed waits; pan and zoom on the lane. Rules and results: [motion rules](graphing-motion-rules.md). |
-| E0, the rest | The look of the graph, the mock-ups for how visibly the ladder's states show, and the report. After K1's code (user, 2026-12-09). Stage 3, the experiments, is dropped. |
+| E0, the rest | Done (2026-12-25), 3D included: the look, the mock-ups of the ladder's states and the report. The decisions and the order of the work are in [the look](graphing-look.md). Stage 3, the experiments, is dropped. |
 | later parts, kernel-bound (at K6) | The moving picture of a sampled curve inside the frame (K1's frame interface makes it possible; K6 decides which pictures are computed where). Markers that travel with the curve while a slider moves (K5). Heavy and implicit curves at the full rate (K1 to K3, K5). |
-| later parts, pure UI | Named and ordered after E0's rest. The candidates below are recorded, not ordered. |
+| later parts, pure UI | Ordered in [the look](graphing-look.md) §6: first what is untrue or broken, then the look and the handling. The slider candidates below are recorded, not ordered. |
 
 #### Candidates recorded for the slider and its parameter (user, 2026-12-09)
 
@@ -119,7 +122,7 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 | Step | Built | Needs |
 | --- | --- | --- |
 | 0 | This records gate (GRAPH-ROADMAP1) | — |
-| 1 | K1, X1 and E0. Order (user decisions, 2026-12-04 and 2026-12-09): E0's stages 1 and 2 and GRAPH-MOTION1 (built), then K1's code, then X1; E0's rest (the look, the mock-ups, the report) after K1's code. K1's specification: [k1-core-spec.md](k1-core-spec.md) | big-integer gate 1, W0A-9 BIGINT4 (§5; built) |
+| 1 | K1, X1 and E0. Order (user decisions, 2026-12-04 and 2026-12-09): E0's stages 1 and 2 and GRAPH-MOTION1 (built), then K1's code, then X1; E0's rest (the look, the mock-ups, the report; done 2026-12-25) after K1's code. K1's specification: [k1-core-spec.md](k1-core-spec.md) | big-integer gate 1, W0A-9 BIGINT4 (§5; built) |
 | 2 | K2; X2 | step 1; for X2, the parts of the shared certified-numerics crate it needs (X2 pauses for them if needed) |
 | 3 | K3; X3a | step 2; big-integer gate 2 if the measurement asks for it |
 | 4 | K4 | K1–K3, X3a |
@@ -181,7 +184,7 @@ Not requested from `rezanova-bigint`: word-size prime fields and polynomial type
 
 ## 7. Open
 
-1. How visibly the ladder's states show (E0, with mock-ups).
+1. **Settled (2026-12-25):** how visibly the ladder's states show. Quietly: [the look](graphing-look.md) §2.
 2. The bar for the everyday corpus (§4) and for the big-integer gate 2 measurement.
 3. **Settled (2026-12-15, X1 specification §4):** X1 needs no rule for rebuilding fractions (the question was Monagan 2004's stop at the largest quotient). It works over Z with primitive polynomials and proven bounds, so every recombination is of integers, by Chinese remaindering. The question returns only if a later part rebuilds fractions; the rule would then be its own function in the shared crate (decided 2026-12-04). **Returned in X1b (2026-12-15):** the gcd and the square-free split rebuild the monic factors' fractions as a second candidate (the plan's measurement 2), by the balanced rule through `rezanova-bigint`'s `ext_gcd_until` as its documentation gives it; the answer is proved separately, so the rule decides speed only, and no largest-quotient rule is needed.
 4. The WebAssembly loader (W0C-1).

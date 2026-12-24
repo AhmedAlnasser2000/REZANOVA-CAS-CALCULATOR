@@ -1,0 +1,23 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Copyright (c) 2026 Ahmed Faisal Alnasser
+
+/- What is proved about `BigInt` in `rezanova-bigint` with 64-bit digits (step B1), as `Proved.lean` lists it for our own
+crate. -/
+import Proofs.Listing
+import Proofs.BigInt64
+
+#proved integer64.integers.zero by BigInt64.zero_fact
+#proved integer64.integers.one by BigInt64.one_fact
+#proved integer64.integers.from_i64 by BigInt64.from_i64_fact
+#proved integer64.integers.copy by BigInt64.clone_fact
+#proved integer64.integers.is_zero by BigInt64.is_zero_fact
+#proved integer64.integers.is_odd by BigInt64.is_odd_fact
+#proved integer64.integers.signum by BigInt64.signum_fact
+#proved integer64.integers.bit_len by BigInt64.bit_len_fact
+#proved integer64.integers.trailing_zeros by BigInt64.trailing_zeros_fact
+#proved integer64.integers.equal by BigInt64.eq_fact
+#proved integer64.integers.compare by BigInt64.cmp_fact
+#proved integer64.integers.shl by BigInt64.shl_fact
+#proved integer64.integers.shr_floor by BigInt64.shr_floor_fact
+#proved BigInt64.ops by BigInt64.step_b1
+#proved BigInt64.val by BigInt64.stored_once
