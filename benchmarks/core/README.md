@@ -26,6 +26,7 @@ This compares your tree with the commit it branched from. It needs Node 26, Rust
 - **A side counts by its fastest run.** Disturbances only make a run slower. Several copies are needed because an identical copy can stay up to 25% slower, just because of where its memory lies.
 - **Same answers.** One byte of difference fails, however fast it is.
 - **No problem more than 2% slower.** One that looks slower runs again, 12 rounds, up to twice, each time in a new browser. It fails only if it is slower every time. Problems under 1 ms are too short to judge alone and count in their group.
+- **When more than a quarter of a group looks slower,** the group fails at once: that is no chance, and repeating it would only take time.
 - **No group more than 1% slower** (geometric mean).
 
 ## The problems

@@ -38,6 +38,16 @@ test('a group whose geometric mean is below 0.99 fails', () => {
   assert.deepEqual(v.groups.map((g) => [g.group, g.problems]), [['g', 2], ['h', 1]]);
 });
 
+test('a group where many problems look slower fails at once, without running them again', () => {
+  const many = Array.from({ length: 40 }, (_, i) => at(i < 11 ? 0.95 : 1, { id: `p${i}` }));
+  const v = verdict([...many, at(0.97, { group: 'h', id: 'other' })]);
+  assert.deepEqual(v.rerun, ['other'], 'the other group goes on as usual');
+  assert.deepEqual(v.failures, [{ group: 'g', id: null, why: '11 of 40 problems look slower', ratio: 0.986 }]);
+  const few = verdict(many.map((r, i) => (i < 10 ? r : { ...r, newMs: r.baseMs })));
+  assert.equal(few.rerun.length, 10, 'a quarter or less is checked problem by problem');
+  assert.deepEqual(verdict([at(0.95, { id: 'a' }), at(0.95, { id: 'b' })]).rerun, ['a', 'b'], 'and so is a small group');
+});
+
 test('an answer that differs fails, however fast it is', () => {
   assert.deepEqual(verdict([at(2, { same: false })]).failures, [{ group: 'g', id: 'p', why: 'the answers differ', ratio: 2 }]);
 });

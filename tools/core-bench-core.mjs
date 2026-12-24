@@ -10,6 +10,8 @@ import path from 'node:path';
 export const PROBLEM_FLOOR = 0.98, GROUP_FLOOR = 0.99, SHORT_MS = 1;
 /** How many more times a problem that looks slower runs, each time in a new browser, before it fails. */
 export const AGAIN = 2;
+/** By chance about one problem in twelve looks slower. More than this share of a group of at least 20 is no chance. */
+const CLEAR_SHARE = 0.25, CLEAR_SIZE = 20;
 
 /**
  * How long one side takes: its fastest run over all its copies and rounds. Everything that disturbs a run only makes it
@@ -29,16 +31,21 @@ export function verdict(rows) {
   const rerun = [], failures = [];
   const groups = [...Map.groupBy(rows, (r) => r.group)].map(([group, list]) => {
     let logs = 0;
+    const suspects = [];
     for (const r of list) {
       const x = ratio(r);
       logs += Math.log(x);
       if (!r.same) failures.push({ group, id: r.id, why: 'the answers differ', ratio: round3(x) });
       else if (r.baseMs >= SHORT_MS && x < PROBLEM_FLOOR) {
         if ((r.again?.length ?? 0) >= AGAIN) failures.push({ group, id: r.id, why: 'slower', ratio: round3(x) });
-        else rerun.push(r.id);
+        else suspects.push(r.id);
       }
     }
-    return { group, problems: list.length, mean: round3(Math.exp(logs / list.length)) };
+    const mean = round3(Math.exp(logs / list.length));
+    if (list.length >= CLEAR_SIZE && suspects.length > CLEAR_SHARE * list.length) {
+      failures.push({ group, id: null, why: `${suspects.length} of ${list.length} problems look slower`, ratio: mean });
+    } else rerun.push(...suspects);
+    return { group, problems: list.length, mean };
   });
   for (const g of groups) {
     if (g.mean < GROUP_FLOOR && !rerun.length && !failures.some((f) => f.group === g.group)) {
