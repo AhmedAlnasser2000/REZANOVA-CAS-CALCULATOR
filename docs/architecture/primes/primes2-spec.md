@@ -29,7 +29,7 @@ The proofs here are the classical N−1, N+1 and combined tests of Pocklington, 
 - **Determinism:** no floating point, timer, thread count or CPU-specific code. Thresholds are stated in bits, and every loop has a stated bound.
 - **Answers:** `Primality::{Prime(Certificate), Composite(Witness), Probable(ProbableTest), Undecided(Effort)}` and the four factor statuses keep their PRIMES1 meanings.
 - **Work:** every metered step is charged before it runs, in bigint `Cost` units, so budgets keep one currency.
-  - `rezanova-primes` declares its own figures for big-number steps in its cost table, as PRIMES1 did for words. A modular product modulo an n-word N is charged as bigint's `mul` plus `div_rem` figures for those sizes; a modular power and a gcd use bigint's `mod_pow` and `gcd` figures.
+  - `rezanova-primes` declares its own figures for big-number steps in its cost table, as PRIMES1 did for words. A modular product modulo an n-word N is charged as two of bigint's `mul` figures (the product plus a Montgomery reduction); a modular power and a gcd use bigint's `mod_pow` and `gcd` figures. Sizes come from bit lengths (bigint's 64-bit `words`), so counts are the same on 32- and 64-bit digits.
   - These are declared figures, independent of how bigint implements the operation, so bigint's faster products (§7) change no work count.
   - Adding the big-number entries moves `COST_MODEL_VERSION` to 2. Equation reviews the change with the interface (§10).
 - **Below 2^128,** every new function answers exactly as the word functions do, with the same work. It delegates to them.
@@ -65,11 +65,21 @@ The notation is BLS's:
 | --- | --- | --- |
 | `pocklington` | BLS Theorem 4 with Corollary 1 (F₁ > √N); or with Corollary 3 (all prime factors of R₁ are ≥ B₁, condition (II) holds, and B₁F₁ > √N) | F₁'s factorization; a witness a_i for each prime p_i dividing F₁ (condition (I): N is a pseudoprime to base a_i, and (a_i^((N−1)/p_i) − 1, N) = 1); for the B₁ form, B₁ and the witness for R₁ (condition (II)) |
 | `bls-cube` | BLS Theorem 5 (parameter m ≥ 1, with λF₁ + 1 ∤ N for 1 ≤ λ < m, and inequality (4)); or Theorem 7 (B₁, condition (II), inequality (10)). In both, N is prime if and only if s = 0 or r² − 8s is not a square, where R₁ = 2F₁s + r and 1 ≤ r < 2F₁ | as for `pocklington`, plus m or B₁ |
-| `morrison` | Morrison's theorem = BLS Theorem 16, with Corollary 8 (F₂ > √N + 1); or with Corollary 10 (B₂, condition (IV), B₂F₂ > √N + 1) | F₂'s factorization; **one discriminant D** with (D/N) = −1, and for each prime q_i dividing F₂ a Lucas pair (P_i, Q_i) with P_i² − 4Q_i = D, N dividing U_(N+1), and (U_((N+1)/q_i), N) = 1 (condition (III)); for the B₂ form, B₂ and the pair for R₂ (condition (IV)) |
+| `morrison` | Morrison's theorem = BLS Theorem 16, with Corollary 8 (F₂ > √N + 1); or with Corollary 10 (B₂, condition (IV), B₂F₂ > √N + 1) | F₂'s factorization; **one discriminant D** with (D/N) = −1, and for each prime q_i dividing F₂ a Lucas pair (P_i, Q_i) with P_i² − 4Q_i = D, N dividing U_(N+1), and (U_((N+1)/q_i), N) = 1 (condition (III)); for the B₂ form, B₂ and the pair for R₂ (condition (IV), **with the same D** as (III): the paper's ε_n = (D/n) is shared; without it the composite 209 = 11·19 passes, as Gemini's review showed and we confirmed) |
 | `bls-cube-plus` | BLS Theorem 17 (m) or Theorem 19 (B₂). N is prime if and only if s = 0 or r² + 8s is not a square, where R₂ = 2F₂s + r and \|r\| < F₂ | as for `morrison`, plus m or B₂ |
-| `bls-combined` | BLS Theorem 20 (conditions (I)–(IV), B₁, B₂, m; G as defined there; N < G(B₁B₂F₁F̄₂ + 1)), or its Corollary 11 | both factorizations, the witnesses and Lucas pairs, R₁'s witness and R₂'s pair, B₁, B₂ and m |
+| `bls-combined` | BLS Theorem 20 (conditions (I)–(IV) with one D, B₁, B₂, m; G as defined there; N < G(B₁B₂F₁F̄₂ + 1)). Corollary 11 is not used: the checker tests Theorem 20's inequality directly | both factorizations, the witnesses and Lucas pairs, R₁'s witness and R₂'s pair, B₁, B₂ and m |
 
 BLS Theorem 21 (algebraic factors of N ± 1) is not used in P2.
+
+**Beyond the paper's text, the checker also tests explicitly:**
+- N odd and N > 1;
+- the exact products F₁R₁ = N − 1 and F₂R₂ = N + 1;
+- canonical witnesses 2 ≤ a < N;
+- for each Lucas pair, P² − 4Q = D, Q ≠ 0 and gcd(N, Q) = 1;
+- s ≥ 0 and r in its stated range;
+- r² − 8s and r² + 8s evaluated in signed arithmetic, with a negative value not a square.
+
+R₁ = 1 (or R₂ = 1) is allowed in the plain `pocklington` (Corollary 1) and `morrison` (Corollary 8) forms, whose proofs do not use R > 1. It is rejected in every form that uses (II), (IV), or R = 2Fs + r.
 
 A bound B₁ or B₂ asserts that R₁ or R₂ has no prime factor below it. The checker confirms this by its own trial division, so B ≤ 2^16.
 
@@ -88,7 +98,7 @@ Every q that is not below 2^16 is the p of an earlier step, as in v1.
 
 **Big-number BPSW:**
 - Jacobi and Kronecker symbols, and the strong Lucas test with V and Euler checks, on `BigInt`;
-- Selfridge exhaustion decided by Miller–Rabin to fixed bases only where a published bound makes it exact; above that, `Undecided`.
+- a Selfridge search that runs out: strong tests to the bases 3 to 37 first, where any failure is an unconditional `Composite(Base)`; if all pass, `Undecided`, since n > ψ13 there.
 
 **Partial factorization of N ± 1,** each step bounded and charged:
 1. trial division by the primes below 2^16;
@@ -107,9 +117,9 @@ The found prime factors are proved recursively, by the cheapest step that applie
 
 Otherwise the answer is `Undecided`. The effort's ledger records how many bits of N − 1 and N + 1 were factored, under a new `Method` variant. The factors themselves are not kept in P2; resuming from a partial factorization is P3's partial-factorization state machine.
 
-Feasibility is checked cheaply first, as FLINT does (lcm(F₁, F₂)³ > N).
+Before the recursive proofs, a cheap feasibility test uses Theorem 20's own inequality, with B₁ = B₂ = the trial bound reached. FLINT's lcm(F₁, F₂)³ > N is not used: it would discard the bound's advantage (Gemini's review).
 
-**Witnesses:** the smallest a ≥ 2, and the smallest (P, Q) in a fixed order. Searches are bounded; a Fermat failure gives `Composite(Base(a))`.
+**Witnesses:** the smallest a ≥ 2, and the smallest (P, Q) in a fixed order, with P stepping only over values whose parity makes Q = (P² − D)/4 an integer. A 1 < gcd(N, Q) < N gives `Composite(Factor)`. Searches are bounded; a Fermat failure gives `Composite(Base(a))`.
 
 ## 7. What the bigint session is asked for (in writing, owner's decision)
 
@@ -154,6 +164,16 @@ Frozen data is generated once, outside the repository, with PARI/GP (installed h
 - for each step type, a hand-built composite that passes every condition but one;
 - the PRIMES1 Pratt forgeries;
 - PARI's own N−1 certificates for partial factorizations (for example `[3·2^189+1, [2]]`), imported and checked under the step our rule picks;
+- from the outside review (Gemini, 2026-12-24):
+  - mismatched discriminants (209 = 11·19);
+  - duplicate or split prime factors;
+  - composite base primes below 2^16 (561, 1105, 65535);
+  - forward and self references;
+  - composites at exactly a bound (for example 365 = 5·73 for Theorem 17);
+  - r² − 8s < 0;
+  - witnesses outside [2, N);
+  - degenerate Lucas pairs (Q = 0, gcd(N, Q) > 1);
+  - a wrong index;
 - PARI's ECPP forgery is kept for P5.
 
 **Golden cases on four builds:** new ops `isprime_big`, `prove_big`, `check` with v2, `pari_in`, `pari_out` and `primo_out`. No golden output starts with `error:`.
@@ -201,3 +221,28 @@ These come first, from the final review's list:
 - **The safety filter.** The factoring code may trigger it again; the fallback order applies.
 - **Primo's licence** permits free use. Its output is used as frozen data only, never shipped.
 - **Coverage.** Most random big primes stay `Probable` until P5. This is stated in every answer's label and in the coverage report.
+
+## 15. Outside review (Gemini, 2026-12-24)
+
+Checked point by point against the papers, with each claim tested where possible.
+
+**Adopted:**
+- condition (IV) shares (III)'s D (a confirmed forgery without it);
+- Theorem 20 tested directly, with no Corollary 11;
+- the feasibility test by Theorem 20 in place of lcm³;
+- R = 1 allowed in the plain Corollary 1 and 8 forms;
+- the explicit hidden-hypothesis checks;
+- the extra forgery classes;
+- P parity and gcd(N, Q) in the prover;
+- small-base strong tests before "undecided";
+- Primo format references (`tomato42/ecpp-verifier`, `danaj/Math-Prime-Util-GMP`, both verified to exist);
+- a modular product charged as two `mul` figures.
+
+**Corrected in the review itself:** its claim that Corollary 11(b) is unsound. The paper's proof uses the sharper bound N < G[B(B+2)F₁F̄₂ + 1]. The point is moot, since Corollary 11 is not used.
+
+**Not adopted:**
+- Q = 1 BPSW: it would change PRIMES1's test;
+- batched gcds in the checker: kept simple for P6;
+- Lehmer Jacobi: not on a hot path.
+
+**Unverified references:** Hamburg's IACR ePrint 2025/2083 (site blocked here) and Brillhart's 1982 table errata (about tables, not theorems). The record of the check is in the gate's dossier.
