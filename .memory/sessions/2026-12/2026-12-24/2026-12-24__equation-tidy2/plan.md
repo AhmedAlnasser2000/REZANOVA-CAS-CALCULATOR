@@ -52,13 +52,21 @@
 - `tidy::tidy_answer(store, problem, given: &[Condition], outcome) -> Res<EquationOutcome>`.
 
 **Steps**
-- [ ] `same_cases` tests first, with the lists of `review-evaluation.md` §2 and §6: `cancelling_needs_the_sign`, `lost_conditions_are_refused`, `a_case_where_nothing_was_claimed_is_refused`, `zero_over_m_is_zero_inside_its_case`, `both_have_a_value`.
-- [ ] Move the comparison out of `assume.rs`, add the three rules, run the tests of CHECK1 unchanged.
-- [ ] `length` tests: the owner's five examples (m(g − a), a(b + c), b(bc − 1), z(z − a), (d − c − 2)(d − c + 2) win; r² − b² stays; a name such as N₀ counts as one letter).
-- [ ] Value tests: (√(4r² − 4b²) + 2a)/2 → a + √(r² − b²); (−2b + √(4b² − 4ac))/(2a) → (−b + √(b² − ac))/a; √(−4) → 2i over ℂ, √(−u) and √(a²u) stay; √12 → 2√3; 0/m → 0 only beside m ≠ 0.
-- [ ] Condition tests: 4b = 0 → b = 0; 2 = 0 never; m/2 ≠ 0 → m ≠ 0; 4ac + 4ab > 0 beside a > 0 → b + c > 0; m(E − ghm) > 0 beside m ≠ 0 stays; (a² + 1)p > 0 → p > 0.
-- [ ] `tidy_answer`, the service, and a test over every recorded problem: the tidied answer equals the first at exact values inside every case, and tidying twice changes nothing.
-- [ ] Commit and push.
+- [x] `same_cases` tests first, with the lists of `review-evaluation.md` §2 and §6: `cancelling_needs_the_sign`, `lost_conditions_are_refused`, `a_case_where_nothing_was_claimed_is_refused`, `zero_over_m_is_zero_inside_its_case`, `both_have_a_value`.
+- [x] Move the comparison out of `assume.rs`, add the three rules, run the tests of CHECK1 unchanged.
+- [x] `length` tests: the owner's five examples (m(g − a), a(b + c), b(bc − 1), z(z − a), (d − c − 2)(d − c + 2) win; r² − b² stays; a name such as N₀ counts as one letter).
+- [x] Value tests: (√(4r² − 4b²) + 2a)/2 → a + √(r² − b²); (−2b + √(4b² − 4ac))/(2a) → (−b + √(b² − ac))/a; √(−4) → 2i over ℂ, √(−u) and √(a²u) stay; √12 → 2√3; 0/m → 0 only beside m ≠ 0.
+- [x] Condition tests: 4b = 0 → b = 0; 2 = 0 never; m/2 ≠ 0 → m ≠ 0; 4ac + 4ab > 0 beside a > 0 → b + c > 0; m(E − ghm) > 0 beside m ≠ 0 stays; (a² + 1)p > 0 → p > 0.
+- [x] `tidy_answer`, the service, and a test over every recorded problem: the tidied answer equals the first at exact values inside every case, and tidying twice changes nothing.
+- [x] Commit and push.
+
+**What came out differently**
+- The comparison asks that every new case leads to a single old one, for every list. The weaker rule for lists that cover every value is not needed.
+- Whole square numbers always come out of roots (√12 = 2√3), whatever the length; a fraction only where that is shorter.
+- A condition already solved for a letter (c = 2√(−3ab³)/(9a)) keeps that form, and an answer keeps the order of its cases.
+- A condition is dropped only beside conditions without roots, functions or divisions, so that a > 0 stays readable beside such a root.
+- i is printed before a root (i√3), because √3i could be read as √(3i).
+- Result: 2,272 recorded answers with a set, all proven the same, compared at exact values, and unchanged by a second run. 139 of 1,777 texts change so far, and 2 problems over ℂ go from "Tested" to proven, because the prover now knows where a logarithm over ℂ exists.
 
 ## Task 2. Tidy cases
 

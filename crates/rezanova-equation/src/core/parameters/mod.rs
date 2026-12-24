@@ -18,6 +18,7 @@ pub mod product;
 pub mod prove_case;
 mod prove_roots;
 pub mod prover;
+pub mod same_cases;
 pub mod shift;
 pub mod signs;
 pub mod solve;

@@ -14,9 +14,10 @@ use rezanova_contract::json::Json;
 
 use crate::core::decide::decide_equation;
 use crate::core::execution::{Code, Ctx, EqError, Refinement, Stop};
-use crate::core::parameters::assume::assume_outcome;
+use crate::core::parameters::assume::{assume_outcome, assumption_condition};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
+use crate::core::tidy;
 use crate::new_equation::error::equation_error;
 use crate::new_equation::rows::RowNote;
 use crate::new_equation::types::{EquationRequest, read_request};
@@ -193,9 +194,15 @@ fn run(
         Ok(assumed) => (assumed.outcome, assumed.complete),
         Err(e) => (resource_outcome(e)?, true),
     };
+    let mut given = Vec::with_capacity(assumptions.len());
+    for r in &assumptions {
+        given.push(assumption_condition(store, r)?);
+    }
+    // The answer as it is shown; `outcome` is what the checker checks (EQUATION-TIDY2).
+    let shown = tidy::shown(store, &problem, &given, &outcome)?;
     let digits = request.digits as usize;
     if matches!(outcome, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-        let preview = preview_equation_document(store, &problem, &outcome, &assumptions)
+        let preview = preview_equation_document(store, &problem, &shown, &assumptions)
             .map_err(Failure::from)
             .and_then(|doc| present_all(store, &doc, digits).map_err(Failure::from));
         match preview {
@@ -224,13 +231,13 @@ fn run(
             &full
         },
     };
-    let projected =
-        project_equation_outcome(store, &problem, &outcome, (!assumptions.is_empty()).then_some(assumed))?.document;
+    let assumed = (!assumptions.is_empty()).then_some(assumed);
+    let projected = project_equation_outcome(store, &problem, &outcome, &shown, assumed)?.document;
     // The problem as the page read it, copied into the answer unchanged (W0B-2 CONTRACT1).
     let document = with_stored_problem(projected, request.json.get("problem"))?;
     let presentations = present_all(store, &document, digits)?;
     // A typed stop leaves the conditions out; any other failure is the run's.
-    let shown = match domain_conditions(store, &problem) {
+    let used = match domain_conditions(store, &problem) {
         Ok(conditions) => match project_conditions(store, &problem, &conditions) {
             Ok(projected) => present_condition_list(&projected),
             Err(ResultError::Core(EqError {
@@ -250,7 +257,7 @@ fn run(
         ("document", document),
         ("rowNotes", notes_json(&notes)),
         ("presentations", presentations),
-        ("domainConditions", shown),
+        ("domainConditions", used),
         ("assumptionsComplete", Json::Bool(complete)),
         ("usage", usage(Some(&store.ctx))),
     ]))

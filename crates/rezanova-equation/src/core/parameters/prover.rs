@@ -250,18 +250,24 @@ pub fn implies(store: &mut ExpressionStore, given: &[Condition], c: &Condition, 
 }
 
 /// What must hold for `e` to be defined: a base of a negative power not zero, a radicand of an even root not negative
-/// (over ℝ), the argument of a logarithm positive (over ℝ). `None` where the list is not known here.
+/// (over ℝ), the argument of a logarithm positive (over ℝ) or not zero (over ℂ). `None` where the list is not known here.
 pub fn needs(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<Option<Vec<Condition>>> {
     let real = domain == Domain::Real;
     let mut out: Vec<Condition> = Vec::new();
     for n in store.postorder(&[e])? {
         let c = match store.node(n).clone() {
-            Node::Number(_) | Node::Symbol(_) | Node::Constant(_) | Node::Add(_) | Node::Mul(_) => continue,
+            Node::Number(_)
+            | Node::Symbol(_)
+            | Node::Constant(_)
+            | Node::Algebraic { .. }
+            | Node::Add(_)
+            | Node::Mul(_) => continue,
             Node::Apply {
                 func: Func::Exp | Func::Sin | Func::Cos | Func::Abs,
                 ..
             } => continue,
             Node::Apply { func: Func::Log, arg } if real => Condition::unary(ConditionKind::Positive, arg),
+            Node::Apply { func: Func::Log, arg } => Condition::unary(ConditionKind::Nonzero, arg),
             Node::Pow { base, exponent } => {
                 let Some(q) = store.number_value(exponent).cloned() else {
                     return Ok(None);

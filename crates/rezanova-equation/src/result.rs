@@ -722,15 +722,17 @@ pub struct EquationAssumed<'a> {
     pub full: &'a EquationOutcome,
 }
 
-/// `projectEquationOutcome`: verified, projected, replayed; a typed stop is the `stopped` document.
+/// `projectEquationOutcome`: verified, projected, replayed; a typed stop is the `stopped` document. `outcome` is what
+/// is verified, and `shown` what is written: the same, or its shorter form that `core/tidy` proved to say the same.
 pub fn project_equation_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
+    shown: &EquationOutcome,
     assumed: Option<EquationAssumed>,
 ) -> Result<EquationResult, ResultError> {
     let assumptions = assumed.map_or(&[][..], |a| a.assumptions);
-    match project(store, problem, outcome, assumed) {
+    match project(store, problem, outcome, shown, assumed) {
         Err(ResultError::Core(EqError {
             code: Code::Resource(stop),
             ..
@@ -751,6 +753,7 @@ fn project(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
+    shown: &EquationOutcome,
     assumed: Option<EquationAssumed>,
 ) -> Result<EquationResult, ResultError> {
     let assumptions = assumed.map_or(&[][..], |a| a.assumptions);
@@ -771,9 +774,9 @@ fn project(
         }
         _ => Vec::new(),
     };
-    let o = document_outcome(store, &mut p, outcome)?;
+    let o = document_outcome(store, &mut p, shown)?;
     let d = document(store, problem, &mut p, o, &rules, assumptions, evidence)?;
-    replay_equation_document(store, problem, outcome, &d, assumptions)?;
+    replay_equation_document(store, problem, shown, &d, assumptions)?;
     Ok(finish(d))
 }
 

@@ -221,6 +221,16 @@ fn num(n: &BigInt) -> Json {
     Json::object(vec![("num", Json::str(n.to_string_decimal()))])
 }
 
+/// Whether `v` is written with a root sign in both outputs: a square or a cube root (432^(1/6) is not, as text).
+fn is_root(v: &Json) -> bool {
+    head(v) == Some("Sqrt")
+        || head(v) == Some("Power")
+            && rational_of(&arg(v, 1))
+                .ok()
+                .flatten()
+                .is_some_and(|(p, q)| p == big(1) && (q == big(2) || q == big(3)))
+}
+
 fn is_symbol(v: &Json, x: &str) -> bool {
     v.as_str() == Some(x)
 }
@@ -403,9 +413,14 @@ impl Printer<'_> {
         Ok(())
     }
 
-    /// Factor order: constants (π, e) first, then symbols and their powers alphabetically, then the rest, then i.
+    /// Factor order: constants (π, e) first, then symbols and their powers alphabetically, then the rest, then i, and
+    /// after it a root: i√3, since √3i could be read as √(3i).
     fn ordered(&self, factors: Vec<Json>) -> Vec<Json> {
+        let turned = factors.iter().any(|f| f.as_str() == Some("ImaginaryUnit"));
         let rank = |f: &Json| -> (u8, String) {
+            if turned && is_root(f) {
+                return (4, String::new());
+            }
             let base = if head(f) == Some("Power") { arg(f, 0) } else { f.clone() };
             match base.as_str() {
                 Some(s @ ("Pi" | "ExponentialE")) => (0, s.to_string()),

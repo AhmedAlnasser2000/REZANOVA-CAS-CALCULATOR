@@ -113,3 +113,30 @@ fn prints_as_typescript_prints() {
     }
     assert!(checked > 80, "{checked} cases");
 }
+
+/// i stands before a root (EQUATION-TIDY2): √3i could be read as √(3i).
+#[test]
+fn i_stands_before_a_root() {
+    for (json, latex, text) in [
+        (
+            r#"["Multiply",["Power",3,["Rational",1,2]],"ImaginaryUnit"]"#,
+            r"i\sqrt{3}",
+            "i√3",
+        ),
+        (
+            r#"["Multiply",2,["Power",["Multiply","Pi","k"],["Rational",1,2]],"ImaginaryUnit"]"#,
+            r"2i\sqrt{\pi k}",
+            "2i√(πk)",
+        ),
+        (r#"["Multiply",2,"Pi","k","ImaginaryUnit"]"#, r"2\pi ki", "2πki"),
+        (
+            r#"["Multiply",["Power",432,["Rational",1,6]],"ImaginaryUnit"]"#,
+            r"\sqrt[6]{432}i",
+            "432^(1/6)i",
+        ),
+        (r#"["Multiply",["Power",3,["Rational",1,2]],"x"]"#, r"x\sqrt{3}", "x√3"),
+    ] {
+        let printed = print_equation_math(&parse(json).unwrap(), &EquationPrintOptions::default()).unwrap();
+        assert_eq!((printed.latex.as_str(), printed.text.as_str()), (latex, text), "{json}");
+    }
+}
