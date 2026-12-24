@@ -14,7 +14,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-## Gate (backend), in progress
+## Gate (backend)
 
 | Check | Result |
 |---|---|
@@ -29,8 +29,10 @@
 | `--same`, first design: the build against itself | **failed**: 4 problems "slower", one group 1.055× "faster" (see below) |
 | `--same`, second design, one repeat | group means 1.000–1.011; **failed** by a hair on 2 of 630 problems (0.978, 0.979) |
 | `--same`, a suspect repeated twice | **pass**: 630 problems, groups 1.000–1.008, no failure, 13 minutes of timing (`benchmarks/core/results-baseline-2026-12.json`) |
-| A planted slowdown is caught | running |
-| `npm run test:rust-core`, file sizes, dead code | not run yet |
+| A planted delay of 24 empty loop turns in every product (throwaway worktree) | caught: `w2-numfield-002` 2.9% slower; Integration's heavy group 0.996 |
+| The same delay ten times longer | caught: 272 problems, `w2-numfield-002` 22% slower, groups 0.933 and 0.896 |
+| Format, clippy (64-bit, 32-bit, wasm32, wasm32 SIMD), `rezanova-bench` tests at both digit sizes, the tool tests, memory, file sizes, dead code, lint of `tools/` | CHECKS |
+| The full `test:rust-core` | runs in the pull request's CI (`AGENTS.md`, Resource-Safe Verification) |
 
 ## Why the first design failed, and what replaced it
 

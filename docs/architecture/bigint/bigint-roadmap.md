@@ -6,7 +6,7 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4, in order. **This fi
 
 | Gate | What it does | Status |
 |---|---|---|
-| **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration. It replaces SPIKE1. | approved, in progress |
+| **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration. It replaces SPIKE1. How to use it: `benchmarks/core/README.md`. | built, waiting for its pull request |
 | **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results, then every switch point measured again. | approved, starts after CORE-BENCH1 merges |
 | ~~BIGINT6~~ | **Not used.** The loops and half-GCD had this name for a few hours on 2026-12-24. The owner folded them into BIGINT5, so the switch points are measured once instead of twice. The number is not given to another gate. | folded into BIGINT5 |
 | **BIGINT7** | Fast square roots, k-th roots and perfect powers. | proposed |
