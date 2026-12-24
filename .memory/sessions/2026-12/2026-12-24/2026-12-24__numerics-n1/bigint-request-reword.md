@@ -47,7 +47,7 @@ Another wording is just as good if the tool reads it. The numerics session can t
      }
 +    v.resize(n, 0);
  }
- 
+
 @@ -54,14 +56,15 @@
  /// Compares two normalized magnitudes.
  pub fn cmp(a: &[Limb], b: &[Limb]) -> Ordering {
@@ -72,7 +72,7 @@ Another wording is just as good if the tool reads it. The numerics session can t
 +    }
 +    Ordering::Equal
  }
- 
+
 @@ -69,11 +72,9 @@
  #[inline]
  pub fn bit_len(a: &[Limb]) -> u64 {
@@ -88,7 +88,7 @@ Another wording is just as good if the tool reads it. The numerics session can t
 +    let n = a.len() - 1;
 +    n as u64 * u64::from(crate::limb::LIMB_BITS) + u64::from(crate::limb::LIMB_BITS - a[n].leading_zeros())
  }
- 
+
 @@ -82,5 +83,5 @@
      for (i, &d) in a.iter().enumerate() {
          if d != 0 {
@@ -136,7 +136,7 @@ Another wording is just as good if the tool reads it. The numerics session can t
 +    is_large: bool,
 +    large: &'a [Limb],
  }
- 
+
 @@ -34,7 +35,8 @@
      #[inline]
      pub(crate) fn slice(&self) -> &[Limb] {
@@ -158,7 +158,7 @@ Another wording is just as good if the tool reads it. The numerics session can t
      }
 @@ -55,4 +57,10 @@
  }
- 
+
 +/// `|v|`.
 +#[inline]
 +pub(crate) fn abs_word(v: i64) -> u64 {
