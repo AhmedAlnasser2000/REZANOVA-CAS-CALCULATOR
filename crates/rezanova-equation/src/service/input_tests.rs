@@ -286,7 +286,7 @@ fn a_polynomial_answer_is_projected_and_replayed() {
     let result = project_equation_outcome(&mut s, &l.problem, &outcome, &outcome, None).expect("projected");
     assert_eq!(result.kind, "success");
     let text = result.document.to_text();
-    assert!(text.starts_with(r#"{"outcomeKind":"success","title":"Equation","warnings":[],"primary":{"kind":"equation-outcome","domain":"real","targets":["x"],"parameters":[],"roots":[{"kind":"real-algebraic","symbol":"r_1""#), "{text}");
+    assert!(text.starts_with(r#"{"outcomeKind":"success","title":"Equation","warnings":[],"primary":{"kind":"equation-outcome","domain":"real","targets":["x"],"parameters":[],"polynomials":[["-2","0","1"]],"roots":[{"kind":"real-algebraic","symbol":"r_1","polynomial":0,"#), "{text}");
     assert!(text.ends_with(r#","version":7}"#), "{text}");
 }
 

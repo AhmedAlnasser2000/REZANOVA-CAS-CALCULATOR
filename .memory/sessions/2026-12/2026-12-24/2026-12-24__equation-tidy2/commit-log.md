@@ -33,4 +33,14 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Task 4: the approved answers, grades and conditions recorded, the Guide, browser tests (`1ce9af1a`)
 - Task 4 closed: the results of the checks, the decisions and the open questions (`477eac13`, records only)
 - Main merged in (`20193697`), and the checks after it (`3833783b`, records only)
-- The first pull request is opened at the owner's word (this commit, records only)
+- The first pull request is opened at the owner's word (`ad828ed1`, records only); merged by the owner as PR 164 (`1aa2f50d`)
+- After the merge: two golden texts in the new order (`claude/equation-tidy2-golden`)
+- Part 5, first step: the display uses what the run has already proven (`claude/equation-tidy2-golden`)
+- Part 5a to 5c: the stored list of polynomials, their names, and the page that draws large answers in steps (`bc9a0bb5`)
+- Part 5d, first step: the approved list recorded, the Guide, and `test:affected` for the built engine (`cb52f122`)
+- Part 5d: the last checks: two more recorded work totals, steps of drawing sized by their speed, and a freeze test that measures the page's own work (`29fd24b1`)
+- Main merged in with PRIMES1 (`a2baebec`); the one conflict was in the journal, both sides kept
+- Part 5 closed: the results of the checks (`5a3ce821`, records only)
+- GUIDE8's picture test waits for the finished drawing (`30ed5b97`)
+- Main merged in with BIGINT8 (`77ce6123`); the one conflict was in `current-state.md`, both changes kept
+- The four Equation browser specs join CI, and the second pull request opens at the owner's word

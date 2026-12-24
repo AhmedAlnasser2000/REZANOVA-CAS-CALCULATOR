@@ -80,6 +80,24 @@ export function withDependents(graph, crates) {
   return scope;
 }
 
+/** The TypeScript module that loads each built engine in Node, by the engine's crate: the unit and UI tests reach it there. */
+export const NODE_LOADERS = {
+  'rezanova-input-wasm': 'src/lib/input-language/binder-node.ts',
+  'rezanova-integration-wasm': 'src/lib/calculus/new-integration/engine-node.ts',
+  'rezanova-equation-wasm': 'src/lib/new-equation/engine-node.ts',
+};
+
+/**
+ * The loaders of the engines that changed files rebuild. A test that uses a built engine imports its loader and not the
+ * Rust source, so `test:affected` adds the tests related to these files (EQUATION-TIDY2 part 5: the golden texts held
+ * Equation answers that a change in Rust had altered, and no import leads from Rust to them).
+ */
+export function changedLoaders(graph, files) {
+  const { all, crates } = crateTouches(graph, files.filter((f) => f.startsWith(`${CRATES_DIR}/`) || f === 'tools/wasm-builds.mjs'));
+  const scope = withDependents(graph, all ? graph.keys() : crates);
+  return Object.entries(NODE_LOADERS).filter(([crate]) => scope.has(crate)).map(([, loader]) => loader);
+}
+
 /** What changed files touch: `{ all, crates, reasons }`, `all` when a workspace-wide file changed. */
 export function crateTouches(graph, files) {
   const byDir = new Map([...graph].map(([name, { dir }]) => [dir, name]));

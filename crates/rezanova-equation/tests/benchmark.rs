@@ -83,10 +83,13 @@ fn rung(document: &Json) -> u8 {
             _ => 6,
         };
     }
-    // An error document: a stop on a limit and rows refused as entered are typed (rung 5); anything else is rung 6.
+    // An error document: a stop on a limit, an answer too large to show and rows refused as entered are typed (rung 5);
+    // anything else is rung 6.
     let title = document.get("title").and_then(Json::as_str).unwrap_or("");
     let error = document.get("error").and_then(Json::as_str).unwrap_or("");
-    if title == "Stopped" || error == "No answer (stopped)." || title == "Check the rows" {
+    if ["Stopped", "Solved, but too large to show", "Check the rows"].contains(&title)
+        || error == "No answer (stopped)."
+    {
         5
     } else {
         6

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "acceptedReason": "W2e step 5 (W2 decisions 100 and 102, user-approved 2026-12-13): Equation's tighter root bound narrows the isolating intervals of x^2 + x - 5's two roots from (-6, 0) and (0, 6) to (-4, 0) and (0, 4); the roots, their exact forms and every printed answer are unchanged.",
+  "acceptedReason": "EQUATION-TIDY2 part 5 (its design user-approved 2026-12-24): an answer stores each polynomial once, as its coefficients, so a root no longer carries its polynomial as a formula; every printed answer is unchanged.",
   "caseCount": 15,
   "workspaceCounts": {
     "graphing": 1,
@@ -155,11 +155,6 @@
       "title": "Equation",
       "fragments": [
         {
-          "path": "canonicalResult.primary.roots[0].polynomial",
-          "kind": "typed-math-leaf",
-          "value": "-1+\\left(2\\right)\\left(\\left(r_{1}\\right)^{2}\\right)"
-        },
-        {
           "path": "canonicalResult.primary.roots[0].lo",
           "kind": "typed-math-leaf",
           "value": "-2"
@@ -173,11 +168,6 @@
           "path": "canonicalResult.primary.roots[0].form",
           "kind": "typed-math-leaf",
           "value": "\\left(-1\\right)\\left(\\left(\\frac{1}{2}\\right)^{\\frac{1}{2}}\\right)"
-        },
-        {
-          "path": "canonicalResult.primary.roots[1].polynomial",
-          "kind": "typed-math-leaf",
-          "value": "-1+\\left(2\\right)\\left(\\left(r_{2}\\right)^{2}\\right)"
         },
         {
           "path": "canonicalResult.primary.roots[1].lo",
@@ -323,11 +313,6 @@
       "title": "Equation",
       "fragments": [
         {
-          "path": "canonicalResult.primary.roots[0].polynomial",
-          "kind": "typed-math-leaf",
-          "value": "-5+r_{1}+\\left(r_{1}\\right)^{2}"
-        },
-        {
           "path": "canonicalResult.primary.roots[0].lo",
           "kind": "typed-math-leaf",
           "value": "-4"
@@ -341,11 +326,6 @@
           "path": "canonicalResult.primary.roots[0].form",
           "kind": "typed-math-leaf",
           "value": "\\left(\\frac{1}{2}\\right)\\left(-1+\\left(-1\\right)\\left(\\left(21\\right)^{\\frac{1}{2}}\\right)\\right)"
-        },
-        {
-          "path": "canonicalResult.primary.roots[1].polynomial",
-          "kind": "typed-math-leaf",
-          "value": "-5+r_{2}+\\left(r_{2}\\right)^{2}"
         },
         {
           "path": "canonicalResult.primary.roots[1].lo",

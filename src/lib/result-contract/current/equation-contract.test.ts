@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { validateCanonicalResultDocument } from './index';
-import { doc, equationFixtures, iRoot, interval, m, sqrt2 } from './equation-fixtures.test-support';
+import { doc, equationFixtures, iPolynomial, iRoot, interval, m, sqrt2, sqrt2Polynomial } from './equation-fixtures.test-support';
 
 // Equation outcomes' binding and assumption rules, carried over from the retired V6 suite (CANONICAL-RESULT-RETIREMENT1).
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -39,9 +39,8 @@ describe('current contract: Equation outcomes', () => {
 
   it('enforces binding: fresh binders and parameters, case conditions on parameters, free targets', () => {
     rejected(doc({ kind: 'empty' }, { roots: [{ ...sqrt2, symbol: 'x' }] }), /fresh/);
-    rejected(doc({ kind: 'empty' }, { roots: [sqrt2, { ...iRoot, symbol: 'r_1' }] }), /fresh/);
-    rejected(doc({ kind: 'empty' }, { roots: [{ ...sqrt2, polynomial: m(['Add', ['Power', 'r_1', 2], ['Rational', -1, 2]]) }] }), /integer coefficients/);
-    rejected(doc({ kind: 'empty' }, { roots: [{ ...sqrt2, lo: m(['Sqrt', 2]) }] }), /rational constants/);
+    rejected(doc({ kind: 'empty' }, { polynomials: [sqrt2Polynomial], roots: [sqrt2, { ...iRoot, symbol: 'r_1' }] }), /fresh/);
+    rejected(doc({ kind: 'empty' }, { polynomials: [sqrt2Polynomial], roots: [{ ...sqrt2, lo: m(['Sqrt', 2]) }] }), /rational constants/);
     const periodic = clone(equationFixtures.periodic);
     (periodic.primary.outcome as { set: { integerParameters: string[] } }).set.integerParameters = ['x'];
     rejected(periodic, /fresh/);
@@ -56,13 +55,34 @@ describe('current contract: Equation outcomes', () => {
     rejected(doc({ kind: 'solved', set: { kind: 'intervals', variables: ['x'], intervals: [{ ...interval(null, 1), loClosed: true }] } }), /Infinite ends/);
   });
 
+  it('takes one list of polynomials only: each once, in the order of the roots, in plain integers, all of them used (EQUATION-TIDY2)', () => {
+    const other = { ...sqrt2, symbol: 'r_3', lo: m(-2), hi: m(-1), form: m(['Negate', ['Sqrt', 2]]) };
+    // As JSON, so that a value left out is a key left out.
+    const answer = (polynomials: unknown, ...places: unknown[]) => clone(doc({ kind: 'empty' }, {
+      polynomials, roots: [sqrt2, iRoot, other].map((r, i) => ({ ...r, polynomial: places[i] })),
+    } as never));
+    valid(answer([sqrt2Polynomial, iPolynomial], 0, 1, 0));
+    valid(answer([sqrt2Polynomial, iPolynomial], 0, 0, 1));
+    const next = /not the next of the list/;
+    rejected(answer([sqrt2Polynomial, iPolynomial], 1, 0, 0), next);
+    for (const place of [2, -1, 0.5, '0', null, undefined, m(['Add', ['Power', 'r_1', 2], -2])]) rejected(answer([sqrt2Polynomial, iPolynomial], 0, place, 1), place === undefined ? /binder keys/ : next);
+    rejected(answer(undefined, 0, 0, 0), next);
+    rejected(answer([sqrt2Polynomial], 0, 1, 0), next);
+    rejected(answer([sqrt2Polynomial, iPolynomial], 0, 0, 0), /belongs to no root/);
+    rejected(answer([sqrt2Polynomial, [...sqrt2Polynomial]], 0, 1, 0), /stored twice/);
+    for (const list of [[], {}, 'x']) rejected(answer(list, 0, 0, 0), /empty or not a list/);
+    for (const p of [['1'], [], ['1', '0'], ['-1', '0', '-1']]) rejected(answer([sqrt2Polynomial, p], 0, 1, 0), /positive degree and a positive last/);
+    for (const c of ['+1', '01', '-0', '', ' 1', '1.0', '1e0', 1, null]) rejected(answer([sqrt2Polynomial, [c, '0', '1']], 0, 1, 0), /plain integer/);
+    rejected(answer([sqrt2Polynomial, '101'], 0, 1, 0), /plain integer/);
+  });
+
   it('accepts assumptions on parameters only (EQUATION-ADOPTION1), orders over ℝ only', () => {
     const lt = { op: 'lt' as const, lhs: m(0), rhs: m('a') };
     valid(doc({ kind: 'empty' }, { parameters: ['a'], assumptions: [lt] }));
     rejected(doc({ kind: 'empty' }, { parameters: ['a'], assumptions: [] }), /non-empty/);
     rejected(doc({ kind: 'empty' }, { assumptions: [lt] }), /non-empty list on parameters/);
     rejected(doc({ kind: 'empty' }, { parameters: ['a'], assumptions: [{ ...lt, rhs: m('x') }] }), /scope/);
-    rejected(doc({ kind: 'empty' }, { parameters: ['a'], roots: [sqrt2], assumptions: [{ ...lt, rhs: m('r_1') }] }), /scope/);
+    rejected(doc({ kind: 'empty' }, { parameters: ['a'], polynomials: [sqrt2Polynomial], roots: [sqrt2], assumptions: [{ ...lt, rhs: m('r_1') }] }), /scope/);
     rejected(doc({ kind: 'empty' }, { domain: 'complex', parameters: ['a'], assumptions: [lt] }), /real only/);
     valid(doc({ kind: 'empty' }, { domain: 'complex', parameters: ['a'], assumptions: [{ ...lt, op: 'ne' }] }));
     rejected(doc({ kind: 'empty' }, { parameters: ['a'], assumptions: [{ ...lt, op: 'gt' } as never] }), /Invalid assumption/);

@@ -144,7 +144,7 @@ const allGoldenCases: GoldenCase[] = [
     mode: 'new-equation',
     rows: ['\\sin(x+y)=x', '\\cos(x-y)=y'],
     targets: ['x', 'y'],
-    expected: { kind: 'success', title: 'Equation', presentedText: '(x, y) ≈ (0.935082, 0.998020)\n  the solution of y = cos(x - y), sin(y + x) = x with 5/6 ≤ x ≤ 1, 7/8 ≤ y ≤ 10/9' },
+    expected: { kind: 'success', title: 'Equation', presentedText: '(x, y) ≈ (0.935082, 0.998020)\n  the solution of y = cos(x - y), sin(x + y) = x with 5/6 ≤ x ≤ 1, 7/8 ≤ y ≤ 10/9' },
   },
   {
     // EQUATION-SEMIALGEBRAIC1 PR A: a region in two unknowns, Reduce-style cells with closed-form bounds.
@@ -203,7 +203,7 @@ const allGoldenCases: GoldenCase[] = [
     mode: 'new-equation',
     rows: ['\\left|x^2+x-2\\right|=3'],
     targets: ['x'],
-    expected: { kind: 'success', title: 'Equation', presentedText: 'x = (-1 - √21)/2\nx = (√21 - 1)/2' },
+    expected: { kind: 'success', title: 'Equation', presentedText: 'x = (-1 - √21)/2\nx = (-1 + √21)/2' },
   },
   {
     id: 'new-equation-range-impossibility',

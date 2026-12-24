@@ -10,3 +10,6 @@ pub mod input;
     reason = "one module per TypeScript file: `service/service.ts` is `service::service`"
 )]
 pub mod service;
+
+#[cfg(test)]
+mod large_answer_tests;
