@@ -15,7 +15,7 @@
 | Check | Result |
 | --- | --- |
 | Tests this change selects | 103 unit and 170 page tests passed, and 91 Guide tests. Notebook's and Integration's full suites are left to CI; their tests that name a link passed |
-| Browser, Chromium | 116 tests: every Guide spec, all four Equation specs, security policy, offline use, canaries, History |
+| Browser, Chromium | 114 tests: every Guide spec, all four Equation specs, security policy, offline use, canaries, History |
 | Control census | at 1280 pixels and on a 360 px touch phone: every drawn control is listed, and every listed one is drawn |
 | Pictures of the built pages | Equation, Graphing, Integration, History, Settings and Notebook's File view at 1280 and 390 pixels; nothing runs off the page |
 | Type check, lint, 16 static checks | clean |
