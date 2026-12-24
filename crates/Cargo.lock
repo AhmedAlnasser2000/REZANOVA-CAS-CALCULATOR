@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "rezanova-bench"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+ "rezanova-contract",
+ "rezanova-equation",
+ "rezanova-graph",
+]
+
+[[package]]
 name = "rezanova-bigint"
 version = "0.1.0"
 
@@ -85,12 +95,4 @@ dependencies = [
  "rezanova-bigint",
  "rezanova-contract",
  "rezanova-integration",
-]
-
-[[package]]
-name = "rezanova-spike"
-version = "0.1.0"
-dependencies = [
- "rezanova-bigint",
- "rezanova-equation",
 ]

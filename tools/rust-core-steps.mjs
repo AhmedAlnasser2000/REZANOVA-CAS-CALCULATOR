@@ -9,7 +9,7 @@ import { buildEnv, crates, harnessEnv, harnessFile, root, wasmFile } from './was
 const node = process.execPath;
 const simd = buildEnv('simd');
 const harness = harnessEnv('plain'), harnessSimd = harnessEnv('simd');
-const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph-wasm', '--lib'];
+const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bench', '-p', 'rezanova-bigint-check', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph-wasm', '--lib'];
 // Integration's test-only harness module (PORT1 G5), built into its own target directory.
 const HARNESS_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-integration-wasm', '--lib', '--features', 'harness'];
 const PARITY = 'tools/integration-port/wasm-parity.mjs';
@@ -65,6 +65,7 @@ export const steps = [
     ['policy tests', node, ['--test', 'tools/rust-core-policy.test.mjs'], root],
     ['gate tests', node, ['--test', 'tools/rust-core-gate.test.mjs'], root],
     ['policy', node, ['tools/rust-core-policy.mjs'], root],
+    ['core benchmark rules tests', node, ['--test', 'tools/core-bench.test.mjs'], root],
     ['Graphing kernel rules tests', node, ['--test', 'tools/graph-kernel-rules.test.mjs'], root],
     ['Graphing kernel modules', node, ['tools/graph-kernel-modules.mjs'], root],
     ['toolchain', 'rustc', ['--version'], crates],
@@ -75,7 +76,7 @@ export const steps = [
   ...on(WP, ['clippy (wasm32)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates]),
   ...on(WS, ['clippy (wasm32 SIMD)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates, simd]),
   ...on(N64, ['tests (64-bit digits)', 'cargo', ['test', '--workspace', ...INTEGRATION_CRATES.flatMap((c) => ['--exclude', c])], crates]),
-  ...on(N32, ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph', '-p', 'rezanova-graph-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates]),
+  ...on(N32, ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bench', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph', '-p', 'rezanova-graph-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '--features', 'rezanova-bigint/limb32'], crates]),
   ...on(N64, ['Integration tests, optimized (64-bit digits)', 'cargo', INTEGRATION_TESTS, crates]),
   ...on(N32, ['Integration tests, optimized (32-bit digits)', 'cargo', [...INTEGRATION_TESTS, '--features', 'rezanova-bigint/limb32'], crates]),
   ...on(N64, ['Equation vectors, optimized (64-bit digits)', 'cargo', [...EQUATION_VECTORS, ...VECTORS_ONLY], crates]),

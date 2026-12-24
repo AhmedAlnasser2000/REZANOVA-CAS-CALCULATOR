@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "limitMs": 5000,
+ "tooSlow": [
+  { "id": "adv-domain-003", "ms": null },
+  { "id": "w2-cadspeed-001", "ms": null },
+  { "id": "w2-cadspeed-002", "ms": null },
+  { "id": "w2-cadspeed-003", "ms": null },
+  { "id": "w2-cadspeed-004", "ms": null },
+  { "id": "w2-cadspeed-007", "ms": null },
+  { "id": "w2-cadspeed-008", "ms": 10249 },
+  { "id": "w2e-katsura-6", "ms": 5901 },
+  { "id": "w2e-katsura-7", "ms": null },
+  { "id": "w2e-katsura-8", "ms": null },
+  { "id": "w2e-cyclic-6", "ms": 14800 },
+  { "id": "w2e-cyclic-7", "ms": null },
+  { "id": "w2e-eco-8", "ms": 5849 },
+  { "id": "w2e-noon-5", "ms": null },
+  { "id": "w2e-reimer-5", "ms": null },
+  { "id": "w2e-chandra-7", "ms": null },
+  { "id": "w2e-ipp", "ms": null },
+  { "id": "w2e-d1", "ms": null },
+  { "id": "w2e-bacillus", "ms": 11755 },
+  { "id": "w2e-cyclic-5-c", "ms": 6360 }
+ ]
+}
