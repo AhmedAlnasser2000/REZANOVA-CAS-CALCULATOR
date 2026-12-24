@@ -33,6 +33,10 @@ export const CARGO_FUZZ_INSTALL_COMMAND = 'cargo install cargo-fuzz --version 0.
 export const FUZZ_REPLAY_COMMAND = 'node tools/fuzz-replay.mjs --sample 8';
 export const FUZZ_WEEKLY_COMMAND = 'node tools/fuzz-replay.mjs --fuzz 1800 --sample 8';
 
+/** The proofs about our numerics (docs/architecture/numerics/n0-spec.md §4), and the check's own planted mistakes. */
+export const PROOFS_COMMAND = 'node tools/proofs-check.mjs';
+export const PROOFS_FAULTS_COMMAND = 'node tools/proofs-check.mjs --faults';
+
 const ZIZMOR_PIN = /^zizmor==\d+\.\d+\.\d+( --hash=sha256:[0-9a-f]{64})+$/u;
 
 /** Where a workflow runs the command as a whole line (`run: x`, or a line of a `run: |` block), or -1. */
@@ -155,6 +159,11 @@ export function assertSupplyChain({
   }
 
   // --- every pull request
+  const proofsJob = job(ciWorkflow, 'proofs');
+  if (proofsJob === null) throw new Error('CI workflow must have a proofs job');
+  for (const command of [PROOFS_COMMAND, PROOFS_FAULTS_COMMAND]) {
+    if (commandIndex(proofsJob, command) < 0) throw new Error(`CI proofs job must run ${command}`);
+  }
   const lintJob = job(ciWorkflow, 'workflow-lint');
   if (lintJob === null) throw new Error('CI workflow must have a workflow-lint job');
   if (commandIndex(lintJob, WORKFLOW_LINT_COMMAND) < 0) throw new Error(`CI workflow-lint job must run ${WORKFLOW_LINT_COMMAND}`);
@@ -172,7 +181,8 @@ export function supplyChainFixture(packageCommand) {
     packageCommand,
     ciWorkflow: [
       'jobs:', '  workflow-lint:', `      - run: ${WORKFLOW_LINT_COMMAND}`, '  ci-linux:', '      - run: true',
-      '  fuzz-replay:', `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`, `      - run: ${FUZZ_REPLAY_COMMAND}`, '',
+      '  fuzz-replay:', `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`, `      - run: ${FUZZ_REPLAY_COMMAND}`,
+      '  proofs:', `      - run: ${PROOFS_COMMAND}`, `      - run: ${PROOFS_FAULTS_COMMAND}`, '',
     ].join('\n'),
     releaseWorkflow: [
       'permissions:',

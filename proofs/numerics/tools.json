@@ -1,0 +1,19 @@
+{
+  "comment": "The outside tools that check our proofs, at fixed versions. Downloaded by tools/proofs-check.mjs, never saved in the repository, never shipped (docs/architecture/numerics/n0-spec.md §2). Mathlib and its packages are pinned in lake-manifest.json.",
+  "lean": {
+    "version": "4.36.0",
+    "url": "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst",
+    "sha256": "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb",
+    "folder": "lean-4.36.0-linux"
+  },
+  "aeneas": {
+    "version": "nightly-2026.12.24-e70d34e",
+    "url": "https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.12.24-e70d34e/aeneas-linux-x86_64.tar.gz",
+    "sha256": "f23699501b10209661fd5f21882d1d51f474cb82cee581a7829e5e7ebeff2607"
+  },
+  "rust": {
+    "comment": "Charon, the front end inside the Aeneas release, reads our code with this compiler. Our own pinned compiler is unchanged.",
+    "toolchain": "nightly-2026-11-25",
+    "components": ["rustc-dev", "llvm-tools", "rust-src"]
+  }
+}

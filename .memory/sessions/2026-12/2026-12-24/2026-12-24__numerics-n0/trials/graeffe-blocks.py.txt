@@ -1,0 +1,98 @@
+"""How long are the blocks of similar-size coefficients, Graeffe step by step? A study for notes only.
+P1(x^2) = P(x)P(-x) = E^2 - x O^2, with E and O the even and odd parts, in balls of p bits (python-flint's arb).
+A block is a run of coefficients that fits in H bits after one common scaling x -> 2^s x. A product term counts as
+needed when it reaches the window of p + log2(n) bits under the largest term of its sum."""
+import sys, time, random
+import numpy as np
+from flint import fmpz, fmpz_poly, arb, arb_poly, ctx, fmpz_mpoly_ctx, Ordering
+random.seed(1)
+
+def curve(d, bits=8):
+    """The discriminant in y of a random dense curve of degree d: degree d(d-1), by one evaluation at x = 2^k."""
+    k = (2*d-1)*(bits+6) + 200
+    X = fmpz(1) << k
+    r = lambda: random.randint(-2**bits, 2**bits)
+    f = fmpz_poly([sum((r() * X**i for i in range(d-j+1)), fmpz(0)) for j in range(d+1)])
+    D = f.resultant(f.derivative()) // f[d]
+    out = []; half = X >> 1
+    while D != 0:
+        c = D % X
+        if c >= half: c -= X
+        out.append(c); D = (D - c) // X
+    return fmpz_poly(out)
+def check():
+    """The evaluation trick against FLINT's own bivariate discriminant, on a curve of degree 5."""
+    d = 5; c = fmpz_mpoly_ctx.get(('x', 'y'), Ordering.lex); X = fmpz(1) << 300
+    co = {(i, j): random.randint(-9, 9) or 1 for j in range(d+1) for i in range(d-j+1)}
+    D = c.from_dict(co).discriminant('y'); f = fmpz_poly([sum((v*X**i for (i, j), v in co.items() if j == q), fmpz(0)) for q in range(d+1)])
+    value = sum((v*X**e[0] for e, v in D.to_dict().items()), fmpz(0)); mine = f.resultant(f.derivative()) // f[d]
+    assert abs(value) == abs(mine) and value != 0; print('construction checked against FLINT on a degree-5 curve')
+def mignotte(n, a): p = [0]*(n+1); p[n] = 1; p[0] -= 1; p[1] += 2*a; p[2] -= a*a; return fmpz_poly(p)
+def wilkinson(n):
+    p = fmpz_poly([1])
+    for i in range(1, n+1): p *= fmpz_poly([-i, 1])
+    return p
+def dense(n, bits): return fmpz_poly([random.randint(-2**bits, 2**bits) | 1 for _ in range(n+1)])
+
+def top(x):
+    """The position of the top bit of |x|, or None for an exact zero."""
+    m = x.mid() if x.mid() != 0 else x.rad()
+    if m == 0: return None
+    a, e = m.man_exp(); return int(e) + int(abs(a)).bit_length()
+def tops(P, start):
+    t = [top(P[i]) for i in range(start, P.degree()+1, 2)]
+    return np.array([np.nan if v is None else float(v) for v in t])
+
+def block_lengths(t, p, H):
+    """For each coefficient, the length of its block (greedy, after one common scaling of the whole part)."""
+    idx = np.arange(len(t)); ok = ~np.isnan(t); length = np.ones(len(t));
+    if ok.sum() < 2: return length
+    a, b = idx[ok][0], idx[ok][-1]; u = t - (t[b]-t[a])/(b-a)*idx
+    start, high, low = a, u[a], u[a]
+    for i in range(a, len(t)+1):
+        if i < len(t) and not ok[i]: continue
+        if i == len(t) or max(high, u[i]) - min(low, u[i]) + p > H:
+            length[start:i] = i-start
+            if i == len(t): break
+            start, high, low = i, u[i], u[i]
+        high, low = max(high, u[i]), min(low, u[i])
+    return length
+
+def study(A, p, H):
+    """One Graeffe step: needed products, all products, and needed ones in blocks of 32, 64 and 128 terms or more."""
+    parts = []
+    for s in (0, 1):
+        t = tops(A, s); L = block_lengths(t, p, H); i, j = np.triu_indices(len(t)); w = t[i]+t[j]; g = ~np.isnan(w)
+        parts.append(((i+j+s)[g], w[g], np.minimum(L[i], L[j])[g]))
+    k, w, m = (np.concatenate(x) for x in zip(*parts))
+    best = np.full(k.max()+1, -np.inf); np.maximum.at(best, k, w)
+    need = w > best[k] - p - np.log2(A.degree()+1)
+    return np.array([need.sum(), len(k), *[(m[need] >= L).sum() for L in (32, 64, 128)]], float)
+
+# The bigint session's figures (measurements.md): ns per product by words, for today's BigInt and for its variant A,
+# and how many times faster one big product is than variant A, by block length.
+TODAY, SMALL = {2: 89.8, 8: 320.1}, {2: 11.7, 8: 163.4}
+def run(name, P, p, steps, H, show=False):
+    ctx.prec = p; A = arb_poly(P); rows = []
+    for k in range(steps):
+        rows.append(study(A, p, H))
+        M = arb_poly([(-1)**i * A[i] for i in range(A.degree()+1)]); Q = A*M
+        A = arb_poly([Q[2*i] for i in range(A.degree()+1)])
+    R = np.array(rows); T = R.sum(0)
+    print(f"{name:<24}| {P.degree():>4} | {p:>3} | {H:>4} | {T[0]/1e6:5.2f} of {T[1]/1e6:4.2f} | {100*T[2]/T[0]:3.0f} | {100*T[3]/T[0]:3.0f} | {100*T[4]/T[0]:3.0f}")
+    if show:
+        for a, b in ((0, 4), (4, 8), (8, 12), (12, 23)):
+            S = R[a:b].sum(0); print(f"      steps {a+1:>2}-{b:<2}: needed {S[0]/1e3:6.0f}k, in blocks of 32+ {100*S[2]/S[0]:3.0f}%, 64+ {100*S[3]/S[0]:3.0f}%, 128+ {100*S[4]/S[0]:3.0f}%")
+        W = p//64; rest = T[0]-T[3]
+        print(f"      outside blocks of 64+: {rest/1e3:.0f}k products = {rest*TODAY[W]/1e6:.1f} ms with today's BigInt, {rest*SMALL[W]/1e6:.1f} ms with variant A; everything by variant A: {T[0]*SMALL[W]/1e6:.1f} ms")
+if __name__ == '__main__':
+    t0 = time.time()
+    check()
+    big = curve(30); print('degree-30 curve: degree', big.degree(), 'height', max(abs(int(c)) for c in big.coeffs()).bit_length(), 'bits,', round(time.time()-t0, 1), 's')
+    P = {'curve, centre 0': big, 'curve, centre 1': big(fmpz_poly([1, 1])), 'curve of degree 16': curve(16),
+         'dense, 1000 bits': dense(870, 1000), 'Wilkinson 200': wilkinson(200), 'Mignotte 128, 512 bits': mignotte(128, (1 << 256)+1)}
+    print('polynomial              | deg  | p   | H    | needed (millions) | % in blocks of 32+ | 64+ | 128+')
+    for name, q in P.items():
+        for p, H in ((128, 896), (128, 256), (512, 2048), (512, 1024)):
+            run(name, q, p, 23, H, show='curve, ' in name and H in (896, 2048))
+    print(round(time.time()-t0, 1), 's')
