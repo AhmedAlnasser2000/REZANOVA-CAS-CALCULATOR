@@ -23,21 +23,21 @@ pub(crate) enum Repr {
     Large { neg: bool, mag: Vec<Limb> },
 }
 
-/// A magnitude borrowed from a `BigInt`: inline digits for small values, a slice for large ones.
+/// A magnitude borrowed from a `BigInt`: inline digits for small values, a slice for large ones. A large magnitude is
+/// never empty, so an empty `large` means the inline digits count.
 pub(crate) struct Mag<'a> {
     inline: [Limb; 2],
     len: usize,
-    is_large: bool,
     large: &'a [Limb],
 }
 
 impl Mag<'_> {
     #[inline]
     pub(crate) fn slice(&self) -> &[Limb] {
-        if self.is_large {
-            self.large
-        } else {
+        if self.large.is_empty() {
             &self.inline[..self.len]
+        } else {
+            self.large
         }
     }
 }
@@ -108,7 +108,6 @@ impl BigInt {
                     Mag {
                         inline,
                         len,
-                        is_large: false,
                         large: &[],
                     },
                 )
@@ -118,7 +117,6 @@ impl BigInt {
                 Mag {
                     inline: [0; 2],
                     len: 0,
-                    is_large: true,
                     large: mag,
                 },
             ),

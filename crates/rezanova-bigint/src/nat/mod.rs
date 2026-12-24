@@ -36,12 +36,9 @@ pub mod toom4;
 /// Removes zero digits from the top.
 #[inline]
 pub fn trim(v: &mut Vec<Limb>) {
-    let mut n = v.len();
-    while n > 0 && v[n - 1] == 0 {
-        n -= 1;
-    }
-    if n < v.len() {
-        v.resize(n, 0);
+    // In words the proof tool (Lean with Aeneas) can read; it compiles to what `last` and `pop` would.
+    while !v.is_empty() && v[v.len() - 1] == 0 {
+        v.resize(v.len() - 1, 0);
     }
 }
 
