@@ -26,10 +26,8 @@ Specification: `docs/architecture/numerics/n0-spec.md`. Kind: `backend`.
 - **Not run here:** the other crates' suites. The workspace file changed, so the pull request's CI runs every crate.
 - **Found on the way:** one expected value in a new test was wrong (the size of 2^64 − 64 bits is 2^58 − 1 words). The code was right.
 
-## Part A, the proof-tool trials: running
+## Part A, the proof-tool trials: done (2026-12-24)
 
-- Four samples, tested numerically first. The exp sample's error is at most 3.78 units over 4,000 inputs, against the claimed 8.
-- **Lean:** Lean 4.36.0 and the ready-built Aeneas (nightly 2026-12-24, with its Charon) run. Mathlib's cache, `cache.mathlib.org`, is blocked by this environment's network rules, so the trial waits for the owner (specification §2 D).
-- **Rocq:** Rocq 9.3.1 with Flocq, CoqInterval, Coquelicot and Gappa 1.8.0 come ready-built from the Nix cache, pinned to one release. A first bound on e^x checks. The trial is running.
+Results, the session's own checks and the corrections: `proof-tool-trials.md`. The owner allowed `cache.mathlib.org`, and Mathlib's ready-built files came in 37 seconds.
 
 ## Part C: waits for the owner's choice of tool

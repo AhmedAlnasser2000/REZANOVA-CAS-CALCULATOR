@@ -34,10 +34,10 @@ Not in N0: exact numbers, rounding or balls as product code (N1, N2), any change
 |---|---|---|
 | How it works | Translates safe Rust into Lean functions; we prove facts about them | Translates Rust into Rocq |
 | Strength | Its most mature output; Mathlib has real analysis | Flocq, Gappa and CoqInterval for rounding and error bounds |
-| Known weakness | Mathlib has no ready tactic for bounds of exp and sin yet (on its roadmap for late 2026); no early exit from nested loops | hax calls this output experimental |
+| Known weakness | Mathlib's interval tactic covers exp in simple cases, not sin or log (corrected after the trial); no early exit from nested loops | hax calls this output experimental |
 | Seen on 2026-12-24 | Pinned to Lean and Mathlib 4.36.0; its compiler is a dated nightly Rust | Its compiler is a nightly Rust of November 2025 |
 
-If hax cannot translate a sample to Rocq, Aeneas's own Rocq output is tried once in its place.
+If hax cannot translate a sample to Rocq, Aeneas's own Rocq output is tried once in its place. That is what happened, for all four samples (results: `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n0/proof-tool-trials.md`).
 
 **Samples:** the same small Rust files for both, written for the study only.
 
