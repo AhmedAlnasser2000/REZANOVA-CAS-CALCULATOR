@@ -1,6 +1,6 @@
 # W3a: letters in systems, constants beside letters, and conditions as signs
 
-Date: 2026-12-24. Status: **design for the owner's approval. Nothing is built.**
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24 (decisions 9 to 11 below); being built on `claude/w3a`.** The implementation plan is `plan.md` in `.memory/sessions/2026-12/2026-12-24/2026-12-24__w3a/`.
 
 ## Attribution
 - primary_agent: claude
@@ -46,6 +46,9 @@ Of 32 systems with letters, 5 are answered. Of 16 problems with π or √2 besid
 6. **The freeze test's correction** (`claude/freeze-test-fix`) travels in W3a's pull request.
 7. **An outside review for each later gate** (W3b, W3c, W3d); the general handoff covered W3a.
 8. **Standing:** fixes are general; nothing partial is shown; a stop shows its exact reason; no heuristic decides an answer; recorded answers change only after the owner has seen the list.
+9. **One pull request** (in plan mode, "One PR (Recommended)"), pushed after each task.
+10. **The new methods run only where today's routes refuse or stop** ("Only where refused (Recommended)"). A problem answered today keeps its answer, except the conditions of at most 14 problems with two or more letters (decision 5). Not chosen: running them everywhere they help, with a longer list.
+11. **(y + 1)x = s, (x + 1)y = s keeps today's 5 cases** ("Keep 5 cases (Recommended)"). Shortening problems answered today waits for W5.
 
 ## 3. What you will see
 
@@ -56,7 +59,7 @@ Of 32 systems with letters, 5 are answered. Of 16 problems with π or √2 besid
 | x⁵ + ax + b = 0 | refused | 256a⁵ + 3125b⁴ < 0 (three roots); = 0 and a ≠ 0 (x = −5b/(4a) and the other real root); a = 0 and b = 0 (x = 0); > 0 (one root) |
 | x + y = s, xy = p | refused | s² > 4p: the two points ((s ∓ √(s² − 4p))/2, (s ± √(s² − 4p))/2); s² = 4p: (s/2, s/2); s² < 4p: no solution |
 | x + y + z = a, xy + yz + zx = b, xyz = c | stops at the work limit | with Δ = a²b² − 4b³ − 4a³c − 27c² + 18abc: Δ > 0, the 6 orderings of the three real roots of T³ − aT² + bT − c; Δ = 0 and a² ≠ 3b, the 3 orderings of (d, d, a − 2d) with d = (ab − 9c)/(2(a² − 3b)); a² = 3b and a³ = 27c, (a/3, a/3, a/3); Δ < 0, no solution |
-| (y + 1)x = s, (x + 1)y = s | 5 cases | s > −1/4: x = y = (−1 ± √(4s + 1))/2; s = −1/4: x = y = −1/2; s < −1/4: no solution |
+| (y + 1)x = s, (x + 1)y = s | 5 cases, right | unchanged (decision 11; the 3 cases s > −1/4, s = −1/4, s < −1/4 wait for W5) |
 | A = πr², for r | refused | A > 0: r = ±√(A/π); A = 0: r = 0; A < 0: no solution |
 | ax + by = a, bx + ay = b | 4 cases, right | unchanged (a test that joining cases cannot lose the two lines of solutions) |
 
@@ -75,7 +78,7 @@ These forms were derived by hand and checked. The exact text follows from §5 an
 
 ## 5. The work, in five tasks
 
-One pull request, pushed after each task.
+One pull request, pushed after each task. **Every new method below runs only where today's routes refuse or stop at the work limit** (decision 10); the conditions of Task 3 also replace today's bounds where two or more letters meet.
 
 ### Task 1: systems with letters through the decomposition
 
@@ -91,7 +94,7 @@ One pull request, pushed after each task.
   - g = 0 and h = 0, with x kept. If x then occurs in no row, x is free.
 - **Order:** first unknowns whose coefficient is a number, then unknowns whose coefficient holds only letters (fewest factors and lowest degree first). A substitution that would raise another row's degree is left to the decomposition.
 - **Under ∃** the same substitution holds, and it is used there too. Under ∀ it waits for W3c.
-- **Hidden linear equations:** a certified Gröbner basis of the rows, with the letters as variables (W2e's machinery), gives equations that hold for every value of the letters. Those linear in an unknown join the rows: for (y + 1)x = s, (x + 1)y = s it finds x − y = 0.
+- **Hidden linear equations:** a certified Gröbner basis of the rows, with the letters as variables (W2e's machinery), gives equations that hold for every value of the letters. Those linear in an unknown join the rows: for (y + 1)x = s, (x + 1)y = s it would find x − y = 0, but that problem is answered today and keeps its answer (decision 11).
 - **Symmetric unknowns** (Gemini's proposal, owner's decision 4):
   - Detection: every row stays the same when any two unknowns of a block are exchanged. A transposition and a cycle generate all exchanges, so two checks suffice.
   - Each row is rewritten in the elementary symmetric polynomials e₁, …, e_k, by the classical algorithm on leading terms (exact).
