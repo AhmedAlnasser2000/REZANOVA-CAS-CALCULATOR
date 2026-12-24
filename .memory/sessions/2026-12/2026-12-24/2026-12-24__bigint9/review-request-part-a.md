@@ -49,5 +49,5 @@ Please answer with "fine", or with what is wrong or missing.
 | Session | Answer |
 |---|---|
 | Numerics | The code of `shl`, `shr_floor` and `is_even` fits; its proofs for them are ready and pass (2026-12-24). One rewording in `shl` |
-| Integration | waiting |
+| Integration | **Fine.** Checked by reading: nothing is charged unless the whole sum is covered, so stopping points and usage cannot change; an `i64` costs one word on both digit sizes. Nothing there watches single charges or reads the usage in the middle of an operation; its frozen data record totals only. Its open branch `claude/integration-9a` touches neither file (brought by the owner) |
 | Equation | **Fine, on one condition:** the pull request's rust-core checks must pass, because they replay its recorded answers with their work totals on both digit sizes and in both WebAssembly builds. Checked by reading: the fixed sums match the steps; every number up to 2^64 costs one word on both digit sizes; `charge_sum` uses `tick`'s own stop rule and cannot go below zero; calls inside `capped` stop at the same step. Only `profile` looks at single charges, and the short path is off there. No unmerged branch touches these files (brought by the owner) |
