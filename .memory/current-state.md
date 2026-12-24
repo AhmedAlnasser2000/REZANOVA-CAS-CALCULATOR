@@ -231,8 +231,10 @@ Persistence boundary:
 - Since 2026-12-23, by the owner's deliberate exception to the no-shared-math rule, one shared certified-numerics crate: balls with proved error bounds, π, e, log 2 and the elementary functions.
   - Its own session (the numerics session) builds and owns it (owner, 2026-12-24); the Integration session is its first user. It is not built yet. The outside review is in; its milestone is planned next by that session.
   - No workspace builds its own any-precision floats, balls or elementary functions (`AGENTS.md`, **Sharing**).
-- Since 2026-12-24, by the owner's exception, one shared number-theory crate (working name `rezanova-primes`): primality proofs with certificates, factoring, modular roots, sieves and prime counting, quadratic forms, combinatorial integers. The full machinery is built in stages, including parts no workspace uses yet.
-  - Its own session (the primes session) builds and owns it; Equation and Integration are its first users. It is not built yet; its spec comes next (`AGENTS.md`, **Sharing**).
+- Since 2026-12-24, by the owner's exception, one shared number-theory crate, `rezanova-primes`: primality proofs with certificates, factoring, modular roots, sieves and prime counting, quadratic forms, combinatorial integers. The full machinery is built in stages, including parts no workspace uses yet.
+  - Its own session (the primes session) builds and owns it; Equation and Integration are its first users. It is not built yet.
+  - The study (six reference tools run live, an outside review checked point by point) and the owner's decisions are recorded (`AGENTS.md`, **Sharing**; `.memory/research/architecture/primes-findings-2026-12.md`).
+  - The roadmap: `docs/architecture/primes/primes-roadmap.md`, gates P0–P10. The first gate, P0, is planned next with the owner.
 
 App runtime request-building uses narrow public request facades for guided workspaces:
 
