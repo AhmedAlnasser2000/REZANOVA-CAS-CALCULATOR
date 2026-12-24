@@ -1,0 +1,129 @@
+# The Look of Graphing
+
+Date: 2026-12-25. Status: **decided by the owner on 2026-12-25; nothing is built.** This is what GRAPH-E0's rest settled: how the graph, its answer states and its frame look in 2D and 3D, and the order of the work that gets there. The evidence (four specialist studies, their review and the mock sheet) is in E0's dossier, `.memory/sessions/2026-12/2026-12-05/2026-12-05__graph-e0/look-report.md`.
+
+Companion documents: the [roadmap](graphing-roadmap.md), the [outcome ladder](graphing-outcome-ladder.md) and the [motion rules](graphing-motion-rules.md).
+
+## 1. The decisions
+
+| # | Question | Decided |
+| --- | --- | --- |
+| 1 | How loudly proof speaks | **Quiet.** A proved graph carries no mark. Only a doubt is marked, and one muted word under the graph speaks for the rest. |
+| 2 | The mark of an undecided place | **Four corner brackets**, with light lines inside when the place is large. |
+| 3 | Digits on a label | **Six, then more on a click** (sixteen). |
+| 4 | The frame | **One slim bar**, no gaps or boxes; a row's buttons appear when it is pointed at. |
+| 5 | Backgrounds, lines, colours | **Three backgrounds** (Dark, Light, Midnight), a line that is **plain or glowing**, and **eight colours** per background, with a brighter green on dark (§3). |
+| 6 | The grid's strength | **Medium**, and **a setting** with Light, Medium and Strong (§4). The setting is the owner's addition. |
+| 7 | The 3D surface | **Satin**, in the curve's own colour. Matte, metallic and coloured by height stay available. |
+
+## 2. The answer states
+
+The states are the ladder's. Nothing depends on colour alone, a number is cut and never rounded, and a finished picture shows no "≈".
+
+| State | On the graph | Words |
+| --- | --- | --- |
+| all proved | nothing | "Proved", 12 px, muted, in the status line |
+| exact | plain disc | `x = 2√3`; opened: "Exact value." |
+| proved | plain disc | `x = 0.347296…`; opened: "Proved: exactly one root here, and every digit shown is right." |
+| proved count | disc in a 1.5 px ring at the true size, at least 22 px, with the number beside it | "2 roots here"; opened: "Proved: 2 roots in this ring. They may be one double root or two very close ones." |
+| undecided | the curve, inside four corner brackets: 1.5 px, arms 6 px, 4 px clear of the curve, at least 16 px across; past 24 px, light lines at 45° inside | status line: "Proved, except 1 marked place"; opened: "Undecided at this zoom. Nothing outside these marks is missing. Zoom in to look closer." |
+| still working | the curve in full colour at once, no markers; a 2 px line on the top edge | "Checking…" |
+| out of memory | amber brackets with crossed lines | "Memory ran out in 1 marked place. Zoom in there to finish it." |
+| unsupported | nothing | the reason, in the row |
+
+- A count that comes from a complex disc may hold two roots that are not real. It then reads "2 roots, real or complex".
+- Dashes mean asymptotes and edges that are not included, and nothing else. A hidden part of a 3D curve fades to 35%.
+- On a 3D surface the brackets' lines stay fixed to the screen, with a 1.5 px outline.
+- Bracket colours: `#c9d6cf` on Dark, `#c9d6e4` on Midnight, `#36433c` on Light. Amber: `#f2b76f` on Dark and Midnight, `#9a5a00` on Light.
+
+The states themselves come with the kernel. What the interface can do before then is in §6.
+
+## 3. Backgrounds, lines and colours
+
+| Background | Canvas | Replaces |
+| --- | --- | --- |
+| Dark | `#081416` | Technical; Luminous is Dark with the line set to Glow |
+| Light | `#f4f0e6` | Paper |
+| Midnight | `#071523` | Aurora |
+
+A saved graph keeps its background and its line finish: the four stored theme names map onto these. The line is 2.25 px in every renderer. **Glow** is one 3 px blur for every curve and works on all three backgrounds.
+
+| | blue | orange | green | pink | yellow | violet | cyan | grey |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Dark and Midnight | `#aebdff` | `#e66700` | `#05d372` | `#b764a5` | `#ffe806` | `#895fff` | `#78fff2` | `#98918b` |
+| Light | `#1e57ff` | `#913a00` | `#2f9a6a` | `#db53a7` | `#9e8700` | `#4800a2` | `#015463` | `#35342d` |
+
+- **Why the dark set changed.** The first proposal's green (`#289666`) looked dull. With the other seven colours fixed, no clearly brighter green keeps its distance from them, so all eight were searched together, each held inside its own name, on a fixed grid and then in fixed steps (no randomness).
+- **How far apart they are.** The distance is CAM02-UCS, the smallest over normal sight and full red-, green- and blue-blindness (Machado's simulation), as in Petroff 2024. The closest pair is 17.2 on Dark and 18.8 on Light. Petroff's own sets have 18.1 for eight colours and 16.2 for ten. The first proposal had 18.3 and today's five colours have 2.8. A green of medium brightness (`#00ae67`) would have kept 18.0 and still looked dull beside the others.
+- **Contrast with the canvas:** at least 4.5:1 on Dark and Midnight (the green went from 5.0 to 9.4), and at least 3.1:1 on Light.
+- From the ninth curve the colours repeat, and each curve's name is printed at its end.
+- "Accessible colors" no longer changes the curves, because the set is safe by default.
+- These are computed values. No colour-blind reader has tested them yet.
+
+## 4. The grid
+
+A setting named **Grid** with three strengths. It opens on Medium. Each value is the opacity of the major and minor lines.
+
+| | Light | Medium | Strong |
+| --- | --- | --- | --- |
+| Dark and Midnight (white) | 0.12 / 0.06 | **0.16 / 0.08** | 0.35 / 0.12 |
+| Light (`#141e1a`) | 0.15 / 0.075 | **0.20 / 0.10** | 0.44 / 0.15 |
+
+- It stands with the grid's other controls: the kind, major lines, minor lines and axis numbers, which stay as they are.
+- It is the person's own setting: it is remembered and holds for every graph, 2D and the 3D floor alike. (Claude's default, for the owner to correct; the alternative is to save it with each graph, as the theme is today.)
+- At every strength a step of 1 or 5 is divided by five and a step of 2 by four, so that the minor lines pass through the whole numbers; the lines sit on device pixels. Today a step of 2 is divided by five, and its minor lines (0.4, 0.8, 1.2) miss them.
+
+## 5. The frame and the 3D surface
+
+- **Frame:** no gaps or cards, 1 px dividers; toolbar 44 px, status line 24 px. The graph goes from 47% to 55% of a 1440 × 900 window. The tab strip above belongs to another project and stays.
+- **Rows:** at least 48 px; the eye and "⋯" on hover, focus or selection, and always on touch.
+- **Surface:** the curve's own colour; satin is roughness 0.38 with reflections at 0.12. The floor stands at the bottom of the view box, with numbers on the nearest edges.
+
+## 6. The order of the work
+
+**First, what is untrue or broken** (the owner chose this order on 2026-12-25: the mock sheets, then these). Size is small, medium or large.
+
+| # | Change | Needs | Size |
+| --- | --- | --- | --- |
+| 1 | 3D: a picked point's height is computed from the formula; nothing is printed where it disagrees with the drawn surface | interface | small |
+| 2 | A click on a named point keeps the point and its name; a free trace shows the shortest decimal inside the clicked pixel | interface | medium |
+| 3 | The PROVED and VERIFIED pills go, and so does "≈" beside a proved value | interface | small |
+| 4 | The colour-blind phase map becomes a closed ring (`#e8b019`, `#f4f1ea`, `#3f7fe0`, `#1b2430` at 0, π/2, π, 3π/2), so it draws no false cut | interface | small |
+| 5 | Axis numbers are no longer cut or struck through, stay in view, and match the step | interface | small, then medium |
+| 6 | Typing `x^2-4` gives x² − 4 | the shared editor: the owner's decision, with the input session | small |
+| 7 | "Enter an expression" shows only when every row is empty; each message says what is wrong and what to do | interface | small |
+| 8 | On Paper, open points are filled with the canvas colour and every label is readable | interface | small |
+| 9 | Five plain defects: the switch over the panel's title, the phone menu, the phone strip, the focus outline, the dead 3D button on complex maps | interface | small |
+| 10 | The 3D sky light points up | interface | small |
+| 11 | Even dashes (8 on, 6 off, along the curve) and one stroke width in every renderer | interface | medium |
+| 12 | No false walls on `z = tan x`, no torn edge on a half-sphere | kernel | large |
+| 13 | No false corner on `sin(1/x)`; doubt marked in its place | kernel | large |
+
+**Then, the look and the handling.** All interface work unless stated.
+
+| # | Change | Size |
+| --- | --- | --- |
+| 14 | 3D handling: a plain left drag turns, right drag moves, the wheel zooms to the surface under the pointer; arrows, +, − and Home | medium |
+| 15 | 2D: +, − and Home in the corner and on the keys; arrows pan; Fit frames the curves | medium |
+| 16 | The grid of §4, with its setting | small |
+| 17 | The frame of §5 | medium |
+| 18 | The rows of §5 | medium |
+| 19 | Markers shown without a click on the row being edited; a kind is hidden when its markers are closer than 12 px | medium |
+| 20 | Analyze docked beside the graph (300 px), one line per point, no duplicates | medium |
+| 21 | 3D view box with a height range; "Fit height" shows its factor. A proved cut edge needs the kernel | medium |
+| 22 | 3D axis numbers and letters; the floor at the bottom of the box | medium |
+| 23 | The 3D surface of §5; "Lines: Mesh, Contours, None" in place of Wireframe | medium |
+| 24 | The backgrounds, lines and eight colours of §3 | small |
+| 25 | One View panel for everything about appearance; eight controls on the bar | medium |
+| 26 | Keyboard tracing starts at the visible point nearest the centre; Up and Down change curve | small |
+
+**With the kernel (K5 and K6):** the states of §2 other than "still working" and "unsupported", on 2D curves and on 3D surfaces.
+
+Smaller items, unordered: one system of text sizes (16, 14, 12), corners (4, 8) and heights (32, 40); panels that open in 250 ms and close in 167 ms; tooltips on every icon; axis numbers and size lines on complex maps; the 3D key light on the camera; "See through" for surfaces.
+
+## 7. Open, for the owner
+
+1. **Exponent typing** (item 6). Today's behaviour is a recorded choice of the shared editor (EDITOR-KEYFLOW1): the caret stays in the exponent, so that `x^12` works. The proposal keeps that and lets `+`, `−` and `=` leave the exponent, unless they come first.
+2. **When "Checking…" appears.** Today a status label waits 120 ms, on purpose (motion rules §6). The studies propose 0.5 s to 1 s, so that short work shows nothing.
+3. **The slider row.** A compact row is a recorded candidate whose start the owner reserved (roadmap §2.3).
+4. **A light background inside a dark page.** Light looks like a cut-out unless the page around it is light too.
