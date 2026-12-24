@@ -51,7 +51,7 @@ integer32.integers.one | BigInt32.one_fact | Classical.choice, Quot.sound, prope
 integer32.integers.from_i64 | BigInt32.from_i64_fact | Quot.sound, propext | always
 integer32.integers.copy | BigInt32.clone_fact | Classical.choice, Quot.sound, propext | always
 integer32.integers.is_zero | BigInt32.is_zero_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
-integer32.integers.is_odd | BigInt32.is_odd_fact | Classical.choice, Quot.sound, integer32.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand, propext | BigInt32.AndOnReference, BigInt32.Fine
+integer32.integers.is_odd | BigInt32.is_odd_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.signum | BigInt32.signum_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.bit_len | BigInt32.bit_len_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.trailing_zeros | BigInt32.trailing_zeros_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
@@ -59,14 +59,14 @@ integer32.integers.equal | BigInt32.eq_fact | Classical.choice, Quot.sound, prop
 integer32.integers.compare | BigInt32.cmp_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.shl | BigInt32.shl_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine, LE.le
 integer32.integers.shr_floor | BigInt32.shr_floor_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
-BigInt32.ops | BigInt32.step_b1 | Classical.choice, Quot.sound, integer32.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand, propext | BigInt32.AndOnReference
+BigInt32.ops | BigInt32.step_b1 | Classical.choice, Quot.sound, propext | always
 BigInt32.val | BigInt32.stored_once | Classical.choice, Quot.sound, propext | BigInt32.Fine, Eq
 integer64.integers.zero | BigInt64.zero_fact | Classical.choice, Quot.sound, propext | always
 integer64.integers.one | BigInt64.one_fact | Classical.choice, Quot.sound, propext | always
 integer64.integers.from_i64 | BigInt64.from_i64_fact | Quot.sound, propext | always
 integer64.integers.copy | BigInt64.clone_fact | Classical.choice, Quot.sound, propext | always
 integer64.integers.is_zero | BigInt64.is_zero_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
-integer64.integers.is_odd | BigInt64.is_odd_fact | Classical.choice, Quot.sound, integer64.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand, propext | BigInt64.AndOnReference, BigInt64.Fine
+integer64.integers.is_odd | BigInt64.is_odd_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.signum | BigInt64.signum_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.bit_len | BigInt64.bit_len_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.trailing_zeros | BigInt64.trailing_zeros_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
@@ -74,5 +74,5 @@ integer64.integers.equal | BigInt64.eq_fact | Classical.choice, Quot.sound, prop
 integer64.integers.compare | BigInt64.cmp_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.shl | BigInt64.shl_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine, LE.le
 integer64.integers.shr_floor | BigInt64.shr_floor_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
-BigInt64.ops | BigInt64.step_b1 | Classical.choice, Quot.sound, integer64.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand, propext | BigInt64.AndOnReference
+BigInt64.ops | BigInt64.step_b1 | Classical.choice, Quot.sound, propext | always
 BigInt64.val | BigInt64.stored_once | Classical.choice, Quot.sound, propext | BigInt64.Fine, Eq
