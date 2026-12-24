@@ -34,9 +34,31 @@ export interface EquationRequest {
   problem?: CanonicalEquationProblem;
 }
 
-interface EquationPresentationRow { role: 'assumption' | 'solution' | 'case' | 'definition' | 'message'; depth: number; latex: string; text: string }
+export interface EquationPresentationRow {
+  role: 'assumption' | 'solution' | 'case' | 'definition' | 'message';
+  depth: number;
+  latex: string;
+  text: string;
+  /** The named polynomial it mentions (its place in `polynomials`), and where in `latex` the name stands. */
+  name?: { polynomial: number; start: number; end: number };
+}
+/**
+ * A polynomial that the rows mention by its name, such as p₁, written once at the end of the answer (EQUATION-TIDY2).
+ * `name` (p₁) and `head` (p₁(x)) are LaTeX. A term is its sign, the digits in front, and the rest in LaTeX.
+ */
+export interface EquationNamedPolynomial {
+  name: string;
+  nameText: string;
+  head: string;
+  degree: number;
+  /** Very long: the page shows its degree, and its terms on demand. */
+  folded: boolean;
+  terms: (readonly [sign: '+' | '-', digits: string, rest: string])[];
+}
 export interface EquationPresentationSnapshot {
   rows: EquationPresentationRow[];
+  /** Absent when no row mentions one. */
+  polynomials?: EquationNamedPolynomial[];
   copyLatex: string;
   plainText: string;
   fallback: boolean;

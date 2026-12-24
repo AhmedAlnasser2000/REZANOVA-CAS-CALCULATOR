@@ -10,6 +10,7 @@
 //! engine's own work and allocation (spec §5: not compared). A run on a route not ported yet answers PORT1's
 //! "Not solved by the Rust engine yet.".
 
+use rezanova_contract::document::TOO_LARGE_TITLE;
 use rezanova_contract::json::Json;
 
 use crate::core::decide::decide_equation;
@@ -36,6 +37,8 @@ pub const INVALID_REQUEST: &str =
 enum Failure {
     Input(String, Vec<RowNote>),
     Core(EqError),
+    /// An answer over a size bound, and what the page says about it.
+    TooLarge(String),
     Message(String),
 }
 
@@ -58,6 +61,7 @@ impl From<ResultError> for Failure {
     fn from(e: ResultError) -> Self {
         match e {
             ResultError::Core(e) => Failure::Core(e),
+            ResultError::TooLarge(m) => Failure::TooLarge(m),
             ResultError::Authority(m) | ResultError::Other(m) => Failure::Message(m),
         }
     }
@@ -176,6 +180,7 @@ pub fn execute_equation_with(request: &Json, on_preview: &mut dyn FnMut(&Json), 
                     e.reason,
                     store.ctx.refutation(),
                 ),
+                Failure::TooLarge(m) => failed(request, &m, Some(TOO_LARGE_TITLE), None, ctx),
                 Failure::Message(m) => failed(request, &m, None, None, ctx),
             }
         }
@@ -218,6 +223,7 @@ fn run(
                     code: Code::Resource(_),
                     ..
                 })
+                | Failure::TooLarge(_)
                 | Failure::Message(_),
             ) => {}
             Err(other) => return Err(other),

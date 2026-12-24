@@ -3,7 +3,8 @@
 
 //! The Equation read model (port of `src/lib/symbolic-engine/equation/result-read.ts`): a document read back into core
 //! values in a given store. Root binders are matched exactly: a real binder must isolate exactly one real root of its
-//! (minimal) polynomial between its rational bounds; a complex binder must carry the canonical isolation disk of one
+//! (minimal) polynomial, which stands once in the document's list ([`crate::stored_polynomials`]), between its rational
+//! bounds; a complex binder must carry the canonical isolation disk of one
 //! root. Reading builds nodes in the store, as TypeScript's does, in the same order.
 //!
 //! An isolated real root is read back through its certificate (`certifyIsolated`, W0C-1 PORT3). Not ported yet
@@ -19,7 +20,6 @@ use crate::core::parameters::verify::same_set;
 
 use crate::core::algebra::rational::Rational;
 use crate::core::algebraic::root_of::{RootOf, compare_real};
-use crate::core::decision::rational_form::{CPoly, Recognition, rational_form};
 use crate::core::execution::{Code, EqError, Res, Stop};
 use crate::core::insertion::InsertionMap;
 use crate::core::representation::evaluate::{ExactValue, as_root};
@@ -34,6 +34,7 @@ use crate::core::representation::solution_set::{
     Case, Endpoint, EquationOutcome, Interval, PeriodicSet, PointValue, RegionCell, RootValue, SolutionSet,
     normalize_set, set_key,
 };
+use crate::stored_polynomials::StoredPolynomials;
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
@@ -132,10 +133,19 @@ impl RootBinders {
     }
 }
 
+/// The isolated roots of one stored polynomial, once a binder has asked for them.
+#[derive(Clone, Default)]
+struct KnownRoots {
+    reals: Option<Vec<RootOf>>,
+    all: Option<Vec<RootOf>>,
+}
+
 /// `readRootBinders`.
 pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBinders> {
     let p = field(doc, "primary");
     let mut out = RootBinders::default();
+    let mut polynomials = StoredPolynomials::read(&mut store.ctx, p)?;
+    let mut roots_of = vec![KnownRoots::default(); polynomials.len()];
     for b in items(field(p, "roots")) {
         let kind = field(b, "kind").as_str().unwrap_or("");
         let symbol = field(b, "symbol").as_str().unwrap_or("").to_string();
@@ -192,30 +202,24 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
             }
             _ => {}
         }
-        let polynomial = out.read(store, field(b, "polynomial"))?;
-        let Recognition::Form(f) = rational_form(store, polynomial, &symbol)? else {
-            return fail("a binder polynomial is not a polynomial");
-        };
-        let (CPoly::Q(num), CPoly::Q(den)) = (&f.num, &f.den) else {
-            return fail("a binder polynomial is not a polynomial");
-        };
-        if den.len() != 1 {
-            return fail("a binder polynomial is not a polynomial");
-        }
-        let mut coefficients = Vec::with_capacity(num.len());
-        for c in num {
-            if !c.den.is_one() {
-                return fail("a binder polynomial has a non-integer coefficient");
-            }
-            coefficients.push(c.num.clone());
-        }
-        let minimal = minimal_polynomial(&mut store.ctx, &coefficients)?;
-        // A real root needs the real roots alone (EQUATION-TIDY2 part 5): the others are never compared with it.
-        let roots = if kind == "real-algebraic" {
-            store.roots.real_roots(&mut store.ctx, &minimal)?
+        let place = polynomials.name(b)?;
+        // Each polynomial is proven minimal and its roots are isolated once, for all the binders that name it. A real
+        // binder needs the real roots alone: the others are never compared with it.
+        let known = &mut roots_of[place];
+        let list = if kind == "real-algebraic" {
+            &mut known.reals
         } else {
-            store.roots.roots(&mut store.ctx, &minimal)?
+            &mut known.all
         };
+        if list.is_none() {
+            let minimal = minimal_polynomial(&mut store.ctx, polynomials.coefficients(place))?;
+            *list = Some(if kind == "real-algebraic" {
+                store.roots.real_roots(&mut store.ctx, &minimal)?
+            } else {
+                store.roots.roots(&mut store.ctx, &minimal)?
+            });
+        }
+        let roots = list.as_deref().unwrap_or(&[]);
         let mut matches: Vec<RootOf> = Vec::new();
         if kind == "real-algebraic" {
             let lo = rational_of(store, field(b, "lo"))?;
@@ -226,7 +230,7 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
             let RootOf::Real(hi) = as_root(&mut store.ctx, &ExactValue::Rational(hi))? else {
                 return fail("a bound is not rational");
             };
-            for r in &roots {
+            for r in roots {
                 if let RootOf::Real(x) = r
                     && compare_real(&mut store.ctx, &lo, x)? == std::cmp::Ordering::Less
                     && compare_real(&mut store.ctx, x, &hi)? == std::cmp::Ordering::Less
@@ -239,7 +243,7 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
             let im = rational_of(store, field(b, "im"))?;
             let radius = rational_of(store, field(b, "radius"))?;
             let same = |a: &Rational, c: &Rational| a.num == c.num && a.den == c.den;
-            for r in &roots {
+            for r in roots {
                 let c = store.roots.canonical(&mut store.ctx, r)?.root;
                 if let RootOf::Complex(c) = &c
                     && same(&c.re, &re)
@@ -261,6 +265,7 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
         };
         out.algebraic.insert(symbol, PointValue::Algebraic { root, form });
     }
+    polynomials.finish()?;
     Ok(out)
 }
 
@@ -582,9 +587,13 @@ pub fn read_equation_outcome(store: &mut ExpressionStore, doc: &Json) -> Res<Rea
 
 /// `readAssumptions`: the document's assumptions, read in `store` (canonical relations).
 pub fn read_assumptions(store: &mut ExpressionStore, doc: &Json) -> Res<Vec<Relation>> {
+    let assumptions = items(field(field(doc, "primary"), "assumptions"));
+    if assumptions.is_empty() {
+        return Ok(Vec::new());
+    }
     let binders = read_root_binders(store, doc)?;
     let mut out = Vec::new();
-    for r in items(field(field(doc, "primary"), "assumptions")) {
+    for r in assumptions {
         let Some(op) = field(r, "op").as_str().and_then(Op::from_name) else {
             return fail("an unknown relation");
         };

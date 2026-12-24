@@ -30,7 +30,7 @@ use crate::core::representation::root_identity::RootCatalog;
 use crate::core::representation::solution_set::PointValue;
 use crate::new_equation::types::{OutputStyle, PRESENTATION_STYLES};
 use crate::result_read::read_root_binders;
-use layout::{Core, Layout, Row, field};
+use layout::{Core, Layout, NamedPolynomial, Row, field};
 use values::proven_equal;
 
 /// A presentation of a document.
@@ -38,6 +38,8 @@ use values::proven_equal;
 pub struct Presentation {
     /// The rows on screen.
     pub rows: Vec<Row>,
+    /// The polynomials that the rows mention by name, each written once at the end of the answer.
+    pub polynomials: Vec<NamedPolynomial>,
     /// The exact LaTeX to copy, rows joined.
     pub copy_latex: String,
     /// The rows as plain text.
@@ -53,20 +55,36 @@ impl Presentation {
             .rows
             .iter()
             .map(|r| {
-                Json::object(vec![
+                let mut fields = vec![
                     ("role", Json::str(r.role.name())),
                     ("depth", Json::int(r.depth as i64)),
                     ("latex", Json::str(r.latex.clone())),
                     ("text", Json::str(r.text.clone())),
-                ])
+                ];
+                if let Some(name) = &r.name {
+                    fields.push((
+                        "name",
+                        Json::object(vec![
+                            ("polynomial", Json::int(name.polynomial as i64)),
+                            ("start", Json::int(name.span.0 as i64)),
+                            ("end", Json::int(name.span.1 as i64)),
+                        ]),
+                    ));
+                }
+                Json::object(fields)
             })
             .collect();
-        Json::object(vec![
-            ("rows", Json::Array(rows)),
+        let mut fields = vec![("rows", Json::Array(rows))];
+        if !self.polynomials.is_empty() {
+            let named = self.polynomials.iter().map(NamedPolynomial::to_json).collect();
+            fields.push(("polynomials", Json::Array(named)));
+        }
+        fields.extend([
             ("copyLatex", Json::str(self.copy_latex.clone())),
             ("plainText", Json::str(self.plain_text.clone())),
             ("fallback", Json::Bool(self.fallback)),
-        ])
+        ]);
+        Json::object(fields)
     }
 }
 
@@ -111,22 +129,25 @@ fn present(doc: &Json, style: OutputStyle, digits: usize, mut core: Option<&mut 
     let fallback = core.is_none();
     let mut screen = Layout::new(doc, core.as_deref_mut(), style, digits, false);
     screen.build()?;
-    let rows = screen.rows;
+    let (rows, polynomials) = (screen.rows, screen.polynomials);
     let mut copy = Layout::new(doc, core, style, digits, true);
     copy.build()?;
     let copy_latex = copy
         .rows
         .iter()
-        .map(|r| r.latex.as_str())
+        .map(|r| r.latex.clone())
+        .chain(copy.polynomials.iter().map(|p| p.line().latex))
         .collect::<Vec<_>>()
         .join(" \\\\ ");
     let plain_text = rows
         .iter()
         .map(|r| format!("{}{}", "  ".repeat(r.depth), r.text))
+        .chain(polynomials.iter().map(|p| p.line().text))
         .collect::<Vec<_>>()
         .join("\n");
     Ok(Presentation {
         rows,
+        polynomials,
         copy_latex,
         plain_text,
         fallback,
