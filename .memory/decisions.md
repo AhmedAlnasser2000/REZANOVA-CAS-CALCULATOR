@@ -5235,3 +5235,15 @@
   - **3D is part of E0** (owner, 2026-12-24).
   - **Changes a contract:** a label shows six digits instead of the ladder's 16 by default.
   - **Recorded in:** `docs/architecture/graphing/graphing-look.md` (new), the roadmap, the outcome ladder, the current state, the journal and E0's dossier (`look-report.md`).
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] BIGINT9 is next, and three decisions shape it (owner, in a dialog).
+  - **Short cuts for trivial numbers are its part A** ("Part A of BIGINT9"). They were not on the gate's list. Counting showed that 64 to 95% of the engines' gcds have 0 or 1 as one number. The dialog said "82 to 95%", which holds for typed problems only; the gains it quoted are right.
+  - **All functions on the list but faster decimal reading** ("All but faster decimal"): `lcm`, compound assignment with adding in place, sums and products, conversions, bit operations, bases 2 to 36, hashing, seeded random numbers. This also settles the older question whether `BigInt` gets `Hash`: yes, over the sign and the 64-bit words.
+  - **The inside of public functions may change, as a standing rule** ("Yes, as a standing rule"): signatures, meaning and results stay; each change is tested against the old results and measured. `AGENTS.md` (**Changing `rezanova-bigint`**) says so now.
+  - **Recorded in:** the draft plan and measurements in the dossier `2026-12-24__bigint9`, the roadmap, the approvals.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] BIGINT9 after the outside review: speed first, and a few more functions (owner, in a dialog).
+  - **"Speed first, in one PR":** the short cuts and a short path for whole numbers in the fractions of Integration and Equation are the first pull request; the new functions are the second. This replaces "in the same pull request" of earlier the same day. The bigint session may change `rational.rs` in both engines for this; the Integration and Equation sessions review it.
+  - **Why:** Gemini suggested the fractions. In a prototype Integration is 2.66× faster on typed problems and 1.77× on heavy ones, Equation 1.15× and 1.04×, with identical answers and work counts.
+  - **"The useful ones"** of the functions the review lists are added: the assigning bit operations, `set_bit`, `is_multiple_of`, `div_ceil`, `abs_diff`, more byte forms, `shrink_to_fit`, Rust's error trait and padding.
+  - **Recorded in:** the final draft of the plan and `gemini-review-check.md`, dossier `2026-12-24__bigint9`. The plan waits for the owner's approval.

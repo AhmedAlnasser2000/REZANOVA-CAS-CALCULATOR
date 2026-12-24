@@ -19,24 +19,31 @@ use crate::nat::{self, cmp, div::div_rem, hgcd::hgcd_at};
 use crate::repr::BigInt;
 
 /// Binary GCD of two words.
-pub(crate) fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
-    if a == 0 {
-        return b;
+pub(crate) fn gcd_u64(a: u64, b: u64) -> u64 {
+    let (mut u, mut v) = if a >= b { (a, b) } else { (b, a) };
+    if v <= 1 {
+        return if v == 0 { u } else { 1 };
     }
-    if b == 0 {
-        return a;
+    // One division first when the lengths differ by about 8 bits or more: the loop would strip them bit by bit. Any
+    // limit from 3 to 8 is as fast (BIGINT9); the larger one is safer where division is slow.
+    if u >> 8 >= v {
+        (u, v) = (v, u % v);
+        if v == 0 {
+            return u;
+        }
     }
-    let shift = (a | b).trailing_zeros();
-    a >>= a.trailing_zeros();
+    let shift = (u | v).trailing_zeros();
+    u >>= u.trailing_zeros();
+    v >>= v.trailing_zeros();
+    // Both are odd. (u, v) becomes (|u − v| without its factors of 2, min(u, v)), without a branch on which is larger.
     loop {
-        b >>= b.trailing_zeros();
-        if a > b {
-            core::mem::swap(&mut a, &mut b);
+        let d = u.wrapping_sub(v);
+        if d == 0 {
+            return u << shift;
         }
-        b -= a;
-        if b == 0 {
-            return a << shift;
-        }
+        let less = u < v;
+        v = if less { u } else { v };
+        u = (if less { d.wrapping_neg() } else { d }) >> d.trailing_zeros();
     }
 }
 
@@ -148,6 +155,12 @@ fn signed_stop(a: &BigInt, b: &BigInt, r_prev: BigInt, r: BigInt, s: BigInt, t: 
 impl BigInt {
     /// The non-negative greatest common divisor; `gcd(0, 0) = 0`.
     pub fn gcd(&self, other: &BigInt) -> BigInt {
+        if let (Some(a), Some(b)) = (self.small(), other.small()) {
+            return BigInt::from(gcd_u64(a.unsigned_abs(), b.unsigned_abs()));
+        }
+        if matches!(self.small(), Some(1 | -1)) || matches!(other.small(), Some(1 | -1)) {
+            return BigInt::ONE;
+        }
         if let (Some(a), Some(b)) = (self.abs().to_u64(), other.abs().to_u64()) {
             return BigInt::from(gcd_u64(a, b));
         }
