@@ -62,8 +62,15 @@ export const GUIDE_BROWSER_SPECS = [
   'e2e/guide7-census.spec.ts',
   'e2e/guide8.spec.ts',
 ];
+/** Every browser spec of the Equation page, in the same step (EQUATION-TIDY2, owner 2026-12-24). */
+export const EQUATION_BROWSER_SPECS = [
+  'e2e/new-equation.spec.ts',
+  'e2e/new-equation-status.spec.ts',
+  'e2e/new-equation-tidy.spec.ts',
+  'e2e/new-equation-large.spec.ts',
+];
 export const FOCUSED_BROWSER_SMOKE_COMMAND =
-  `npx playwright test e2e/history-persistence-parity.spec.ts ${GUIDE_BROWSER_SPECS.join(' ')} --project=chromium`;
+  `npx playwright test e2e/history-persistence-parity.spec.ts ${[...GUIDE_BROWSER_SPECS, ...EQUATION_BROWSER_SPECS].join(' ')} --project=chromium`;
 export const PACKAGE_COMMAND = 'npm run tauri:build';
 export const SEAM_IMPACT_COMMAND = 'npm run seam:impact -- --github-event --run';
 export const CODEX_AGENT_WORKFLOW_COMMAND = 'npm run test:codex-agent-workflow';
@@ -127,7 +134,7 @@ function assertCiCanaryJob(ciWorkflow) {
 function assertGuideBrowserSpecs(e2eJob) {
   const named = new Set(matchingLines(e2eJob, /^\s*(?:-\s*)?run:\s*npx playwright test\s/u)
     .flatMap((line) => line.trim().split(/\s+/u)));
-  for (const spec of GUIDE_BROWSER_SPECS) {
+  for (const spec of [...GUIDE_BROWSER_SPECS, ...EQUATION_BROWSER_SPECS]) {
     if (!named.has(spec)) throw new Error(`CI e2e-linux job must run ${spec} in its focused browser smoke`);
   }
 }

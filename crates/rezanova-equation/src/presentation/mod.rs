@@ -9,6 +9,9 @@
 //! own on the run's execution context (moved in for the presentation and back after, so work, refinements and root
 //! identities stay shared as in TypeScript), and a typed stop falls back to the plain presentation. A core that
 //! stops while it is built is not kept, so the next style tries again.
+//!
+//! The run's catalog of isolated roots is lent with its context (EQUATION-TIDY2 part 5): the display isolates no root
+//! that the run already has, and finds each root's digits and position once for all styles.
 
 pub mod layout;
 pub mod values;
@@ -23,10 +26,11 @@ use rezanova_display::printer::equation::{
 use crate::core::execution::{Code, Ctx, EqError, Res};
 use crate::core::representation::evaluate::EvaluationDomain;
 use crate::core::representation::expression::ExpressionStore;
+use crate::core::representation::root_identity::RootCatalog;
 use crate::core::representation::solution_set::PointValue;
 use crate::new_equation::types::{OutputStyle, PRESENTATION_STYLES};
 use crate::result_read::read_root_binders;
-use layout::{Core, Layout, Row, field};
+use layout::{Core, Layout, NamedPolynomial, Row, field};
 use values::proven_equal;
 
 /// A presentation of a document.
@@ -34,6 +38,8 @@ use values::proven_equal;
 pub struct Presentation {
     /// The rows on screen.
     pub rows: Vec<Row>,
+    /// The polynomials that the rows mention by name, each written once at the end of the answer.
+    pub polynomials: Vec<NamedPolynomial>,
     /// The exact LaTeX to copy, rows joined.
     pub copy_latex: String,
     /// The rows as plain text.
@@ -49,20 +55,36 @@ impl Presentation {
             .rows
             .iter()
             .map(|r| {
-                Json::object(vec![
+                let mut fields = vec![
                     ("role", Json::str(r.role.name())),
                     ("depth", Json::int(r.depth as i64)),
                     ("latex", Json::str(r.latex.clone())),
                     ("text", Json::str(r.text.clone())),
-                ])
+                ];
+                if let Some(name) = &r.name {
+                    fields.push((
+                        "name",
+                        Json::object(vec![
+                            ("polynomial", Json::int(name.polynomial as i64)),
+                            ("start", Json::int(name.span.0 as i64)),
+                            ("end", Json::int(name.span.1 as i64)),
+                        ]),
+                    ));
+                }
+                Json::object(fields)
             })
             .collect();
-        Json::object(vec![
-            ("rows", Json::Array(rows)),
+        let mut fields = vec![("rows", Json::Array(rows))];
+        if !self.polynomials.is_empty() {
+            let named = self.polynomials.iter().map(NamedPolynomial::to_json).collect();
+            fields.push(("polynomials", Json::Array(named)));
+        }
+        fields.extend([
             ("copyLatex", Json::str(self.copy_latex.clone())),
             ("plainText", Json::str(self.plain_text.clone())),
             ("fallback", Json::Bool(self.fallback)),
-        ])
+        ]);
+        Json::object(fields)
     }
 }
 
@@ -107,39 +129,50 @@ fn present(doc: &Json, style: OutputStyle, digits: usize, mut core: Option<&mut 
     let fallback = core.is_none();
     let mut screen = Layout::new(doc, core.as_deref_mut(), style, digits, false);
     screen.build()?;
-    let rows = screen.rows;
+    let (rows, polynomials) = (screen.rows, screen.polynomials);
     let mut copy = Layout::new(doc, core, style, digits, true);
     copy.build()?;
     let copy_latex = copy
         .rows
         .iter()
-        .map(|r| r.latex.as_str())
+        .map(|r| r.latex.clone())
+        .chain(copy.polynomials.iter().map(|p| p.line().latex))
         .collect::<Vec<_>>()
         .join(" \\\\ ");
     let plain_text = rows
         .iter()
         .map(|r| format!("{}{}", "  ".repeat(r.depth), r.text))
+        .chain(polynomials.iter().map(|p| p.line().text))
         .collect::<Vec<_>>()
         .join("\n");
     Ok(Presentation {
         rows,
+        polynomials,
         copy_latex,
         plain_text,
         fallback,
     })
 }
 
-/// The run's context while a document is presented: in the shared core once built, else waiting for it.
+/// The run's context and its roots while a document is presented: in the shared core once built, else waiting for it.
 struct Shared {
     core: Option<Core>,
-    ctx: Option<Ctx>,
+    waiting: Option<(Ctx, RootCatalog)>,
 }
 
 impl Shared {
+    fn new(ctx: Ctx, roots: RootCatalog) -> Shared {
+        Shared {
+            core: None,
+            waiting: Some((ctx, roots)),
+        }
+    }
+
     fn present(&mut self, doc: &Json, style: OutputStyle, digits: usize) -> Res<Presentation> {
         if self.core.is_none() {
-            let ctx = self.ctx.take().expect("the run's context");
+            let (ctx, roots) = self.waiting.take().expect("the run's context");
             let mut store = ExpressionStore::new(ctx);
+            store.roots = roots;
             match core_parts(&mut store, doc) {
                 Ok((binders, values, forms)) => {
                     self.core = Some(Core {
@@ -147,10 +180,12 @@ impl Shared {
                         binders,
                         values,
                         forms,
+                        digits: BTreeMap::new(),
+                        ranks: BTreeMap::new(),
                     })
                 }
                 Err(e) => {
-                    self.ctx = Some(std::mem::replace(&mut store.ctx, Ctx::new(0, 0)));
+                    self.waiting = Some((store.ctx, store.roots));
                     return if is_stop(&e) {
                         present(doc, style, digits, None)
                     } else {
@@ -165,21 +200,28 @@ impl Shared {
         }
     }
 
-    fn into_ctx(self) -> Ctx {
+    fn give_back(self) -> (Ctx, RootCatalog) {
         match self.core {
-            Some(core) => core.store.ctx,
-            None => self.ctx.expect("the run's context"),
+            Some(core) => (core.store.ctx, core.store.roots),
+            None => self.waiting.expect("the run's context"),
+        }
+    }
+
+    #[cfg(test)]
+    fn work(&self) -> u64 {
+        match (&self.core, &self.waiting) {
+            (Some(core), _) => core.store.ctx.usage().0,
+            (None, Some((ctx, _))) => ctx.usage().0,
+            (None, None) => 0,
         }
     }
 }
 
-/// `presentAll`: the document in every style, keyed by style; the run's context is lent from `owner` and given back.
+/// `presentAll`: the document in every style, keyed by style; the run's context and its isolated roots are lent from
+/// `owner` and given back.
 pub fn present_all(owner: &mut ExpressionStore, doc: &Json, digits: usize) -> Res<Json> {
     let ctx = std::mem::replace(&mut owner.ctx, Ctx::new(0, 0));
-    let mut shared = Shared {
-        core: None,
-        ctx: Some(ctx),
-    };
+    let mut shared = Shared::new(ctx, std::mem::take(&mut owner.roots));
     let mut out = Vec::with_capacity(PRESENTATION_STYLES.len());
     let mut failure = None;
     for style in PRESENTATION_STYLES {
@@ -191,7 +233,7 @@ pub fn present_all(owner: &mut ExpressionStore, doc: &Json, digits: usize) -> Re
             }
         }
     }
-    owner.ctx = shared.into_ctx();
+    (owner.ctx, owner.roots) = shared.give_back();
     match failure {
         Some(e) => Err(e),
         None => Ok(Json::object(out)),
@@ -241,3 +283,7 @@ pub fn present_condition_list(conditions: &[Json]) -> Json {
         .collect();
     Json::Array(shown)
 }
+
+#[cfg(test)]
+#[path = "work_tests.rs"]
+mod work_tests;

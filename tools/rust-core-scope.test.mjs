@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALWAYS_SCRIPTS, EXTERNAL_INPUTS, classifyStep, crateGraph, crateTouches, parseArgs, planRun, scopeStep, withDependents } from './rust-core-scope.mjs';
+import { ALWAYS_SCRIPTS, EXTERNAL_INPUTS, NODE_LOADERS, changedLoaders, classifyStep, crateGraph, crateTouches, parseArgs, planRun, scopeStep, withDependents } from './rust-core-scope.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const graph = crateGraph(root);
@@ -126,4 +126,20 @@ test('guard: every script the runner calls is classified', () => {
   const scripts = [...new Set([...runner.matchAll(/'(tools\/[A-Za-z0-9_./-]+\.mjs)'/gu)].map((m) => m[1]))];
   const unclassified = scripts.filter((s) => !ALWAYS_SCRIPTS.includes(s) && !EXTERNAL_INPUTS[s]);
   assert.deepEqual(unclassified, []);
+});
+
+test('a change in Rust names the loader of every engine it rebuilds, for the tests that use the built engine', () => {
+  const { 'rezanova-input-wasm': input, 'rezanova-integration-wasm': integration, 'rezanova-equation-wasm': equation } = NODE_LOADERS;
+  for (const [crate, loader] of Object.entries(NODE_LOADERS)) {
+    if (!has(crate)) continue;
+    // The loader reads this engine's module, so a renamed file or crate cannot leave the table behind.
+    const source = readFileSync(path.join(root, loader), 'utf8');
+    assert.match(source, new RegExp(`${crate.replace(/-wasm$/u, '')}[a-z-]*\\.wasm`, 'u'), `${loader} loads ${crate}`);
+  }
+  assert.deepEqual(changedLoaders(graph, ['crates/rezanova-equation/src/result.rs']), [equation]);
+  assert.deepEqual(changedLoaders(graph, ['crates/rezanova-integration/src/lib.rs']), [integration]);
+  assert.deepEqual(changedLoaders(graph, ['crates/rezanova-bigint/src/lib.rs']), [input, integration, equation]);
+  assert.deepEqual(changedLoaders(graph, ['crates/Cargo.lock']), [input, integration, equation]);
+  // TypeScript and recorded files rebuild no engine: Vitest's own selection covers them.
+  assert.deepEqual(changedLoaders(graph, ['src/lib/new-equation/types.ts', 'benchmarks/equation/cases.jsonl', 'docs/a.md']), []);
 });

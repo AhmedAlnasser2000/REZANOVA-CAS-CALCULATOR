@@ -24,7 +24,7 @@ it('prefers the longest routed message the text contains', () => {
 
 it('gives every route a scope and a section that exists', () => {
   const scopes = new Set(['equation', 'graphing', 'integration', 'notebook', 'shell', 'editor']);
-  expect(MESSAGE_LINKS).toHaveLength(28);
+  expect(MESSAGE_LINKS).toHaveLength(29);
   for (const [message, path, scope] of MESSAGE_LINKS) {
     expect(scopes.has(scope), message).toBe(true);
     const [articleId, sectionId] = path.split('/');

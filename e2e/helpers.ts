@@ -107,3 +107,23 @@ export async function openGuideArticle(page: Page, query: string, title: string)
 export async function launchGuideExample(page: Page, id: string) {
   await page.locator(`[data-section="${id}"]`).getByText('Open in New Tab').click();
 }
+
+/**
+ * The minimal polynomial of 2cos(2π/n) for a prime n: 1 + C₁ + … + C_m with C₁ = x and C_k = x·C_(k−1) − C_(k−2),
+ * m = (n − 1)/2. It is irreducible and all its m roots are real, so an equation of one line has a large answer.
+ */
+export function cosinePolynomial(n: number): { latex: string; text: string; degree: number } {
+  const m = (n - 1) / 2;
+  let before = [2n], now = [0n, 1n];
+  const sum: bigint[] = Array<bigint>(m + 1).fill(0n);
+  sum[0] = 1n;
+  for (let k = 1; k <= m; k++) {
+    now.forEach((c, i) => { sum[i] += c; });
+    const next = [0n, ...now];
+    before.forEach((c, i) => { next[i] -= c; });
+    [before, now] = [now, next];
+  }
+  const write = (power: (k: number) => string) => sum.map((c, k) => ({ c, k })).reverse().filter(t => t.c !== 0n)
+    .map(({ c, k }, i) => `${i === 0 ? '' : c < 0n ? ' - ' : ' + '}${(c === 1n || c === -1n) && k > 0 ? '' : c < 0n ? -c : c}${power(k)}`).join('');
+  return { degree: m, latex: write(k => (k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`)), text: write(k => (k === 0 ? '' : k === 1 ? 'x' : `x^${k}`)) };
+}

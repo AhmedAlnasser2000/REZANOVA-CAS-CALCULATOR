@@ -25,8 +25,10 @@ export function doc(outcome: Outcome, extra: Partial<EquationDocument['primary']
     },
   };
 }
-export const sqrt2 = { kind: 'real-algebraic' as const, symbol: 'r_1', polynomial: m(['Add', ['Power', 'r_1', 2], -2]), lo: m(1), hi: m(['Rational', 3, 2]), form: m(['Sqrt', 2]) };
-export const iRoot = { kind: 'complex-algebraic' as const, symbol: 'r_2', polynomial: m(['Add', ['Power', 'r_2', 2], 1]), re: m(0), im: m(1), radius: m(['Rational', 1, 4]) };
+/** x² − 2 and x² + 1, the polynomials of the two roots below, for an answer that has one of them or both. */
+export const sqrt2Polynomial = ['-2', '0', '1'], iPolynomial = ['1', '0', '1'];
+export const sqrt2 = { kind: 'real-algebraic' as const, symbol: 'r_1', polynomial: 0, lo: m(1), hi: m(['Rational', 3, 2]), form: m(['Sqrt', 2]) };
+export const iRoot = { kind: 'complex-algebraic' as const, symbol: 'r_2', polynomial: 0, re: m(0), im: m(1), radius: m(['Rational', 1, 4]) };
 const anyRoot = { kind: 'indexed-real-root' as const, symbol: 'r_3', polynomial: m(['Add', ['Power', 'r_3', 5], ['Multiply', 'a', 'r_3'], 1]), index: 1 };
 export const interval = (lo: SerializableMathJson | null, hi: SerializableMathJson | null, loClosed = true, hiClosed = true) => ({
   lo: lo === null ? { kind: 'infinity' as const, sign: -1 as const } : { kind: 'value' as const, value: m(lo) },
@@ -35,7 +37,7 @@ export const interval = (lo: SerializableMathJson | null, hi: SerializableMathJs
 });
 
 export const equationFixtures: Record<string, EquationDocument> = {
-  finite: doc({ kind: 'solved', set: { kind: 'finite', variables: ['x'], points: [[m(2)], [m('r_1')], [m(['Ln', 2])]] } }, { roots: [sqrt2] }),
+  finite: doc({ kind: 'solved', set: { kind: 'finite', variables: ['x'], points: [[m(2)], [m('r_1')], [m(['Ln', 2])]] } }, { polynomials: [sqrt2Polynomial], roots: [sqrt2] }),
   intervals: doc({ kind: 'solved', set: { kind: 'intervals', variables: ['x'], intervals: [interval(null, 1, true, false), interval(2, 3)] } }),
   cofinite: doc({ kind: 'solved', set: { kind: 'cofinite', variables: ['x'], except: [[m(0)]] } }),
   union: doc({ kind: 'solved', set: { kind: 'union', sets: [
@@ -53,5 +55,5 @@ export const equationFixtures: Record<string, EquationDocument> = {
   parametric: doc({ kind: 'solved', set: { kind: 'parametric', variables: ['x', 'y'], values: [m(['Add', 1, ['Negate', 'y']]), m('y')], freeParameters: ['y'], constraints: [{ kind: 'not-equal', expr: m('y'), other: m(3) }] } }, { targets: ['x', 'y'] }),
   'reduced-form': doc({ kind: 'solved', set: { kind: 'reduced-form', targets: ['x'], relations: [{ op: 'eq', lhs: m(['Cos', 'x']), rhs: m('x') }], conditions: [] } }),
   'indexed root': doc({ kind: 'solved', set: { kind: 'finite', variables: ['x'], points: [[m('r_3')]] } }, { parameters: ['a'], roots: [anyRoot] }),
-  'complex roots': doc({ kind: 'solved', set: { kind: 'finite', variables: ['x'], points: [[m('r_2')], [m(['Negate', 'r_2'])]] } }, { domain: 'complex', roots: [iRoot] }),
+  'complex roots': doc({ kind: 'solved', set: { kind: 'finite', variables: ['x'], points: [[m('r_2')], [m(['Negate', 'r_2'])]] } }, { domain: 'complex', polynomials: [iPolynomial], roots: [iRoot] }),
 };

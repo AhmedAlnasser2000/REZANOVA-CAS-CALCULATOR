@@ -43,6 +43,8 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Explain', 'equation-help/repair'], ['button', 'Hide this rule', 'equation-help/repair', 'can be hidden'],
     ['button', 'Exact', 'answer/display'], ['button', 'Decimal', 'answer/display'], ['button', 'Both', 'answer/display'],
     ['button', 'Copy LaTeX', 'answer/display', 'LaTeX'], ['button', 'Copy text', 'answer/display'],
+    ['button', 'Go to <polynomial>', 'answer/polynomials', 'the name in a row'],
+    ['button', 'Show', 'answer/polynomials'], ['button', 'Hide', 'answer/polynomials'],
   ]),
   ...because('equation', 'menuitem', ['Quadratic', 'System', 'Inequality', 'Trigonometric', 'With an assumption', 'Region',
     'For all (∀)', 'Statement', 'Diode (constants)', 'Parameters (param)'],

@@ -48,7 +48,7 @@ export function rung(document: Json): number {
     return r;
   }
   const title = document.title, error = document.error;
-  return title === 'Stopped' || error === 'No answer (stopped).' || title === 'Check the rows' ? 5 : 6;
+  return ['Stopped', 'Solved, but too large to show', 'Check the rows'].includes(String(title)) || error === 'No answer (stopped).' ? 5 : 6;
 }
 
 const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
