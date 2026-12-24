@@ -1,0 +1,27 @@
+# NUMERICS N2: commit log
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-6
+- committed_by_agent_family: opus-5.6
+- attribution_basis: live
+
+## Commits
+
+On branch `claude/numerics-n2`, made from `main` at `706dbb1f` (N1 merged). The session commits and pushes to it freely and asks before its pull request.
+
+- What is known before the plan (`n2-inputs.md`).
+- **The owner approved N2's preparation** (2026-12-24, in plan mode; the first dialog had shown the old N1 plan by mistake, and the right one was shown and approved after that). Decisions: `decisions.md`.
+- The draft specification, the trials (`trials.md` and the three programs) and the handoff for the outside review. The handoff went to the owner the same day; the short texts for Graphing and Integration are in `to-graphing-and-integration.md`.
+- **Step B2, first part:** adding and subtracting digits is proved with 64-bit and with 32-bit digits; 82 theorems. A new planted fault: a difference that loses the borrow into its 100th digit. The basic division waits for the bigint session's answer whether BIGINT9 or BIGINT7 changes it.
+- **On `main` after N1:** the job `proofs` passed in 13 minutes. `e2e-linux` still fails in Equation's test, as before N1.
