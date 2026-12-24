@@ -1,6 +1,6 @@
 # EQUATION-TIDY2: tidier answers, and a proof that nothing is missing
 
-Date: 2026-12-24. Status: **design, waiting for the owner's approval. Nothing is built.** The owner first asked for an outside review ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md)); its results come into this design before the approval. It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
+Date: 2026-12-24. Status: **design, waiting for the owner's approval. Nothing is built.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
 
 ## Attribution
 - primary_agent: claude
@@ -33,7 +33,7 @@ EQUATION-CHECK1 made "Verified exactly" mean proven. Four things are still wrong
 
 1. **EQUATION-CHECK2 is folded into this gate.**
 2. **Tidying uses each case's own equation:** J = 0 is put into the case's other conditions and values.
-3. **Conditions are shown in the shorter form,** multiplied out or factored, by one fixed rule. Common numbers always come out.
+3. **Conditions are shown in the shorter form,** multiplied out or factored, by one fixed rule. Common numbers always come out. **Length counts each letter twice, and each number and sign once** (owner, after the review): gm − am becomes m(g − a), and r² − b² stays.
 4. **The checker unfolds a problem itself,** with its own table of exact steps. Saved answers do not change for this. It also replaces "run the solver again" for simple problems such as sin x = 1/2.
 5. **Two pull requests:** first tidying and the proof, with one list of changed answers for approval; then large answers.
 6. **Standing:** fixes are general; partial results are never shown; a stop shows its exact reason; recorded answers change only after the owner has seen the list.
@@ -60,7 +60,9 @@ These are the intended forms. The exact text follows from the rules in §5 and i
 2. The answer is tidied.
 3. The checker proves that the tidied answer says the same as the first one. If it cannot, the first answer is shown.
 
-Step 3 already exists. EQUATION-CHECK1 built it to compare an answer with its shortened form under assumptions (`verify_assumed_outcome`): every old case is impossible or leads to a new case with the same solutions, and no two different cases hold together. It needs one addition: two values such as 0/m and 0 must count as the same **inside their case**, where m ≠ 0.
+Step 3 already exists. EQUATION-CHECK1 built it to compare an answer with its shortened form under assumptions (`verify_assumed_outcome`): every old case is impossible or leads to a new case with the same solutions, and no two different cases hold together. It needs two additions:
+- Two values such as 0/m and 0 must count as the same **inside their case**, where m ≠ 0.
+- **No new case may claim values that no old case covers** (found by the review, reproduced). 345 of 370 recorded lists are proven to cover every value of the letters. For any other list, each new case must lead to a single old case.
 
 The checker never calls the tidying code.
 
@@ -70,37 +72,45 @@ The checker never calls the tidying code.
 
 **Part 1. Tidy values and conditions**
 - Common numbers come out of conditions and fractions; conditions between numbers are decided (2 = 0 never, 2 ≠ 0 always); useless divisors go (m/2 ≠ 0 is m ≠ 0).
-- Square numbers come out of roots: √(4u) = 2√u. √(−4) becomes 2i over ℂ.
-- Conditions are written multiplied out and factored, and the shorter one is shown. Length is counted in printed symbols; on a tie the multiplied-out form stays. W2's factoring is used.
-- A factor or a common letter is cancelled only where the case shows that it is not zero.
+- Square numbers come out of roots: √(4u) = 2√u. √(−4) becomes 2i over ℂ, only for negative numbers: √(−u) stays.
+- Conditions are written multiplied out and factored, and the shorter one is shown. Length counts each letter twice, and each number and sign once. A name such as N₀ is one letter. On a tie the multiplied-out form stays. W2's factoring is used.
+- A factor or a common letter is cancelled only where the case shows that it is not zero, and in an inequality only where the case shows its sign.
 - **Done when:** the circle, the square and the square inequality of the benchmark have their short form.
 
 **Part 2. Tidy cases**
-- A case's own equation goes into its other conditions and values, when it gives a letter a number (q = 0) or a simpler expression (E = ghm).
+- A case's own equation goes into its other conditions and values, when it gives a letter a number (q = 0) or a simpler expression (E = ghm). It is never solved by a new division such as m = E/(gh).
+- The condition that an expression has a value (kT ≠ 0) stays when the expression itself goes away.
 - Cases that can never hold are removed, and so are conditions the others already imply. "Conditions used" is shortened the same way (kT ≠ 0 where k > 0 and T > 0).
 - This was planned for after W3 because it needed a costly method. EQUATION-CHECK1's prover made it cheap: all 370 lists of cases took under a second, solving included.
 - **Done when:** the 8 "weaker form" problems read as in §3, and no recorded list holds an impossible case that the prover can see.
 
 **Part 3. The checker unfolds a problem itself**
 
-A small table of exact steps, each an "exactly when". Over ℝ, for any expression u and a value c without the unknown:
+**First, the conditions.** Before any step or simplification, the checker reads from the original problem everything that must hold for it to have a value: divisors, bases of negative powers, logarithms, even roots, tan, arcsin and arccos, with letters too. They stay to the end.
+
+**Then a small table of exact steps,** each an "exactly when". Over ℝ, for any expression u and a value c without the unknown:
 
 | Step | Exactly when |
 |---|---|
 | eᵘ = c | c > 0 and u = ln c |
 | ln u = c | u = eᶜ |
-| √u = c | c ≥ 0 and u = c² |
-| ∣u∣ = c | c ≥ 0, and u = c or u = −c |
+| √u = v, where v may hold the unknown | v ≥ 0 and u = v² |
+| ∣u∣ = v, where v may hold the unknown | v ≥ 0, and u = v or u = −v |
 | sin u = c | −1 ≤ c ≤ 1, and u = arcsin c + 2πk or u = π − arcsin c + 2πk |
-| cos, tan, their inverses, odd and even powers | the same way |
-| P(g) = 0, a polynomial in one function | g is one of P's roots |
+| cos, tan, their inverses, uⁿ and ⁿ√u with n ≥ 1 | the same way |
+| sec, csc, cot, sinh, cosh, tanh, log with another base | written with cos, sin, eᵘ or ln first |
+| P(g) = 0, a polynomial in one function | g is one of P's roots; if every coefficient is zero, every x where the problem has a value |
 | N/D = 0 | N = 0 and D ≠ 0 |
-| a·u = c | a ≠ 0 and u = c/a, or a = 0 and c = 0 |
+| a·u + b = c, a and b without the unknown | a ≠ 0 and u = (c − b)/a, or a = 0 and b = c |
 
-- Every step also keeps the places where an expression has no value: ln u = c needs u > 0, and N/D = 0 needs D ≠ 0.
+The full tables with every condition, over ℝ and ℂ, are in the handoff (§3.2 to §3.4), with the review's additions in the evaluation (§3).
+
 - The table over ℂ is its own: every c except 0 for eᵘ, every c for sin and cos, and ±i excluded for tan.
-- Inequalities use the matching table of intervals.
+- Inequalities use the matching table of intervals. Single points belong to it: −(sin x − 1)² ≥ 0 holds only where sin x = 1. Intervals that meet across the end of a period are joined.
 - **The end of an unfolding** is a polynomial in x whose coefficients may hold letters and the whole numbers k. EQUATION-CHECK1's prover handles it. The condition on k (such as k ≥ 0) comes from an exact inequality.
+- **Stays "Tested":** a condition that ties two whole numbers k together, one of degree 2 or more in k, and one with a letter that has no bounds. The solver answers none of these today.
+- **Repeating answers** are compared in a normal form: both sides at a common period, sorted by their start, with the allowed k beside each. Two starts are the same when they differ by a whole number of periods, which is proven. Functions inside functions go from the inside out. Digits only suggest a match, at small k.
+- **Over ℂ, all roots must be there:** for x² = w the answer must show both, and for xⁿ = w all n.
 - The end is compared with the answer shown. Equal means proven. A difference at an exact value means "Verification failed" with that value. Anything undecided stays "Tested, not proven".
 - **Expected:** counted by hand, about 60 of the 63 problems with nested functions or letters under a root or a sine unfold this way, and the 6 repeating answers with a value left out. Of the 82, about 15 stay "Tested": roots given by digits, a few of degree 3 and 4 with letters, and four over ℂ. **If a first trial reaches fewer than 45 of the 63, I stop and come back to you.**
 - Simple problems (sin x = 1/2, eˣ = 5) go through the same table first. The solver's own method then no longer vouches for itself there.
@@ -129,6 +139,7 @@ A small table of exact steps, each an "exactly when". Over ℝ, for any expressi
 ## 7. Tests that keep it fixed
 
 - **Wrong answers never proven:** the 4,644 changed answers of EQUATION-CHECK1, and new ones for every line of the table: a branch left out, a wrong side condition, k starting one too early or too late, a value added.
+- **Gemini's cases:** its 18 test problems, its wrong answers and its wrong tidied lists. Today some are refused only because the solver runs again; the table must refuse them by itself.
 - **Tidying never changes an answer:** old and new are compared at exact values inside every case of every recorded problem, beside the proof.
 - **Fixed rule:** the same problem gives the same text every time, and with its letters renamed the same form.
 - **Never slower without saying so:** tidying has its own work limit, set from measurements. When it runs out, the untidied answer is shown.
@@ -139,8 +150,8 @@ A small table of exact steps, each an "exactly when". Over ℝ, for any expressi
 
 | Risk | What we do |
 |---|---|
-| A wrong line in the table would prove wrong answers | Few lines, each tested with wrong answers. An outside review of the tables before anything is built |
-| "Shorter" can flip between similar problems | One fixed count, and a tie keeps today's form |
+| A wrong line in the table would prove wrong answers | Few lines, each tested with wrong answers. Gemini's review found no wrong line; its missing conditions are in |
+| "Shorter" can flip between similar problems | One fixed count that does not depend on the names of the letters, and a tie keeps the multiplied-out form |
 | The table over ℂ is where mistakes hide (branches) | It is separate. A first numerical check of every line found no error; the build checks each on both sides of the cuts |
 | The new shared crates | Nothing here builds number theory or any-precision numerics. Square factors of large numbers use today's code; the primes crate can replace it later |
 | Many recorded answers change at once | One list, before anything is recorded |
@@ -151,4 +162,5 @@ A small table of exact steps, each an "exactly when". Over ℝ, for any expressi
 - Impossible cases and repeated conditions: the engine's own prover over 370 lists of cases: 356 recorded ones and the 14 new benchmark problems. 2 cases were undecided. The measuring test was temporary and is not kept.
 - Large answers: the measurements of EQUATION-CHECK1's [first handoff](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/gemini-handoff.md) (§3.3) and [evaluation](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation.md) (§4).
 - The tables: about 1.1 million values and 397 random nested problems, with no error in a line (handoff §3.9). The test programs were temporary.
+- The review's points: [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md), with what was run for each.
 - Rules and safety: [SIMPLIFY-DESIGN1](simplify-design1-spec.md) §4.1, §4.2 and §5, tier S1 with parts of S2 and one rule of S3. The table: [Gemini's second review](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/gemini-review-2.md), question 5, as evaluated.

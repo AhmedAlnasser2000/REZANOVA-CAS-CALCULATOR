@@ -5054,3 +5054,5 @@
   - **The proof that nothing is missing:** "The checker unfolds it itself (Recommended)", also in place of running the solver again for simple problems. Not chosen: the solver writes its steps (W3 plans that kind of certificate).
   - **Large answers:** "Same gate, second PR (Recommended)".
   - **Outside review first** (owner: "Write gemeni handoff firts and later I will approve design"). The handoff is in the gate's dossier; the design is approved only after the reply is checked. Nothing is built before that.
+  - **After the review** (`review-evaluation.md` in the dossier): no line of the tables is wrong at its own conditions. The design gains the missing conditions, a stricter comparison of two lists of cases, a normal form for repeating answers, and the demand for all roots over ℂ.
+  - **How "shorter" is counted:** "Letters count double (Recommended)": each letter twice, each number and sign once, a tie stays multiplied out. Not chosen: every printed symbol counts one.

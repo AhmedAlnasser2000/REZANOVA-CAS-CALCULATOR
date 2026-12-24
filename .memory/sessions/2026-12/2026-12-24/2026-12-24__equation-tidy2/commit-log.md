@@ -18,4 +18,5 @@
 Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 
 - EQUATION-TIDY2 design for the owner's approval, with EQUATION-CHECK2 folded in (`59abdb90`)
-- Handoff to Gemini for an outside review of the tables, the comparison and the tidying rules, before the owner approves the design (this commit)
+- Handoff to Gemini for an outside review of the tables, the comparison and the tidying rules, before the owner approves the design (`ce601f48`)
+- Gemini's review, its evaluation, and the design brought up to date with it (this commit)
