@@ -5079,3 +5079,23 @@
     - the sparse modular GCD over Q(c)(α) with its coprimality certificate, and Yun's certified decomposition.
   - **Measured:** x² − c₁c₂ from 2,865 to 43 ms (factor) and 9,315 to 25 ms (replay); GCDs of degree 5–8 in milliseconds.
   - **Left, recorded:** GCDs of several variables over K and F10 go to G3; Yun wired into factoring goes to G2c.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2b planned (spec §12); decision 23 (owner, "Patterns first, lattice proof").
+  - **Decision 23:** a factorization over a number field is certified by degree patterns when they exist, otherwise by the lattice-stage certificate. Each stage carries its transformation matrices and exact norms, verified by multiplication alone (Thiemann et al. 2020). It is complete, including X⁴ + 1 over Q(√3). Trager stays only as the faster fallback producer.
+  - **The plan:**
+    - Integration's own relative van Hoeij on its existing exact integral LLL (with transformation-matrix certificates) and its knapsack machinery;
+    - primes of degree one, Hensel lifting, bounds without numerics, gradual feeding;
+    - about 1,700–2,000 lines.
+  - **Trager's baselines:** Belabas's Φ_n(X + Y) finishes only over Q(√2); x¹⁶ − 2 does not finish; the norm takes 53–99 % of the time.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2b: the outside review of its plan checked (spec §12, "amended after the outside review"); decision 23 amended; decision 24.
+  - **Decision 23, amended** (owner: "Yes, drop V"): one matrix U per stage, with F = U·R, proves the stage's lattice lies inside the reduced one, which is all the cut and BvHKS Lemma 3.4 need. V and the unimodularity test are dropped. Exact Gram–Schmidt norms and full row rank stay.
+  - **Decision 24:** the exact path. The producer is the exact integral LLL with TR 249's deferred size-reduction, U kept. L² and interval checks wait for the numerics crate's gate N2 (no date), with the same certificate.
+  - **Adopted:**
+    - the place checks for certificate B;
+    - knapsack blocks in M⁻¹ coordinates with power-of-two moduli, original columns rounded;
+    - a cut covering g itself, and a partition end condition;
+    - h′(γ) in reconstruction;
+    - the Euler dual-basis bound, Fujiwara's root bound, content scaling of the generator;
+    - seven checked fixtures.
+  - **Dropped:** the claim that BvHKS proves termination over number fields (p. 15 says only F_q(t) and Q).

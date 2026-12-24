@@ -117,6 +117,17 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
       - algebraically independent (for irreducibility and torsion by specialization).
     - "Not elementary" is given only when every obligation the run used is proved; otherwise the answer is "undecided", naming it. Verified answers still need only the nonzero conditions (decision 13).
 
+2026-12-24 (G2b's plan):
+23. **G2b certifies a factorization over a number field by degree patterns first, otherwise by the lattice-stage certificate** (owner: "Patterns first, lattice proof").
+    - Each knapsack stage carries its transformation matrices and exact Gram–Schmidt norms, which a checker verifies by multiplication alone (the approach formally verified by Thiemann et al., J. Automated Reasoning 2020).
+    - **Amended after the outside review of G2b's plan** (owner, 2026-12-24: "Yes, drop V"): one matrix U per stage, with F = U·R, proves that the stage's lattice lies inside the reduced one. That inclusion is all a cut and the end condition (BvHKS Lemma 3.4, which needs only L ⊇ W) require. The reverse matrix V and the unimodularity test are dropped. The checker still recomputes the exact Gram–Schmidt norms and requires R of full row rank.
+    - The certificate exists whenever the algorithm concludes, including cases degree patterns can never prove (X⁴ + 1 over Q(√3)).
+    - Trager's norm stays only as the fallback producer where it is faster (small degree against the field's degree).
+24. **G2b builds on the exact path.**
+    - The producer is the crate's exact integral LLL with Storjohann's deferred size-reduction (ETH TR 249, §4), keeping U exactly. The checker's Gram–Schmidt data are exact.
+    - The approximate L² producer (Nguyen–Stehlé 2009) and interval checks of the Gram–Schmidt norms wait for the shared numerics crate's gate N2 (balls and rounded numbers), which has no date. The numerics session advises the exact path until N2 merges.
+    - The certificate (R, U) is the same either way, so the later switch needs no double work.
+
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
 - **The structure theorem with algebraic levels.** Bronstein's book, Theorem 9.3.1 (Risch 1979) and Corollary 9.3.1
@@ -173,7 +184,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | G0b (done 2026-12-24, §9) | The outside review checked against the literature: three papers' worth of leads read in full, each claim adopted, refined or dropped; the constants method and the independence table settled; the gate list changed (decision 14). | The G0 report (§8, §9); the list recorded the same day. |
 | G1 (built 2026-12-24, §10) | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
 | G2a (built 2026-12-24, §11) | First, decision 22's typed obligations in G1's conditions record and certifier (not in Z or Q, Q-linear independence, algebraic independence; proofs from the coprime base, Zheng, Baker, Lindemann–Weierstrass and Nesterenko), with the review's fixtures F1, F3 and F4 as tests. Then the three faults in the existing multivariate factoring and proof code (owner, 2026-12-24: fixed here), with rank witnesses as new encodings, old forms still decoded, and no frozen record affected; the flat factorization's square-free step proved by one image; the sparse modular GCD over Q(c₁, …)(α) (Javadi–Monagan 2007 with Javadi's 2011 fixes), certified by cofactors and coprimality witnesses (decision 20). | The faults' regression tests; every factoring certificate over two or more inner variables replayed with producers refused and decoded; GCDs of degree 5 and more over Q(c)(α); factor-g1's certificates unchanged. |
-| G2b (planned, §11) | Integration's own relative van Hoeij factoring over number fields (Belabas 2004; decision 18) on its Hensel lifting and LLL, with replayable certificates. | Exact divisions and irreducibility certificates replayed; Φ_n(X+Y) and Swinnerton-Dyer families against Trager. |
+| G2b (planned, §12) | Integration's own relative van Hoeij factoring over number fields (Belabas 2004; decision 18) on its Hensel lifting and LLL, with replayable certificates. | Exact divisions and irreducibility certificates replayed; Φ_n(X+Y) and Swinnerton-Dyer families against Trager. |
 | G2c (planned, §11) | efactor over Q(c₁, …)(α) (Javadi–Monagan 2009; decision 19): a good integer point, G2b on the image, Hensel lifting back, recombination; irreducibility by degree patterns, a good point, or Trager's norm; Trager as fallback; wired into `SymbolicConstants` and `AlgebraicField<'_, SymbolicConstants>`. | The measured blow-ups passing (x^n − c beyond n = 5, norms of degree 16 and more, two constants), with times; certificates replayed; frozen vectors unchanged. |
 | G3 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; an algebraic level can be inserted below existing transcendental levels; algebraic levels proved irreducible over the algebraic closure of the constants (Capelli) and separable. | Laws, derivation checks, irreducibility certificates. |
 | G4 | Constants of a mixed tower and each algebraic level's regular extension, by Gao's method level by level (§3), with the residue-degree test as a shortcut. | G0a's seven curves (2, 2, 1, 3, 1, 1, 4); P4 finds √2; y² = x over Q(x)(eˣ) moves below eˣ; certificates replayed. |
@@ -506,6 +517,97 @@ About 2,600 production code lines and 2,100 test lines, in crates/rezanova-integ
   - Yun's decomposition wired into the factoring path goes to G2c;
   - 62-bit primes go to the speed revisit;
   - F9's zero divisor at (p = 5, c₀ = 0) does not arise in Euclid, so a planted case covers the CRT split.
+
+## 12. G2b's plan (2026-12-24)
+
+Sources: `.task_tmp/integration-9a/g2b/rust-study.md` and `g2b/literature-notes.md`.
+- Read in full: Belabas 2004; Belabas–van Hoeij–Klüners–Steel 2009 (pp. 15–39); van Hoeij 2002; van Hoeij–Novocin 2010; Hart–van Hoeij–Novocin 2011 and their complexity preprint; Thiemann et al. 2020; Chen–Stehlé–Villard 2018; Baanen et al. 2025.
+- Read in part: Novocin's thesis.
+
+- **What exists:**
+  - an exact integral LLL with transformation-matrix certificates (`lattice`, Cohen's integral LLL, no floats);
+  - the knapsack factoring over Q, whose steps replay (`knapsack`);
+  - multi-factor Hensel lifting over Z (`factor`);
+  - Trager's norm factoring over number fields, certified (`alg_factor`);
+  - Abbott's degree patterns over Q (`irreducible`);
+  - exact primitive elements with round trips (`nf_present`).
+- **To build** (about 1,700–2,000 lines), univariate factoring over K₀ = Q(γ):
+  1. **Input normalization** to Z[γ], with Euler's multiplier h′(γ) for integrality, and the primitive-element bridge for towers.
+  2. **Primes of degree one** where the polynomial stays square-free, with Hensel lifting there (residues in F_p and Z_p) and early termination.
+  3. **Cheap routes first:** degree patterns over the field. Recombination by exhaustion (Zassenhaus) when there are few local factors.
+  4. **The relative knapsack:**
+     - columns of coefficients of the logarithmic derivative, one d-block per coefficient from the two ends;
+     - bounds over the field without embeddings or numerics (rational root bounds; Belabas–van Hoeij–Klüners–Steel);
+     - the lattice of 𝔭^a with its rounding;
+     - gradual feeding, top bits first, testing before each LLL call;
+     - cuts on exact Gram–Schmidt norms.
+
+     One surviving vector proves irreducibility.
+  5. **The certificate** (decision 23): degree patterns when they exist; otherwise the chain of lattice stages (bases, transformation matrices, exact norms). Factors are confirmed by exact division, and the checker calls no producer.
+  6. **Dispatch:** Trager's norm where it is faster (small degree against the field's degree).
+- **Baselines today (Trager):**
+  - Belabas's Φ_n(X + Y), n ≤ 100, finishes only over Q(√2) (35 s); over Q(∛3), Q(ζ₅), Q(5^{1/5}), Q(ζ₇) and Q(ζ₁₁) it stops at n = 91, 66, 44, 40 and 22;
+  - x^n − 2 over Q(2^{1/n}): 33 s at n = 12, not finished at n = 16;
+  - S₅ over a field of degree 8: 57 s as a tower, not finished as a simple field.
+
+  The norm takes 53–99 % of Trager's time.
+- **Exit evidence:**
+  - Belabas's families and the baselines above, timed against Trager, with a stop-and-look limit per case;
+  - X⁴ + 1 over Q(√3) proved irreducible by the lattice certificate;
+  - the study's fixtures (small Swinnerton-Dyer splits, an index-denominator case, a non-monic case);
+  - every certificate replayed with producers refused, and tamper tests;
+  - both digit sizes;
+  - the frozen data unchanged;
+  - clippy, fmt, file sizes, licence headers, the memory check;
+  - planted faults on the final code.
+
+  Reported before its commit.
+- **Not changed in G2b:** existing callers over Q and number fields (the speed revisit decides any switch).
+- **For G2c:** present the tower over Q(c) once, generically. Specializing it at a good point then gives a simple field with no bridge per image, and certifies that the tower stays a field (F12).
+
+### G2b's plan, amended after the outside review (2026-12-24)
+
+Each point was checked against the papers, the crate's code and exact computation; the details are in `.task_tmp/integration-9a/g2b/review3-check.md`. Papers added for it: four brought by the owner, and Storjohann's TR 249 from the web archive (read in full: TR 249, Schnorr 2006, Chen–Storjohann 2005; de Weger 1987 §3).
+
+**Adopted:**
+- **Certificate B's place checks:**
+  - g ∈ Z[γ][X] after scaling;
+  - p prime; h(r) ≡ 0 and h′(r) ≢ 0 mod p; r_a ≡ r mod p; h(r_a) ≡ 0 mod p^a;
+  - lc(g)(r) ≢ 0 mod p; ḡ square-free.
+
+  Without integrality, ½(X² − 1) at p = 5 would be called irreducible.
+- **The knapsack block in M⁻¹ coordinates, with power-of-two moduli:**
+  - N = p^a·M⁻¹ is an integer matrix, checked by N·M = p^a·I.
+  - Each local factor's original column is rounded as ⌊D_b·N·s/p^a⌉, with modulus block D_b = diag(2^{b_ℓ}), and then multiplied exactly by the kept basis, never rounded after combination.
+  - A true factor's entries are then bounded at any precision, early termination included. Over Q this is the known top-bits column.
+- **The cut and the end condition:**
+  - every stage bound covers all divisors, g itself included (‖v‖² ≤ r);
+  - at dimension one the remaining vector must be ±(1, …, 1);
+  - the end condition is nonzero 0-1 rows with every column sum 1 (a partition), plus exact divisions, degrees and residues.
+- **Between stages:** keep the earlier columns, as the Q knapsack does, so rows stay independent. If left parts are ever projected, carry the next basis and an integer W with π(R) = W·B.
+- **Reconstruction:** candidates are rebuilt as h′(γ)·lc(f)·Π f_j and then divided, in the knapsack as in Zassenhaus.
+- **Bounds:**
+  - The coefficients of h′(γ)α are Tr(α·b_k(γ)) (Euler's dual basis), so no lower bound on |h′(σγ)| is needed; checked exactly on three fields.
+  - Fujiwara's root bound replaces Cauchy's, with optional exact Graeffe squarings.
+  - The generator is first divided by the largest c with c^k | h_{d−k}.
+- **Degree patterns:** square-freeness mod 𝔭 is not required (it stays, harmless), and h′(r) ≢ 0 is.
+- **Fixtures, all checked exactly:**
+  - Y² − 20 with X² − X − 1, where the place (2, 0) has h′(0) ≡ 0;
+  - Dedekind's cubic Y³ − Y² − 2Y − 8 with X³ − 3X² − 10X − 8;
+  - 2X² + 2X + 3 over Q(√−5);
+  - X³ + X + γ + 1 over Y³ − 3Y − 4, irreducible at a place above 2 | disc;
+  - Φ₂₄(X − ∛2), where degree patterns never prove irreducibility;
+  - (X² − √2X − 1)((X − √2)⁶ − 3);
+  - X³² + 1 over Q(ζ₃₂) at p = 97 and 193.
+
+  They join the exit evidence.
+- **G2a's GCD checker** already handles the four points the review raised: level denominators, untrimmed leading coefficients, g = 0, zero inputs.
+
+**Corrected or dropped:**
+- **Termination over number fields stays unproved.** The claim that BvHKS 2009 proves it is wrong: BvHKS p. 15 completes the work only for F_q(t) and Q. The watchdog and Trager fallback stay.
+- **Exhaustive Zassenhaus at a precision past the reconstruction bound stays a proof**, with that bound checked.
+- **Higher-degree places for degree patterns:** not in G2b. By Chebotarev, degree-one places already show every Frobenius class.
+- **Also not in G2b:** segment LLL, Rouché boxes, and the review's unmeasured figures. Dispatch thresholds are measured in G2b.
 
 ## Attribution
 
