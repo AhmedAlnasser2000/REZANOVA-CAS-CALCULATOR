@@ -16,6 +16,7 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 ### Added — rezanova-bigint on crates.io
 
 - The `rezanova-bigint` crate (REZANOVA's arbitrary-precision integers) is ready to publish to crates.io as version 0.1.0, with its own README, `LICENSE` and `NOTICE`, and a minimum supported Rust version of 1.88 that CI tests. It is the only crate of the workspace that is published.
+- `rezanova-bigint` gains `fixed::Fixed`, numbers of 1 to 25 words that never allocate, and `cost::Meter`, a shared work meter. In WebAssembly, shifts by 2^37 bits or more no longer give a wrong answer: right shifts are correct, and a left shift that cannot fit in memory stops.
 
 ## v0.3.0 - 2026-09-07
 
