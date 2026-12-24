@@ -1,0 +1,34 @@
+"""The review's extra functions and edge cases, against exact fractions."""
+import importlib.util, random, sys
+from fractions import Fraction as F
+sys.argv = ['x', '0']
+s = importlib.util.spec_from_file_location('balls', 'balls.py'); B = importlib.util.module_from_spec(s); s.loader.exec_module(B)
+up, dn, two, top, rnd, err = B.up, B.dn, B.two, B.top, B.rnd, B.err
+rng = random.Random(8); bad = {}; n = {}
+def check(name, ok): n[name] = n.get(name, 0) + 1; bad[name] = bad.get(name, 0) + (not ok)
+def ends(lo, hi, p): m = (lo + hi) / 2; return rnd(m, p)[0], up(up((hi - lo) / 2) + err(m, p))
+def sqr(x, p):
+    a, r = abs(x[0]), x[1]
+    if a >= r: return B.mul(x, x, p)
+    h = up(up(a) + r); h2 = up(h * h) / 2; return rnd(h2, p)[0], up(h2 + err(h2, p))   # the range is [0, (a + r)^2]
+widest = F(0); gain = {}
+for _ in range(6000):
+    p = rng.choice([2, 24, 64, 128]); g = rng.choice([0, 5, 300])
+    lo, hi = sorted((B.dyadic(p, g), B.dyadic(p, g))); z = ends(lo, hi, p)
+    check('from end points', all(abs(v - z[0]) <= z[1] for v in (lo, hi)))
+    x = B.ball(p, g); q = sqr(x, p)
+    for u in B.points(x): check('square', abs(u * u - q[0]) <= q[1])
+    if x[0] and x[1] and p > 24:
+        t = x[1] / abs(x[0]); k = '0 inside' if t > 1 else 'radius over a tenth' if t > F(1, 10) else 'radius under a tenth'
+        e = (abs(x[0]) + x[1]) ** 2 / 2 if t > 1 else 2 * abs(x[0]) * x[1]; gain[k] = max(gain.get(k, F(0)), B.mul(x, x, p)[1] / e)
+a, tiny = F(5, 8), two(-1000); r = up(F(5, 8))
+check('sign at |a| = r is undecided', B.sign((a, r)) is None); check('sign just above is decided', B.sign((a + tiny, r)) == 1)
+R = up(F(1, 2) + F(1, 4))
+check('comparison at the edge is undecided', B.less((F(0), F(1, 2)), (R, F(1, 4))) is None); check('comparison just beyond is decided', B.less((F(0), F(1, 2)), (R + tiny, F(1, 4))) is True)
+for far in (100, 1000, 10**5):   # one tiny radius part beside a huge one
+    m, r, _ = B.dot([(F(1), up(two(far))), (F(1), up(two(-far)))], [(F(1), F(0)), (F(1), F(0))], 64); check('a tiny part still counts', r > two(far) and abs(two(far) + two(-far)) <= r)
+m, r, (c, low, S, E) = B.dot([(F(3), F(0)), (F(-3), F(0))], [(F(7), F(0)), (F(7), F(0))], 53); check('full cancellation gives exactly 0', (m, r) == (0, 0))
+m, r, _ = B.dot([(F(0), F(0))] * 3, [(F(1), F(0))] * 3, 53); check('all products 0', (m, r) == (0, 0))
+m, r, _ = B.dot([(F(0), F(1, 2))], [(F(1), F(0))], 53); check('middles 0, radii not', m == 0 and r >= F(1, 2))
+print('tried:', n); print('wrong:', {k: v for k, v in bad.items() if v} or 'none')
+print('x * x against the exact range of the square, radius at most:', {k: round(float(v), 3) for k, v in gain.items()})
