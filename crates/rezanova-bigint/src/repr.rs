@@ -59,7 +59,7 @@ pub(crate) fn u64_digits(m: u64) -> ([Limb; 2], usize) {
 
 /// `|v|`.
 #[inline]
-fn magnitude(v: i64) -> u64 {
+pub(crate) fn magnitude(v: i64) -> u64 {
     if v < 0 { 0u64.wrapping_sub(v as u64) } else { v as u64 }
 }
 

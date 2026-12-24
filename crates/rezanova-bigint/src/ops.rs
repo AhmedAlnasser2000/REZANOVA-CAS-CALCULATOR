@@ -7,7 +7,7 @@ use core::cmp::Ordering;
 use core::ops::{Add, Div, Mul, Neg, Rem, Sub};
 
 use crate::nat;
-use crate::repr::{BigInt, Repr};
+use crate::repr::{BigInt, Repr, magnitude};
 
 /// `(−1)^an·a + (−1)^bn·b` on magnitudes.
 pub(crate) fn add_signed(an: bool, a: &[crate::limb::Limb], bn: bool, b: &[crate::limb::Limb]) -> BigInt {
@@ -152,7 +152,7 @@ impl BigInt {
             return self.clone();
         }
         if let Some(v) = self.to_i64()
-            && bits < u64::from(v.unsigned_abs().leading_zeros())
+            && bits < u64::from(magnitude(v).leading_zeros())
         {
             // |v| · 2^bits stays below 2^63.
             return BigInt::from(v << bits);

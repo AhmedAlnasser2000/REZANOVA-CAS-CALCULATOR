@@ -23,7 +23,6 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 | **BIGINT11** | Division without repeated allocation, exact division, modular powers, Montgomery values that stay in form. | the primes crate |
 | **BIGINT12** | Product and remainder trees, after measuring the fixed divisor again with Graphing. | numerics, before its N8 |
 | not named yet | High, low and middle products whose results are exact by definition. | numerics, before its N4 is tuned |
-| not named yet | Cost figures for `BigInt` that follow real time, with a version of their own; the frozen figures in `cost.rs` stay for Equation's and Integration's budgets. The owner decides whether they live here or in the numerics crate. | Graphing's X2, for its turns between two methods |
 | later | A native transform with 62-bit primes and the Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |
 
 **BIGINT6 is not used.** The loops and half-GCD had this name for a few hours on 2026-12-24, until they were folded into BIGINT5.
