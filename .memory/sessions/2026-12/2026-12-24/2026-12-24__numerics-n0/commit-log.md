@@ -25,3 +25,4 @@ On branch `claude/numerics-n0`, made from the records branch `claude/numerics-pl
 - `main` merged at `93773591` (#163). Then the trials' results, with both sides' proofs as records (`trials/`).
 - Part C, the proofs, their check and the CI job (2026-12-24), with the owner's decisions and the deadlines for bigint.
 - Records only: BIGINT5 is closed without being built, so step B2 no longer waits and the Karatsuba request is sent.
+- Records only: the answer to the bigint session about BIGINT8 (`bigint8-reply.md`), with the block study's script.
