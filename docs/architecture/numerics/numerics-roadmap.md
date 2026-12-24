@@ -5,7 +5,7 @@ Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, after an outsid
 Companion documents:
 - [N0 specification](n0-spec.md): foundations and the proof tool (approved, 2026-12-24).
 - [N1 specification](n1-spec.md): exact numbers (approved, 2026-12-24).
-- [N2 specification](n2-spec.md): rounding and balls (draft for the outside review, 2026-12-24).
+- [N2 specification](n2-spec.md): rounding and balls (approved, 2026-12-24).
 - [Findings from the study](../../../.memory/research/architecture/certified-numerics-findings-2026-12.md): measurements, methods, the correctness plan, references.
 - The dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-plan/`: Graphing's request (`x2-request.md`), the request to bigint (`bigint-request.md`), the radius measurement (`radius-measurement.md`), the outside review and its check (`gemini-review-handoff.md`, `gemini-review-check.md`).
 - Graphing's own notes: `x2-numerics-needs.md`, `x2-benchmark-results.md` and `x2-handover-results.md` in `.memory/sessions/2026-12/2026-12-24/2026-12-24__graph-x2/`.

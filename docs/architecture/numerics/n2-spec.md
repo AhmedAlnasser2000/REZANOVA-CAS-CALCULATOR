@@ -1,6 +1,6 @@
 # N2: rounding, radii and balls (`rezanova-numerics`)
 
-Date: 2026-12-24. Status: **draft after the outside review** (`gemini-review-check.md` in the N2 dossier). **Nothing is built.** The owner approves it with N2's second plan. Plan: [numerics-roadmap.md](numerics-roadmap.md). Kind: `backend`. Evidence: `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n2/` (`trials.md`).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24** with N2's plan, after an outside review (`gemini-review-check.md` in the N2 dossier). Graphing and Integration reviewed it the same day: fine, with two additions from Graphing (`reviews.md`). Plan: [numerics-roadmap.md](numerics-roadmap.md). Kind: `backend`. Evidence: `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n2/` (`trials.md`).
 
 ## 1. What N2 delivers
 
@@ -9,7 +9,7 @@ Date: 2026-12-24. Status: **draft after the outside review** (`gemini-review-che
 - **Long sums of products,** rounded once, for Graphing's X2 and Integration's lattice stages.
 - **Bounds of log₂|x|** to q bits, for Graphing's hull.
 
-**Owner's decisions (2026-12-24):** `Rounded` is offered as a separate type; dividing by a ball that contains 0 is an error; square roots move to N6; this draft goes to an outside review before the plan.
+**Owner's decisions (2026-12-24):** `Rounded` is offered as a separate type; dividing by a ball that contains 0 is an error; square roots move to N6; the middle of a ball always has the shortest form; two pull requests, first the single operations (§2 to §4 without log₂, and §6 without sums), then long sums and log₂.
 
 **Not in N2:** square roots, elementary functions, a "no information" ball (nothing in N2 would produce one), polynomials (N3), a path without memory allocation for single operations (N3), decimal text.
 
@@ -43,7 +43,7 @@ Exact balls (radius 0) stay exact whenever the result fits in p bits.
 
 - **Sign:** + or − if |a| > r, 0 if a = r = 0, otherwise undecided.
 - **Comparison:** decided if |b − a| > up30(r + s), or if both are the same exact number; otherwise undecided.
-- **log₂:** `log2_low(x, q)` and `log2_high(x, q)` are multiples of 2^−(q+1), below log₂(|a| − r) and above log₂(|a| + r) by at most 2^−q. They come from q + 1 squarings of a number of q + 6 bits, rounded down or up. The lower one is `None` if the ball contains 0.
+- **log₂:** `log2_low(x, q)` and `log2_high(x, q)` are multiples of 2^−(q+1), below log₂(|a| − r) and above log₂(|a| + r) by at most 2^−q. They come from q + 1 squarings of a number of q + 6 bits, rounded down or up. The lower one is `None` if the ball contains 0. **The upper one is `None` only for the exact 0** (Graphing). q runs from 1 to 1,024; Graphing needs up to about 71.
 
 - **More functions:** a ball from two end points (lo ≤ hi); "contains this number"; −x; the size of a ball from below and above in 30 bits.
 - **On request of a user:** x² as an operation of its own (with N3's Graeffe steps), overlap, "contains this ball".
@@ -51,6 +51,8 @@ Exact balls (radius 0) stay exact whenever the result fits in p bits.
 ## 5. Long sums of products
 
 `sum_of_products` gives a ball for start ± Σ xᵢ·yᵢ. The start counts as one more product, with 1. n is the number of all products; the exponents may lie 10^12 apart.
+
+**The lists are read in place** (Graphing): each one is an array, a start index and a step, which may be negative. Both may come from the same array. An empty list gives the start rounded to p. An index outside its array is refused before anything is charged.
 
 1. **The window.** E is the largest top(aᵢ) + top(bᵢ) over products that are not 0, and g the bit length of n. The window ends at L = E − p − g − 2.
 2. **The middles.** Each exact product is cut toward zero to a multiple of 2^L and added, without rounding. A product with top(aᵢ) + top(bᵢ) ≤ L is not multiplied at all. c counts the products that lost something. The sum S has fewer than p + 2g + 3 bits.
@@ -69,7 +71,7 @@ Exact balls (radius 0) stay exact whenever the result fits in p bits.
 
 - +, −, ×, ÷ with p: the exact result rounded once. ÷ by 0: `ZeroDivisor`.
 - `sum_of_products`: §5 without radii. **It is not the exact sum rounded once;** the bound of §5 holds. For two or more products the error is at most (2 + 2^−p)·2^−p times the sum of the products' sizes, which is within what the proof of L² allows (Nguyen and Stehlé 2009, p. 889; `trials.md` §5).
-- **Open:** L² needs every partial sum of such a sum (p. 885). One window can give them all; Integration says whether it wants that.
+- `partial_sums_of_products`: every partial sum of such a sum in one pass, for L²'s Lovász tests (Integration). Each is within the bound of §5, with E taken over the whole list.
 - To the nearest integer (ties to even), from an integer, comparison, ⌊log₂|x|⌋.
 
 ## 7. The cost

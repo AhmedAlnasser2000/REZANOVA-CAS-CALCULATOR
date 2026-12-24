@@ -27,3 +27,5 @@ On branch `claude/numerics-n2`, made from `main` at `706dbb1f` (N1 merged). The 
 - **On `main` after N1:** the job `proofs` passed in 13 minutes. `e2e-linux` still fails in Equation's test, as before N1.
 - **The owner brought the L² paper** (Nguyen and Stehlé 2009). Rounding to nearest and the long sum meet the error model of its proof; it needs partial sums, which the draft lacks; a single product now goes through × (`trials.md` §5).
 - **The outside review came back** (2026-12-24, through the owner) and is checked point by point (`gemini-review-check.md`). Two of its changes are in the draft: a finer unit for the radii in long sums, and another bound in the division. Its advice for Integration's matrix step goes to Integration.
+- **The owner approved N2's plan and specification** (2026-12-24, in plan mode): two pull requests; the middle of a ball always in the shortest form.
+- **Graphing and Integration reviewed the draft:** fine, with two additions from Graphing and all partial sums for Integration (`reviews.md`). So part 2 does not wait for anyone.
