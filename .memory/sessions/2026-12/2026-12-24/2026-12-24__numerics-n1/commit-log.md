@@ -27,3 +27,4 @@ On branch `claude/numerics-n1`, made from `claude/numerics-n0` at `f1183ab7`. Th
 - 906 golden cases for the exact numbers, with answers and work counts from a separate Python program (`golden-cases.py.txt`).
 - Records: Graphing's package, the block count on its polynomials, and the fourth reader's report.
 - Proofs, first part: the facts assumed about bigint, the references for every operation and their tests.
+- **Integration's G2b question** (2026-12-24, through the owner): its needs and our answer are in `integration-g2b.md`. Item 1 (balls) is gate N2; item 2 (rounded numbers without a radius) goes to the owner in N2's specification.
