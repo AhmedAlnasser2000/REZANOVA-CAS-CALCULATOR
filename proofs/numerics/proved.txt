@@ -44,6 +44,8 @@ meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge | Met
 meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext | always
 bigint64.nat.mul.mul_basecase_into | Mul64.mul_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq
 bigint32.nat.mul.mul_basecase_into | Mul32.mul_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq
+bigint64.nat.mul.square_basecase_into | Square64.square_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
+bigint32.nat.mul.square_basecase_into | Square32.square_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
 integer32.integers.zero | BigInt32.zero_fact | Classical.choice, Quot.sound, propext | always
 integer32.integers.one | BigInt32.one_fact | Classical.choice, Quot.sound, propext | always
 integer32.integers.from_i64 | BigInt32.from_i64_fact | Quot.sound, propext | always
