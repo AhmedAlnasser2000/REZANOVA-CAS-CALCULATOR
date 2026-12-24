@@ -23,3 +23,4 @@ On branch `claude/numerics-n0`, made from the records branch `claude/numerics-pl
 
 - Part B, the empty crate (2026-12-24): `rezanova-numerics`, `rezanova-numerics-check`, `tools/numerics-wasm-check.mjs`, `tools/proof-boundary-core.mjs` and the wiring.
 - `main` merged at `93773591` (#163). Then the trials' results, with both sides' proofs as records (`trials/`).
+- Part C, the proofs, their check and the CI job (2026-12-24), with the owner's decisions and the deadlines for bigint.

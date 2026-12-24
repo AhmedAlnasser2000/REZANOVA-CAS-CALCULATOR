@@ -1,6 +1,6 @@
 # N0: foundations and the proof tool (`rezanova-numerics`)
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24.** Plan: [numerics-roadmap.md](numerics-roadmap.md). Kind: `backend`. Route: critical, with one subagent per tool for the trials (owner, 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24; built, waiting for the reviews of the meter.** Plan: [numerics-roadmap.md](numerics-roadmap.md). Kind: `backend`. Route: critical, with one subagent per tool for the trials (owner, 2026-12-24).
 
 ## 1. What N0 delivers
 
@@ -12,7 +12,7 @@ Not in N0: exact numbers, rounding or balls as product code (N1, N2), any change
 
 ## 2. The owner's rules for the proof tools (2026-12-24)
 
-**A. Outside libraries are allowed for proofs, and only there.** In the owner's words: "i allow you to install external libraries to run lean, only if you never include them in our src code because we use them for internal testing and records not to be shipped with us". He confirmed that this covers the second tool too (hax with Rocq and its libraries).
+**A. Outside libraries are allowed for proofs, and only there.** In the owner's words: "i allow you to install external libraries to run lean, only if you never include them in our src code because we use them for internal testing and records not to be shipped with us". The owner confirmed that this covers the second tool too (hax with Rocq and its libraries).
 - They never enter our source code. Nothing in `src/`, `crates/` or `src-tauri/` includes, links or depends on them, or refers to `proofs/`.
 - They are never shipped: not in the web app, the desktop app or a published crate.
 - They only check proofs. No value in our tests is computed with them.
@@ -57,9 +57,13 @@ If hax cannot translate a sample to Rocq, Aeneas's own Rocq output is tried once
 - A sample that is not finished is reported as unfinished, with the point where it stopped.
 - Installing comes first, outside the repository (§2 D).
 
+**The owner's choices (2026-12-24, after the trials):**
+- **The tool: Lean 4 with Aeneas and Mathlib.** Both sides proved all four samples. Lean needs none of our own definitions of Rust's functions; the Rocq side needed about 230 lines of them, to be trusted and kept up by us.
+- **Bigint: prove small, state the rest,** with a deadline for every remaining part (roadmap §5, steps B1 to B5).
+
 **Reported for each tool:** samples accepted and proved; changes the tool forced on our Rust; lines of proof per line of code; time and memory to check from clean; download size; what must be trusted (translator, models of Rust's own functions, checker); licences; how often its versions break old proofs.
 
-**The outcome** is a table and one recommendation. The owner chooses the tool and decides about bigint. He then knows the real cost of proving basic multiplication, and only an estimate for Karatsuba, so that part can also be left until BIGINT5 is finished.
+**The outcome** is a table and one recommendation. The owner chooses the tool and decides about bigint. The owner then knows the real cost of proving basic multiplication, and only an estimate for Karatsuba, so that part can also be left until BIGINT5 is finished.
 
 ## 4. Part 2: the crate
 
@@ -70,11 +74,14 @@ Starts beside the study, because it does not depend on the tool.
 - **The cost module:** `COST_MODEL_VERSION = 0` (provisional) and the size function in 64-bit words. Each later gate adds the figures of its own operations.
 - **`crates/rezanova-numerics-check`:** test-only and never shipped, the pattern of the bigint and primes check crates. Raw exports run the cases of `golden/cases.txt` and compare results and work counts with `golden/expected.txt`, on both digit sizes natively and in both WebAssembly builds.
 - **Frozen data:** `crates/rezanova-numerics/tests/data/`, with a README that names for each file the program and version, the command, the seed and the SHA-256. The generators stay outside the repository. N0 adds the rules, not data: the first data comes with N6.
-- **Proofs:** `proofs/numerics/`, with three automatic checks:
-  - the translated code matches today's Rust, so a proof cannot speak about old code;
-  - the assumptions used are exactly the listed ones;
-  - every public function of the crate has a proof.
-- **By the owner's rule, N0's own code is proved too:** a budget never goes below zero, a refused charge takes nothing, and sizes do not depend on the digit size.
+- **Proofs:** `proofs/numerics/` (guide: `proofs/README.md`), checked by `tools/proofs-check.mjs`. It fails if:
+  - the translated code does not match today's Rust, so a proof cannot speak about old code;
+  - a proof fails or has a gap;
+  - a proof assumes something that is not in `proved.txt` and in plain words in `ASSUMPTIONS.md`;
+  - a public function of the crate has no proof.
+  `--faults` plants one mistake for each of these; each must be caught. The CI job `proofs` runs both.
+- **By the owner's rule, N0's own code is proved too:** an accepted charge takes exactly its cost, so a budget never goes below zero; a refused charge takes nothing; totals stop at the top; a size is the number of whole 64-bit words, whatever the digit size.
+- **What the proofs assume about bigint** is tested on all four builds: `tests/bigint_contract.rs`, and the `bits` cases of the golden files. N0 assumes one thing: the bit length (A1).
 
 **Order:** the crate (this part) starts beside the study. `proofs/numerics/`, its checks and the CI job come after the owner has chosen the tool.
 
@@ -91,7 +98,7 @@ Starts beside the study, because it does not depend on the tool.
 
 ## 6. Risks
 
-- **Neither tool may prove S3 at a fair price.** Then the owner gets the numbers and the choices: a third tool, or a different split between machine-checked code and written analysis. The second would change his rule, so it is his decision.
+- **Neither tool may prove S3 at a fair price.** Then the owner gets the numbers and the choices: a third tool, or a different split between machine-checked code and written analysis. The second would change a rule of the owner, so it is the owner's decision.
 - **The tools move fast.** Versions are pinned and raised only on purpose, in their own pull request.
 - **Checking in CI may be slow or large.** It is measured before the job is added.
 - **Bigint may change the functions we study.** BIGINT11, only proposed, would rework division. If a proof rests on Knuth division, the bigint session is told before that gate is planned.

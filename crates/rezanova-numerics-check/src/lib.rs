@@ -17,6 +17,8 @@ use std::cell::RefCell;
 /// - `version`: the cost model's version;
 /// - `words <bits>`: the size in words of a number of that many bits;
 /// - `size <integer>`: the size in words of a decimal integer of any length;
+/// - `bits <integer>`: the bit length of a decimal integer, straight from `rezanova-bigint` (assumption A1 of
+///   our proofs, n0-spec.md §4);
 /// - `count <work>:<words> …`: charges a counting meter, one `ok` per charge, then its totals;
 /// - `budget <work>:<words> <work>:<words> …`: a budget, then the charges on it, each `ok`, `work` or `memory`, then
 ///   what is left.
@@ -28,6 +30,7 @@ pub fn run_case(line: &str) -> String {
         "version" => no_more(&args[1..]).map(|()| plain(COST_MODEL_VERSION)),
         "words" => one(&args[1..]).and_then(number).map(|bits| plain(words_of_bits(bits))),
         "size" => one(&args[1..]).and_then(integer).map(|x| plain(words(&x))),
+        "bits" => one(&args[1..]).and_then(integer).map(|x| plain(x.bit_len())),
         "count" => count_case(&args[1..]),
         "budget" => budget_case(&args[1..]),
         _ => Err("unknown operation"),

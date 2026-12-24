@@ -32,6 +32,8 @@ import {
 import {
   CARGO_FUZZ_INSTALL_COMMAND,
   FUZZ_REPLAY_COMMAND,
+  PROOFS_COMMAND,
+  PROOFS_FAULTS_COMMAND,
   FUZZ_WEEKLY_COMMAND,
   ATTEST_ACTION_REF,
   RELEASE_EVIDENCE_COMMANDS,
@@ -84,6 +86,9 @@ function fixture(overrides = {}) {
       '  fuzz-replay:',
       `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`,
       `      - run: ${FUZZ_REPLAY_COMMAND}`,
+      '  proofs:',
+      `      - run: ${PROOFS_COMMAND}`,
+      `      - run: ${PROOFS_FAULTS_COMMAND}`,
     ].join('\n'),
     releaseWorkflow: [
       'permissions:',

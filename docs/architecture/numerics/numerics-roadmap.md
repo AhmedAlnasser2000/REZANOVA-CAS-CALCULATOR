@@ -1,6 +1,6 @@
 # Numerics roadmap (`rezanova-numerics`, the shared certified-numerics crate)
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, after an outside review. Nothing is built yet.** Each gate still gets its own specification for his approval. The numerics session builds and owns the crate (`AGENTS.md`, **Sharing**; owner, 2026-12-23 and 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, after an outside review.** Gate N0 is built (`n0-spec.md`). Each gate still gets its own specification for the owner's approval. The numerics session builds and owns the crate (`AGENTS.md`, **Sharing**; owner, 2026-12-23 and 2026-12-24).
 
 Companion documents:
 - [N0 specification](n0-spec.md): foundations and the proof tool (approved, 2026-12-24).
@@ -86,6 +86,22 @@ Each gate follows the same steps: a specification, the owner's approval, the cod
 
 N0 is a milestone of its own: the proof tool decides how the code is written, so no code of N1 starts before it is chosen.
 
+**The proof tool is Lean 4 with Aeneas and Mathlib** (owner, 2026-12-24, after the trials; `n0-spec.md` §3).
+
+**When the rest of `rezanova-bigint` is proved** (owner, 2026-12-24: "Prove small, state the rest", with a date for each part). Until a part is proved, it is a written assumption in `proofs/numerics/ASSUMPTIONS.md`, tested on all four builds. Sizes are for the app (WebAssembly, SIMD build).
+
+| Step | What | Used for products of | Before this gate closes |
+|---|---|---|---|
+| B1 | Basic multiplication (**proved in N0**, both digit sizes), basic squaring, comparison, shifts, bit length | up to 960 bits | N1 |
+| B2 | Add, subtract, basic division; after BIGINT5, which may change add and subtract | | N2 |
+| B3 | Karatsuba; needs about 5 changed lines in bigint (`bigint-request-karatsuba.md` in the N0 dossier) | up to about 12,000 bits | N3 |
+| B4 | Toom-3 and Toom-4 | up to about 61,000 bits | N4 |
+| B5 | The transform. A study at N4 says whether it is possible | above about 61,000 bits | N8 |
+
+- The tool cannot translate Toom or the transform today: either bigint's code is written in a simpler style, or the tool improves.
+- If B4 or B5 fails, the owner chooses: keep the assumption, or let this crate multiply large numbers with Karatsuba only (proved but slower; `tiers::mul_with` lets a caller choose).
+- A missed deadline goes to the owner before the gate closes. Changes to bigint's code are made by the bigint session, on a written request.
+
 **Block multiplication (N3).** One scaling cannot serve coefficients whose sizes do not follow a single slope, so the first draft's "one big product" was wrong. The polynomial is cut into blocks of similar size and each pair of blocks is one exact integer product (Johansson 2017). Bui's method (arXiv 2610.00387, a preprint with a proved bound and no timings) is measured beside it.
 
 **Tests added after the review:** polynomials with uneven slopes and tight clusters (Mignotte, Wilkinson); an accuracy ceiling at several precisions; every assumption about bigint checked on all four builds; the budget checked before memory is taken.
@@ -115,6 +131,6 @@ N0 is a milestone of its own: the proof tool decides how the code is written, so
 ## 8. Risks
 
 - **The proofs may cost more than the code.** WhyMP, a machine-checked integer library, took four person-years. Every gate waits for its proofs, so N0 measures the cost on real code before N1 is planned.
-- **Big-integer multiplication is not machine-checked by anyone.** Our proofs would rest on it. N0's study tries the tool on bigint's basic product and Karatsuba, and the owner then decides: prove them, or name bigint as a stated assumption. WhyMP proved Karatsuba, so it can be done.
+- **Most of our big-integer multiplication is not machine-checked yet.** N0 proved the basic product. Karatsuba, Toom and the transform have deadlines (§5, steps B1 to B5) and are stated assumptions until then. WhyMP proved Karatsuba, so that one can be done.
 - **WebAssembly has no fast 64-bit product.** The bigint session measured that 64-bit words still cost almost nothing extra in Chrome if built from 32-bit products, so we do that.
 - **The cost figures can drift from real time** as code gets faster. They stay fixed on purpose, and Graphing decides when a new version is worth it.

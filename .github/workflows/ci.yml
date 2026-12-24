@@ -377,3 +377,44 @@ jobs:
       - name: Replay the saved fuzz inputs (10 seconds and 2 GB per input)
         if: steps.changed.outputs.run == 'true'
         run: node tools/fuzz-replay.mjs --sample 8
+
+  # The proofs about rezanova-numerics, and about the parts of rezanova-bigint they rest on (n0-spec.md §4). The outside
+  # tools are downloaded for this job at the versions of proofs/numerics/tools.json; nothing of them is saved or shipped.
+  proofs:
+    name: proofs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether the proofs, or the code they are about, changed
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # An unknown base (a first push) counts as changed.
+          if ! changed="$(git diff --name-only "$BASE" HEAD -- crates/rezanova-numerics crates/rezanova-bigint crates/Cargo.toml proofs tools/proofs-check.mjs tools/proofs-core.mjs 2>/dev/null)" || [ -n "$changed" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the proofs are about has changed; skipping them."
+          fi
+
+      - name: Setup Node
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      - name: Check every proof against today's Rust
+        if: steps.changed.outputs.run == 'true'
+        run: node tools/proofs-check.mjs
+
+      - name: Plant one mistake for each promise of the check
+        if: steps.changed.outputs.run == 'true'
+        run: node tools/proofs-check.mjs --faults

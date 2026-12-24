@@ -19,8 +19,8 @@ pub enum Stop {
 
 /// Takes each charge before the step it pays for.
 pub trait Meter {
-    /// Accepts the cost, or refuses it: then the caller must not run the step, and nothing was taken.
-    fn charge(&mut self, cost: Cost) -> Result<(), Stop>;
+    /// Accepts the amount, or refuses it: then the caller must not run the step, and nothing was taken.
+    fn charge(&mut self, amount: Cost) -> Result<(), Stop>;
 }
 
 /// Accepts every charge and records nothing.
@@ -28,7 +28,7 @@ pub trait Meter {
 pub struct Unmetered;
 
 impl Meter for Unmetered {
-    fn charge(&mut self, _cost: Cost) -> Result<(), Stop> {
+    fn charge(&mut self, _amount: Cost) -> Result<(), Stop> {
         Ok(())
     }
 }
@@ -43,13 +43,13 @@ pub struct Counting {
 }
 
 impl Meter for Counting {
-    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
+    fn charge(&mut self, amount: Cost) -> Result<(), Stop> {
         let total = plus(
             Cost {
                 work: self.work,
                 words: self.words,
             },
-            cost,
+            amount,
         );
         self.work = total.work;
         self.words = total.words;
@@ -67,15 +67,15 @@ pub struct Budget {
 }
 
 impl Meter for Budget {
-    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
-        if cost.work > self.work_left {
+    fn charge(&mut self, amount: Cost) -> Result<(), Stop> {
+        if amount.work > self.work_left {
             return Err(Stop::Work);
         }
-        if cost.words > self.words_left {
+        if amount.words > self.words_left {
             return Err(Stop::Memory);
         }
-        self.work_left -= cost.work;
-        self.words_left -= cost.words;
+        self.work_left -= amount.work;
+        self.words_left -= amount.words;
         Ok(())
     }
 }

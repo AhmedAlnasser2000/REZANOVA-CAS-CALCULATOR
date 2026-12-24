@@ -30,4 +30,36 @@ Specification: `docs/architecture/numerics/n0-spec.md`. Kind: `backend`.
 
 Results, the session's own checks and the corrections: `proof-tool-trials.md`. The owner allowed `cache.mathlib.org`, and Mathlib's ready-built files came in 37 seconds.
 
-## Part C: waits for the owner's choice of tool
+## Part C, the proofs and their check: done (2026-12-24)
+
+The owner chose Lean with Aeneas, and a deadline for every part of bigint (`decisions.md`, NUMERICS N0).
+
+**What is proved** (`proofs/numerics/proved.txt`): 8 theorems.
+- Every public function of `rezanova-numerics` (6): sizes, sums of costs, and the three meters.
+- `rezanova-bigint`'s `mul_basecase_into` with 64-bit and with 32-bit digits, code unchanged.
+- They rest on Lean's three standard axioms. The size of an integer also rests on A1, bigint's bit length (`ASSUMPTIONS.md`).
+
+**The check** (`node tools/proofs-check.mjs`), measured in the session's container (4 cores, 15 GB of memory):
+
+| | From nothing, as in CI | With the tools in place |
+|---|---|---|
+| Time | 111 s | 12 s |
+| Downloaded | 1.3 GB | nothing |
+| Disk at the peak | 8.6 GB, the dated nightly Rust included | |
+
+- Fetching all of Mathlib took 120 s, 1.6 GB and 13.1 GB of disk, too near GitHub's promised 14 GB. The script now fetches only the parts that Aeneas and our proofs import.
+- Memory: 10.3 GB summed over all processes, which counts shared pages more than once. The runner has 16 GB.
+
+**Planted mistakes** (`--faults`, 61 s): seven, all caught. The Rust changed without the translation; a budget that refuses its last unit; a skipped digit in a product; a gap; one more assumption; an assumption missing from `ASSUMPTIONS.md`; a new public function without a proof.
+
+**Other checks:** `run-rust-core.mjs` for the two crates (formatting, clippy, tests at both digit sizes, both WebAssembly builds against 195 golden cases, 103 of them new with expected values from Python's integers); policy and proof boundary; CI alignment; zizmor; licence headers; file sizes; memory protocol.
+
+**One change in the crate:** `charge`'s parameter is named `amount`, because a parameter named `cost` hid the module `cost` in the translation. No behaviour changed.
+
+**Not checked:** the job `proofs` has not run on GitHub yet; it runs first in N0's pull request. The other crates' suites were not run here, because nothing they read has changed.
+
+## Open before N0's pull request
+
+- Graphing's and Integration's review of the meter, through the owner.
+- The owner's word.
+- `bigint-request-karatsuba.md` is sent after BIGINT5.
