@@ -5057,6 +5057,7 @@
   - **Two pull requests:** CORE-BENCH1 merges first, so BIGINT5 is measured against it.
   - **Switch points:** BIGINT3's confirmation-window rule applies to every new measurement from now on. Constants that are not measured again keep their values. This extends the 2026-12-02 decision, which limited the rule to BIGINT3's sweeps.
   - **GPU multiplication is left out for now** ("Leave out, continue"). Threads were advised against and not decided.
-  - **Route:** critical, one agent, no subagents; the owner is asked before each commit.
+  - **Route:** critical, one agent, no subagents.
+  - **Commits:** the session commits and pushes to its own branch freely, and asks before every pull request and wherever a decision is the owner's ("commit and push to your branch freely, ask before pull requests. ask me also where needed"). Until then he was asked before each commit.
   - **Found on the way, for the Integration session:** its fraction `add` and `mul` compute a last GCD that is always 1. Skipping it made its 298 page problems 1.24× faster in a prototype, with identical answers. The note and patch are in the BIGINT5 dossier (`integration-fractions-note.md`); that session decides with the owner.
   - **Recorded in:** the roadmap, the approvals, the open questions, the current state, the journal and the dossiers `2026-12-24__core-bench1` and `2026-12-24__bigint5`.

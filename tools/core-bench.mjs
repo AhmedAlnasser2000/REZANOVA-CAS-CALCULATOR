@@ -3,8 +3,8 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 // The core benchmark (CORE-BENCH1; benchmarks/core/README.md): is this tree's Rust core faster or slower than a base
-// commit's on real problems, with the same answers? It builds the SIMD WebAssembly modules of both, loads both into
-// one Chromium page, and runs every problem on both in turn. Equation and Integration run through the modules the app
+// commit's on real problems, with the same answers? It builds the SIMD WebAssembly modules of both, loads three copies
+// of each into one Chromium page, and runs every problem on all of them in turn. Equation and Integration run through the modules the app
 // ships; rezanova-bench holds the rest. Never run in CI: timing needs a quiet machine.
 //
 // Usage: node tools/core-bench.mjs [--base <commit>] [--same] [--group <name>]… [--record <name>] [--scan]
@@ -18,11 +18,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { loadProblems, median, verdict } from './core-bench-core.mjs';
+import { fastest, loadProblems, ratio, verdict } from './core-bench-core.mjs';
 import { buildEnv, requireTimingNode, root } from './wasm-builds.mjs';
 
 const CRATES = { equation: 'rezanova-equation-wasm', integration: 'rezanova-integration-wasm', bench: 'rezanova-bench' };
 const WORK = path.join(root, '.task_tmp', 'core-bench');
+/** Copies of each build in the page, rounds over all of them, and when a problem is long and gets a third of them. */
+const COPIES = 3, ROUNDS = 3, AGAIN_ROUNDS = 12, LONG_MS = 500;
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 
 function options(argv) {
@@ -40,42 +42,50 @@ function options(argv) {
   return o;
 }
 
+/** Where a module of a build in `target` lies. */
+const moduleFile = (target, key) => path.join(target, 'wasm32-unknown-unknown', 'release', `${CRATES[key].replaceAll('-', '_')}.wasm`);
+
 /**
  * The modules of the crates in `tree`, built into `target` from nothing: a target folder that is copied or left over
  * can hold old code that cargo takes for new. A crate the tree does not have yet gives no module.
  */
 function build(tree, target, label) {
   const crates = path.join(tree, 'crates');
-  const names = Object.values(CRATES).filter((c) => existsSync(path.join(crates, c, 'Cargo.toml')));
+  const keys = Object.keys(CRATES).filter((k) => existsSync(path.join(crates, CRATES[k], 'Cargo.toml')));
   console.log(`building ${label} (a few minutes)…`);
   rmSync(target, { recursive: true, force: true });
-  execFileSync('cargo', ['build', '--quiet', '--release', '--target', 'wasm32-unknown-unknown', '--lib', ...names.flatMap((n) => ['-p', n])],
+  execFileSync('cargo', ['build', '--quiet', '--release', '--target', 'wasm32-unknown-unknown', '--lib', ...keys.flatMap((k) => ['-p', CRATES[k]])],
     { cwd: crates, env: { ...buildEnv('simd'), CARGO_TARGET_DIR: target }, stdio: 'inherit' });
-  return Object.fromEntries(Object.entries(CRATES).filter(([, c]) => names.includes(c))
-    .map(([key, c]) => [key, readFileSync(path.join(target, 'wasm32-unknown-unknown', 'release', `${c.replaceAll('-', '_')}.wasm`))]));
+  return Object.fromEntries(keys.map((k) => [k, readFileSync(moduleFile(target, k))]));
 }
 
-/** The base commit's modules; a finished build of that commit is kept and used again. */
+/** The target folder of a commit's crates, named by their git tree, so a finished build serves every commit with them. */
+const targetOf = (commit) => path.join(WORK, `target-${git('rev-parse', `${commit}:crates`).slice(0, 16)}`);
+
+/** The modules of committed crates: a finished build of the same crates is used again. */
+function buildCommitted(commit, tree, label) {
+  const target = targetOf(commit), done = path.join(target, 'finished');
+  if (existsSync(done)) return Object.fromEntries(JSON.parse(readFileSync(done, 'utf8')).map((k) => [k, readFileSync(moduleFile(target, k))]));
+  const modules = build(tree, target, label);
+  writeFileSync(done, JSON.stringify(Object.keys(modules)));
+  return modules;
+}
+
+/** The base commit's modules, built in a git worktree of their own. */
 function buildBase(commit) {
-  const target = path.join(WORK, `target-${commit.slice(0, 12)}`), done = path.join(target, 'finished'), tree = path.join(WORK, 'base');
-  if (existsSync(done)) {
-    return Object.fromEntries(JSON.parse(readFileSync(done, 'utf8')).map((key) =>
-      [key, readFileSync(path.join(target, 'wasm32-unknown-unknown', 'release', `${CRATES[key].replaceAll('-', '_')}.wasm`))]));
-  }
+  const tree = path.join(WORK, 'base');
   if (existsSync(tree)) git('worktree', 'remove', '--force', tree);
   git('worktree', 'prune');
   git('worktree', 'add', '--detach', tree, commit);
   try {
-    const modules = build(tree, target, `the base, ${commit.slice(0, 8)}`);
-    writeFileSync(done, JSON.stringify(Object.keys(modules)));
-    return modules;
+    return buildCommitted(commit, tree, `the base, ${commit.slice(0, 8)}`);
   } finally {
     git('worktree', 'remove', '--force', tree);
   }
 }
 
-/** Loads both builds' modules into the page as `globalThis.sides`, each with one `run(problem)`. */
-async function install(sides) {
+/** Loads `COPIES` copies of both builds into the page, as `globalThis.sides[side][copy]`, each with `prepare(problem)`. */
+async function install({ sides, copies }) {
   const PREFIX = { equation: 'req', integration: 'rint' };
   const instance = async (base64) => {
     const module = await WebAssembly.compile(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
@@ -89,11 +99,12 @@ async function install(sides) {
     return { exports, memory: memory ?? exports.memory };
   };
   const enc = new TextEncoder();
-  globalThis.sides = [];
-  for (const modules of sides) {
+  globalThis.sides = [[], []];
+  // Neither side is always loaded first: base, new, new, base, base, new.
+  for (const side of Array.from({ length: copies }, (_, c) => (c % 2 ? [1, 0] : [0, 1])).flat()) {
     const loaded = {};
-    for (const [key, base64] of Object.entries(modules)) loaded[key] = await instance(base64);
-    globalThis.sides.push({
+    for (const [key, base64] of Object.entries(sides[side])) loaded[key] = await instance(base64);
+    globalThis.sides[side].push({
       /** Makes `problem` ready: a function that runs it once, and one that reads its answer. */
       prepare({ module, input }) {
         const { exports: x, memory } = loaded[module], bytes = enc.encode(input);
@@ -114,21 +125,24 @@ async function install(sides) {
   }
 }
 
-/** Runs one problem on both builds for `rounds` rounds, swapping who goes first: times, ratios, same answer or not. */
-function race({ problem, rounds }) {
-  const pair = globalThis.sides.map((s) => s.prepare(problem));
+/** Runs one problem on every copy, round by round in a changing order: each copy's times, and whether all answers agree. */
+function race({ problem, rounds, longMs }) {
+  const all = globalThis.sides.flatMap((copies, side) => copies.map((c) => ({ side, times: [], ...c.prepare(problem) })));
   const time = (run, reps) => { const t = performance.now(); for (let i = 0; i < reps; i++) run(); return (performance.now() - t) / reps; };
-  const status = pair.map((p) => p.run()), answers = pair.map((p) => p.answer());
-  const same = status[0] === status[1] && answers[0].length === answers[1].length && answers[0].every((b, i) => b === answers[1][i]);
-  // Enough repeats for one sample to take 4 ms: the browser's clock is coarse.
+  const status = [], first = all.map((c) => time(() => status.push(c.run()), 1)), answers = all.map((c) => c.answer());
+  const same = answers.every((a, i) => status[i] === status[0] && a.length === answers[0].length && a.every((b, k) => b === answers[0][k]));
+  // Enough repeats for one sample to take 4 ms. Every copy runs equally often, so none is better warmed up.
   let reps = 1;
-  while (reps < 512 && time(pair[0].run, reps) * reps < 4) reps *= 2;
-  const base = [], next = [];
-  for (let r = 0; r < rounds; r++) {
-    if (r % 2) { next.push(time(pair[1].run, reps)); base.push(time(pair[0].run, reps)); }
-    else { base.push(time(pair[0].run, reps)); next.push(time(pair[1].run, reps)); }
+  if (Math.min(...first) < 4) while (reps < 512 && Math.min(...all.map((c) => time(c.run, reps) * reps)) < 4) reps *= 2;
+  const long = Math.min(...first) > longMs;
+  if (long) all.forEach((c, i) => c.times.push(first[i]));
+  for (let r = 0; r < (long ? rounds / 3 : rounds); r++) {
+    for (let k = 0; k < all.length; k++) {
+      const c = all[((r % 2 ? all.length - 1 - k : k) + r) % all.length];
+      c.times.push(time(c.run, reps));
+    }
   }
-  return { same, status: status[0], base, next };
+  return { same, times: [0, 1].map((side) => all.filter((c) => c.side === side).map((c) => c.times)) };
 }
 
 async function openPage(sides) {
@@ -137,7 +151,14 @@ async function openPage(sides) {
   try { playwright = require('playwright'); } catch { playwright = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
   const browser = await playwright.chromium.launch(process.env.SPIKE_CHROMIUM ? { executablePath: process.env.SPIKE_CHROMIUM } : {});
   const page = await browser.newPage();
-  await page.evaluate(install, sides.map((m) => Object.fromEntries(Object.entries(m).map(([k, b]) => [k, b.toString('base64')]))));
+  // An isolated page has a clock of 5 µs. The ordinary one ticks every 100 µs, 2.5% of a 4 ms sample.
+  await page.route('https://core-bench.test/', (route) => route.fulfill({
+    contentType: 'text/html', body: '<!doctype html><title>core-bench</title>',
+    headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' },
+  }));
+  await page.goto('https://core-bench.test/');
+  if (!await page.evaluate(() => globalThis.crossOriginIsolated)) throw new Error('core-bench: the page is not isolated, so its clock is too coarse');
+  await page.evaluate(install, { copies: COPIES, sides: sides.map((m) => Object.fromEntries(Object.entries(m).map(([k, b]) => [k, b.toString('base64')]))) });
   return { browser, page };
 }
 
@@ -153,7 +174,8 @@ async function main() {
 
   const head = git('rev-parse', 'HEAD'), alone = o.same || o.scan;
   const commit = alone ? head : git('rev-parse', `${o.base ?? git('merge-base', 'origin/main', 'HEAD')}^{commit}`);
-  const here = build(root, path.join(WORK, 'target-here'), 'this tree');
+  const dirty = git('status', '--porcelain', '--', 'crates') !== '';
+  const here = dirty ? build(root, path.join(WORK, 'target-here'), 'this tree') : buildCommitted('HEAD', root, 'this tree');
   const there = alone ? here : buildBase(commit);
   if (!alone) {
     const equal = Object.keys(here).filter((k) => there[k]?.equals(here[k]));
@@ -164,29 +186,36 @@ async function main() {
   }
 
   if (o.scan) return scan([there, here], problems, list.limitMs);
-  const { browser, page } = await openPage([there, here]);
-  const environment = { date: new Date().toISOString(), cpu: os.cpus()[0]?.model ?? 'unknown', node: process.version, browser: `Chromium ${browser.version()}` };
-  const started = Date.now();
+  const started = Date.now(), rows = [];
+  let { browser, page } = await openPage([there, here]);
+  const environment = { date: new Date().toISOString(), cpu: os.cpus()[0]?.model ?? 'unknown', node: process.version, browser: `Chromium ${browser.version()}`, base: commit, head, dirty, same: Boolean(o.same) };
+  const measure = async (problem, rounds) => {
+    const r = await page.evaluate(race, { problem, rounds, longMs: LONG_MS });
+    return { baseMs: fastest(r.times[0]), newMs: fastest(r.times[1]), same: r.same };
+  };
   try {
-    const rows = [];
     for (const [group, inGroup] of Map.groupBy(problems, (p) => p.group)) {
       const from = Date.now();
       for (const problem of inGroup) {
-        const r = await page.evaluate(race, { problem, rounds: 5 });
-        rows.push({ group, id: problem.id, baseMs: median(r.base), newMs: median(r.next), ratios: r.base.map((b, i) => b / r.next[i]), same: r.same });
+        rows.push({ group, id: problem.id, ...await measure(problem, ROUNDS) });
       }
       console.log(`${group}: ${inGroup.length} problems in ${Math.round((Date.now() - from) / 1000)} s`);
     }
     const again = verdict(rows).rerun;
-    if (again.length) console.log(`${again.length} looked slower; running them again, 21 rounds each`);
-    for (const id of again) {
-      const r = await page.evaluate(race, { problem: problems.find((p) => p.id === id), rounds: 21 });
-      Object.assign(rows.find((x) => x.id === id), { second: r.base.map((b, i) => b / r.next[i]) });
+    if (again.length) {
+      console.log(`${again.length} looked slower; running them again in a new browser, ${AGAIN_ROUNDS} rounds each`);
+      await browser.close();
+      ({ browser, page } = await openPage([there, here]));
+      for (const id of again) {
+        const { same, ...second } = await measure(problems.find((p) => p.id === id), AGAIN_ROUNDS);
+        const row = rows.find((x) => x.id === id);
+        Object.assign(row, { second, same: row.same && same });
+      }
     }
-    report(rows, { ...environment, base: commit, head, dirty: git('status', '--porcelain', '--', 'crates') !== '', same: Boolean(o.same) }, o, Date.now() - started);
   } finally {
     await browser.close();
   }
+  report(rows, environment, o, Date.now() - started);
 }
 
 function report(rows, environment, o, ms) {
@@ -201,7 +230,7 @@ function report(rows, environment, o, ms) {
   console.log(failures.length ? `\nFAILED: ${failures.length}` : `\nPASSED (${Math.round(ms / 60000)} min of timing)`);
   if (o.record) {
     const file = path.join(root, 'benchmarks', 'core', `results-${o.record}.json`), r3 = (x) => Math.round(x * 1000) / 1000;
-    const out = rows.map((r) => ({ group: r.group, id: r.id, baseMs: r3(r.baseMs), newMs: r3(r.newMs), ratio: r3(median(r.second ?? r.ratios)), ...(r.second ? { rounds: 21 } : {}) }));
+    const out = rows.map((r) => ({ group: r.group, id: r.id, baseMs: r3(r.baseMs), newMs: r3(r.newMs), ratio: r3(ratio(r)), ...(r.second ? { again: true } : {}) }));
     writeFileSync(file, `{\n "version": 1,\n "environment": ${JSON.stringify(environment)},\n "groups": ${JSON.stringify(groups)},\n "failures": ${JSON.stringify(failures)},\n "problems": [\n${out.map((x) => `  ${JSON.stringify(x)}`).join(',\n')}\n ]\n}\n`);
     console.log(`written: ${path.relative(root, file)}`);
   }
@@ -213,7 +242,7 @@ async function scan(sides, problems, limitMs) {
   const over = [];
   let { browser, page } = await openPage(sides);
   for (const problem of problems) {
-    const run = page.evaluate((p) => { const one = globalThis.sides[0].prepare(p), t = performance.now(); one.run(); return performance.now() - t; }, problem);
+    const run = page.evaluate((p) => { const one = globalThis.sides[0][0].prepare(p), t = performance.now(); one.run(); return performance.now() - t; }, problem);
     run.catch(() => {});
     let timer;
     const ms = await Promise.race([run, new Promise((r) => { timer = setTimeout(r, limitMs * 3, null); })]);

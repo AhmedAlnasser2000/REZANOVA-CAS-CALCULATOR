@@ -98,7 +98,7 @@ This was to be BIGINT6. The owner folded it in here on 2026-12-24, so all switch
 
 ### Task 8: records and delivery
 - [ ] `docs/architecture/bigint/bigint5-spec.md` and the roadmap's status, decisions, journal, current state, dossier.
-- [ ] Report to the owner; commit and pull request on the owner's word. Publishing to crates.io stays the owner's.
+- [ ] Report to the owner; pull request on the owner's word. Commits go to the session's own branch freely (2026-12-24). Publishing to crates.io stays the owner's.
 
 ## 3. It passes when
 

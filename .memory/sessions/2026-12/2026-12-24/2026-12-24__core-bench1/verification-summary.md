@@ -26,5 +26,23 @@
 | The two resultants, by Euclid's algorithm modulo three primes in Python | equal |
 | The square-free split and the rebuilt integer | multiply back and rebuild to their inputs (unit tests) |
 | `--scan`: 650 problems once in Chromium 159 | 20 over 5 s, listed in `benchmarks/core/problems.json` |
-| `--same`: the build against itself | running |
+| `--same`, first design: the build against itself | **failed**: 4 problems "slower", one group 1.055× "faster" (see below) |
+| `--same`, second design | running |
 | `npm run test:rust-core`, file sizes, dead code | not run yet |
+
+## Why the first design failed, and what replaced it
+
+Measured with the same build on every side, Chromium 159:
+- **Not the order of the runs.** The bias stayed at 1–2% whichever side went first (44 problems, 24 rounds).
+- **The loaded copy.** Of four identical copies, one ran some Integration problems up to 25% slower, in every round. More rounds do not help; more copies do. The likely reason is where a copy's memory lies; that was not proved.
+- **The clock.** An ordinary page's clock ticks every 100 µs, 2.5% of a 4 ms sample. An isolated page's ticks every 5 µs.
+
+Share of comparisons of identical code that land below 0.98 (45 problems of at least 1 ms; every way to pick the copies):
+
+| Judged by | Ordinary clock | Isolated page |
+|---|---|---|
+| 1 copy, 5 rounds, medians (close to the first design) | 11.7% | 13.1% |
+| 3 copies, 3 rounds, fastest run (the first pass now) | 9.2% | 3.3% |
+| 3 copies, 10 rounds, fastest run (like the second pass now) | 8.4% | **0.1%** |
+
+**Earlier numbers to read with care:** the small gains measured before this (for example BIGINT5's 1.03× on Integration) came from single copies and medians, so they are within the noise. BIGINT5 is measured again with this benchmark. The 1.24× of Integration's fraction fix is far outside it.

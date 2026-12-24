@@ -9,24 +9,30 @@ import path from 'node:path';
 /** A problem may get at most 2% slower, a whole group at most 1%; shorter problems count in their group only. */
 export const PROBLEM_FLOOR = 0.98, GROUP_FLOOR = 0.99, SHORT_MS = 1;
 
-export const median = (v) => [...v].sort((x, y) => x - y)[v.length >> 1];
+/**
+ * How long one side takes: its fastest run over all its copies and rounds. Everything that disturbs a run only makes it
+ * slower, and a loaded copy can stay up to 25% slower than an identical one because of where its memory lies. Measured
+ * on 45 problems with the same build on both sides: the fastest runs stay within 1.5%, medians wander by 4% and more.
+ */
+export const fastest = (copies) => Math.min(...copies.flat());
 const round3 = (x) => Math.round(x * 1000) / 1000;
+/** Base time over new time, from the second run when there is one. Above 1: the change is faster. */
+export const ratio = (r) => { const { baseMs, newMs } = r.second ?? r; return baseMs / newMs; };
 
 /**
- * Judges `rows` of `{ group, id, baseMs, ratios, second?, same }`, where a ratio is one round's base time over new time
- * (above 1: the change is faster) and `second` holds the ratios of a repeated run, which replace the first. Returns
- * the ids to run again (`rerun`), the failures, and each group's geometric mean.
+ * Judges `rows` of `{ group, id, baseMs, newMs, same, second? }`, where `second` holds the times of a repeated run in
+ * a new browser. Returns the ids to run again (`rerun`), the failures, and each group's geometric mean.
  */
 export function verdict(rows) {
   const rerun = [], failures = [];
   const groups = [...Map.groupBy(rows, (r) => r.group)].map(([group, list]) => {
     let logs = 0;
     for (const r of list) {
-      const ratio = median(r.second ?? r.ratios);
-      logs += Math.log(ratio);
-      if (!r.same) failures.push({ group, id: r.id, why: 'the answers differ', ratio: round3(ratio) });
-      else if (r.baseMs >= SHORT_MS && ratio < PROBLEM_FLOOR) {
-        if (r.second) failures.push({ group, id: r.id, why: 'slower', ratio: round3(ratio) });
+      const x = ratio(r);
+      logs += Math.log(x);
+      if (!r.same) failures.push({ group, id: r.id, why: 'the answers differ', ratio: round3(x) });
+      else if (r.baseMs >= SHORT_MS && x < PROBLEM_FLOOR) {
+        if (r.second) failures.push({ group, id: r.id, why: 'slower', ratio: round3(x) });
         else rerun.push(r.id);
       }
     }

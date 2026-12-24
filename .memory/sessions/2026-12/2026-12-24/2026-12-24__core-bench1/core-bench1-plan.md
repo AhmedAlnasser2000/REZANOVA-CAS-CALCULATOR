@@ -53,9 +53,9 @@ Status: **approved by the owner, 2026-12-24.** Kind: `backend`. Repository: `mai
 
 ## 4. The verdict
 
-Single timings here vary by 10–17%, so a plain 2% limit would fail by chance. Two rounds solve that:
-1. **First pass:** every problem, 5 rounds, builds alternating. The ratio is the median over rounds of base time divided by new time.
-2. **Second pass:** each problem of at least 1 ms whose ratio is below 0.98 runs again with 21 rounds. It **fails** if it is still below 0.98.
+**Changed while building (2026-12-24).** The first design (one copy of each build, 5 rounds, median of the ratios) failed its own test: the same build against itself gave 4 false failures and a group 5.5% "faster". `verification-summary.md` has the measurements. The rule is now:
+1. **First pass:** three copies of each build in one page with a 5 µs clock, 3 rounds over all six. A side counts by its fastest run.
+2. **Second pass:** each problem of at least 1 ms whose ratio is below 0.98 runs again in a new browser with 12 rounds. It **fails** if it is below 0.98 both times.
 3. **Group check:** each group's geometric mean must be at least 0.99. Problems under 1 ms count only here.
 4. **Any answer that differs fails,** whatever its speed.
 
@@ -93,7 +93,7 @@ The tool first proves itself: the same build against itself must pass (Task 3).
 ### Task 5: proof and records
 - [ ] `npm run test:rust-core`, `npm run test:memory-protocol`, `npm run test:file-sizes`, `npm run test:dead-code`.
 - [ ] Record today's speed: `--same --record baseline-2026-12`.
-- [ ] Decisions, journal, current state and dossier; then the report, and a commit and pull request on the owner's word.
+- [ ] Decisions, journal, current state and dossier; then the report. Commits go to the session's own branch freely; the pull request waits for the owner's word (2026-12-24).
 
 ## 6. What could go wrong
 

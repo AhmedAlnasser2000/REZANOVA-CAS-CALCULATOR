@@ -22,9 +22,10 @@ This compares your tree with the commit it branched from. It needs Node 26, Rust
 
 ## How it decides
 
-- **Both builds, in turn.** The browser build (SIMD) of each side is loaded into one Chromium page, and every problem runs on both, five times, swapping who goes first.
+- **Both builds, in turn.** Three copies of each side's browser build (SIMD) are loaded into one Chromium page, and every problem runs on all six, round by round.
+- **A side counts by its fastest run.** Disturbances only make a run slower. Several copies are needed because an identical copy can stay up to 25% slower, just because of where its memory lies.
 - **Same answers.** One byte of difference fails, however fast it is.
-- **No problem more than 2% slower.** One that looks slower runs again, 21 rounds. It fails only if it is still slower. Problems under 1 ms are too short to judge alone and count in their group.
+- **No problem more than 2% slower.** One that looks slower runs again in a new browser, 12 rounds. It fails only if it is slower both times. Problems under 1 ms are too short to judge alone and count in their group.
 - **No group more than 1% slower** (geometric mean).
 
 ## The problems

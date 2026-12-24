@@ -5,41 +5,40 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { loadProblems, verdict } from './core-bench-core.mjs';
+import { fastest, loadProblems, verdict } from './core-bench-core.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const five = (r) => [r, r, r, r, r];
-const row = (over) => ({ group: 'g', id: 'p', baseMs: 5, ratios: five(1), same: true, ...over });
+const row = (over) => ({ group: 'g', id: 'p', baseMs: 5, newMs: 5, same: true, ...over });
+/** A row whose new time makes the ratio base over new equal `r`. */
+const at = (r, over = {}) => row({ newMs: (over.baseMs ?? 5) / r, ...over });
 
-test('a problem that looks slower runs again, and fails only if it is still slower', () => {
-  const first = verdict([row({ ratios: five(0.97) })]);
-  assert.deepEqual(first.rerun, ['p']);
-  assert.deepEqual(first.failures, []);
-  const second = five(0.97).concat(five(0.97));
-  assert.deepEqual(verdict([row({ ratios: five(0.97), second })]).failures, [{ group: 'g', id: 'p', why: 'slower', ratio: 0.97 }]);
-  const cleared = verdict([row({ ratios: five(0.9), second: five(1.01) })]);
-  assert.deepEqual([cleared.rerun, cleared.failures], [[], []]);
-  assert.equal(cleared.groups[0].mean, 1.01, 'the second pass replaces the first');
+test('a side is as fast as its fastest run, over all its copies and rounds', () => {
+  assert.equal(fastest([[5.2, 9, 5.1], [6.4, 6.4, 6.5], [5.3, 5, 5.2]]), 5);
 });
 
-test('one odd round does not make a problem slower', () => {
-  assert.deepEqual(verdict([row({ ratios: [0.5, 1, 1.01, 1, 0.99] })]).rerun, []);
+test('a problem that looks slower runs again, and fails only if it is slower both times', () => {
+  const first = verdict([at(0.97)]);
+  assert.deepEqual(first.rerun, ['p']);
+  assert.deepEqual(first.failures, []);
+  assert.deepEqual(verdict([at(0.97, { second: { baseMs: 5, newMs: 5 / 0.96 } })]).failures, [{ group: 'g', id: 'p', why: 'slower', ratio: 0.96 }]);
+  const cleared = verdict([at(0.9, { second: { baseMs: 5, newMs: 5 / 1.01 } })]);
+  assert.deepEqual([cleared.rerun, cleared.failures], [[], []]);
+  assert.equal(cleared.groups[0].mean, 1.01, 'the second run replaces the first');
 });
 
 test('a problem under a millisecond counts in its group only', () => {
-  const v = verdict([row({ id: 'tiny', baseMs: 0.4, ratios: five(0.97) }), ...[1, 2, 3, 4].map((i) => row({ id: `p${i}`, ratios: five(1.01) }))]);
+  const v = verdict([at(0.97, { id: 'tiny', baseMs: 0.4 }), ...[1, 2, 3, 4].map((i) => at(1.01, { id: `p${i}` }))]);
   assert.deepEqual([v.rerun, v.failures], [[], []]);
 });
 
 test('a group whose geometric mean is below 0.99 fails', () => {
-  const v = verdict([row({ id: 'a', ratios: five(0.985) }), row({ id: 'b', ratios: five(0.985) }), row({ group: 'h', id: 'c' })]);
+  const v = verdict([at(0.985, { id: 'a' }), at(0.985, { id: 'b' }), row({ group: 'h', id: 'c' })]);
   assert.deepEqual(v.failures, [{ group: 'g', id: null, why: 'group slower', ratio: 0.985 }]);
   assert.deepEqual(v.groups.map((g) => [g.group, g.problems]), [['g', 2], ['h', 1]]);
 });
 
 test('an answer that differs fails, however fast it is', () => {
-  const v = verdict([row({ ratios: five(2), same: false })]);
-  assert.deepEqual(v.failures, [{ group: 'g', id: 'p', why: 'the answers differ', ratio: 2 }]);
+  assert.deepEqual(verdict([at(2, { same: false })]).failures, [{ group: 'g', id: 'p', why: 'the answers differ', ratio: 2 }]);
 });
 
 test('the problems come from their recorded sources, without the parked and the too slow', () => {
