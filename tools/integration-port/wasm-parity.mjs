@@ -114,11 +114,23 @@ if (product) {
   const imports = WebAssembly.Module.imports(wasmModule).map(i => `${i.module}.${i.name}:${i.kind}`).sort();
   const response = JSON.parse(decoder.decode(call(encoder.encode(PAGE_REQUEST), undefined, true).out));
   const answered = response.document?.outcomeKind === 'success' && previews.length === 1;
+  // A solve that cannot grow its memory traps with the out-of-memory flag set (the typed memory stop).
+  const pages = memoryMinimum(wasmBytes), small = new WebAssembly.Memory({ initial: pages, maximum: pages });
+  const tight = new WebAssembly.Instance(wasmModule, { env: { memory: small, rint_preview: () => {} } }).exports;
+  let memoryStop = false;
+  try {
+    const request = encoder.encode(PAGE_REQUEST), ptr = tight.rint_alloc(request.length);
+    new Uint8Array(small.buffer, ptr, request.length).set(request);
+    tight.rint_solve(ptr, request.length);
+  } catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+    memoryStop = tight.rint_out_of_memory() === 1;
+  }
   // The harness's own messages must not be in the module: the linker left the test support out.
   const bytes = wasmBytes.toString('latin1');
   const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 42', 'the early answer is not the document'].filter(t => bytes.includes(t));
-  if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || JSON.stringify(imports) !== JSON.stringify(PRODUCT_IMPORTS) || !answered || harnessText.length > 0) {
-    console.error(`Integration product module: exports ${exports.join(', ')}; imports ${imports.join(', ')}; answered ${answered}; harness text ${harnessText.join(', ') || 'none'}`);
+  if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || JSON.stringify(imports) !== JSON.stringify(PRODUCT_IMPORTS) || !answered || !memoryStop || harnessText.length > 0) {
+    console.error(`Integration product module: exports ${exports.join(', ')}; imports ${imports.join(', ')}; answered ${answered}; typed memory stop ${memoryStop}; harness text ${harnessText.join(', ') || 'none'}`);
     process.exit(1);
   }
   console.log(`Integration product module: imports only its memory and the preview listener, exports only ${PRODUCT_EXPORTS.join(', ')}, holds no harness code, answers a classic integral with its early answer first.`);

@@ -101,6 +101,12 @@ if (product) {
   const outcome = refused?.document?.primary?.outcome;
   if (!outcome || outcome.kind !== 'incomplete' || outcome.reason !== 'several target variables' || refused.document.error !== 'No answer (incomplete).' || parametric.previews.length) fail(`a refusal gave ${parametric.text.slice(0, 400)}`);
   if (call('req_solve', '[1]').status !== 2) fail('a non-object request is not refused');
+  // A solve that cannot grow its memory is the typed memory stop.
+  const tight = instance(minimum);
+  try { tight.call('req_solve', request('["x"]')); fail('a solve that cannot grow its memory returned'); } catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+    if (tight.x.req_out_of_memory() !== 1) fail('the out-of-memory flag is not set after a solve ran out');
+  }
   console.log(`product module: exports ${expected.length} functions, imports its memory and the preview listener, no harness text, answers with its preview first, ${build.text}`);
   process.exit(0);
 }
@@ -126,10 +132,10 @@ for (const file of slowOnly ? ['responses-slow'] : ['base', 'polynomial', 'respo
   console.log(`${file} vectors: ${replay.text}; work, allocation and the outputs' digest ${outputs.text}, as native (${Math.round((Date.now() - started) / 1000)} s)`);
 }
 
-// The typed memory stop: a small maximum, then allocation until it fails.
-{
+// The typed memory stop: a small maximum, then allocation until it fails, by large blocks and by small ones (the pool's).
+for (const kind of ['memory', 'small-memory']) {
   const small = instance(minimum + 64);
-  try { small.call('req_test', 'memory'); fail('allocating forever returned'); } catch (e) {
+  try { small.call('req_test', kind); fail('allocating forever returned'); } catch (e) {
     if (!(e instanceof WebAssembly.RuntimeError)) throw e;
     if (small.x.req_out_of_memory() !== 1) fail('the out-of-memory flag is not set after the memory trap');
   }

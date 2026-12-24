@@ -6,6 +6,8 @@
 //! WebAssembly, the module imports its memory so the loader sets the maximum.
 
 const SOURCES: &[&str] = &[
+    "rezanova-alloc/Cargo.toml",
+    "rezanova-alloc/src",
     "rezanova-bigint/Cargo.toml",
     "rezanova-bigint/src",
     "rezanova-contract/Cargo.toml",

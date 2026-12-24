@@ -14,7 +14,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Status: **waiting for the owner's approval.** Design and contents chosen by the owner on 2026-12-24: "Simple lists, his sizes", and the warm-up "in the same pr not a separate one". Kind: `backend`, with one change to the app's engine loader. Base: `main` at `66fdb7a5`.
+Status: **approved by the owner, 2026-12-24** ("Yes approved and start building"). Design and contents chosen by the owner the same day: "Simple lists, his sizes", and the warm-up "in the same pr not a separate one". Kind: `backend`, with one change to the app's engine loader. Base: `main` at `66fdb7a5`.
 
 **Goal:** make every Equation and Integration problem faster without changing any answer: less time spent on small memory blocks, and a first solve that does not wait for the browser to prepare the code.
 

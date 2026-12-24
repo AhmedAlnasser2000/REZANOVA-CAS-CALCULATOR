@@ -3,9 +3,14 @@
 version = 4
 
 [[package]]
+name = "rezanova-alloc"
+version = "0.1.0"
+
+[[package]]
 name = "rezanova-bench"
 version = "0.1.0"
 dependencies = [
+ "rezanova-alloc",
  "rezanova-bigint",
  "rezanova-contract",
  "rezanova-equation",
@@ -48,6 +53,7 @@ dependencies = [
 name = "rezanova-equation-wasm"
 version = "0.1.0"
 dependencies = [
+ "rezanova-alloc",
  "rezanova-contract",
  "rezanova-equation",
 ]
@@ -92,6 +98,7 @@ dependencies = [
 name = "rezanova-integration-wasm"
 version = "0.1.0"
 dependencies = [
+ "rezanova-alloc",
  "rezanova-bigint",
  "rezanova-contract",
  "rezanova-integration",
