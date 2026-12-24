@@ -19,7 +19,7 @@ export function buildEnv(build, env = process.env) {
   return { ...env, RUSTFLAGS: '-C target-feature=+simd128', CARGO_TARGET_DIR: path.join(crates, 'target', 'simd') };
 }
 
-/** The release `.wasm` of `crate` (its library name, e.g. `rezanova_spike`) in `build`. */
+/** The release `.wasm` of `crate` (its library name, e.g. `rezanova_bench`) in `build`. */
 export function wasmFile(crate, build) {
   const target = build === 'simd' ? path.join(crates, 'target', 'simd') : path.join(crates, 'target');
   return path.join(target, 'wasm32-unknown-unknown', 'release', `${crate}.wasm`);

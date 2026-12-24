@@ -11,17 +11,18 @@ import { checkGraphFloatRule } from './graph-kernel-rules-core.mjs';
  *   registry or git source), and every dependency line is a `path` dependency on another `rezanova-*` crate;
  * - the toolchain is pinned to one exact version in `crates/rust-toolchain.toml`;
  * - library crates forbid `unsafe`; only the listed boundary crates may use it: raw WebAssembly exports
- *   (`rezanova-bigint-check`, W0A-1), the speed-spike harness's exports and counting allocator
- *   (`rezanova-spike`, W0A-2), neither of which ships, and the input language's raw exports
+ *   (`rezanova-bigint-check`, W0A-1) and the core benchmark's own cases (`rezanova-bench`, CORE-BENCH1), neither of
+ *   which ships, and the input language's raw exports
  *   (`rezanova-input-wasm`, W0A-4 INPUT1 part 4c-1), Integration's raw exports (`rezanova-integration-wasm`,
  *   PORT1 G5), Equation's raw exports and allocator watch (`rezanova-equation-wasm`, W0C-1 PORT1) and Graphing's raw
- *   exports (`rezanova-graph-wasm`, GRAPH-KERNEL1 K1), which the app will load. A path dependency may be optional
+ *   exports (`rezanova-graph-wasm`, GRAPH-KERNEL1 K1), which the app will load; and the small-block allocator those
+ *   modules use (`rezanova-alloc`, CORE-ALLOC1), which cannot be written without it. A path dependency may be optional
  *   (behind a feature);
  * - Graphing's kernel links the standard library for five float operations only (GRAPH-KERNEL1 K1 G1): the rule and
  *   its lists are in `tools/graph-kernel-rules-core.mjs`, and its errors are reported here.
  */
 export const CRATES_DIR = 'crates';
-export const UNSAFE_ALLOWED = new Set(['rezanova-bigint-check', 'rezanova-spike', 'rezanova-input-wasm', 'rezanova-integration-wasm', 'rezanova-equation-wasm', 'rezanova-graph-wasm']);
+export const UNSAFE_ALLOWED = new Set(['rezanova-alloc', 'rezanova-bench', 'rezanova-bigint-check', 'rezanova-input-wasm', 'rezanova-integration-wasm', 'rezanova-equation-wasm', 'rezanova-graph-wasm']);
 
 function read(rootDir, repoPath) {
   const full = path.join(rootDir, repoPath);

@@ -71,7 +71,7 @@ FLINT promises valid enclosures on every platform, not identical ones. We requir
   2. the small fixed-size path;
   3. the speed tiers;
   4. complex balls;
-  5. the binary64 layer for Graphing.
+  5. the binary64 layer for Graphing (dropped 2026-12-24: Graphing's K2 stays its own, `decisions.md`). The gates are in `docs/architecture/numerics/numerics-roadmap.md`.
 
 ## 5. What the integer layer would need
 

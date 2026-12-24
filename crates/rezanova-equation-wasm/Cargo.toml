@@ -20,6 +20,8 @@ limb32 = ["rezanova-equation/limb32"]
 harness = []
 
 [dependencies]
+# Small blocks in WebAssembly (CORE-ALLOC1).
+rezanova-alloc = { path = "../rezanova-alloc" }
 rezanova-contract = { path = "../rezanova-contract" }
 # The engine (W0C-1 PORT2b: the product module answers with it).
 rezanova-equation = { path = "../rezanova-equation" }

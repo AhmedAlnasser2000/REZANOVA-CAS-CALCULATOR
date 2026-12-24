@@ -70,7 +70,7 @@ function instance(maximumPages) {
     }
     return { status, text: new TextDecoder().decode(new Uint8Array(memory.buffer, x.req_out_ptr(), x.req_out_len())), previews };
   };
-  return { x, call };
+  return { x, call, memory };
 }
 const fail = message => { console.error(`FAIL ${message}`); process.exit(1); };
 const PRODUCT = ['memory?', 'req_alloc', 'req_build', 'req_free', 'req_out_len', 'req_out_of_memory', 'req_out_ptr', 'req_solve', 'req_version'];
@@ -101,6 +101,16 @@ if (product) {
   const outcome = refused?.document?.primary?.outcome;
   if (!outcome || outcome.kind !== 'incomplete' || outcome.reason !== 'several target variables' || refused.document.error !== 'No answer (incomplete).' || parametric.previews.length) fail(`a refusal gave ${parametric.text.slice(0, 400)}`);
   if (call('req_solve', '[1]').status !== 2) fail('a non-object request is not refused');
+  // A solve that runs out of memory on its way is the typed memory stop: a recorded problem that needs about 7 MiB, with
+  // room for half a MiB. The input is taken in first, so the trap can only come from the solve.
+  const heavy = readFileSync(path.join(root, 'benchmarks/equation/requests.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).find(l => l.id === 'grpA-L474');
+  const { x: tight, memory } = instance(minimum + 8), bytesIn = new TextEncoder().encode(JSON.stringify(heavy.request));
+  const at = tight.req_alloc(bytesIn.length);
+  new Uint8Array(memory.buffer, at, bytesIn.length).set(bytesIn);
+  try { tight.req_solve(at, bytesIn.length); fail('a solve without enough memory returned'); } catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+    if (tight.req_out_of_memory() !== 1) fail('the out-of-memory flag is not set after a solve ran out');
+  }
   console.log(`product module: exports ${expected.length} functions, imports its memory and the preview listener, no harness text, answers with its preview first, ${build.text}`);
   process.exit(0);
 }
@@ -126,10 +136,10 @@ for (const file of slowOnly ? ['responses-slow'] : ['base', 'polynomial', 'respo
   console.log(`${file} vectors: ${replay.text}; work, allocation and the outputs' digest ${outputs.text}, as native (${Math.round((Date.now() - started) / 1000)} s)`);
 }
 
-// The typed memory stop: a small maximum, then allocation until it fails.
-{
+// The typed memory stop: a small maximum, then allocation until it fails, by large blocks and by small ones (the pool's).
+for (const kind of ['memory', 'small-memory']) {
   const small = instance(minimum + 64);
-  try { small.call('req_test', 'memory'); fail('allocating forever returned'); } catch (e) {
+  try { small.call('req_test', kind); fail('allocating forever returned'); } catch (e) {
     if (!(e instanceof WebAssembly.RuntimeError)) throw e;
     if (small.x.req_out_of_memory() !== 1) fail('the out-of-memory flag is not set after the memory trap');
   }

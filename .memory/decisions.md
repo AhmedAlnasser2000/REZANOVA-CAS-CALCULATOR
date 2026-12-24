@@ -5061,3 +5061,95 @@
   - **The order of terms:** "Textbook, pairs match (Recommended)". Letters, numbers, π, roots, 2πk, then i; the two answers of a ± pair read the same up to the sign, so an answer may begin with a minus. Not chosen: "Textbook, positive first" and "Powers first everywhere".
   - **The second list is approved** (owner, 2026-12-24: "Yes approved"): 370 lines that read differently because of the order.
   - **"Conditions used":** "Record them too (Recommended)". 147 sets of conditions in that panel are shorter or in the new order. They had been left out of both lists and were shown to the owner before anything was recorded.
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES-STUDY: the study of six reference tools, an outside review, and the owner's decisions for `rezanova-primes`. The roadmap follows.
+  - **The study**, at the owner's word ("Study then review"):
+    - PARI/GP 2.19.1, YAFU 3.1.9, FLINT (development head), GMP-ECM 7.0.5, primecount 9.1 and primesieve 13.0 were built and run live, and their sources read, for notes only;
+    - the owner added GMP-ECM, FLINT, primesieve and primecount, and capped each run at 10 minutes. The owner stopped runs that could not finish ("if pari fails at proving what flint could in 10 min then stop it"), so later runs had a 2-minute cap;
+    - a literature search, 2015–2026.
+  - **Results:** `.memory/research/architecture/primes-findings-2026-12.md`.
+    - Measured targets: proofs, factoring to 85 digits, ECM, 64-bit numbers, π(x), partitions, Bernoulli numbers, class groups, discrete logs.
+    - Checked live:
+      - PARI 2.19.1's certificate checker accepts forged N−1 and ECPP certificates;
+      - PARI's default `isprime` trusts BPSW for a cofactor of N−1;
+      - FLINT's "proved" test is GRH-conditional with AVX-512 IFMA;
+      - PARI's k-th roots mod p depend on the random seed.
+    - Reporting the PARI forgeries upstream is the owner's call (`open-questions.md`).
+  - **Decisions before the review** (owner, in a dialog):
+    - **GRH:** never ("Never"). Answers are unconditional only, as with "no Schanuel" for the numerics crate.
+    - **Proofs:** certificates for every proved answer; the search code is untrusted; the small checker is machine-checked before the first release ("Certificates + checked checker").
+    - **Probable answers:** allowed and always labelled; never shown as proved ("Yes, always labelled").
+    - **Outside tools in tests:** frozen data only ("Frozen data only").
+  - **The outside review (Gemini):** checked point by point in the dossier (`gemini-review-check.md`).
+    - Adopted: the explicit ECPP checks, no table inside the checker, Schoenfeld's bound being RH-conditional, filtering before block Lanczos, N±1 proofs before ECPP, strengthened BPSW, and a strict DAG between crates.
+    - Corrected: YAFU's 64-bit speed is scalar; GMP-ECM's batch stage 1 is its default; EDS was faster on CPUs; Primo does carry N±1 proofs.
+  - **Decisions after the review** (owner, in a dialog):
+    - the name `rezanova-primes`;
+    - the crate depends on `rezanova-bigint` only, and float-needing functions live in the numerics crate or a layer above both;
+    - no new private number theory in workspaces;
+    - the proof tool chosen in its own study step;
+    - tables of about 150 KiB, none inside the checker;
+    - interface reviewers: Equation, Integration, Graphing and the numerics session.
+  - **The roadmap:** `docs/architecture/primes/primes-roadmap.md`, gates P0–P10, with the first release after P6, the machine-checked checker.
+  - **Delivery:** records only, in their own pull request, on the owner's word ("Open the records PR"). The first gate is planned next, with the owner.
+  - **Recorded in:** `AGENTS.md` (**Sharing**), the findings note, the roadmap, the open questions, the current state, the journal, the research index and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__primes-study/`.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The bigint session's gates, the new core benchmark, and BIGINT6 folded into BIGINT5 (owner, in the session's chat and dialogs).
+  - **Gate names live in one file:** `docs/architecture/bigint/bigint-roadmap.md`. It lists every gate, the numbers proposed earlier in the chat, and what is not built.
+  - **CORE-BENCH1 comes first** ("we can have a new benchmark aside from spike 1", "spike 1 is old now and shall be updated or droped", then "Yes, plan both" and "Approve both"):
+    - one benchmark for Equation, Graphing and Integration, with problems people type and heavy ones;
+    - it replaces SPIKE1 in the rule for changing `rezanova-bigint`. SPIKE1's crate and tool are removed once it works, its Gröbner and CAD cases move over, and its old results stay;
+    - no problem may get more than 2% slower, and every answer must be identical.
+  - **BIGINT5** is faster GCD, the add and subtract loops, half-GCD that reuses its own results, and all switch points measured again.
+  - **BIGINT6 does not exist** ("Approve both, fold BIGINT6 into BIGINT5"): the loops and half-GCD were to be BIGINT6. Folding them in means one measurement of the switch points instead of two. The number is not reused; the next gate is BIGINT7.
+  - **Two pull requests:** CORE-BENCH1 merges first, so BIGINT5 is measured against it.
+  - **Switch points:** BIGINT3's confirmation-window rule applies to every new measurement from now on. Constants that are not measured again keep their values. This extends the 2026-12-02 decision, which limited the rule to BIGINT3's sweeps.
+  - **GPU multiplication is left out for now** ("Leave out, continue"). Threads were advised against and not decided.
+  - **Route:** critical, one agent, no subagents.
+  - **Commits:** the session commits and pushes to its own branch freely, and asks before every pull request and wherever a decision is the owner's ("commit and push to your branch freely, ask before pull requests. ask me also where needed"). Until then he was asked before each commit.
+  - **Found on the way, for the Integration session:** its fraction `add` and `mul` compute a last GCD that is always 1. Skipping it made its 298 page problems 1.24× faster in a prototype, with identical answers. The note and patch are in the BIGINT5 dossier (`integration-fractions-note.md`); that session decides with the owner.
+  - **Recorded in:** the roadmap, the approvals, the open questions, the current state, the journal and the dossiers `2026-12-24__core-bench1` and `2026-12-24__bigint5`.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Graphing: Dsc's hand-over by equal turns, and K2 stays Graphing's own (owner, in a dialog; results in `.memory/sessions/2026-12/2026-12-24/2026-12-24__graph-x2/x2-handover-results.md`).
+  - **Dsc's hand-over** ("Take turns after the limit"): Dsc runs alone until its work reaches the least work the root-radius filter can ever take (its δ = 1/d² Graeffe steps at the starting 64-bit precision), which depends on the degree only. Past that point Dsc and the filter (feeding ANewDsc) take equal turns, each keeping its progress, and the first to finish gives the answer.
+    - Why not a single stop: on close pairs the filter's root-radius pass is cheap and ANewDsc carries the cost, on high degree the pass is the cost, so no limit from the size alone fits both. Stopping Dsc at that point was 15 to 20 times slower where Dsc would have finished just after it (m64-256: 1.96 s against 0.13 s).
+    - The bound: the total is never more than twice the faster method's, the best any strategy can guarantee when both keep their progress (Kao, Ma, Sipser, Yin, J. Algorithms 1998, read in full, citing Azar, Broder, Manasse 1993).
+    - Work is counted by a deterministic meter from operand sizes, never a clock, so every engine and browser gives the same answer. In the prototype both methods run at 0.4–0.9 ns per unit after calibration; the meter's figures are set again in X2's gate from the numerics crate's own operations.
+    - Measured: every typed input finishes in Dsc before the turns start (6 to 20 times inside the limit). On the 18 stress tests the turns took at most 2.2 times the faster method natively (2.12 on cases of a second or more), 2.5 in Chrome 159 (2.35) and 2.86 in Firefox 159 (2.15; 2.76 on a 0.7 s case), every answer checked in every engine, at most 245 MB in the browser. The proved factor 2 holds in work units; in time it moves by the meter's fit to each engine, so X2's gate sets the meter's figures in Chrome, the deciding engine.
+  - **K2 stays Graphing's own** ("K2 stays Graphing's own"): its double-word and triple-word arithmetic and correctly rounded elementary functions work at fixed double precision for drawing. The shared numerics crate's rule covers any precision, which X2, X3a and X3b take from it.
+  - **Recorded in:** the Graphing roadmap (§1, §2.1, §2.2, §5), `open-questions.md`, the current state, the journal and the X2 dossier. The same records fix the roadmap's 2026-12-04 line that named any-precision floats as Graphing's own, and add `rezanova-primes` to §5 (nothing new is needed from it; Graphing's word primes may move there after its P1 and P7 gates, when the Graphing session chooses).
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] CORE-ALLOC1 comes before BIGINT5: a fast allocator for small memory blocks (owner, in a dialog).
+  - **Why:** the core benchmark's profile puts 15–20% of Equation's and Integration's time in memory work, and 97% of the blocks are 128 bytes or smaller. A prototype gave 1.43× on typed Equation problems, 1.20× on heavy ones and 1.21–1.23× on Integration, with all 630 answers identical. On the first solve after opening a page the gain is only 1.05–1.10×.
+  - **Order** ("Allocator first"): CORE-ALLOC1 has its own pull request. Then every part of BIGINT5 is measured again on top of it, and only the parts that still pay are kept.
+  - **Home** ("One small shared crate"): one small crate, working name `rezanova-alloc`, is the fourth thing workspaces share. The bigint session owns it, and the Equation and Integration sessions review it. It holds no math, and it may use `unsafe`, because an allocator cannot be written without it. `AGENTS.md` and the policy list change in the gate that adds the crate.
+  - **Outside review:** the owner asked for a handoff to Gemini. The reply was checked claim by claim (`gemini-review-check.md` in the dossier). Its two alternative designs were built and raced; all three designs are equally fast.
+  - **Design** ("Simple lists, his sizes"): free lists by size, with the reviewer's 20 sizes and growing chunks. Slabs that reclaim memory are not built: no measured problem needs them.
+  - **The warm first solve joins the same pull request** ("Option 1 and in the same pr not a separate one"): one small background solve after a page opens made the first real solve 2.0× faster for Equation and 2.5× for Integration. The bigint session does it, after the allocator.
+  - **Result (2026-12-24):** built; all targets met (typed Equation 1.39×, heavy 1.22×, Integration 1.21–1.22×, first solve 2.1× and 3.1×). An independent review found a loader bug that `main` has too, fixed here: two runs that began while the engine was loading shared one worker.
+  - **Recorded in:** the roadmap, the approvals, the current state, the journal and the dossiers `2026-12-24__core-alloc1` and `2026-12-24__bigint5`.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] BIGINT8 comes right after BIGINT5, for the numerics session (owner, in a dialog).
+  - **Why:** the numerics session's written request (`bigint-request.md` in its dossier, on `claude/numerics-plan`) names numbers of 1 to 8 words without allocation as the only item that holds it up, before its gate N3.
+  - **Its other requests:** one shared work-meter trait, adding and subtracting in place, high, low and middle products defined exactly, faster square roots (BIGINT7), and transform reuse and product trees later. None has a date. Proposed, not decided: the meter trait is BIGINT8's first step.
+  - **Answers between sessions** ("Yes, answer directly"): the bigint session answers factual questions from the owner's other sessions directly and tells him what it said. Decisions stay with him.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Two rules for the shared certified-numerics crate, from Graphing's X2 request (owner, in the numerics session's brief: "Two points in it are not in our records yet, so record them").
+  - **Work cost:** every operation has a fixed, versioned work cost, charged before it runs. X2's two methods take equal turns counted in work, so every browser must count the same.
+  - **Review:** Graphing reviews the interface of each part it uses. Integration, the first user, reviews the interface as before.
+  - **Decided the same day, in a dialog on the session's proposals:**
+    - **Radii have 30-bit mantissas** ("30 bits"), not the 32 of Graphing's prototype. On Graphing's heaviest shape both proved the same balls, and 30 bits took 8–10% less time in Chrome's long sums.
+    - **What "first release" means** ("Build yes, show no"): workspaces may build on a part once it has its written proof and tests; the app shows no answer that rests on it until its machine check passes. **Replaced later the same day**, below.
+    - **Order** ("Graphing X2 first"): after the common base, X2's parts, then the constants and functions for Integration.
+    - **Name:** `rezanova-numerics`.
+  - **Decided after the outside review (Gemini), in plan mode; the plan was then approved:**
+    - **"Everything in each gate":** a gate closes only when all its code is machine-checked, and its part is released then. The separate check gates N5 and N10 are dropped. The session had recommended only the core rules in each gate; the cost is that X2 starts later.
+    - **"All sizes in N8":** tables, prime logarithms and bit-burst together.
+    - **"One tool each":** the numerics and primes crates choose their proof tools separately.
+    - **Commits:** the session commits and pushes to its own branch freely and asks before every pull request.
+  - **Decided for gate N0, whose specification was then approved** (`docs/architecture/numerics/n0-spec.md`):
+    - **Outside libraries for proofs** ("i allow you to install external libraries to run lean, only if you never include them in our src code because we use them for internal testing and records not to be shipped with us"). This covers both tools. It is an exception to the core's rule against outside libraries, for checking proofs only.
+    - **Proof checks:** a CI job of its own that runs only when the numerics code, its proofs or the parts of bigint they rely on change.
+    - **Trials:** Lean with Aeneas and Rocq with hax at the same time, one subagent per tool. If the ready-built Mathlib is blocked, the session asks instead of building it.
+    - **Records pull request:** now, before N0's own.
+  - **Follows from an earlier decision:** Graphing's K2 stays its own (this day's Graphing entry), so the binary64 layer in the findings' build order (`certified-numerics-findings-2026-12.md` §4) is not planned.
+  - **Recorded in:** `AGENTS.md` (**Sharing**), the approved roadmap `docs/architecture/numerics/numerics-roadmap.md`, the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-plan/`.

@@ -7,13 +7,20 @@ import { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { useNewIntegrationRuntime } from './useNewIntegrationRuntime';
 import { readIntegrationDraft } from './new-integration-drafts';
 import { runIntegrationJob } from '../../lib/calculus/new-integration/runtime';
+import { warmIntegrationEngine } from '../../lib/calculus/new-integration/engine-pool';
 import type { IntegrationResponse, IntegrationPreview, IntegrationJobCallbacks } from '../../lib/calculus/new-integration/types';
 import {buildCanonicalResultDocument} from '../../lib/result-contract/current';
 import {exactIntegrationMathLatex} from '../../lib/result-contract/current/integration-schema';
 import { integrationError } from '../../lib/calculus/new-integration/error';
 vi.mock('../../lib/calculus/new-integration/runtime', () => ({runIntegrationJob: vi.fn()}));
-beforeEach(() => {localStorage.clear(); vi.mocked(runIntegrationJob).mockReset();});
+vi.mock('../../lib/calculus/new-integration/engine-pool', () => ({warmIntegrationEngine: vi.fn()}));
+beforeEach(() => {localStorage.clear(); vi.mocked(runIntegrationJob).mockReset(); vi.mocked(warmIntegrationEngine).mockReset();});
 function hook() {return renderHook(() => {const workspaces = useWorkspaceInstancesRuntime(); const integration = useNewIntegrationRuntime(workspaces); return {workspaces, integration};});}
+it('starts the engine when the first Integration tab opens, not before and not again', () => {
+  const h = hook(); expect(warmIntegrationEngine).not.toHaveBeenCalled();
+  act(() => h.result.current.integration.open()); expect(warmIntegrationEngine).toHaveBeenCalledTimes(1);
+  act(() => h.result.current.integration.open()); expect(warmIntegrationEngine).toHaveBeenCalledTimes(1);
+});
 it('keeps tabs independent, restores drafts and limits, and does not restore proof status', async () => {
   const h = hook(); act(() => h.result.current.integration.open());
   const first = h.result.current.workspaces.activeInstanceId;
