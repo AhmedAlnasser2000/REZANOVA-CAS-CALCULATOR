@@ -311,6 +311,18 @@ mod tests {
         all
     }
 
+    /// A context that has stopped stays stopped, even when its budgets would cover the sum of a short path.
+    #[test]
+    fn the_short_paths_do_not_run_after_a_stop() {
+        let c = &mut Ctx::new(100, 100);
+        let stop = c.tick(101).unwrap_err().code;
+        let (one, two) = (Rational::integer(BigInt::ONE), Rational::integer(BigInt::from(2)));
+        for op in 0..2 {
+            assert_eq!(now(op, c, &one, &two).unwrap_err().code, stop, "{op}");
+            assert_eq!(c.usage(), (0, 0), "{op}");
+        }
+    }
+
     /// The same value, work, allocation and stopping point, with every possible limit on either.
     #[test]
     fn the_short_paths_change_no_value_and_no_count() {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! The short cuts for trivial operands (BIGINT9 part A) against the functions as they were before them.
+//! The short cuts for trivial operands (BIGINT9 part A) against the general path without any short cut, which every
+//! operand can take. `old_gcd_u64` is the gcd of two words as it was before them; `old_gcd` ends in the new one.
 
 use alloc::vec::Vec;
 
@@ -122,8 +123,8 @@ fn every_operation_gives_what_it_gave_before() {
         for bits in (0..260).chain([1 << 20, 1 << 37, u64::MAX]) {
             assert_eq!(a.shr_floor(bits), old_right_shift(a, bits), "{a} >> {bits}");
         }
-        assert_eq!(a.is_even(), nat::bit(a.parts().1.slice(), 0) == BigInt::ZERO.is_odd());
-        assert_eq!(a.is_odd(), !a.is_even());
+        let lowest_bit = nat::bit(a.parts().1.slice(), 0);
+        assert_eq!((a.is_even(), a.is_odd()), (!lowest_bit, lowest_bit), "{a}");
     }
 }
 
