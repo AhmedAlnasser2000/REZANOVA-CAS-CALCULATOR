@@ -103,3 +103,18 @@ dependencies = [
  "rezanova-contract",
  "rezanova-integration",
 ]
+
+[[package]]
+name = "rezanova-numerics"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+]
+
+[[package]]
+name = "rezanova-numerics-check"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+ "rezanova-numerics",
+]

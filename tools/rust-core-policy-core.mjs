@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { checkGraphFloatRule } from './graph-kernel-rules-core.mjs';
+import { checkProofBoundary } from './proof-boundary-core.mjs';
 
 /**
  * Policy for the Rust core in `crates/` (W0A-1 BIGINT1, user decisions 2026-12-02):
@@ -11,7 +12,7 @@ import { checkGraphFloatRule } from './graph-kernel-rules-core.mjs';
  *   registry or git source), and every dependency line is a `path` dependency on another `rezanova-*` crate;
  * - the toolchain is pinned to one exact version in `crates/rust-toolchain.toml`;
  * - library crates forbid `unsafe`; only the listed boundary crates may use it: raw WebAssembly exports
- *   (`rezanova-bigint-check`, W0A-1) and the core benchmark's own cases (`rezanova-bench`, CORE-BENCH1), neither of
+ *   (`rezanova-bigint-check`, W0A-1; `rezanova-numerics-check`, NUMERICS N0) and the core benchmark's own cases (`rezanova-bench`, CORE-BENCH1), none of
  *   which ships, and the input language's raw exports
  *   (`rezanova-input-wasm`, W0A-4 INPUT1 part 4c-1), Integration's raw exports (`rezanova-integration-wasm`,
  *   PORT1 G5), Equation's raw exports and allocator watch (`rezanova-equation-wasm`, W0C-1 PORT1) and Graphing's raw
@@ -19,10 +20,11 @@ import { checkGraphFloatRule } from './graph-kernel-rules-core.mjs';
  *   modules use (`rezanova-alloc`, CORE-ALLOC1), which cannot be written without it. A path dependency may be optional
  *   (behind a feature);
  * - Graphing's kernel links the standard library for five float operations only (GRAPH-KERNEL1 K1 G1): the rule and
- *   its lists are in `tools/graph-kernel-rules-core.mjs`, and its errors are reported here.
+ *   its lists are in `tools/graph-kernel-rules-core.mjs`, and its errors are reported here;
+ * - nothing in `src/`, `crates/` or `src-tauri/` refers to the proof folder (`tools/proof-boundary-core.mjs`).
  */
 export const CRATES_DIR = 'crates';
-export const UNSAFE_ALLOWED = new Set(['rezanova-alloc', 'rezanova-bench', 'rezanova-bigint-check', 'rezanova-input-wasm', 'rezanova-integration-wasm', 'rezanova-equation-wasm', 'rezanova-graph-wasm']);
+export const UNSAFE_ALLOWED = new Set(['rezanova-alloc', 'rezanova-bench', 'rezanova-bigint-check', 'rezanova-input-wasm', 'rezanova-integration-wasm', 'rezanova-equation-wasm', 'rezanova-graph-wasm', 'rezanova-numerics-check']);
 
 function read(rootDir, repoPath) {
   const full = path.join(rootDir, repoPath);
@@ -91,5 +93,6 @@ export function checkRustCorePolicy({ rootDir = process.cwd() } = {}) {
     }
   }
   errors.push(...checkGraphFloatRule({ rootDir, cratesDir: CRATES_DIR }));
+  errors.push(...checkProofBoundary(rootDir));
   return { ok: errors.length === 0, errors, crates };
 }

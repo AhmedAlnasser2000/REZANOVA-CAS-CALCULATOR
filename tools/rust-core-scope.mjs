@@ -31,6 +31,7 @@ export const EXTERNAL_INPUTS = {
   'tools/equation-parity/corpus.json': ['rezanova-input'],
   'tools/input-wasm-check.mjs': ['rezanova-input-wasm'],
   'tools/bigint-wasm-check.mjs': ['rezanova-bigint-check'],
+  'tools/numerics-wasm-check.mjs': ['rezanova-numerics-check'],
   'tools/integration-port/wasm-parity.mjs': ['rezanova-integration-wasm'],
   'tools/equation-port/wasm-parity.mjs': ['rezanova-equation-wasm'],
   'tools/graph-kernel-parity.mjs': ['rezanova-graph-wasm'],

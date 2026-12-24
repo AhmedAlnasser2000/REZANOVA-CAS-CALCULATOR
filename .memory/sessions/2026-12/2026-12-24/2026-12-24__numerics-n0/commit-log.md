@@ -1,0 +1,24 @@
+# Commit log: NUMERICS N0
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- contributors: one subagent per proof tool (same session, same model)
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-6
+- committed_by_agent_family: opus-5.6
+- attribution_basis: live
+
+## Commits
+
+On branch `claude/numerics-n0`, made from the records branch `claude/numerics-plan` at `1dbba05f` (pull request #163). The session commits and pushes to it freely and asks before its pull request (owner, 2026-12-24).
+
+- Part B, the empty crate (2026-12-24): `rezanova-numerics`, `rezanova-numerics-check`, `tools/numerics-wasm-check.mjs`, `tools/proof-boundary-core.mjs` and the wiring.
