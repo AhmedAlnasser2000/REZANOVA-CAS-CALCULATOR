@@ -267,3 +267,9 @@ Only currently actionable unresolved decisions or verified live risks belong her
     - the dependency direction (proposed: the primes crate may later use the numerics crate, never the reverse);
     - who reviews its interface;
     - how outside libraries such as PARI/GP, YAFU and GMP-ECM are used (proposed: studied and run live for notes only, never copied, translated or linked, and entering tests only as frozen data, as for the numerics crate).
+  - Partly answered 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]: every item "for the primes crate's spec" is settled by the owner (`decisions.md`, 2026-12-24, PRIMES-STUDY): the name, the proof standard, the workspace policy, the dependency direction (primes depends on bigint only; the numerics crate may use it), the reviewers, and outside libraries as frozen data only. The proof tool is chosen in its own study step (roadmap, gate P2). The bigint items stay open.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PARI 2.19.1's certificate checker accepts forged certificates (PRIMES-STUDY, checked live):
+  - the N−1 certificate `[15,[2,7]]`;
+  - a one-step ECPP certificate for N = 3109 · 2344655012267948337230843.
+  - Reporting this to the PARI developers is the owner's call. The findings note holds the reproduction (§8).
