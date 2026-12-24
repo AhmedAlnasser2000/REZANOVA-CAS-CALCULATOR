@@ -1,6 +1,6 @@
 # Numerics roadmap (`rezanova-numerics`, the shared certified-numerics crate)
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, after an outside review.** Gate N0 is on `main` (#168, `n0-spec.md`); gate N1 is built (`n1-spec.md`). Each gate still gets its own specification for the owner's approval. The numerics session builds and owns the crate (`AGENTS.md`, **Sharing**; owner, 2026-12-23 and 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, after an outside review.** Gates N0 (#168, `n0-spec.md`) and N1 (#173, `n1-spec.md`) are on `main`. Each gate still gets its own specification for the owner's approval. The numerics session builds and owns the crate (`AGENTS.md`, **Sharing**; owner, 2026-12-23 and 2026-12-24).
 
 Companion documents:
 - [N0 specification](n0-spec.md): foundations and the proof tool (approved, 2026-12-24).
