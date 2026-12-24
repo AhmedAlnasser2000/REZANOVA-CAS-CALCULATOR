@@ -216,7 +216,7 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
       have htl : t.val < 2^62 := by omega
       have hcast := cast_up htl
       step as ⟨i, hi⟩
-      have hi' : i = UScalar.hcast .I64 t := by first | exact hi | exact hi.1 | (apply IScalar.eq_of_val_eq; omega)
+      have hi' : i = UScalar.hcast .I64 t := hi
       rw [← hi'] at hcast
       step as ⟨i1, hi1⟩
       rw [hcast] at hi1
@@ -239,5 +239,98 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
         have c : ((H.val x : ℤ) : ℚ) = ((H.val y : ℤ) : ℚ) * 2^t.val := by
           rw [hvy]; exact_mod_cast heq
         rw [hi1, zpow_add₀ (by norm_num : (2:ℚ) ≠ 0), zpow_natCast, c]; ring
+
+/-! ### Charging -/
+
+/-- What the translation makes of `?` on a refusal of the meter. -/
+theorem refused (α : Type) (s : meter.Stop) :
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual α
+      meter.Refusal.Insts.CoreConvertFromStop (core.result.Result.Err s) = ok (.Err (refusal s)) := by
+  cases s <;> simp [core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
+    meter.Refusal.Insts.CoreConvertFromStop.from, refusal]
+
+/-- `Priced`, as the postcondition the proofs work with. -/
+def Answer (p : Option Price) (a : core.result.Result rezanova_bigint.cost.Cost meter.Refusal) : Prop :=
+  match p with
+  | none => a = .Err .Range
+  | some p => ∃ c, a = .Ok c ∧ Is c p
+
+theorem priced_of_spec {p : Option Price} {out} (h : out ⦃ a => Answer p a ⦄) : Priced p out := by
+  obtain ⟨a, ha, h⟩ := of_spec h
+  cases p with
+  | none => rw [ha, show a = _ from h]; rfl
+  | some p => obtain ⟨c, hc, hi⟩ := h; exact ⟨c, by rw [ha, hc], hi⟩
+
+theorem B_eq : B = 2^28 := rfl
+theorem X_eq : X = 2^62 := rfl
+
+/-- Closes a branch of a cost function: the reference takes the same branch. -/
+macro "same_branch" d:ident : tactic =>
+  `(tactic| (have hB := B_eq; have hX := X_eq; unfold $d:ident; repeat' split) <;>
+    first | rfl | (exfalso; omega) | omega)
+
+/-! ### `new` -/
+
+theorem new_cost_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (e : I64) :
+    Priced (newPrice (H.val x) e.val) (dyadic.Dyadic.new_cost x e) := by
+  apply priced_of_spec
+  unfold dyadic.Dyadic.new_cost
+  have hz : bits (H.val x) = 0 ↔ H.val x = 0 := bits_eq_zero
+  step with (bit_len_spec H hf) as ⟨n, hv, hl⟩
+  split
+  · next h =>
+    have h0 : H.val x = 0 := by apply hz.mp; rw [← hv, h]; rfl
+    step with (one_pass_spec 0#u64 (by norm_num)) as ⟨c, hc⟩
+    rw [h0, show newPrice 0 e.val = some (onePass 0) from by simp [newPrice]]
+    exact ⟨c, rfl, hc⟩
+  · next h =>
+    have hn : n.val ≠ 0 := fun h' => h (UScalar.eq_of_val_eq (by rw [h']; rfl))
+    have h0 : H.val x ≠ 0 := fun h' => hn (by rw [hv]; exact hz.mpr h')
+    simp only [max_bits, exp_limit, bind_ok]
+    split
+    · next h1 =>
+      have h1 : 2^28 < n.val := by scalar_tac
+      rw [show newPrice (H.val x) e.val = none from by same_branch newPrice, WP.spec_ok]
+      rfl
+    · next h1 =>
+      have h1 : n.val ≤ 2^28 := by scalar_tac
+      step as ⟨i2, hi2⟩
+      have hi2 : i2.val = -2^62 := by scalar_tac
+      split
+      · next h2 =>
+        have h2 : e.val ≤ -2^62 := by scalar_tac
+        rw [show newPrice (H.val x) e.val = none from by same_branch newPrice, WP.spec_ok]
+        rfl
+      · next h2 =>
+        have h2 : -2^62 < e.val := by scalar_tac
+        step with (is_odd_spec H hf) as ⟨b, hb⟩
+        have hroom : (if b = true then ok 0#i64 else do
+            let i3 ← lift (UScalar.hcast .I64 n)
+            i3 - 1#i64) ⦃ r => r.val = if H.val x % 2 = 1 then 0 else (n.val : ℤ) - 1 ⦄ := by
+          have hc := cast_up (k := n) (by omega)
+          split
+          · next h3 => rw [hb] at h3; simp at h3; simp [h3]
+          · next h3 =>
+            rw [hb] at h3; simp at h3
+            step as ⟨i3, hi3⟩
+            rw [← hi3] at hc
+            step as ⟨r, hr⟩
+            rw [hr, hc, ite_eq_right (by omega)]
+        step with hroom as ⟨room, hr⟩
+        have hr' : 0 ≤ room.val ∧ room.val ≤ 2^28 := by rw [hr]; split <;> omega
+        step as ⟨i3, hi3⟩
+        have hi3 : i3.val = 2^62 - room.val := by scalar_tac
+        split
+        · next h3 =>
+          have h3 : 2^62 - room.val ≤ e.val := by scalar_tac
+          rw [show newPrice (H.val x) e.val = none from by
+            rw [hr] at h3; split at h3 <;> same_branch newPrice, WP.spec_ok]
+          rfl
+        · next h3 =>
+          have h3 : e.val < 2^62 - room.val := by scalar_tac
+          step with (one_pass_spec n (by omega)) as ⟨c, hc⟩
+          rw [show newPrice (H.val x) e.val = some (onePass n.val) from by
+            rw [hr] at h3; rw [hv]; split at h3 <;> same_branch newPrice]
+          exact ⟨c, rfl, hc⟩
 
 end Dyadics
