@@ -15,11 +15,11 @@
 
 use core::cmp::Ordering;
 
-use super::add::add_in_place;
-use super::karatsuba::{abs_diff_into, cmp_unnormalized, sub_in_place};
+use super::add::{add_in_place, rsub_in_place, sub_in_place};
+use super::karatsuba::{abs_diff_into, cmp_unnormalized};
 use super::mul::{mul_basecase_into, mul_into, sqr_into};
 use super::trimmed;
-use crate::limb::{LIMB_BITS, Limb, mul_wide, sub_borrow};
+use crate::limb::{LIMB_BITS, Limb, mul_wide};
 
 /// `d⁻¹ mod B` for odd `d` (Newton's iteration: each step doubles the correct low bits).
 pub(super) const fn inverse_mod_b(d: Limb) -> Limb {
@@ -51,18 +51,6 @@ pub(super) fn divexact_by_odd_in_place(x: &mut [Limb], d: Limb, inv: Limb) {
 /// `x / 3` in place for a multiple of 3.
 fn divexact_by3_in_place(x: &mut [Limb]) {
     divexact_by_odd_in_place(x, 3, INV3);
-}
-
-/// `x ← y − x` in place, for `y ≥ x` as numbers (`y` fits in `x`'s width).
-fn rsub_in_place(x: &mut [Limb], y: &[Limb]) {
-    debug_assert!(y.len() <= x.len());
-    let mut borrow = 0;
-    for (i, d) in x.iter_mut().enumerate() {
-        let (r, b) = sub_borrow(y.get(i).copied().unwrap_or(0), *d, borrow);
-        *d = r;
-        borrow = b;
-    }
-    debug_assert_eq!(borrow, 0);
 }
 
 /// `x ← x · 2^bits` in place, `0 < bits < LIMB_BITS` (the result fits).

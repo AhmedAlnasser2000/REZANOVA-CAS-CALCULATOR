@@ -14,7 +14,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-From the bigint session, 2026-12-24. For the Integration session to review and decide with the owner. Nothing in the repository was changed.
+From the bigint session, 2026-12-24. **Done:** the owner asked the bigint session to make the change itself, in its next pull request and not in one of its own. The final version differs from the prototype below in two ways: `inverse` skips its GCD too, and the special case for zero is gone. A sum of 0 has equal denominators, so it comes out as 0/1 by itself; the bullet "Zero" below was wrong. Measured again on top of CORE-ALLOC1: heavy problems 1.20×, typed ones 1.07×.
 
 **What:** in `crates/rezanova-integration/src/rational.rs`, `add` and `mul` cancel common factors first, then pass the result to `Rational::new`, which computes one more full-size GCD. That GCD is always 1.
 

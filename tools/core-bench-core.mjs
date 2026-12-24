@@ -19,6 +19,11 @@ const CLEAR_SHARE = 0.25, CLEAR_SIZE = 20;
  * on 45 problems with the same build on both sides: the fastest runs stay within 1.5%, medians wander by 4% and more.
  */
 export const fastest = (copies) => Math.min(...copies.flat());
+/**
+ * The same module as another file: an empty custom section is added. The browser compiles identical files once and shares
+ * the code, so a module compared with itself would warm up twice as fast as two different builds do.
+ */
+export const marked = (module) => Buffer.concat([module, Buffer.from([0, 5, 4]), Buffer.from('twin')]);
 const round3 = (x) => Math.round(x * 1000) / 1000;
 /** Base time over new time in the problem's last run. Above 1: the change is faster. */
 export const ratio = (r) => { const { baseMs, newMs } = r.again?.at(-1) ?? r; return baseMs / newMs; };

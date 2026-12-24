@@ -24,3 +24,8 @@
 - The hand-over study ran in the prototype only (outside git): native, Chrome 159.0.8154.112 and Firefox 159.0 (SIMD build), 18 stress tests and 14 typed inputs, every isolation result checked in every engine (`x2-handover-results.md`).
 - The run was planned with an expected cost and a cutoff per part (native about 4 min, 400 s per case; browsers about 6 min each, 900 s per case). Native took 4 min, Chrome 5.5 min, Firefox 7 min. Peak memory 0.22 GB native, 245 MB in the browser.
 - Before commit: `npm run test:memory-protocol` with Node 26 (41 validator tests, protocol validation, journal coverage) passes; `git diff --check` is clean. No code changed.
+
+## Numerics answer records (2026-12-24)
+
+- The step times ran in the prototype only (outside git): native 14.7 s and 0.12 GB peak; Chrome 159.0.8154.112, 33 s and 117 MB (expected about 15 s and 40 s, cutoff 180 s). The cover figures come from the benchmark's earlier runs, unchanged.
+- Before commit: `npm run test:memory-protocol` with Node 26 and `git diff --check` (results in the pull request).

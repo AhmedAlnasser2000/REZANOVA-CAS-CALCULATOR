@@ -15,7 +15,7 @@ This compares your tree with the commit it branched from. It needs Node 26, Rust
 | Option | What it does |
 |---|---|
 | `--base <commit>` | compare with another commit |
-| `--same` | compare your tree with itself, to see how noisy the machine is. It must pass |
+| `--same` | compare your tree with itself, to see how noisy the machine is. It must pass. The two sides are different files with the same code, because the browser shares the work on identical files |
 | `--group <name>` | run one group only (repeat it for more) |
 | `--record <name>` | also write `results-<name>.json` here |
 | `--scan` | time every problem once and list those over the limit |
