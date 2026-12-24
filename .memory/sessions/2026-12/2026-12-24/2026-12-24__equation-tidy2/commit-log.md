@@ -26,4 +26,5 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Task 2: shorter lists of cases, and "Conditions used" without what follows from the rest (`cd084aa4`)
 - Task 3: the checker unfolds a problem itself, over ℝ, in intervals and over ℂ (`511df54d`)
 - Task 4, first part: a minus goes into a divisor, and tests for the last planted mistakes (`160897b9`)
-- Task 4: a quotient is made shorter once more after its letters cancel (this commit)
+- Task 4: a quotient is made shorter once more after its letters cancel (`e6bf0219`)
+- Task 4: the list is with the owner (this commit, records only)
