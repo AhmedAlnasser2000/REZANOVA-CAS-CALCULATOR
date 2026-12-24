@@ -5045,3 +5045,11 @@
   - **Name:** `rezanova-primes` is the session's proposal; the crate's spec sets the name.
   - **Delivery:** records only, in its own pull request, on the owner's word ("Open the records PR").
   - **Recorded in:** `AGENTS.md` (**Sharing**), the current state, the open questions, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__shared-primes-exception/`.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] EQUATION-TIDY2, planned with EQUATION-CHECK2 inside it (owner; design `docs/architecture/equation/tidy2-spec.md`, not approved yet).
+  - **EQUATION-CHECK1 is merged** (PR 157, `6a44116d`), by the owner before its CI finished.
+  - **One gate:** "Fold equation check2 in the same or as of equation tidy2".
+  - **How far tidying goes:** "Also use each case's equation (Recommended)". Not chosen: only the roadmap's list; also joining equal cases (stays in W5).
+  - **Conditions:** "The shorter one (Recommended)", multiplied out or factored, by one fixed rule.
+  - **The proof that nothing is missing:** "The checker unfolds it itself (Recommended)", also in place of running the solver again for simple problems. Not chosen: the solver writes its steps (W3 plans that kind of certificate).
+  - **Large answers:** "Same gate, second PR (Recommended)".

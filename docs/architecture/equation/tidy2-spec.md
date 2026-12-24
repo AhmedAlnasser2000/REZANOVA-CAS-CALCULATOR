@@ -1,0 +1,153 @@
+# EQUATION-TIDY2: tidier answers, and a proof that nothing is missing
+
+Date: 2026-12-24. Status: **design, waiting for the owner's approval. Nothing is built.** It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
+
+## Attribution
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- attribution_basis: live
+
+## 1. Why
+
+EQUATION-CHECK1 made "Verified exactly" mean proven. Four things are still wrong with right answers.
+
+| Problem | Example | How often |
+|---|---|---|
+| **Untidy** | `If 4b = 0`, `v = 0/m`, `If … and 2 = 0 and …`, `x = -√(-4)` for x + 2i = 0 | 89 of 1,777 recorded answers show it in their text |
+| **Cases that never happen, conditions said twice** | gravity lists "F ≠ 0 and Gmn ≠ 0 and 4FGmn = 0" | 113 of 1,218 cases and 194 of 1,706 conditions, in 370 lists of cases (356 recorded, 14 from the benchmark) |
+| **No proof that nothing is missing** | sin(x²) = 1/2 says "Tested, not proven" | 82 of 1,777 |
+| **Thrown away for their size** | S₆(x) = 0, with 64 real roots, ends in "Canonical result rejected" | 8 benchmark problems; none of the 1,777 |
+
+**Goals**
+- The 8 benchmark answers graded "weaker form" on 2026-12-24 become passes.
+- Most of the 82 "Tested" answers are proven.
+- An answer that was solved and checked is shown, whatever its size, up to a much higher limit.
+
+**Not goals:** joining cases with the same answer (W5), the simplifier's other tiers (W5), denesting, new solving power (W3), phones, Integration.
+
+## 2. The owner's decisions (2026-12-24)
+
+1. **EQUATION-CHECK2 is folded into this gate.**
+2. **Tidying uses each case's own equation:** J = 0 is put into the case's other conditions and values.
+3. **Conditions are shown in the shorter form,** multiplied out or factored, by one fixed rule. Common numbers always come out.
+4. **The checker unfolds a problem itself,** with its own table of exact steps. Saved answers do not change for this. It also replaces "run the solver again" for simple problems such as sin x = 1/2.
+5. **Two pull requests:** first tidying and the proof, with one list of changed answers for approval; then large answers.
+6. **Standing:** fixes are general; partial results are never shown; a stop shows its exact reason; recorded answers change only after the owner has seen the list.
+
+## 3. What you will see
+
+| Problem | Today | After |
+|---|---|---|
+| (x − a)² + b² = r² | If 4r² − 4b² > 0: x = (√(4r² − 4b²) + 2a)/2 | If r² − b² > 0: x = a + √(r² − b²) |
+| E = ½mv² + mgh, for v | If 2Em − 2ghm² = 0 and m/2 ≠ 0: v = 0/m | If E = ghm and m ≠ 0: v = 0 |
+| F = Gmn/r², for r | 6 cases, one of them impossible | 5 cases |
+| The diode, for V | If I = J(e^(0q/(kT)) − 1) + g(cv + b²) and q = 0 … | If I = g(cv + b²) and q = 0 … |
+| ax² < b + c | If a > 0 and 4ac + 4ab > 0 | If a > 0 and b + c > 0 |
+| 1/(z − a) + 1/(z + b) = c | If b = −a and c = 0 and 2 = 0 … | that case is gone |
+| x + 2i = 0 over ℂ | x = −√(−4) | x = −2i |
+| sin(x²) = 1/2 | Tested, not proven | ✓ Verified exactly |
+
+These are the intended forms. The exact text follows from the rules in §5 and is on the list you approve.
+
+## 4. How it stays safe
+
+**Tidying can never make an answer wrong or refused.** The order is:
+1. The solver answers, and the checker checks that answer as it does today.
+2. The answer is tidied.
+3. The checker proves that the tidied answer says the same as the first one. If it cannot, the first answer is shown.
+
+Step 3 already exists. EQUATION-CHECK1 built it to compare an answer with its shortened form under assumptions (`verify_assumed_outcome`): every old case is impossible or leads to a new case with the same solutions, and no two different cases hold together. It needs one addition: two values such as 0/m and 0 must count as the same **inside their case**, where m ≠ 0.
+
+The checker never calls the tidying code.
+
+## 5. The work, in five parts
+
+### First pull request
+
+**Part 1. Tidy values and conditions**
+- Common numbers come out of conditions and fractions; conditions between numbers are decided (2 = 0 never, 2 ≠ 0 always); useless divisors go (m/2 ≠ 0 is m ≠ 0).
+- Square numbers come out of roots: √(4u) = 2√u. √(−4) becomes 2i over ℂ.
+- Conditions are written multiplied out and factored, and the shorter one is shown. Length is counted in printed symbols; on a tie the multiplied-out form stays. W2's factoring is used.
+- A factor or a common letter is cancelled only where the case shows that it is not zero.
+- **Done when:** the circle, the square and the square inequality of the benchmark have their short form.
+
+**Part 2. Tidy cases**
+- A case's own equation goes into its other conditions and values, when it gives a letter a number (q = 0) or a simpler expression (E = ghm).
+- Cases that can never hold are removed, and so are conditions the others already imply. "Conditions used" is shortened the same way (kT ≠ 0 where k > 0 and T > 0).
+- This was planned for after W3 because it needed a costly method. EQUATION-CHECK1's prover made it cheap: all 370 lists of cases took under a second, solving included.
+- **Done when:** the 8 "weaker form" problems read as in §3, and no recorded list holds an impossible case that the prover can see.
+
+**Part 3. The checker unfolds a problem itself**
+
+A small table of exact steps, each an "exactly when". Over ℝ, for any expression u and a value c without the unknown:
+
+| Step | Exactly when |
+|---|---|
+| eᵘ = c | c > 0 and u = ln c |
+| ln u = c | u = eᶜ |
+| √u = c | c ≥ 0 and u = c² |
+| ∣u∣ = c | c ≥ 0, and u = c or u = −c |
+| sin u = c | −1 ≤ c ≤ 1, and u = arcsin c + 2πk or u = π − arcsin c + 2πk |
+| cos, tan, their inverses, odd and even powers | the same way |
+| P(g) = 0, a polynomial in one function | g is one of P's roots |
+| N/D = 0 | N = 0 and D ≠ 0 |
+| a·u = c | a ≠ 0 and u = c/a, or a = 0 and c = 0 |
+
+- Every step also keeps the places where an expression has no value: ln u = c needs u > 0, and N/D = 0 needs D ≠ 0.
+- The table over ℂ is its own: every c except 0 for eᵘ, every c for sin and cos, and ±i excluded for tan.
+- Inequalities use the matching table of intervals.
+- **The end of an unfolding** is a polynomial in x whose coefficients may hold letters and the whole numbers k. EQUATION-CHECK1's prover handles it. The condition on k (such as k ≥ 0) comes from an exact inequality.
+- The end is compared with the answer shown. Equal means proven. A difference at an exact value means "Verification failed" with that value. Anything undecided stays "Tested, not proven".
+- **Expected:** counted by hand, about 60 of the 63 problems with nested functions or letters under a root or a sine unfold this way, and the 6 repeating answers with a value left out. Of the 82, about 15 stay "Tested": roots given by digits, a few of degree 3 and 4 with letters, and four over ℂ. **If a first trial reaches fewer than 45 of the 63, I stop and come back to you.**
+- Simple problems (sin x = 1/2, eˣ = 5) go through the same table first. The solver's own method then no longer vouches for itself there.
+
+**Part 4. One list of changed answers, and the page**
+- About 150 of the 1,777 recorded problems should change their text, and about 65 their status. You get the full list, old beside new, and I re-record only after you agree.
+- The Guide's pages on cases and on verification are updated, with examples run on the real engine. Playwright pictures at desktop and narrow width.
+
+### Second pull request
+
+**Part 5. Large answers**
+- Each polynomial is written once in the answer and used by all its roots. Measured on answers that fit today, this makes them 1.1 to 5.9 times smaller.
+- Equation gets its own, higher limit for showing an answer. Today's 10,000 values is a limit shared with Integration, and it stays for everything else.
+- **What this does not touch:** History. Equation answers are not saved anywhere yet, so there is no old format to keep. When History arrives (gate H), it gets its own limit for saving.
+- An answer above even the new limit says what happened: solved and checked, too large to show. Today it says "Equation could not be solved", which is false.
+- **Done when:** the 8 problems show their answers, and the page stays responsive with the largest.
+
+## 6. Approaches considered
+
+| Question | Chosen | Not chosen, and why |
+|---|---|---|
+| Where to tidy | after the checked answer, with a proof that both say the same | Inside each solving method: every one of them would change, and the checker's second run would use the same tidying code |
+| How to prove nothing is missing | the checker unfolds the problem | The solver writes its steps: touches every route, and W3 plans certificates for all of them. Running the solver again: what we do now, it repeats the solver's mistakes |
+| Large answers | each polynomial once, and an own limit | One parametrization for all roots (RUR): larger in 5 of 6 measured systems |
+
+## 7. Tests that keep it fixed
+
+- **Wrong answers never proven:** the 4,644 changed answers of EQUATION-CHECK1, and new ones for every line of the table: a branch left out, a wrong side condition, k starting one too early or too late, a value added.
+- **Tidying never changes an answer:** old and new are compared at exact values inside every case of every recorded problem, beside the proof.
+- **Fixed rule:** the same problem gives the same text every time, and with its letters renamed the same form.
+- **Never slower without saying so:** tidying has its own work limit, set from measurements. When it runs out, the untidied answer is shown.
+- **Large answers:** the 8 problems, and one just above the new limit.
+- Deliberate breaks of each rule, as in EQUATION-CHECK1.
+
+## 8. Risks
+
+| Risk | What we do |
+|---|---|
+| A wrong line in the table would prove wrong answers | Few lines, each tested with wrong answers. An outside review of the table before Part 3 is built, if you want one |
+| "Shorter" can flip between similar problems | One fixed count, and a tie keeps today's form |
+| The table over ℂ is where mistakes hide (branches) | It is separate, and every line is checked numerically on both sides of the cuts |
+| The new shared crates | Nothing here builds number theory or any-precision numerics. Square factors of large numbers use today's code; the primes crate can replace it later |
+| Many recorded answers change at once | One list, before anything is recorded |
+
+## 9. Evidence
+
+- Recorded answers: `crates/rezanova-equation/tests/vectors/responses.tsv`, 1,777 different answered problems, read on 2026-12-24.
+- Impossible cases and repeated conditions: the engine's own prover over 370 lists of cases: 356 recorded ones and the 14 new benchmark problems. 2 cases were undecided. The measuring test was temporary and is not kept.
+- Large answers: the measurements of EQUATION-CHECK1's [first handoff](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/gemini-handoff.md) (§3.3) and [evaluation](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation.md) (§4).
+- Rules and safety: [SIMPLIFY-DESIGN1](simplify-design1-spec.md) §4.1, §4.2 and §5, tier S1 with parts of S2 and one rule of S3. The table: [Gemini's second review](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/gemini-review-2.md), question 5, as evaluated.
