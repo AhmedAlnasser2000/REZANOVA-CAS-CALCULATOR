@@ -30,13 +30,13 @@ The refusals are our own type `Refusal`: `Work` and `Memory` come from the meter
 | `from_ratio(n, d)` | bits(n) or bits(d) > `MAX_BITS` | `None` when d = 0 or n/d is not a dyadic number; otherwise n/d. The fraction need not be in lowest terms |
 | `add`, `sub` | both nonzero, and: exponents differ and max(bits(hi) + gap, bits(lo)) + 1 > `MAX_BITS`; or exponents are equal and e + max(bits) ≥ 2^62 | a ± b |
 | `mul` | both nonzero, and: bits(a) + bits(b) > `MAX_BITS`, or \|e_a + e_b\| ≥ 2^62 | a · b |
-| `mul_int(a, k)` | a, k ≠ 0, with k = k′·2^t and k′ odd: bits(a) + bits(k′) > `MAX_BITS`, or e + t ≥ 2^62 | a · k |
+| `mul_int(a, k)` | a, k ≠ 0, and: bits(a) + 64 > `MAX_BITS`, or e + 63 ≥ 2^62 | a · k, for every k of 64 bits |
 | `mul_pow2(a, k)` | a ≠ 0 and \|e + k\| ≥ 2^62 | a · 2^k |
 | `compare(a, b)` | never | less, equal or greater |
 | `to_ratio(a)` | e ≥ 0 and bits(a) + e > `MAX_BITS`; or e < 0 and 1 − e > `MAX_BITS` | (n, d) in lowest terms, d > 0 |
 
 - `hi` is the operand with the larger exponent, and gap the difference of the exponents.
-- The checks for sums are a little stricter than necessary, so that sizes decide alone: a sum of exactly the limit may be refused, and equal exponents within 2^28 of 2^62.
+- The checks for sums are a little stricter than necessary, so that sizes decide alone: a sum of exactly the limit may be refused, and equal exponents within 2^28 of 2^62. The check for `mul_int` does not look at k's digits for the same reason.
 - **Free:** `mantissa`, `exponent`, `signum`, `is_zero`, `floor_log2_abs` (⌊log₂|x|⌋, `None` for zero), `==` and `clone`. `==` and `clone` read all digits, so a loop that must be charged uses `compare` or charges the copy itself.
 - Each charged operation has a twin, such as `add_cost`, that gives its cost or `Range` and does nothing else. The operation calls its twin, so there is one source.
 
