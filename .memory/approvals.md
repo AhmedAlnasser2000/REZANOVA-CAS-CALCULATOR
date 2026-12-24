@@ -247,3 +247,13 @@
   source: chat-2026-12-24-bigint-session
   canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__core-alloc1/core-alloc1-plan.md; docs/architecture/bigint/bigint-roadmap.md
   notes: "Yes approved and start building"; earlier the same day "Option 1 and in the same pr not a separate one" for the warm-up.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: Close BIGINT5 without building it and start BIGINT8. The bigint session makes the fraction fix in rezanova-integration (rational.rs) itself, in the same pull request as its next work.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: docs/architecture/bigint/bigint-roadmap.md; .memory/decisions.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint5/
+  notes: Dialog answers, then "I meant not on a new pr because it is small". BIGINT8's plan still needs its own approval.

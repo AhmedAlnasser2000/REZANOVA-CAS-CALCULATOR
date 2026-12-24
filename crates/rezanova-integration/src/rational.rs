@@ -5,7 +5,7 @@
 //!
 //! Canonical form makes equality structural; every constructor reduces.
 
-use rezanova_bigint::BigInt;
+use rezanova_bigint::{BigInt, cost};
 
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::integer::{iadd, iexact, igcd, imul, ineg};
@@ -61,6 +61,15 @@ impl Rational {
         })
     }
 
+    /// `n / d` for `d > 0` that shares no factor with `n` (so 1 when `n` is 0). The work counter is charged what
+    /// [`Self::new`] charges, but the gcd, which would be 1, is not computed.
+    fn coprime(ctx: &mut Ctx, n: BigInt, d: BigInt) -> Res<Rational> {
+        ctx.allocate(2)?;
+        ctx.charge(cost::gcd(&n, &d))?;
+        debug_assert!(d.is_positive() && n.gcd(&d).is_one(), "a fraction is not reduced");
+        Ok(Rational { num: n, den: d })
+    }
+
     /// The numerator (sign carrier).
     pub fn numerator(&self) -> &BigInt {
         &self.num
@@ -90,6 +99,11 @@ impl Rational {
     }
 
     /// `a + b`, cancelling through the denominators' gcd first (as the TypeScript kernel does).
+    ///
+    /// The result is reduced (Knuth, TAOCP vol. 2, §4.5.1). Let g = gcd(d₁, d₂) and n = n₁·d₂/g + n₂·d₁/g. A prime that
+    /// divides both n and d₁/g does not divide d₂/g, so it divides n₁; but n₁/d₁ is reduced. The same holds for d₂/g. So
+    /// all that n shares with the denominator is h = gcd(n, g), which is divided out. When n = 0 the denominators are equal,
+    /// and the result is 0/1.
     pub fn add(&self, ctx: &mut Ctx, b: &Rational) -> Res<Rational> {
         let g = igcd(ctx, &self.den, &b.den)?;
         let ad = iexact(ctx, &self.den, &g)?;
@@ -102,7 +116,7 @@ impl Rational {
         let bh = iexact(ctx, &b.den, &h)?;
         let d = imul(ctx, &ad, &bh)?;
         let nh = iexact(ctx, &n, &h)?;
-        Rational::new(ctx, &nh, &d)
+        Rational::coprime(ctx, nh, d)
     }
 
     /// `a − b`.
@@ -111,7 +125,8 @@ impl Rational {
         self.add(ctx, &nb)
     }
 
-    /// `a · b`, cancelling crosswise first.
+    /// `a · b`, cancelling crosswise first. That leaves nothing in common: each numerator is reduced against its own
+    /// denominator already, and against the other one here.
     pub fn mul(&self, ctx: &mut Ctx, b: &Rational) -> Res<Rational> {
         if self.is_zero() || b.is_zero() {
             ctx.tick(1)?;
@@ -123,12 +138,21 @@ impl Rational {
         let (ad, bd) = (iexact(ctx, &self.den, &h)?, iexact(ctx, &b.den, &g)?);
         let n = imul(ctx, &an, &bn)?;
         let d = imul(ctx, &ad, &bd)?;
-        Rational::new(ctx, &n, &d)
+        Rational::coprime(ctx, n, d)
     }
 
-    /// `1 / a`; fails for zero.
+    /// `1 / a`; fails for zero. A reduced fraction stays reduced when it is turned over; only the sign moves. The work
+    /// counter is charged what [`Self::new`] charges.
     pub fn inverse(&self, ctx: &mut Ctx) -> Res<Rational> {
-        Rational::new(ctx, &self.den, &self.num)
+        demand(!self.is_zero(), Code::DivisionByZero, "rational denominator")?;
+        ctx.allocate(2)?;
+        let (num, den) = if self.num.is_negative() {
+            (ineg(ctx, &self.den)?, ineg(ctx, &self.num)?)
+        } else {
+            (self.den.clone(), self.num.clone())
+        };
+        ctx.charge(cost::gcd(&num, &den))?;
+        Ok(Rational { num, den })
     }
 
     /// `a / b`; fails when `b` is zero.
@@ -202,6 +226,139 @@ mod tests {
                 if !b.is_zero() {
                     let ab = a.div(c, b).unwrap();
                     assert_eq!(ab.mul(c, b).unwrap(), *a);
+                }
+            }
+        }
+    }
+
+    /// The referee: `add`, `mul` and `inverse` with the result reduced once more by `new`, as they were until 2026-12-24.
+    fn reducing(op: u8, c: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
+        match op {
+            0 => {
+                let g = igcd(c, &a.den, &b.den)?;
+                let (ad, bd) = (iexact(c, &a.den, &g)?, iexact(c, &b.den, &g)?);
+                let (left, right) = (imul(c, &a.num, &bd)?, imul(c, &b.num, &ad)?);
+                let n = iadd(c, &left, &right)?;
+                let h = igcd(c, &n, &g)?;
+                let h = if h.is_zero() { BigInt::ONE } else { h };
+                let bh = iexact(c, &b.den, &h)?;
+                let d = imul(c, &ad, &bh)?;
+                let nh = iexact(c, &n, &h)?;
+                Rational::new(c, &nh, &d)
+            }
+            1 => {
+                if a.is_zero() || b.is_zero() {
+                    c.tick(1)?;
+                    return Ok(Rational::zero());
+                }
+                let (g, h) = (igcd(c, &a.num, &b.den)?, igcd(c, &b.num, &a.den)?);
+                let (an, bn) = (iexact(c, &a.num, &g)?, iexact(c, &b.num, &h)?);
+                let (ad, bd) = (iexact(c, &a.den, &h)?, iexact(c, &b.den, &g)?);
+                let (n, d) = (imul(c, &an, &bn)?, imul(c, &ad, &bd)?);
+                Rational::new(c, &n, &d)
+            }
+            _ => Rational::new(c, &a.den, &a.num),
+        }
+    }
+
+    fn direct(op: u8, c: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
+        match op {
+            0 => a.add(c, b),
+            1 => a.mul(c, b),
+            _ => a.inverse(c),
+        }
+    }
+
+    /// Fractions with many common factors between them, from one digit to about 500 bits, with both signs and zero.
+    fn fractions() -> alloc::vec::Vec<Rational> {
+        let mut state = 7_u64;
+        let mut next = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            state >> 33
+        };
+        let c = &mut ctx();
+        let mut all = alloc::vec![
+            Rational::zero(),
+            Rational::one(),
+            q(c, -1, 1),
+            q(c, -3, 2),
+            q(c, 5, 6),
+            q(c, -5, 6),
+            q(c, 1, 6)
+        ];
+        for size in [1, 1, 2, 3, 6, 12] {
+            for _ in 0..5 {
+                let mut part = || {
+                    let mut n = BigInt::from(1 + next() % 50);
+                    for _ in 0..size {
+                        // Small primes make shared factors likely; the word makes the numbers long.
+                        n = &(&n * &BigInt::from([2, 3, 5, 7, 12, 210][(next() % 6) as usize]))
+                            * &BigInt::from(1 + next() % 1_000_003);
+                    }
+                    n
+                };
+                let (n, d) = (part(), part());
+                let n = if next() % 2 == 0 { -&n } else { n };
+                all.push(Rational::new(c, &n, &d).unwrap());
+            }
+        }
+        all
+    }
+
+    #[test]
+    fn skipping_the_last_gcd_changes_no_value_and_no_count() {
+        let all = fractions();
+        for a in &all {
+            for b in &all {
+                for op in 0..3 {
+                    let (old, new) = (&mut ctx(), &mut ctx());
+                    let (x, y) = (reducing(op, old, a, b), direct(op, new, a, b));
+                    assert_eq!(
+                        x.as_ref().map_err(|e| e.code),
+                        y.as_ref().map_err(|e| e.code),
+                        "{op}: {a:?} {b:?}"
+                    );
+                    assert_eq!(old.usage(), new.usage(), "{op}: {a:?} {b:?}");
+                    if let Ok(y) = y {
+                        assert!(
+                            y.den.is_positive() && y.num.gcd(&y.den).is_one(),
+                            "{op}: {y:?} is reduced"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// With every possible limit on the work, both stop at the same point with the same count.
+    #[test]
+    fn a_tight_limit_stops_at_the_same_point() {
+        let all = fractions();
+        for (a, b) in [
+            (&all[3], &all[5]),
+            (&all[4], &all[5]),
+            (&all[12], &all[20]),
+            (&all[27], &all[31]),
+        ] {
+            for op in 0..3 {
+                let whole = &mut ctx();
+                direct(op, whole, a, b).unwrap();
+                let total = whole.usage();
+                for work in 0..=total.work {
+                    let limits = Limits {
+                        work,
+                        allocation: total.allocation - u64::from(work % 3 == 0),
+                    };
+                    let (old, new) = (&mut Ctx::new(limits), &mut Ctx::new(limits));
+                    let (x, y) = (reducing(op, old, a, b), direct(op, new, a, b));
+                    assert_eq!(
+                        x.map_err(|e| e.code),
+                        y.map_err(|e| e.code),
+                        "{op}, {work} of {total:?}"
+                    );
+                    assert_eq!(old.usage(), new.usage(), "{op}, {work} of {total:?}");
                 }
             }
         }

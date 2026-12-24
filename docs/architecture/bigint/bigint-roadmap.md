@@ -1,33 +1,50 @@
 # Bigint roadmap
 
-The gates that extend `rezanova-bigint` after W0A-9 BIGINT4, in order. **This file is the one place that says what each gate name means.** Rules for any change to the crate are in `AGENTS.md` (**Changing `rezanova-bigint`**). Number theory is not here: it belongs to the primes crate.
+The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the one place that says what each gate name means, in which order they are built, and why the order changed.** Rules for any change to the crate are in `AGENTS.md` (**Changing `rezanova-bigint`**). Number theory is not here: it belongs to the primes crate.
 
-## The gates (owner, 2026-12-24)
+**A gate's number is its name, not its place.** The order is the **Step** column. Numbers are never given to other work, because approved documents of other sessions name them (`docs/architecture/numerics/`: BIGINT7, 8, 10, 11 and 12).
 
-| Gate | What it does | Status |
+## 1. The order
+
+| Step | Gate | What it does | Status |
+|---|---|---|---|
+| 1 | **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration, in place of SPIKE1. How to use it: `benchmarks/core/README.md`. | merged, 2026-12-24 (#159, `66fdb7a5`) |
+| 2 | **CORE-ALLOC1** | A fast allocator for small memory blocks, and a warm first solve. Typed Equation problems are 1.39× faster, Integration 1.21–1.22×. Not bigint code. `docs/architecture/engine/core-alloc1-spec.md` | merged, 2026-12-24 (#161, `ecd21865`; tests #162) |
+| 3 | **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results. | **closed, 2026-12-24: measured, not built.** See §3 |
+| 4 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. Measured first, with CORE-ALLOC1's allocator in place. | **next** (owner, 2026-12-24) |
+
+**After BIGINT8 the order is open.** The owner decides it from what the benchmark shows and from what the other sessions wait for:
+
+| Gate | What it does | Who waits for it |
 |---|---|---|
-| **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration. It replaces SPIKE1. How to use it: `benchmarks/core/README.md`. | merged, 2026-12-24 (`66fdb7a5`) |
-| **CORE-ALLOC1** | A fast allocator for small memory blocks, in a small shared crate for the Equation and Integration modules. Not bigint code: the core benchmark's profile showed 15–20% of the time in memory work. Typed Equation problems are 1.39× faster, Integration 1.21–1.22×. The same pull request adds a background warm-up, so the first solve after opening a page is about twice as fast (owner, 2026-12-24). | merged, 2026-12-24 (#161, `ecd21865`). `docs/architecture/engine/core-alloc1-spec.md` |
-| **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results, then every switch point measured again. | approved, after CORE-ALLOC1 (owner, 2026-12-24). Every part is measured again first, and only the parts that pay are kept |
-| ~~BIGINT6~~ | **Not used.** The loops and half-GCD had this name for a few hours on 2026-12-24. The owner folded them into BIGINT5, so the switch points are measured once instead of twice. The number is not given to another gate. | folded into BIGINT5 |
-| **BIGINT7** | Fast square roots, k-th roots and perfect powers. | proposed |
-| **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request (sent 2026-12-24; needed before its gate N3). Measured first with CORE-ALLOC1's allocator in place. | next after BIGINT5 (owner, 2026-12-24) |
-| **BIGINT9** | The standard functions: `lcm`, bit operations, bases 2–36, compound assignment, missing conversions, faster decimal input, seeded random integers. | proposed |
-| **BIGINT10** | A faster transform for very large numbers in the browser; reusing a transform across products. | proposed |
-| **BIGINT11** | Division without repeated allocation, exact division, modular powers, Montgomery values that stay in form for the primes crate. | proposed |
-| **BIGINT12** | Product and remainder trees, after measuring the fixed divisor again with Graphing. | proposed |
-| **Later** | A native transform with 62-bit primes and the Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | not scheduled |
+| **BIGINT7** | Fast square roots, k-th roots and perfect powers. | numerics, before its N6 |
+| **BIGINT9** | The standard functions: `lcm`, bit operations, bases 2–36, compound assignment (adding in place), missing conversions, faster decimal input, seeded random integers. It also takes up BIGINT5's add and subtract loops again (§3). | numerics, before its N4 is tuned (adding in place) |
+| **BIGINT10** | A faster transform for very large numbers in the browser; reusing a transform across products. | numerics, before its N8 |
+| **BIGINT11** | Division without repeated allocation, exact division, modular powers, Montgomery values that stay in form. | the primes crate |
+| **BIGINT12** | Product and remainder trees, after measuring the fixed divisor again with Graphing. | numerics, before its N8 |
+| not named yet | High, low and middle products whose results are exact by definition. | numerics, before its N4 is tuned |
+| later | A native transform with 62-bit primes and the Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |
 
-BIGINT8 comes right after BIGINT5 (owner, 2026-12-24). The order of the others is decided with the owner from what the benchmark shows.
+**BIGINT6 is not used.** The loops and half-GCD had this name for a few hours on 2026-12-24, until they were folded into BIGINT5.
 
-## Earlier numbers in the chat
+## 2. Why the order changed
 
-Before the owner approved this list, the session proposed other numbers. Nothing was committed under them:
+Every change was decided by the owner on 2026-12-24, for the reason given:
+
+| Change | Why |
+|---|---|
+| BIGINT6 folded into BIGINT5 | The switch points would have been measured twice. |
+| CORE-ALLOC1 put before BIGINT5 | The new benchmark showed 15–20% of the time in memory work. The allocator promised 1.2–1.4×, BIGINT5's prototypes almost nothing on typed problems. |
+| BIGINT8 put before BIGINT7 | The numerics session needs it before its gate N3, and BIGINT7 only before N6. |
+| BIGINT5 closed without building it | Measured again on top of the allocator, it gives at most 1.06× and slows two problems (§3). |
+| Integration's fraction fix added, in the same pull request as this change | It is 1.20× on heavy Integration problems. The GCD work of BIGINT5 was meant for the same problems and gave 1.02×. |
+
+Before the owner approved the first list, the session had proposed other numbers in the chat. Nothing was committed under them:
 
 | Work | First proposal | Now |
 |---|---|---|
-| Add and subtract loops, half-GCD | BIGINT5, then BIGINT6 | BIGINT5 |
-| GCD | — | BIGINT5 |
+| Add and subtract loops, half-GCD | BIGINT5, then BIGINT6 | BIGINT5, closed; the loops return with BIGINT9 |
+| GCD | — | BIGINT5, closed |
 | Roots | BIGINT6 | BIGINT7 |
 | Small numbers | BIGINT7 | BIGINT8 |
 | Standard functions | BIGINT8 | BIGINT9 |
@@ -35,11 +52,22 @@ Before the owner approved this list, the session proposed other numbers. Nothing
 | Division, exact division, modular powers | BIGINT10 | BIGINT11 |
 | Product and remainder trees | BIGINT11 | BIGINT12 |
 
-## Why GCD comes first in the bigint work
+## 3. BIGINT5: measured, not built
 
-**Since the core benchmark (2026-12-24)** the picture is smaller than this section says: GCD is 5% of typed Equation problems, 16% of heavy ones, 21% of typed Integration and 50% of heavy Integration, and the faster GCD gained at most a few percent on them. The allocator goes first for that reason.
+The plan came from micro-benchmarks (GCD 1.3–1.9×, products 1.18–1.30×) and from a profile with much GCD in it. On real problems little of that arrives, because their numbers are small. The core benchmark, all 630 problems, every answer identical, against `main` with the allocator:
 
-A profile of real problems (2026-12-24, native test build with 32-bit digits) puts 48–61% of the time in GCD for the Gröbner cases and 51–68% for four heavy Integration problems. Multiplication and memory cost much less there.
+| Group | All three parts | GCD only | Loops and half-GCD only |
+|---|---|---|---|
+| Equation, typed | 1.020× | — | — |
+| Equation, heavy | 1.064× | 1.016× | 1.027× |
+| Integration, typed | 1.005× | — | — |
+| Integration, heavy | 1.024× | 0.992× | 1.001× |
+| Graphing | 1.047× | 1.003× | 1.057× |
+
+- **It fails our own rule:** `w5-cubic-001` gets 7% slower and one Integration problem 3%.
+- An unchanged copy reads 1.003 to 1.013× in this benchmark, so differences of 1% mean nothing.
+- **What is kept:** the prototypes (`prototypes.md` in the BIGINT5 dossier). The loops help large numbers, which numerics (to 120,000 bits) and Graphing's X2 will use. They are measured again with BIGINT9, on those numbers.
+- **What is dropped:** the GCD and division parts. Heavy Integration problems still spend 46% of their time in GCD; the way to less is to ask for fewer GCDs, as the fraction fix does.
 
 ## Decided not to build
 
