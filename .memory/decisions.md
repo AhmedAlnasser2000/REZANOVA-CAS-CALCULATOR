@@ -5153,3 +5153,13 @@
     - **Records pull request:** now, before N0's own.
   - **Follows from an earlier decision:** Graphing's K2 stays its own (this day's Graphing entry), so the binary64 layer in the findings' build order (`certified-numerics-findings-2026-12.md` §4) is not planned.
   - **Recorded in:** `AGENTS.md` (**Sharing**), the approved roadmap `docs/architecture/numerics/numerics-roadmap.md`, the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-plan/`.
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES1: gates P0 and P1 of `rezanova-primes` delivered as two commits (dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__primes1/`).
+  - **The owner's decisions while building:**
+    - if the speed targets were missed, keep tuning rather than record and ship; then the 64-bit semiprime target was accepted as met at 39.6 µs on the fastest-sample measure, with the VM's drift (up to 1.7×; 47.9 µs on a loaded run, 62.6 µs median-of-samples) stated in spec §6.1 and a re-measure on quiet hardware later;
+    - back up by pushing after every task, rebased on main; squash into the two planned commits at delivery with force-with-lease;
+    - after safety-filter stops, retry, then Sonnet 5.6, then Sonnet 5.5; the final fix round was finished on Fable 5.2, which also reviewed the complicated rounds;
+    - fix the latent exhausted-Selfridge path before the squash; deliver now and fold the four sessions' interface answers in later;
+    - no retroactive approval for the backup pushes made with the journal check red: the entry first, the hooks on.
+  - **Interface decisions taken while building** (each listed for the four sessions in `interface-relay.md`): a fourth factor status, `FactorStatus::Undecided`, for a part whose test never finished; `next_prime_u64`/`prev_prime_u64` return `Result<Option<u64>, Stop>`; a factor whose proof is refused stays `Probable`; `prove_*` is metered; 0 and 1 answer `Composite(Small)`; `primes_in` is unmetered and BPSW-grade above (2^20)²; an exhausted Selfridge search is decided by the 13-base strong test below ψ13.
+  - **Method order** (spec §6.1): trial division below 2^12, rho first below 2^32, micro-ECM (Montgomery/Suyama, Lucas chains) to 2^64, SQUFOF then Hart as fallbacks below 2^62, tiny ECM (384 curves) and rho to 128 bits.
+  - Every ruling the session took, and every deferred minor finding: `rulings-and-minors.md` in the dossier.
