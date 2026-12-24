@@ -15,6 +15,7 @@
 //   --scan    time every problem once, the left-out ones too, and list those over the limit
 import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -74,6 +75,7 @@ function buildCommitted(commit, tree, label) {
 /** The base commit's modules, built in a git worktree of their own. */
 function buildBase(commit) {
   const tree = path.join(WORK, 'base');
+  if (existsSync(path.join(targetOf(commit), 'finished'))) return buildCommitted(commit, tree);
   if (existsSync(tree)) git('worktree', 'remove', '--force', tree);
   git('worktree', 'prune');
   git('worktree', 'add', '--detach', tree, commit);
@@ -145,18 +147,31 @@ function race({ problem, rounds, longMs }) {
   return { same, times: [0, 1].map((side) => all.filter((c) => c.side === side).map((c) => c.times)) };
 }
 
-async function openPage(sides) {
+/** Chromium: Playwright's own, or the one `SPIKE_CHROMIUM` names (as for tools/bigint-tune.mjs). */
+async function launch() {
   const require = createRequire(import.meta.url);
   let playwright;
   try { playwright = require('playwright'); } catch { playwright = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
-  const browser = await playwright.chromium.launch(process.env.SPIKE_CHROMIUM ? { executablePath: process.env.SPIKE_CHROMIUM } : {});
+  try {
+    return await playwright.chromium.launch(process.env.SPIKE_CHROMIUM ? { executablePath: process.env.SPIKE_CHROMIUM } : {});
+  } catch (e) {
+    throw new Error(`core-bench: no Chromium to run in. Run "npx playwright install chromium", or set SPIKE_CHROMIUM to one.\n${String(e.message).split('\n')[0]}`, { cause: e });
+  }
+}
+
+async function openPage(sides) {
+  const browser = await launch();
   const page = await browser.newPage();
   // An isolated page has a clock of 5 µs. The ordinary one ticks every 100 µs, 2.5% of a 4 ms sample.
-  await page.route('https://core-bench.test/', (route) => route.fulfill({
-    contentType: 'text/html', body: '<!doctype html><title>core-bench</title>',
-    headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' },
-  }));
-  await page.goto('https://core-bench.test/');
+  // Isolation needs response headers, so this machine serves the empty page itself; nothing leaves it.
+  const server = createServer((_, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' });
+    response.end('<!doctype html><title>core-bench</title>');
+  });
+  await new Promise((ready) => { server.listen(0, '127.0.0.1', ready); });
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  server.closeAllConnections();
+  server.close();
   if (!await page.evaluate(() => globalThis.crossOriginIsolated)) throw new Error('core-bench: the page is not isolated, so its clock is too coarse');
   await page.evaluate(install, { copies: COPIES, sides: sides.map((m) => Object.fromEntries(Object.entries(m).map(([k, b]) => [k, b.toString('base64')]))) });
   return { browser, page };
@@ -172,6 +187,8 @@ async function main() {
   for (const g of o.groups) if (!known.includes(g)) throw new Error(`core-bench: no group ${g} (there are ${known.join(', ')})`);
   if (o.groups.length) problems = problems.filter((p) => o.groups.includes(p.group));
 
+  // Before the builds, which take minutes: is there a browser at all?
+  await (await launch()).close();
   const head = git('rev-parse', 'HEAD'), alone = o.same || o.scan;
   const commit = alone ? head : git('rev-parse', `${o.base ?? git('merge-base', 'origin/main', 'HEAD')}^{commit}`);
   const dirty = git('status', '--porcelain', '--', 'crates') !== '';
