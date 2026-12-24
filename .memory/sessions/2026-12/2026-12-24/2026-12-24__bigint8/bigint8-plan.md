@@ -1,0 +1,67 @@
+# BIGINT8 draft plan: numbers of 1 to 8 words without memory allocation
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- contributors: none
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- attribution_basis: live
+
+Status: **draft. It waits for an outside review (Gemini, on the owner's request) and then for the owner's approval.** Kind: `backend`, additive public interface of `rezanova-bigint`. Asked for by the numerics session (`bigint-request.md` in its dossier, items 1 and 2).
+
+**Goal:** give the numerics crate, and through it Graphing's X2, integers of 64 to 512 bits that live without the heap, and one shared work meter.
+
+**Who gains:** numerics and Graphing's X2. Not today's pages: the ceiling there is about 4% (`measurements.md` §3).
+
+## 1. What the measurements say
+
+- **The gain is real:** sums of products run 21× faster at 1 word and 2× at 8. The numerics session asked us to stop below 1.5×.
+- **But a better way exists for long, even polynomials:** one big product beats even the new type from blocks of about 32 to 128 coefficients upward (`measurements.md` §2), and `BigInt` can do it today. For numerics' largest case, degree 870, it is 5 to 23 times faster if the coefficients can stay in one block.
+- **So the new type matters** for uneven polynomials that must be cut into short blocks, for single ball operations, and for low degrees. How often that happens is not known: Graphing's 18 benchmark polynomials exist only on the owner's computer.
+
+## 2. Design (draft)
+
+- **A public type for unsigned magnitudes:** `Fixed<const W: usize>`, W logical 64-bit words for W from 1 to 17, opaque. Sign and exponent stay with the caller.
+- **In memory:** `[[Limb; PER_WORD]; W]`, so 32-bit digits in WebAssembly and 64-bit ones natively, read as one slice with `as_flattened`. Variant A was the fastest or close to it at every size but 3 words.
+- **Operations,** none of which allocates:
+  - add and subtract with the carry returned; compare; bit length; trailing zeros;
+  - shifts, with "was any lost bit set?";
+  - `mul`: W × M words into W + M, checked at compile time;
+  - `add_mul` and `sub_mul`: a product added to or taken from a wider accumulator. The function used most;
+  - quotient with remainder, and integer square root, up to 16 words by 8;
+  - to and from `BigInt`.
+- **Same results on every build.** No public digit slices, no `u128` in WebAssembly, no `unsafe`.
+- **First step, the shared meter:** `Meter` and `Stop` in `rezanova_bigint::cost`, with the shape numerics and primes already use. No cost figure changes.
+
+## 3. Open decisions (the owner's)
+
+| # | Decision | The session's proposal |
+|---|---|---|
+| D1 | Build the type now, or first measure how Graphing's real polynomials fall into blocks? | **Measure first.** It costs the owner one file transfer and may shrink the gate |
+| D2 | Which operations in the first version? | Everything that sums need: add, subtract, compare, shifts, `mul`, `add_mul`, `sub_mul`, conversions. Division and square root follow when numerics reaches them |
+| D3 | Also give `BigInt` an in-place `add_mul`? It gives 5.5× at 1 word but nothing at 8 | **No.** `Fixed` is better at every size here. In-place addition of large numbers stays in BIGINT9 |
+| D4 | Must this code be machine-checked, as numerics requires of its own? | The numerics session's proof tool decides what is possible; asked before the interface is fixed |
+| D5 | Do the meter first, in this same pull request? | **Yes.** It is small, and both waiting sessions then stop keeping their own |
+
+## 4. Tasks, once approved
+
+1. **The meter,** with tests that a refused charge takes nothing.
+2. **The type,** tests first: every operation at every size from 1 to 8 (accumulators to 17) against `BigInt`, with random, all-ones, single-bit and zero operands, on both digit sizes; carries and borrows through every digit; the compile-time size checks.
+3. **WebAssembly:** the same cases against JavaScript's BigInt, plain and SIMD.
+4. **Deliberate mistakes,** each of which must fail a test.
+5. **Speed,** measured in Chromium and recorded. Each operation must be at least 1.5× faster than `BigInt` at 1 to 8 words, or it is left out.
+6. **Size:** the app's modules must not grow, because they do not use the type.
+7. **Review** of the interface by the numerics, Equation and Graphing sessions, then the pull request on the owner's word. Integration's fraction fix is in the same pull request (owner, 2026-12-24).
+
+## 5. Risks
+
+- **It may be built for a case that hardly occurs.** D1 is there to find out.
+- **Generic sizes multiply code** in a module that uses many of them. Measured in task 6 and in numerics.
+- **The crate is published.** A public type cannot be taken back lightly, so its first version stays small (D2).
