@@ -5102,3 +5102,19 @@
     - Measured: every typed input finishes in Dsc before the turns start (6 to 20 times inside the limit). On the 18 stress tests the turns took at most 2.2 times the faster method natively (2.12 on cases of a second or more), 2.5 in Chrome 159 (2.35) and 2.86 in Firefox 159 (2.15; 2.76 on a 0.7 s case), every answer checked in every engine, at most 245 MB in the browser. The proved factor 2 holds in work units; in time it moves by the meter's fit to each engine, so X2's gate sets the meter's figures in Chrome, the deciding engine.
   - **K2 stays Graphing's own** ("K2 stays Graphing's own"): its double-word and triple-word arithmetic and correctly rounded elementary functions work at fixed double precision for drawing. The shared numerics crate's rule covers any precision, which X2, X3a and X3b take from it.
   - **Recorded in:** the Graphing roadmap (§1, §2.1, §2.2, §5), `open-questions.md`, the current state, the journal and the X2 dossier. The same records fix the roadmap's 2026-12-04 line that named any-precision floats as Graphing's own, and add `rezanova-primes` to §5 (nothing new is needed from it; Graphing's word primes may move there after its P1 and P7 gates, when the Graphing session chooses).
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Two rules for the shared certified-numerics crate, from Graphing's X2 request (owner, in the numerics session's brief: "Two points in it are not in our records yet, so record them").
+  - **Work cost:** every operation has a fixed, versioned work cost, charged before it runs. X2's two methods take equal turns counted in work, so every browser must count the same.
+  - **Review:** Graphing reviews the interface of each part it uses. Integration, the first user, reviews the interface as before.
+  - **Decided the same day, in a dialog on the session's proposals:**
+    - **Radii have 30-bit mantissas** ("30 bits"), not the 32 of Graphing's prototype. On Graphing's heaviest shape both proved the same balls, and 30 bits took 8–10% less time in Chrome's long sums.
+    - **What "first release" means** ("Build yes, show no"): workspaces may build on a part once it has its written proof and tests; the app shows no answer that rests on it until its machine check passes. **Replaced later the same day**, below.
+    - **Order** ("Graphing X2 first"): after the common base, X2's parts, then the constants and functions for Integration.
+    - **Name:** `rezanova-numerics`.
+  - **Decided after the outside review (Gemini), in plan mode; the plan was then approved:**
+    - **"Everything in each gate":** a gate closes only when all its code is machine-checked, and its part is released then. The separate check gates N5 and N10 are dropped. The session had recommended only the core rules in each gate; the cost is that X2 starts later.
+    - **"All sizes in N8":** tables, prime logarithms and bit-burst together.
+    - **"One tool each":** the numerics and primes crates choose their proof tools separately.
+    - **Commits:** the session commits and pushes to its own branch freely and asks before every pull request.
+  - **Follows from an earlier decision:** Graphing's K2 stays its own (this day's Graphing entry), so the binary64 layer in the findings' build order (`certified-numerics-findings-2026-12.md` §4) is not planned.
+  - **Recorded in:** `AGENTS.md` (**Sharing**), the approved roadmap `docs/architecture/numerics/numerics-roadmap.md`, the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-plan/`.

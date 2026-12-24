@@ -208,9 +208,11 @@
   - **Sharing:** only three things are shared between workspaces.
     - Big integers, the replacement for JavaScript's BigInt.
     - **Certified arbitrary-precision numerics**, by the owner's deliberate exception of 2026-12-23 ("i give this new crate an exception and all agents shall pay attention to that"):
-      - What it holds: one new crate beside `rezanova-bigint`, holding big binary floats, balls with proved error bounds, the constants π, e and log 2, and the elementary functions. Its name and contents are set in its own spec.
-      - Who owns it: its own session, the numerics session, builds and owns it (owner, 2026-12-24; first assigned to the Integration session on 2026-12-23). The Integration session is its first user and reviews its interface.
-      - Proofs: every part has a written proof, and every part, each function's error bound included, is machine-checked before its first release (owner, 2026-12-24).
+      - What it holds: one new crate beside `rezanova-bigint`, holding big binary floats, balls with proved error bounds, the constants π, e and log 2, and the elementary functions. It is named `rezanova-numerics` (owner, 2026-12-24); its contents are set in its own spec.
+      - Who owns it: its own session, the numerics session, builds and owns it (owner, 2026-12-24; first assigned to the Integration session on 2026-12-23). The Integration session is its first user and reviews its interface. Graphing reviews the interface of each part it uses (owner, 2026-12-24).
+      - Work cost: every operation has a fixed, versioned work cost, charged before it runs (owner, 2026-12-24).
+      - Proofs: every part, each function's error bound included, has a written proof and is machine-checked before the gate that builds it closes; no workspace builds on it before that (owner, 2026-12-24). The crate chooses its own proof tool.
+      - Plan and gates: `docs/architecture/numerics/numerics-roadmap.md` (approved by the owner, 2026-12-24).
       - No outside math library at run time or in its automated tests: MPFR and FLINT values enter only as frozen data generated once (owner, 2026-12-24).
       - Findings behind it (measurements, methods, the correctness plan, open design points): `.memory/research/architecture/certified-numerics-findings-2026-12.md`.
       - No workspace builds its own any-precision floats, balls or elementary functions; each asks the owning session for what it needs, as with bigint.
