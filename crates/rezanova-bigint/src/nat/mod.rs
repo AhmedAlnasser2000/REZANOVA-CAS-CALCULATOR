@@ -9,7 +9,7 @@
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 
-use crate::limb::Limb;
+use crate::limb::{LIMB_BITS, Limb};
 
 pub mod add;
 pub mod bz;
@@ -36,8 +36,12 @@ pub mod toom4;
 /// Removes zero digits from the top.
 #[inline]
 pub fn trim(v: &mut Vec<Limb>) {
-    while v.last() == Some(&0) {
-        v.pop();
+    let mut n = v.len();
+    while n > 0 && v[n - 1] == 0 {
+        n -= 1;
+    }
+    if n < v.len() {
+        v.resize(n, 0);
     }
 }
 
@@ -53,35 +57,37 @@ pub fn trimmed(s: &[Limb]) -> &[Limb] {
 
 /// Compares two normalized magnitudes.
 pub fn cmp(a: &[Limb], b: &[Limb]) -> Ordering {
-    debug_assert!(a.last() != Some(&0) && b.last() != Some(&0));
-    a.len().cmp(&b.len()).then_with(|| {
-        for i in (0..a.len()).rev() {
-            match a[i].cmp(&b[i]) {
-                Ordering::Equal => continue,
-                other => return other,
-            }
+    debug_assert!((a.is_empty() || a[a.len() - 1] != 0) && (b.is_empty() || b[b.len() - 1] != 0));
+    if a.len() != b.len() {
+        return a.len().cmp(&b.len());
+    }
+    let mut i = a.len();
+    while i > 0 {
+        i -= 1;
+        if a[i] != b[i] {
+            return a[i].cmp(&b[i]);
         }
-        Ordering::Equal
-    })
+    }
+    Ordering::Equal
 }
 
 /// Bit length of a normalized magnitude (0 for zero).
 #[inline]
 pub fn bit_len(a: &[Limb]) -> u64 {
-    match a.last() {
-        None => 0,
-        Some(&top) => {
-            (a.len() as u64 - 1) * u64::from(crate::limb::LIMB_BITS)
-                + u64::from(crate::limb::LIMB_BITS - top.leading_zeros())
-        }
+    if a.is_empty() {
+        return 0;
     }
+    let top = a.len() - 1;
+    top as u64 * u64::from(LIMB_BITS) + u64::from(LIMB_BITS - a[top].leading_zeros())
 }
 
 /// Number of trailing zero bits of a nonzero magnitude.
 pub fn trailing_zeros(a: &[Limb]) -> u64 {
     for (i, &d) in a.iter().enumerate() {
         if d != 0 {
-            return i as u64 * u64::from(crate::limb::LIMB_BITS) + u64::from(d.trailing_zeros());
+            // The lowest set bit alone, counted from the top.
+            let zeros = LIMB_BITS - 1 - (d & Limb::MIN.wrapping_sub(d)).leading_zeros();
+            return i as u64 * u64::from(LIMB_BITS) + u64::from(zeros);
         }
     }
     0
@@ -90,7 +96,7 @@ pub fn trailing_zeros(a: &[Limb]) -> u64 {
 /// Whether bit `k` of the magnitude is set.
 #[inline]
 pub fn bit(a: &[Limb], k: u64) -> bool {
-    let bits = u64::from(crate::limb::LIMB_BITS);
+    let bits = u64::from(LIMB_BITS);
     // Compared in 64 bits: in WebAssembly a `usize` has 32.
     k / bits < a.len() as u64 && (a[(k / bits) as usize] >> (k % bits)) & 1 == 1
 }

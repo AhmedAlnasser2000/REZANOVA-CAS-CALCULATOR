@@ -79,7 +79,7 @@ pub fn add(a: &[Limb], b: &[Limb]) -> Vec<Limb> {
 
 /// `a − b` for `a ≥ b`.
 pub fn sub(a: &[Limb], b: &[Limb]) -> Vec<Limb> {
-    debug_assert!(super::cmp(a, b) != core::cmp::Ordering::Less);
+    debug_assert!(!matches!(super::cmp(a, b), core::cmp::Ordering::Less));
     let mut out = Vec::with_capacity(a.len());
     let mut borrow = 0;
     for i in 0..a.len() {
@@ -134,7 +134,7 @@ pub fn rsub_in_place(x: &mut [Limb], y: &[Limb]) {
 
 /// `a + d` for a single digit.
 pub fn add_limb(a: &[Limb], d: Limb) -> Vec<Limb> {
-    add(a, if d == 0 { &[] } else { core::slice::from_ref(&d) })
+    if d == 0 { add(a, &[]) } else { add(a, &[d]) }
 }
 
 #[cfg(test)]
