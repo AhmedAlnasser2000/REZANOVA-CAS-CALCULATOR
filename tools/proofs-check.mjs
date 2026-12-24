@@ -44,6 +44,15 @@ function run(command, args, options = {}) {
   if (result.status !== 0) throw Object.assign(new Error(`${path.basename(command)} ${args.join(' ')} failed`), { output: output || String(result.error ?? '') });
   return output;
 }
+/** The same without waiting, so that independent programs run side by side. */
+async function runBeside(command, args, options = {}) {
+  const child = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = '';
+  for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', (text) => { output += text; });
+  const [code] = await once(child, 'close');
+  if (code !== 0) throw Object.assign(new Error(`${path.basename(command)} ${args.join(' ')} failed`), { output });
+  return output;
+}
 const lake = (args) => run(path.join(leanFolder, 'bin/lake'), args, { cwd: work, env: { ...process.env, PATH: `${path.join(leanFolder, 'bin')}:${process.env.PATH}` } });
 
 /** Downloads one archive, compares its checksum, and unpacks it into `folder` (a half-unpacked folder never counts). */
@@ -99,14 +108,14 @@ function fetchMathlib() {
 }
 
 /** Translates one unit of the crates in `crates`; returns the tool's own text. */
-function translate({ file, crate, namespace, args }, crates) {
+async function translate({ file, crate, namespace, args }, crates) {
   const out = path.join(cache, 'translated');
   mkdirSync(out, { recursive: true });
   const name = file.replace('.lean', '').toLowerCase();
   const llbc = path.join(out, `${name}.llbc`);
   const env = { ...process.env, CARGO_TARGET_DIR: path.join(out, `target-${name}`), RUSTFLAGS: '' };
-  run(path.join(aeneasFolder, 'charon'), ['cargo', '--preset=aeneas', `--dest-file=${llbc}`, ...args], { cwd: path.join(crates, crate), env });
-  run(path.join(aeneasFolder, 'aeneas'), ['-backend', 'lean', llbc, '-dest', out, '-namespace', namespace, '-no-progress-bar'], { cwd: out });
+  await runBeside(path.join(aeneasFolder, 'charon'), ['cargo', '--preset=aeneas', `--dest-file=${llbc}`, ...args], { cwd: path.join(crates, crate), env });
+  await runBeside(path.join(aeneasFolder, 'aeneas'), ['-backend', 'lean', llbc, '-dest', out, '-namespace', namespace, '-no-progress-bar'], { cwd: out });
   return readFileSync(path.join(out, file), 'utf8');
 }
 
@@ -115,9 +124,9 @@ function translate({ file, crate, namespace, args }, crates) {
  * planted faults use both), `retranslate` takes the translation as it comes instead of comparing it with ours, and
  * `assumptions` is the text of ASSUMPTIONS.md. Without `clean`, Lean keeps the results of files that did not change.
  */
-function check({ crates = path.join(root, 'crates'), edit = (_, text) => text, retranslate = false, clean = true, assumptions = readFileSync(path.join(project, 'ASSUMPTIONS.md'), 'utf8') } = {}) {
+async function check({ crates = path.join(root, 'crates'), edit = (_, text) => text, retranslate = false, clean = true, assumptions = readFileSync(path.join(project, 'ASSUMPTIONS.md'), 'utf8') } = {}) {
   const errors = [];
-  const translated = UNITS.map((unit) => ({ ...unit, text: translate(unit, crates) }));
+  const translated = await Promise.all(UNITS.map(async (unit) => ({ ...unit, text: await translate(unit, crates) })));
   rmSync(path.join(work, 'Generated'), { recursive: true, force: true });
   rmSync(path.join(work, 'Proofs'), { recursive: true, force: true });
   if (clean) rmSync(path.join(work, '.lake/build'), { recursive: true, force: true });
@@ -138,9 +147,11 @@ function check({ crates = path.join(root, 'crates'), edit = (_, text) => text, r
   fetchMathlib();
 
   let output;
+  let refused = false;
   try {
     output = lake(['build']);
   } catch (error) {
+    refused = true;
     output = error.output;
     const lines = output.split('\n').filter((l) => /^error: \S+\.lean:\d+/u.test(l));
     errors.push(`Lean refuses a proof: ${lines.slice(0, 3).join(' / ') || output.slice(-600)}`);
@@ -153,7 +164,7 @@ function check({ crates = path.join(root, 'crates'), edit = (_, text) => text, r
   errors.push(...unlistedAssumptions(proved, assumptions).map((a) => `an assumption that ASSUMPTIONS.md does not name: ${a}`));
   const expected = existsSync(path.join(project, 'proved.txt')) ? readFileSync(path.join(project, 'proved.txt'), 'utf8') : '';
   errors.push(...compareProved(proved, expected));
-  return { errors, translated, proved, functions };
+  return { errors, translated, proved, functions, refused };
 }
 
 /** A copy of the crates' sources with one replacement in one file. */
@@ -172,13 +183,19 @@ function replaceOnce(text, from, to) {
 
 const METER = 'rezanova-numerics/src/meter.rs';
 const COST = 'rezanova-numerics/src/cost.rs';
+const DYADIC = 'rezanova-numerics/src/dyadic.rs';
 const MUL = 'rezanova-bigint/src/nat/mul.rs';
-const inMeter = (from, to) => (file, text) => (file === 'Proofs/Meter.lean' ? replaceOnce(text, from, to) : text);
+const inProof = (name) => (from, to) => (file, text) => (file === `Proofs/${name}.lean` ? replaceOnce(text, from, to) : text);
+const inMeter = inProof('Meter');
 /** Each promise of the check, broken on purpose: the options that break it, and what the check must then say. */
 const FAULTS = [
   ['the Rust changed, the translation did not', () => ({ crates: crateCopy(METER, 'amount.work > self.work_left', 'amount.work >= self.work_left') }), /is not the translation of today's Rust/u],
   ['a budget refuses its last unit', () => ({ crates: crateCopy(METER, 'amount.work > self.work_left', 'amount.work >= self.work_left'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Meter/u],
   ['a digit equal to 1 is skipped in a product', () => ({ crates: crateCopy(MUL, 'if m == 0 {\n            continue;', 'if m <= 1 {\n            continue;'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Mul/u],
+  // No test can see this one: the answers and the charges stay the same.
+  ['the work comes before the charge', () => ({ crates: crateCopy(DYADIC, 'budget.charge(self.add_cost(other)?)?;\n        Ok(self.combine(other, false))', 'let cost = self.add_cost(other)?;\n        let sum = self.combine(other, false);\n        budget.charge(cost)?;\n        Ok(sum)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sum/u],
+  ['two assumed facts contradict each other', () => ({ edit: inProof('Bigint')('fine x → bits (val x) + k.val ≤ 2^30 →', 'fine x →') }), /Lean refuses a proof: .*Proofs\/Model/u],
+  ['a theorem gets one more condition', () => ({ edit: inProof('Dyadic')('theorem refusal_from (s : meter.Stop) :', 'theorem refusal_from (s : meter.Stop) (_more : s = s) :') }), /not in proved\.txt: \S+ \| Dyadics\.refusal_from \| [^|]+ \| Eq/u],
   ['a proof has a gap', () => ({ edit: inMeter('  simp [lift, saturating_add_val]\n', '  sorry\n') }), /a gap in our proofs: Proofs\/Meter\.lean/u],
   ['a proof uses one more assumption', () => ({ edit: inMeter('  simp [lift, saturating_add_val]\n', '  have _more := @rezanova_bigint.repr.BigInt.bit_len\n  simp [lift, saturating_add_val]\n') }), /not in proved\.txt: numerics\.cost\.plus .*bit_len/u],
   ['an assumption is not written in ASSUMPTIONS.md', () => ({ assumptions: '' }), /an assumption that ASSUMPTIONS\.md does not name: \S*bit_len/u],
@@ -192,19 +209,20 @@ await setUp();
 if (mode === '--faults') {
   let missed = 0;
   for (const [name, plant, expected] of FAULTS) {
-    const { errors } = check({ ...plant(), clean: false });
+    const { errors } = await check({ ...plant(), clean: false });
     const caught = errors.find((e) => expected.test(e));
     if (!caught) missed += 1;
     console.log(`${caught ? 'caught' : 'MISSED'}: ${name}${caught ? '' : `\n  the check said: ${errors.join('\n  ') || 'nothing'}`}`);
   }
   if (missed > 0) process.exitCode = 1;
 } else {
-  const { errors, translated, proved, functions } = check({ retranslate: mode === '--update' });
+  const { errors, translated, proved, functions, refused } = await check({ retranslate: mode === '--update' });
   if (mode === '--update') {
     mkdirSync(path.join(project, 'Generated'), { recursive: true });
     for (const { file, text } of translated) writeFileSync(path.join(project, 'Generated', file), storedTranslation(text));
-    writeFileSync(path.join(project, 'proved.txt'), `${proved.join('\n')}\n`);
-    console.log('wrote proofs/numerics/Generated and proofs/numerics/proved.txt');
+    // When Lean refuses something, its list is not complete: the old one stays.
+    if (!refused) writeFileSync(path.join(project, 'proved.txt'), `${proved.join('\n')}\n`);
+    console.log(`wrote proofs/numerics/Generated${refused ? '' : ' and proofs/numerics/proved.txt'}`);
   }
   const left = mode === '--update' ? errors.filter((e) => !e.includes('proved.txt')) : errors;
   if (left.length > 0) {

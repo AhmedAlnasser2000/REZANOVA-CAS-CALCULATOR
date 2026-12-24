@@ -28,6 +28,9 @@ use std::cmp::Ordering;
 ///   `<number> <machine integer>`, `ratio <integer> <integer>`, `frac <number>`, `log <number>`: the operations of
 ///   `Dyadic`. A refusal by the range is `range`, with nothing charged.
 ///
+/// - `facts <integer> <integer> <shift>`: every operation of `BigInt` our proofs assume something about (A1 to A6 of
+///   `ASSUMPTIONS.md`), in one line ([`facts`]).
+///
 /// A number is `<integer>@<exponent>`. An integer is written in decimal, or as `~<bits>:<seed>`, an odd number of that
 /// many bits made from the seed ([`integer`]), with a `-` in front if it is negative. Results of more than 256 bits are
 /// written as `#<hash>:<bits>`.
@@ -42,6 +45,7 @@ pub fn run_case(line: &str) -> String {
         "bits" => one(&args[1..]).and_then(integer).map(|x| plain(x.bit_len())),
         "count" => count_case(&args[1..]),
         "budget" => budget_case(&args[1..]),
+        "facts" => facts(&args[1..]),
         op => dyadic_case(op, &args[1..]),
     };
     result.unwrap_or_else(|reason| format!("error: {reason}\t0\t0"))
@@ -155,13 +159,7 @@ fn dyadic_case(op: &str, args: &[&str]) -> Result<String, &'static str> {
                 "sub" => metered(|m| a.sub(&b, m).map(|x| shown(&x))),
                 "mul" => metered(|m| a.mul(&b, m).map(|x| shown(&x))),
                 "eq" => plain(if a == b { "yes" } else { "no" }),
-                _ => metered(|m| {
-                    a.compare(&b, m).map(|order| match order {
-                        Ordering::Less => "less".to_owned(),
-                        Ordering::Equal => "equal".to_owned(),
-                        Ordering::Greater => "greater".to_owned(),
-                    })
-                }),
+                _ => metered(|m| a.compare(&b, m).map(|answer| order(answer).to_owned())),
             }
         }
         "muli" | "mul2" => {
@@ -189,6 +187,51 @@ fn dyadic_case(op: &str, args: &[&str]) -> Result<String, &'static str> {
         }
         _ => return Err("unknown operation"),
     })
+}
+
+fn order(order: Ordering) -> &'static str {
+    match order {
+        Ordering::Less => "less",
+        Ordering::Equal => "equal",
+        Ordering::Greater => "greater",
+    }
+}
+
+/// Zero, odd, the sign, the length, the trailing zeros, equality, the order, a copy, the shift as an integer, both
+/// shifts, the negative, the sum, the difference, the product, and the quotient and remainder.
+fn facts(args: &[&str]) -> Result<String, &'static str> {
+    let [x, y, k] = args else {
+        return Err("three arguments expected");
+    };
+    let (x, y, k) = (integer(x)?, integer(y)?, number(k)?);
+    let yes = |answer: bool| if answer { "yes" } else { "no" };
+    let machine = i64::try_from(k).map_err(|_| "bad shift")?;
+    let answers = [
+        x.clone(),
+        BigInt::from(machine),
+        x.shl(k),
+        x.shr_floor(k),
+        -&x,
+        &x + &y,
+        &x - &y,
+        &x * &y,
+    ];
+    let division = x.checked_div_rem_trunc(&y).map_or_else(
+        || "none".to_owned(),
+        |(q, r)| format!("{} {}", written(&q), written(&r)),
+    );
+    Ok(plain(format!(
+        "{} {} {} {} {} {} {} {} {division}",
+        yes(x.is_zero()),
+        yes(x.is_odd()),
+        x.signum(),
+        x.bit_len(),
+        x.trailing_zeros()
+            .map_or_else(|| "none".to_owned(), |zeros| zeros.to_string()),
+        yes(x == y),
+        order(x.cmp(&y)),
+        answers.map(|z| written(&z)).join(" "),
+    )))
 }
 
 fn cost(text: &str) -> Result<Cost, &'static str> {

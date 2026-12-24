@@ -254,6 +254,10 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
 
 /-! ### Charging -/
 
+/-- A meter's refusal keeps its reason: work stays work, and memory stays memory. -/
+theorem refusal_from (s : meter.Stop) : meter.Refusal.Insts.CoreConvertFromStop.from s = ok (refusal s) := by
+  cases s <;> rfl
+
 /-- What the translation makes of `?` on a refusal of the meter. -/
 theorem refused (α : Type) (s : meter.Stop) :
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual α
