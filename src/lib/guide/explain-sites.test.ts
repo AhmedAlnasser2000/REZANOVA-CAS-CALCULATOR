@@ -13,6 +13,7 @@ const EXPLAIN_DRAWN_BY: Record<string, string> = {
   'src/app/runtime/useNewEquationRuntime.ts': 'src/app/new-equation/NewEquationPage.tsx',
   'src/lib/new-equation/rows.ts': 'src/app/new-equation/NewEquationPage.tsx',
   'crates/rezanova-equation/src/new_equation/rows.rs': 'src/app/new-equation/NewEquationPage.tsx',
+  'crates/rezanova-contract/src/document.rs': 'src/app/new-equation/NewEquationAnswer.tsx',
   'src/app/runtime/useNewIntegrationRuntime.ts': 'src/app/new-integration/NewIntegrationPage.tsx',
   'src/lib/calculus/new-integration/engine.ts': 'src/app/new-integration/NewIntegrationPage.tsx',
   'src/lib/calculus/new-integration/runtime.ts': 'src/app/new-integration/NewIntegrationPage.tsx',

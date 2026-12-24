@@ -36,4 +36,5 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - The first pull request is opened at the owner's word (`ad828ed1`, records only); merged by the owner as PR 164 (`1aa2f50d`)
 - After the merge: two golden texts in the new order (`claude/equation-tidy2-golden`)
 - Part 5, first step: the display uses what the run has already proven (`claude/equation-tidy2-golden`)
-- Part 5a to 5c: the stored list of polynomials, their names, and the page that draws large answers in steps
+- Part 5a to 5c: the stored list of polynomials, their names, and the page that draws large answers in steps (`bc9a0bb5`)
+- Part 5d, first step: the approved list recorded, the Guide, and `test:affected` for the built engine

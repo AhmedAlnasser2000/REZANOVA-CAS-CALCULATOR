@@ -27,6 +27,7 @@ it('folds names a person wrote into one placeholder, so the control is counted o
   expect(censusName('guide', 'button', 'Play a')).toBe('Play <parameter>');
   expect(censusName('guide', 'textbox', 'Search Guide')).toBe('Search Guide');
   expect(censusName('equation', 'button', 'Stop solving for x')).toBe('Stop solving for <name>');
+  expect(censusName('equation', 'button', 'Go to p₁')).toBe('Go to <polynomial>');
   expect(censusName('notebook', 'button', 'Close Notebook outline')).toBe('Close Notebook outline');
   expect(censusName('settings', 'button', 'Display 100% UI')).toBe('Display');
   expect(censusName('settings', 'button', 'Equation All shown')).toBe('Equation');

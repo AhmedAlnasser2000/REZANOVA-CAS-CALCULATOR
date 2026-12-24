@@ -156,6 +156,10 @@ fn a_changed_list_is_refused() {
     }
     let one = "a root binder does not isolate exactly one root";
     refused(&coefficient(r#""3""#), one);
+    // An interval that holds all three roots of its polynomial, and one that holds none.
+    let bounds = |lo: &str, hi: &str| changed(&changed(&doc, "roots/0/lo/mathJson", lo), "roots/0/hi/mathJson", hi);
+    refused(&bounds("-10", "10"), one);
+    refused(&bounds("10", "11"), one);
     // Exchanged, each interval still holds one root, of the other polynomial: another answer.
     refused(
         &list(r#"[["1","-4","0","1"],["1","-3","0","1"]]"#),

@@ -1,6 +1,6 @@
 # EQUATION-TIDY2: tidier answers, and a proof that nothing is missing
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24. Parts 1 to 4 are merged (PR 164); Part 5 (large answers) is the second pull request: designed again after measurements and an outside review ([review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review-2.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation-2.md)), approved by the owner on 2026-12-24 ("Yes approved, start building part 5") and being built.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24. Parts 1 to 4 are merged (PR 164); Part 5 (large answers) is the second pull request: designed again after measurements and an outside review ([review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review-2.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation-2.md)), approved by the owner on 2026-12-24 ("Yes approved, start building part 5"), and built the same day; its pull request opens on the owner's word.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
 
 ## Attribution
 - primary_agent: claude
@@ -147,11 +147,11 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 - **Today's limit stays** (owner): 10,000 values and 640,000 bytes. All eight answers fit: the largest are Katsura-7 with 7,753 values and Chandrasekhar-7 with 6,845.
 
 *Shown once* (owner: "option 1 is best")
-- A polynomial gets a name when two or more roots in the answer share it **and** its text is longer than 40 characters. All others stay as they are.
-- Each root then says "the 2nd smallest real root of p₁". At the end of the answer stands "p₁(x) = x⁶⁴ − 1312x⁶² + …", in the unknown it belongs to. In a system, several unknowns can share one polynomial; it is then written with a neutral letter, p₁(t).
+- A polynomial gets a name when two or more rows of the answer would write it **and** its text is longer than 40 characters (without its " = 0"). All others stay as they are. One of more than 300 characters always gets a name, because the page needs the name to fold it.
+- Each root then says "the 2nd smallest real root of p₁". At the end of the answer stands "p₁(x) = x⁶⁴ − 1312x⁶² + …", in the unknown it belongs to. In a system, several unknowns can share one polynomial; it is then written with a neutral letter, p₁(t), or the next free one of s, u, v, w and z.
 - The rank counts all real roots of the polynomial, also those that the problem leaves out, as today. For x⁴ − 4x² + 2 = 0 with y² = x, the answer has only the 3rd and the 4th.
 - The letter is p, or the next free one of q, P and Q when the problem uses names with that letter.
-- Tapping p₁ in a row goes to its polynomial.
+- Tapping p₁ in a row goes to its polynomial, and the keyboard does the same.
 - "Copy LaTeX" and "Copy text" hold every polynomial in full, once.
 
 *Folded* (owner: fold, with a loading sign, and never a frozen page)
@@ -166,7 +166,7 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 - Writing an answer on the screen isolated all roots of each polynomial again, for every single root, proved each polynomial irreducible again, and found each root's digits six times (three styles, screen and copy). No answer was wrong; the work limit paid for it.
 - Now a run remembers what it has proven. Each factor that our factoring returns is known to be irreducible, and the display gets the roots that the run has already isolated. Digits and position are found once per root.
 - **Nothing gets weaker.** The second proof used the same code as the first. A polynomial that this run has not proven, as in a tampered answer, still gets the full proof.
-- Measured on ten problems, with the same documents and the same rows, in billion units: Bacillus 11.9 → 2.0, Katsura-6 2.2 → 0.5, d1 10.6 → 5.2, Chandrasekhar-7 9.2 → 3.7. Katsura-7 stopped at the limit of 20 before; it finishes with 13.4.
+- Measured on ten problems, with the same documents and the same rows, in billion units: Bacillus 11.9 → 2.0, Katsura-6 2.2 → 0.5, d1 10.6 → 5.2, Chandrasekhar-7 9.2 → 3.7. Katsura-7 stopped at the limit of 20 before; it finishes with 13.6.
 
 *An answer that is still too large*
 - The title is "Solved, but too large to show", and the text: "The answer was found and checked. It has 12,345 values, and the limit is 10,000." Today the page says "Equation could not be solved", which is false.
@@ -180,8 +180,14 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 **Done when**
 - the eight problems show their answers in the app, checked, within today's limits;
 - no step of drawing is longer than 100 ms, with Show and Hide, at desktop and narrow width;
-- every recorded answer says the same as before: 384 recorded lines change their stored form, and each one, written out again, equals the old one; three texts change, on a list for the owner;
+- every recorded answer says the same as before: 384 recorded lines change their stored form, and each one, written out again, equals the old one; two texts change, on a list the owner approved (the third of the first count has 39 characters);
 - CI is green.
+
+**Built, and measured on the real engine and page (2026-12-24)**
+- All eight problems show their answers. The largest are as predicted: Katsura-7 with 7,753 values and 240,627 bytes, Chandrasekhar-7 with 6,845 and 218,494.
+- The page with Chandrasekhar-7 (512 rows, 7 polynomials) is complete after 2.4 s, and its longest step is 84 ms at 1280 pixels and 71 ms at 390.
+- Two longer steps had their cause outside Equation: the app made its notation setting anew at every render, so every formula on the page was drawn again. It is one value now, which helps every workspace.
+- The Guide explains p₁, with an example, and the message for an answer that is too large.
 
 ## 6. Approaches considered
 

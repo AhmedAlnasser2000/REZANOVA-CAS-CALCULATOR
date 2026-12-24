@@ -13,6 +13,8 @@ import { GuideExplain } from '../shell/GuideExplain';
 import { AnswerRows } from './AnswerRows';
 
 const FAILED = 'Verification failed';
+/** The engine's title for an answer over the size limit; the Guide explains it. */
+const TOO_LARGE = 'Solved, but too large to show';
 
 const STYLES: readonly [OutputStyle, string][] = [['exact', 'Exact'], ['decimal', 'Decimal'], ['both', 'Both']];
 /** Plain words for the gate that will decide an unsolved problem (from the typed `incomplete.owner`). */
@@ -103,7 +105,8 @@ function checkedView(response: EquationResponse, style: OutputStyle): View {
   if (doc.primary?.kind !== 'equation-outcome') {
     return { attributes: {}, copyWarning: '', title: doc.title, answer: false,
       instead: <p role="alert" className="ne-message">{response.check
-        ? <><strong>{response.check.status === 'failed' ? FAILED : 'Not checked'}</strong> — {checkMessage(response.check)}{response.check.status === 'failed' && <> <GuideExplain message={FAILED} scope="equation" /></>}</> : doc.error}</p> };
+        ? <><strong>{response.check.status === 'failed' ? FAILED : 'Not checked'}</strong> — {checkMessage(response.check)}{response.check.status === 'failed' && <> <GuideExplain message={FAILED} scope="equation" /></>}</>
+        : <>{doc.error}{doc.title === TOO_LARGE && <> <GuideExplain message={TOO_LARGE} scope="equation" /></>}</>}</p> };
   }
   const v6 = doc as CanonicalEquationDocument, outcome = v6.primary.outcome;
   const summary = verificationSummary(v6);

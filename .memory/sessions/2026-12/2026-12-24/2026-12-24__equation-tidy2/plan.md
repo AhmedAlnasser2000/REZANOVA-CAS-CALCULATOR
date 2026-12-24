@@ -169,6 +169,6 @@ Being planned (the first pull request is merged). The owner's decisions are in `
 **Built so far (2026-12-24), on the real engine:**
 - All eight problems show their answers within today's limits: Katsura-7 7,753 values and 240,627 bytes, Chandrasekhar-7 6,845 and 218,494, as the simulation said. Katsura-7 needs 13.6 of 20 billion units and 101 s natively.
 - All 5,695 recorded answers replayed: 384 change their stored form, and each equals the old one when it is written out again.
-- Two recorded texts change, not three (`L64/complex` and `L612/complex`, each recorded twice). The third repeated polynomial has 39 characters; the first count had included its " = 0". The list waits for the owner.
+- Two recorded texts change, not three (`L64/complex` and `L612/complex`, each recorded twice). The third repeated polynomial has 39 characters; the first count had included its " = 0". The owner approved the list, with two benchmark entries ("Record all four"), and it is recorded.
 - A polynomial longer than 300 characters gets a name also when only one root uses it, because the page needs the name to fold it.
 - The page with Chandrasekhar-7 (512 rows, 7 polynomials of up to 34,060 characters): complete after 2.4 s, longest step 84 ms at 1280 and 71 ms at 390 pixels. Two longer steps had one cause outside Equation: the notation setting was a new object at every render of the app, so every formula on the page was drawn again. It is one value now.
