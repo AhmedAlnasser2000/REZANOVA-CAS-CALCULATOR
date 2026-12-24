@@ -608,3 +608,23 @@ fn a_root_does_not_hide_a_condition() {
     let c = (Equal, r#"["Subtract","c",["Sqrt","a"]]"#);
     conditions(&[], &[a, c], Some(&[a, c]));
 }
+
+/// Powers and products of sums are multiplied out where that is shorter: (2a + 1)² − 4(a² + a + 1) is −3.
+#[test]
+fn a_polynomial_is_multiplied_out_where_that_is_shorter() {
+    let square = r#"["Power",["Add",1,["Multiply",2,"a"]],2]"#;
+    let rest = r#"["Multiply",-4,["Add",1,"a",["Power","a",2]]]"#;
+    value(&[], &format!(r#"["Add",{square},{rest}]"#), "-3");
+    let part = r#"["Multiply","c",["Subtract","a","b"]]"#;
+    value(
+        &[],
+        &format!(r#"["Add",{part},["Multiply","b","c"]]"#),
+        r#"["Multiply","a","c"]"#,
+    );
+    // Longer, so it stays.
+    let kept = r#"["Add",["Power",["Subtract","b","c"],2],"a"]"#;
+    value(&[], kept, kept);
+    // ln a needs a > 0: it is not taken away.
+    let gone = r#"["Add",["Multiply","b",["Subtract",["Ln","a"],1]],["Multiply",-1,"b",["Ln","a"]]]"#;
+    value(&[], gone, gone);
+}

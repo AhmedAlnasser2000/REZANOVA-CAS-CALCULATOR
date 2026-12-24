@@ -82,7 +82,7 @@ This file is registered in the core isolation test as an adapter. It works in a 
 ### The printer (`src/lib/display/printer/equation.ts`; `equation-v6.ts` until CANONICAL-RESULT-RETIREMENT1)
 
 The printer is a canonical printer adapter (`equationPrinter`), plus `printEquationMath` and `printRelation`. It turns Equation math into visible LaTeX and plain text, deterministically, and needs no core. Everything it does is a ring identity; it changes no value:
-- **Sums**: a −1 is distributed over an inner sum (−(1 − e) reads e − 1), and a positive term comes first. Polynomial definitions are ordered by descending degree.
+- **Sums**: a −1 is distributed over an inner sum (−(1 − e) reads e − 1), and a positive term comes first. Polynomial definitions are ordered by descending degree. Since EQUATION-TIDY2 the terms have one order (`tidy2-spec.md`, Part 4), and the answers of a ± pair read alike: −b + √D beside −b − √D.
 - **Products**:
   - constants come first (π, e), then symbols alphabetically (4ac, ax, πx³), then the rest, with i last;
   - rational coefficients and factors with negative integer exponents go under a fraction bar;

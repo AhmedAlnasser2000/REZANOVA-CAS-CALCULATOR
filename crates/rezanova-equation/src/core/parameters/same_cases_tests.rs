@@ -292,3 +292,29 @@ fn every_solution_is_there() {
     assert!(!same(&[], &of(r#"["Sqrt","a"]"#), &of(both)));
     assert!(!same(&[], &of(both), &of("none")));
 }
+
+/// Under a root, powers of sums are multiplied out: (2a + 1)² − 4(a² + a + 1) is −3.
+#[test]
+fn a_root_of_a_polynomial_is_read_multiplied_out() {
+    macro_rules! root {
+        ($c:literal) => {
+            concat!(
+                r#"["Sqrt",["Add",["Power",["Add",1,["Multiply",2,"a"]],2],["Multiply",-4,["Add","#,
+                $c,
+                r#","a",["Power","a",2]]]]]"#
+            )
+        };
+    }
+    let i_root = r#"["Multiply","ImaginaryUnit",["Sqrt",3]]"#;
+    let to = &[Some(0)];
+    let over =
+        |domain, a: &'static str, b: &'static str| compare(domain, &[], &[(&[], a)], &[(&[], b)], to).unwrap_or(false);
+    assert!(over(Domain::Complex, root!("1"), i_root));
+    assert!(!over(Domain::Complex, root!("2"), i_root));
+    assert!(over(Domain::Real, root!("0"), "1"));
+    assert!(!over(Domain::Real, root!("0"), "-1"));
+    // (a² − 1)/(a − 1) under a root has no value at a = 1.
+    let gap = r#"["Sqrt",["Add",["Power",["Add","a",1],2],["Divide",["Subtract","a",1],["Subtract","a",1]]]]"#;
+    let whole = r#"["Sqrt",["Add",["Power",["Add","a",1],2],1]]"#;
+    assert!(!over(Domain::Real, gap, whole));
+}

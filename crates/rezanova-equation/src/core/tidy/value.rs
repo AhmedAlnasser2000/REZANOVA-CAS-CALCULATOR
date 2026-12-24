@@ -9,6 +9,7 @@
 //!
 //! The others are kept only where they make the value shorter:
 //! - a number multiplied into a sum: 4 − 4(1 − a) = 4a;
+//! - powers and products of sums multiplied out: (2a + 1)² − 4(a² + a + 1) = −3;
 //! - a common number of a sum multiplied into the number in front of it: (2√u + 2a)/2 = √u + a;
 //! - a minus in front of a sum goes into it: −(b − a) = a − b, and −1/(b − a) = 1/(a − b);
 //! - 0/m = 0, and common letters of a quotient, only where the case shows that the value exists.
@@ -67,13 +68,37 @@ fn shorter_parts(store: &mut ExpressionStore, e: ExprId, case: &Under) -> Res<Ex
             Node::Mul(args) => product(store, plain, &args, case)?,
             Node::Add(terms) => {
                 let next = opened(store, &terms)?;
-                if shorter(store, next, plain)? { next } else { plain }
+                let next = if shorter(store, next, plain)? { next } else { plain };
+                multiplied_out(store, next)?
             }
             _ => plain,
         };
         by.insert(n, next);
     }
     Ok(by[&e])
+}
+
+/// The sum `e` with its powers and products of sums multiplied out, where it is a polynomial and gets shorter.
+fn multiplied_out(store: &mut ExpressionStore, e: ExprId) -> Res<ExprId> {
+    let mut sums = 0;
+    for n in store.postorder(&[e])? {
+        match store.node(n).clone() {
+            Node::Add(_) => sums += 1,
+            Node::Symbol(_) | Node::Number(_) | Node::Mul(_) => {}
+            Node::Pow { exponent, .. }
+                if store
+                    .number_value(exponent)
+                    .is_some_and(|q| q.den.is_one() && !q.num.is_negative()) => {}
+            _ => return Ok(e),
+        }
+    }
+    if sums < 2 {
+        return Ok(e);
+    }
+    Ok(match kernel_normal_form(store, e, None)? {
+        Some(flat) if shorter(store, flat, e)? => flat,
+        _ => e,
+    })
 }
 
 fn shorter(store: &mut ExpressionStore, a: ExprId, b: ExprId) -> Res<bool> {

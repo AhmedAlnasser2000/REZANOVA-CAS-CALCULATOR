@@ -5,3 +5,4 @@
 //! directly, never through the printer adapter (`equationPrinter`), so the adapter is not ported.
 
 pub mod equation;
+pub mod order;

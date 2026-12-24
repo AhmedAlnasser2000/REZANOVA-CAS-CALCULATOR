@@ -614,7 +614,8 @@ fn powers_open(store: &mut ExpressionStore, u: ExprId) -> Res<ExprId> {
     Ok(u)
 }
 
-/// The same value with numbers taken out of its roots, so that √(4a) and √a are read as one root.
+/// The same value with numbers taken out of its roots, so that √(4a) and √a are read as one root, and with powers of
+/// sums under them multiplied out.
 fn plain_roots(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<ExprId> {
     let mut by = std::collections::BTreeMap::new();
     for n in store.postorder(&[e])? {
@@ -629,6 +630,7 @@ fn plain_roots(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<Ex
             continue;
         }
         let base = store.replace(base, &by)?;
+        let base = powers_open(store, base)?;
         let new = match store.node(base).clone() {
             node @ (Node::Add(_) | Node::Mul(_)) => {
                 let terms = match node {

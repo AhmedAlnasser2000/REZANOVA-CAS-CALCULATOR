@@ -119,6 +119,18 @@ The full tables with every condition, over ℝ and ℂ, are in the handoff (§3.
 **Part 4. One list of changed answers, and the page**
 - About 150 of the 1,777 recorded problems should change their text, and about 65 their status. You get the full list, old beside new, and I re-record only after you agree.
 - The Guide's pages on cases and on verification are updated, with examples run on the real engine. Playwright pictures at desktop and narrow width.
+- **One order for the terms of a sum** (added by the owner on 2026-12-24, after the first list: "approved, do the steady order first"). Until then the terms stood in the store's inner order, which a small change can turn around: "2 + c" in one line, "c − 2" in the next. The owner chose "Textbook, pairs match":
+  1. letters, the highest power first, then by the alphabet: a² − 2ab + b² + 4c;
+  2. functions of letters: x + eˣ;
+  3. a number, and after it letters in a divisor: 1 + 1/a;
+  4. π and e: 1 + π/6;
+  5. functions of numbers: 2 + ln 5;
+  6. roots: a + √(r² − b²);
+  7. the whole number of a family: π/2 + 2πk;
+  8. what holds i: −1 + 2i, ln 5 + 2πki.
+  - A positive term goes to the front where the first one has a minus (1 − 4a). In the outermost sum of a value, an even root, the whole number and i do not: x = (−b + √D)/(2a) stands beside x = (−b − √D)/(2a). A cube root has no such partner, so it does: ∛b − a.
+  - Factors that are no letters have an order too: roots of numbers, sums, then the rest.
+  - The order is only in the printer (`rezanova-display`, `printer/order.rs`). No value, no proof and no stored document changes.
 
 ### Second pull request
 
