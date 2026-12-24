@@ -197,6 +197,52 @@ theorem clean_length {l : List (UScalar ty)} (hc : Clean l) {n : ℕ} (h : num l
     have h4 := Nat.lt_of_mul_lt_mul_left h3
     rw [List.length_append, List.length_singleton]; omega
 
+/-! ### Writing into a list, and squares -/
+
+/-- Writing digit i. -/
+theorem num_set (l : List (UScalar ty)) {i : ℕ} (d : UScalar ty) (h : i < l.length) :
+    num (l.set i d) + 2^(ty.numBits * i) * l[i].val = num l + 2^(ty.numBits * i) * d.val := by
+  have e1 : l.set i d = l.take i ++ d :: l.drop (i+1) := by rw [List.set_eq_take_append_cons_drop, ite_eq_left h]
+  have e2 : l = l.take i ++ l[i] :: l.drop (i+1) := by rw [List.getElem_cons_drop, List.take_append_drop]
+  have hl : (l.take i).length = i := by rw [List.length_take]; omega
+  rw [e1]
+  conv_rhs => rw [e2]
+  rw [num_append, num_append, num_cons, num_cons, hl]; ring
+
+/-- Writing a window of digits. -/
+theorem num_window (l s : List (UScalar ty)) {i : ℕ} (h : i + s.length ≤ l.length) :
+    num (l.setSlice! i s) + 2^(ty.numBits * i) * num ((l.drop i).take s.length) = num l + 2^(ty.numBits * i) * num s := by
+  have hn : min s.length (l.length - i) = s.length := by omega
+  have e1 : l.setSlice! i s = l.take i ++ (s ++ l.drop (i + s.length)) := by
+    simp only [List.setSlice!]; rw [hn, List.take_length, List.append_assoc]
+  have e2 : l = l.take i ++ ((l.drop i).take s.length ++ l.drop (i + s.length)) := by
+    rw [← List.drop_drop, List.take_append_drop, List.take_append_drop]
+  have hl : (l.take i).length = i := by rw [List.length_take]; omega
+  have hm : ((l.drop i).take s.length).length = s.length := by rw [List.length_take, List.length_drop]; omega
+  rw [e1]
+  conv_rhs => rw [e2]
+  rw [num_append, num_append, num_append, num_append, hl, hm]; ring
+
+/-- The products of two different digits, each pair once. -/
+def off : List (UScalar ty) → ℕ
+  | [] => 0
+  | d :: t => 2^ty.numBits * (d.val * num t) + 2^(2 * ty.numBits) * off t
+
+/-- The squares of the digits. -/
+def diag : List (UScalar ty) → ℕ
+  | [] => 0
+  | d :: t => d.val * d.val + 2^(2 * ty.numBits) * diag t
+
+/-- A square is twice the products of different digits, and the squares of the digits. -/
+theorem square_split (l : List (UScalar ty)) : 2 * off l + diag l = num l * num l := by
+  induction l with
+  | nil => rfl
+  | cons d t ih =>
+    have hp : (2:ℕ)^(2 * ty.numBits) = 2^ty.numBits * 2^ty.numBits := by rw [← pow_add]; congr 1; omega
+    simp only [off, diag, num_cons, hp]
+    calc _ = d.val * d.val + 2 * (2^ty.numBits * (d.val * num t)) + 2^ty.numBits * 2^ty.numBits * (2 * off t + diag t) := by ring
+      _ = _ := by rw [ih]; ring
+
 /-! ### The lowest set bit -/
 
 private theorem complement (n q : ℕ) : q &&& (2^n - (q + 1)) = 0 := by
