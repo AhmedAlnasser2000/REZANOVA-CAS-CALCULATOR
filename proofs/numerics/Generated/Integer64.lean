@@ -18,18 +18,7 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
-/- You can remove the following line by using the CLI option `-all-computable`: -/
-noncomputable section
-
 namespace integer64
-
-/-- [core::ops::bit::{impl core::ops::bit::BitAnd<i64, i64> for &'_0 i64}::bitand]:
-    Name pattern: [core::ops::bit::{core::ops::bit::BitAnd<&'0 i64, i64, i64>}::bitand]
-    Visibility: public -/
-@[rust_fun
-  "core::ops::bit::{core::ops::bit::BitAnd<&'0 i64, i64, i64>}::bitand"]
-axiom Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand
-  : Std.I64 → Std.I64 → Result Std.I64
 
 /-- Trait implementation: [core::slice::iter::{impl core::iter::traits::double_ended::DoubleEndedIterator<&'_ T> for core::slice::iter::Iter<'a, T>}]
     Name pattern: [core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>] -/
@@ -595,6 +584,32 @@ inductive rezanova_bigint.repr.Repr where
 @[reducible, rust_type "rezanova_bigint::repr::BigInt"]
 def rezanova_bigint.repr.BigInt := rezanova_bigint.repr.Repr
 
+/-- [rezanova_bigint::repr::{impl core::convert::From<i64> for rezanova_bigint::repr::BigInt}::from]:
+    Name pattern: [rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, i64>}::from]
+    Visibility: public -/
+@[rust_fun
+  "rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, i64>}::from"]
+def rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from
+  (v : Std.I64) : Result rezanova_bigint.repr.BigInt := do
+  ok (rezanova_bigint.repr.Repr.Small v)
+
+/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small]:
+    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small] -/
+@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small"]
+def rezanova_bigint.repr.BigInt.small
+  (self : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
+  match self with
+  | rezanova_bigint.repr.Repr.Small v => ok (some v)
+  | rezanova_bigint.repr.Repr.Large _ _ => ok none
+
+/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]:
+    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]
+    Visibility: public -/
+@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64"]
+def rezanova_bigint.repr.BigInt.to_i64
+  (self : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
+  rezanova_bigint.repr.BigInt.small self
+
 /-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::is_zero]:
     Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::is_zero]
     Visibility: public -/
@@ -823,10 +838,26 @@ def rezanova_bigint.ops.BigInt.shl
     if bits = 0#u64
     then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone self
     else
-      let (neg, m) ← rezanova_bigint.repr.BigInt.parts self
-      let s ← rezanova_bigint.repr.Mag.slice m
-      let v ← rezanova_bigint.nat.shift.shl s bits
-      rezanova_bigint.repr.BigInt.from_parts neg v
+      let o ← rezanova_bigint.repr.BigInt.to_i64 self
+      match o with
+      | none =>
+        let (neg, m) ← rezanova_bigint.repr.BigInt.parts self
+        let s ← rezanova_bigint.repr.Mag.slice m
+        let v ← rezanova_bigint.nat.shift.shl s bits
+        rezanova_bigint.repr.BigInt.from_parts neg v
+      | some v =>
+        let i ← rezanova_bigint.repr.magnitude v
+        let i1 ← lift (core.num.U64.leading_zeros i)
+        let i2 ← lift (core.convert.num.FromU64U32.from i1)
+        if bits < i2
+        then
+          let i3 ← v <<< bits
+          rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from i3
+        else
+          let (neg, m) ← rezanova_bigint.repr.BigInt.parts self
+          let s ← rezanova_bigint.repr.Mag.slice m
+          let v1 ← rezanova_bigint.nat.shift.shl s bits
+          rezanova_bigint.repr.BigInt.from_parts neg v1
 
 /-- [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::shr_floor]:
     Name pattern: [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::shr_floor]
@@ -843,30 +874,39 @@ def rezanova_bigint.ops.BigInt.shr_floor
     if b
     then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone self
     else
-      let (neg, m) ← rezanova_bigint.repr.BigInt.parts self
-      let s ← rezanova_bigint.repr.Mag.slice m
-      let q ← rezanova_bigint.nat.shift.shr s bits
-      let (bi, b1) ←
-        if neg
-        then
-          do
-          let b2 ← rezanova_bigint.nat.shift.low_bits_nonzero s bits
-          let bi1 ←
-            if b2
-            then
-              do
-              let s1 := alloc.vec.Vec.deref q
-              let v ← rezanova_bigint.nat.add.add_limb s1 1#u64
-              rezanova_bigint.repr.BigInt.from_parts true v
-            else rezanova_bigint.repr.BigInt.from_parts neg q
-          ok (bi1, b2)
-        else
-          do
-          let bi1 ← rezanova_bigint.repr.BigInt.from_parts neg q
-          ok (bi1, false)
-      if b1
-      then ok bi
-      else ok bi
+      let o ← rezanova_bigint.repr.BigInt.to_i64 self
+      match o with
+      | none =>
+        let (neg, m) ← rezanova_bigint.repr.BigInt.parts self
+        let s ← rezanova_bigint.repr.Mag.slice m
+        let q ← rezanova_bigint.nat.shift.shr s bits
+        let (bi, b1) ←
+          if neg
+          then
+            do
+            let b2 ← rezanova_bigint.nat.shift.low_bits_nonzero s bits
+            let bi1 ←
+              if b2
+              then
+                do
+                let s1 := alloc.vec.Vec.deref q
+                let v ← rezanova_bigint.nat.add.add_limb s1 1#u64
+                rezanova_bigint.repr.BigInt.from_parts true v
+              else rezanova_bigint.repr.BigInt.from_parts neg q
+            ok (bi1, b2)
+          else
+            do
+            let bi1 ← rezanova_bigint.repr.BigInt.from_parts neg q
+            ok (bi1, false)
+        if b1
+        then ok bi
+        else ok bi
+      | some v =>
+        let bits1 ← if bits < 63#u64
+                      then ok bits
+                      else ok 63#u64
+        let i ← v >>> bits1
+        rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from i
 
 /-- [rezanova_bigint::repr::{impl core::cmp::PartialEq<rezanova_bigint::repr::Repr> for rezanova_bigint::repr::Repr}::eq]:
     Name pattern: [rezanova_bigint::repr::{core::cmp::PartialEq<rezanova_bigint::repr::Repr, rezanova_bigint::repr::Repr>}::eq]
@@ -936,15 +976,6 @@ def rezanova_bigint.repr.BigInt.ZERO : rezanova_bigint.repr.BigInt :=
 def rezanova_bigint.repr.BigInt.ONE : rezanova_bigint.repr.BigInt :=
   rezanova_bigint.repr.Repr.Small 1#i64
 
-/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small]:
-    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small] -/
-@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small"]
-def rezanova_bigint.repr.BigInt.small
-  (self : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
-  match self with
-  | rezanova_bigint.repr.Repr.Small v => ok (some v)
-  | rezanova_bigint.repr.Repr.Large _ _ => ok none
-
 /-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::is_negative]:
     Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::is_negative]
     Visibility: public -/
@@ -979,7 +1010,7 @@ def rezanova_bigint.repr.BigInt.is_even
   (self : rezanova_bigint.repr.BigInt) : Result Bool := do
   match self with
   | rezanova_bigint.repr.Repr.Small v =>
-    let i ← Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand v 1#i64
+    let i ← lift (v &&& 1#i64)
     ok (i = 0#i64)
   | rezanova_bigint.repr.Repr.Large _ mag =>
     let i ←
@@ -1036,15 +1067,6 @@ def rezanova_bigint.repr.BigInt.trailing_zeros
     let s := alloc.vec.Vec.deref mag
     let i ← rezanova_bigint.nat.trailing_zeros s
     ok (some i)
-
-/-- [rezanova_bigint::repr::{impl core::convert::From<i64> for rezanova_bigint::repr::BigInt}::from]:
-    Name pattern: [rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, i64>}::from]
-    Visibility: public -/
-@[rust_fun
-  "rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, i64>}::from"]
-def rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from
-  (v : Std.I64) : Result rezanova_bigint.repr.BigInt := do
-  ok (rezanova_bigint.repr.Repr.Small v)
 
 /-- [rezanova_bigint::repr::{impl core::cmp::Ord for rezanova_bigint::repr::BigInt}::cmp]:
     Name pattern: [rezanova_bigint::repr::{core::cmp::Ord<rezanova_bigint::repr::BigInt>}::cmp]
