@@ -46,6 +46,13 @@ All of bigint's own tests pass on the trial with 64-bit and with 32-bit digits.
 
 It would save one allocation in longer sums. We have no measurement of our own for it in the finished crate.
 
+## Answer to your BIGINT9 note (its message of 2026-12-24)
+
+- **BIGINT9 is the right place for wishes 1 and 2:** both are small-number paths inside a public function, with signature, meaning and results unchanged.
+- **`add_shl(&mut self, other, bits)` and `sub_shl` fit `Dyadic`'s sum:** a copy of the number with the smaller exponent, then `add_shl` with the other one. That is one new number instead of two.
+- **N4** has no specification yet. If it needs another shape, a request follows.
+- **N1's proofs do not depend on what BIGINT9 changes:** the operators of `BigInt` are assumed there, not proved.
+
 ## What it means for the proofs
 
 `shr_floor` and `is_odd` are proved as they are today. A change to either makes the CI job `proofs` fail until the proof follows. **Tell us before you change them:** we prepare the new proof, and it goes into the same pull request.
