@@ -37,7 +37,7 @@ Specification: `docs/architecture/numerics/n1-spec.md`. Kind: `backend`. Nothing
 
 ## Speed in Chrome
 
-`speed-chrome.md`. Products meet the target. **Sums of short numbers miss it:** 4.3 to 4.5 times the plain sum at 53 bits with equal exponents, where the target is 2.5, and up to 1.34 times with different exponents, where it is 1.25. From about 256 bits sums meet it. The main cause is in bigint, and the request is written (`bigint-request-short-shifts.md`).
+`speed-chrome.md`. Products meet the target. **Sums of short numbers miss it:** 4.3 to 4.5 times the plain sum at 53 bits with equal exponents, where the target is 2.5, and up to 1.34 times with different exponents, where it is 1.25. From about 256 bits sums meet it. At 128 bits with equal exponents the plain build misses it slightly (2.74). The main cause is in bigint; the remedy comes with BIGINT9 part A (`bigint-request-short-shifts.md`). **The owner let the pull request open with this target missed (2026-12-24). It stays open until it is measured again.**
 
 ## Not checked
 

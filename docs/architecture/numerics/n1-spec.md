@@ -90,5 +90,8 @@ W(b) = max(1, ⌈b / 64⌉). Provisional until gate N4 sets version 1 in Chrome.
 
 - §5 and §6 hold, and `node tools/proofs-check.mjs` passes in CI with its planted mistakes caught.
 - Chrome, 53 to 120,000 bits: products at most 10% slower than `BigInt` from 1,000 bits; sums at most 25% slower with different exponents and at most 2.5 times with equal ones, against the same `BigInt` sum with its shift.
-  - **Measured on 2026-12-24** (`speed-chrome.md` in the N1 dossier): products meet it. Sums meet it from about 256 bits. **Short sums miss it:** 4.3 to 4.5 times at 53 bits with equal exponents, because bigint's right shift has no direct path for a number that fits in one machine word. A trial of that path gives 1.8 times; the request is written (`bigint-request-short-shifts.md`).
+  - **Measured on 2026-12-24** (`speed-chrome.md` in the N1 dossier): products meet it, and sums from about 256 bits. **Short sums miss it:**
+    - equal exponents (target 2.5): 4.3 to 4.5 times at 53 bits; at 128 bits 2.74 times in the plain build and 2.35 in the SIMD build;
+    - different exponents (target 1.25): up to 1.34 times at 53 and 128 bits.
+  - **Accepted for now by the owner on 2026-12-24; the target stays.** The main cause is bigint's right shift, which has no direct path for a number that fits in one machine word. That path comes with BIGINT9 part A and gave 1.8 times at 53 bits in a trial (`bigint-request-short-shifts.md`). **Then the speed is measured again.**
 - The reworded bigint functions are on `main`; Graphing has reviewed the interface; N0 is merged. Then the owner's word on the pull request.
