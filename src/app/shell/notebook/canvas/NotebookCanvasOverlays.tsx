@@ -10,9 +10,6 @@ import {
 } from '../../../../lib/notebook';
 import { NotebookFloatingLayer } from '../transient-ui';
 import { insertNotebookInlineMath } from './selection';
-import { GuideExplain } from '../../GuideExplain';
-
-const RUNNING_MATTER_MESSAGE = 'Running matter exceeds the current margin band. Content is preserved.';
 
 export function NotebookEmptyWritingPrompt() {
   return (
@@ -67,7 +64,7 @@ export function NotebookCanvasWarnings({
     <>
       {runningMatterOverflow ? (
         <div className="notebook-running-matter-warning" role="status">
-          {RUNNING_MATTER_MESSAGE}<GuideExplain message={RUNNING_MATTER_MESSAGE} scope="notebook" />
+          Running matter exceeds the current margin band. Content is preserved.
         </div>
       ) : null}
       {layoutWarning ? (

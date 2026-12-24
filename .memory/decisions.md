@@ -5071,7 +5071,7 @@
     - **Three shifts of large numbers that charge no work** (`open-questions.md`): "Note it for later (Recommended)". Nothing about them changes in this pull request.
     - **Clarified while building:** a polynomial counts as shared when more than one row would write it, and one of more than 300 characters always gets a name, because the page needs the name to fold it.
     - **Equation's browser tests in CI** (owner, 2026-12-24, by dialog: "Add all four (Recommended)"): CI ran only the Guide's. All four specs of the Equation page (19 tests) join the browser job, and `test:ci-gate-alignment` holds them there, so a new one joins too.
-    - **The second pull request:** "Open it (Recommended)", once Equation's recorded answers pass on the engine with BIGINT8.
+    - **The second pull request:** "Open it (Recommended)", once Equation's recorded answers pass on the engine with BIGINT8. Merged by the owner the same day (PR 169, `cbf191c0`), which completes EQUATION-TIDY2.
 - 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES-STUDY: the study of six reference tools, an outside review, and the owner's decisions for `rezanova-primes`. The roadmap follows.
   - **The study**, at the owner's word ("Study then review"):
     - PARI/GP 2.19.1, YAFU 3.1.9, FLINT (development head), GMP-ECM 7.0.5, primecount 9.1 and primesieve 13.0 were built and run live, and their sources read, for notes only;
@@ -5217,3 +5217,8 @@
   - **Start only after the papers:** the owner brought twelve; none changes the design. IronSpec (OSDI 2024) adds one step: the theorems' statements are tested before anything is proved.
   - **A reader on polynomial signs was stopped by the model's safety system.** The owner asked for the primes session's way: one retry with a fresh agent on another model.
   - **Recorded in:** `docs/architecture/numerics/n1-spec.md`, the roadmap, the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n1/`.
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] GUIDE-LINKS1, planned (owner, by dialog with now-and-after pictures; design `docs/architecture/guide/guide-links1.md`, approved the same day: "Yes").
+  - **What goes:** the 28 Guide links inside the workspaces (27 counted on 2026-12-23, and the one beside "Solved, but too large to show") and Notebook's Guide entry in the File view: "Remove it too (Recommended)". The Menu is the one way into the Guide.
+  - **The strips** above Graphing and Notebook that the Guide gates took away: "Leave them out (Recommended)".
+  - **Inside the articles:** "Keep all three (Recommended)": Copy Input, Open in New Tab, Try it here.
+  - **The "Need help?" card in Settings,** older than the Guide gates: "Remove the card". Not chosen: a text that says where the Guide is; the old text.

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { GuideLink } from '../shell/GuideLink';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator/workspace-instance-types';
@@ -37,7 +36,6 @@ import { graphMenuKeyDown } from './graph-menu-keys';
 import { usePtxPointsOfInterest } from './ptx/usePtxPointsOfInterest';
 import { isTouchScreen } from '../../lib/device/phone';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
-import { GuideExplain } from '../shell/GuideExplain';
 
 type GraphWorkspacePageProps = {
   gpuRendering?: 'auto' | 'off';
@@ -431,7 +429,6 @@ export default function GraphWorkspacePage({
                 <button onClick={() => { setAddItemOpen(false); setExamplesOpen(true); }} role="menuitem" type="button">Examples…</button>
               </div> : null}
             </div>
-            <GuideLink article="graph" />
             {graphDocumentIsEmpty(controller.session.document) ? <button className="graph-examples-open" onClick={() => setExamplesOpen((open) => !open)}
               ref={examplesTriggerRef} type="button">Browse examples</button>
               : <span>Bare x-based expressions plot directly. You do not need to type y =.</span>}
@@ -491,7 +488,6 @@ export default function GraphWorkspacePage({
             <span className="graph-pending-badge">{controller.suppressedPiecewiseItems.size > 0
               ? 'Complete piecewise branches' : 'Updating'}</span>
           ) : null}
-          {controller.suppressedPiecewiseItems.size > 0 ? <GuideExplain message="Complete piecewise branches" scope="graphing" /> : null}
           {hasPolarRelation && controller.session.surface.grid.kind !== 'polar' ? (
             <button
               className="graph-polar-grid-suggestion"
@@ -513,7 +509,6 @@ export default function GraphWorkspacePage({
         {markerSearchStopped ? <span className="graph-search-note" role="status" title="The search for roots, intersections, turning points and asymptotes has a time limit in this engine. It stopped there, so some may be missing in this view.">
           Marker search stopped at its time limit: some points may be missing
         </span> : null}
-        {markerSearchStopped ? <GuideExplain message="Marker search stopped at its time limit" scope="graphing" /> : null}
         <span className="graph-visible-count">{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
         <span className="graph-footer-hint" title={hint}>{hint}</span>
         <span className="graph-footer-brand">

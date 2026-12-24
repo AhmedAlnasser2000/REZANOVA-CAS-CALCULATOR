@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { describe, expect, it } from 'vitest';
-import { messageRoute } from '../../lib/guide/message-route';
 import { complexMapStatus, complexStatusLine } from './graph-complex-status';
 
 const cut = { family: 'log', from: { re: 0, im: 0 }, to: { re: -3, im: 0 } };
@@ -23,13 +22,6 @@ describe('complexMapStatus (GUIDE7 outside review)', () => {
     expect(complexMapStatus({ analyticity: 'holomorphic', branchCuts: [] })).toBe('holomorphic on its domain; 0 branch cuts in view');
     expect(complexMapStatus({ analyticity: 'holomorphic', branchCuts: [cut] })).toBe('holomorphic on its domain; 1 branch cut in view');
     expect(complexMapStatus({ analyticity: 'non-holomorphic', branchCuts: [] })).toBe('non-holomorphic; 0 branch cuts in view');
-  });
-
-  it('routes both undetermined messages to the section on counts and branch geometry', () => {
-    for (const branchCuts of [[], [cut]]) {
-      expect(messageRoute(complexMapStatus({ analyticity: 'unknown', branchCuts }), 'graphing'))
-        .toEqual({ article: 'complex', section: 'counts' });
-    }
   });
 
   it('joins the status and the phase note into one line with one full stop', () => {

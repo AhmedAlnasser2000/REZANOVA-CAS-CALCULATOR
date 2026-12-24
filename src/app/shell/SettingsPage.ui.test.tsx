@@ -5,7 +5,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '../../types/calculator';
 import { getLanguageCatalog } from '../../lib/language';
-import { GuideLinkContext } from './guide-link-context';
 import { SettingsPage } from './SettingsPage';
 import '../../styles/app/shell.css';
 
@@ -312,28 +311,5 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('button', { name: 'Increase Default object width' })).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Text distance' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+' })).toBeNull();
-  });
-
-  it('opens the Guide section for the category in view', () => {
-    const openGuide = vi.fn();
-    render(
-      <GuideLinkContext.Provider value={openGuide}>
-        <SettingsPage
-          settings={DEFAULT_SETTINGS}
-          onPatch={vi.fn()}
-          onClearHistory={vi.fn()}
-          onResetCalculatorMemory={vi.fn()}
-        />
-      </GuideLinkContext.Provider>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Open in Guide' }));
-    expect(openGuide).toHaveBeenLastCalledWith('settings', 'general');
-    fireEvent.click(screen.getByTestId('settings-category-notebook'));
-    fireEvent.click(screen.getByRole('button', { name: 'Open in Guide' }));
-    expect(openGuide).toHaveBeenLastCalledWith('notebook-settings', 'view');
-    fireEvent.click(screen.getByTestId('settings-category-runtime'));
-    fireEvent.click(screen.getByRole('button', { name: 'Open in Guide' }));
-    expect(openGuide).toHaveBeenLastCalledWith('settings', 'memory');
   });
 });

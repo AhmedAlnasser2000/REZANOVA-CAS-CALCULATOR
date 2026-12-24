@@ -13,8 +13,6 @@ import { useNewPageRuntimes } from './app/runtime/useNewPageRuntimes';
 import { useNativeUiScale } from './app/runtime/useNativeUiScale';
 import { useAppPersistenceRuntime } from './app/runtime/useAppPersistenceRuntime';
 import { useHistoryRuntime } from './app/runtime/useHistoryRuntime';
-import { GuideLinkContext } from './app/shell/guide-link-context';
-import { GuideExplain } from './app/shell/GuideExplain';
 import { launchGuideExample } from './app/runtime/guide-examples';
 import { useGuideRuntime } from './app/runtime/useGuideRuntime';
 import { GUIDE_PAGE_WORKSPACE_KIND } from './app/runtime/app-page-workspaces';
@@ -159,14 +157,9 @@ export default function App() {
       <div className="app-frame" data-testid="app-frame">
         <WorkspaceTabs {...workspaceTabsRuntime} onOpenNewIntegration={newIntegrationRuntime.open} />
         <OfflineUpdateNotice />
-        <GuideLinkContext.Provider value={(articleId, section) => {
-          guideRuntime.openGuideRoute({ screen: 'article', articleId, section });
-          workspaceInstancesRuntime.openAppPageInstance('guide-page');
-        }}>
         {appNotice ? (
           <div className="app-notice" role="status" data-testid="app-notice">
             <span>{appNotice}</span>
-            <GuideExplain message={appNotice} scope="shell" />
             <button type="button" onClick={() => setAppNotice(null)}>Dismiss</button>
           </div>
         ) : null}
@@ -213,7 +206,6 @@ export default function App() {
           settings={settings}
           symbolicDisplayPrefs={symbolicDisplayPrefs}
         />
-        </GuideLinkContext.Provider>
       </div>
       </div>
       </div>
