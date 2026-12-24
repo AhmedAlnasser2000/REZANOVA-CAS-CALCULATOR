@@ -1,6 +1,6 @@
 # EQUATION-TIDY2: tidier answers, and a proof that nothing is missing
 
-Date: 2026-12-24. Status: **design, waiting for the owner's approval. Nothing is built.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24, being built.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
 
 ## Attribution
 - primary_agent: claude

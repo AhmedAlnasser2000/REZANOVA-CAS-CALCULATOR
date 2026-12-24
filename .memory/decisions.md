@@ -5056,3 +5056,4 @@
   - **Outside review first** (owner: "Write gemeni handoff firts and later I will approve design"). The handoff is in the gate's dossier; the design is approved only after the reply is checked. Nothing is built before that.
   - **After the review** (`review-evaluation.md` in the dossier): no line of the tables is wrong at its own conditions. The design gains the missing conditions, a stricter comparison of two lists of cases, a normal form for repeating answers, and the demand for all roots over ℂ.
   - **How "shorter" is counted:** "Letters count double (Recommended)": each letter twice, each number and sign once, a tie stays multiplied out. Not chosen: every printed symbol counts one.
+  - **The design is approved** (owner, 2026-12-24: "Yes approved"), after two papers the owner brought. Plan: `plan.md` in the gate's dossier.

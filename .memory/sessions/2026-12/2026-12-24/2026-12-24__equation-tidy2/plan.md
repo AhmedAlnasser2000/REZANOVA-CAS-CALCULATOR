@@ -1,0 +1,100 @@
+# EQUATION-TIDY2 implementation plan
+
+## Attribution
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- attribution_basis: live
+
+**Goal:** right answers are shown short and without impossible cases, most "Tested" answers become proven, and no right answer is thrown away for its size.
+
+**Spec:** `docs/architecture/equation/tidy2-spec.md`, approved by the owner on 2026-12-24 ("Yes approved"). The full tables are in `gemini-handoff.md` §3.2 to §3.4, with the additions of `review-evaluation.md` §3.
+
+**How it is built:** inline in this session, tests first, a commit and push after each task on `claude/equation-tidy2`. No pull request until the owner asks.
+
+**Shape:** `service.rs` decides, applies assumptions, and then calls one new step, `core/tidy::tidy_answer`, before the preview. That step rewrites the answer and asks the checker's own `core/parameters/same_cases` whether both say the same. If not, the first answer goes on unchanged. The routes, their checkers and their recorded outcomes do not change. Part 3 adds `core/unfold`, called in one place: at the end of `verify_equation_outcome`, and before the route's own check for the simple shapes.
+
+## Constraints for every task
+
+- No outside crates; `#![forbid(unsafe_code)]`; a file stays under 1,300 code lines; the licence header; every operation metered through `Ctx`.
+- Work limits only (`ExpressionStore::capped`), never time limits. When tidying reaches its limit, the first answer is shown.
+- `same_cases` and `unfold` never call `core/tidy`.
+- No own any-precision numerics and no number theory: enclosures from `representation/enclosure`, square factors from today's integer code with a bounded search.
+- `responses.tsv` and the benchmark's grades change only in Task 4, after the owner has seen the list. The other recorded vectors do not change at all.
+- Never run: the crusher cases, the parked slow runs, `npm run test:gate`, Notebook's or Integration's full suites.
+- Checks before each push: the crate's unit tests, the new tests, clippy and formatting for the crate, the policy tool, the memory check.
+
+## What is most likely to go wrong
+
+| Input or condition | Expected | Pinned in |
+|---|---|---|
+| A condition loses the note that it has a value (kT ≠ 0 after e^(0q/(kT)) became 1) | the comparison refuses, the first answer is shown | Task 1, `lost_conditions_are_refused` |
+| The first list does not cover some letters | a new case there is refused | Task 1, `a_case_where_nothing_was_claimed_is_refused` |
+| A letter with a negative value under a root taken apart (√(a²u)) | the root stays | Task 1, `letters_stay_under_roots` |
+| Two equal conditions, each implied by the other, both dropped | one stays | Task 2, `one_of_two_equal_conditions_stays` |
+| Values of k that pile up at the end of a domain (cos(ln x) = 1/2), k at an exact boundary (cos(x²) = 1) | proven, or "Tested"; never refused | Task 3, `boundaries_of_k` |
+
+## Task 1. Tidy values and conditions
+
+**Files:** create `src/core/tidy/{mod,length,value,condition}.rs`, `src/core/tidy/tests.rs`, `src/core/parameters/same_cases.rs` with its tests; change `src/core/parameters/assume.rs` (the comparison moves out), `src/service/service.rs`.
+
+**Produces**
+- `tidy::length::length(store, id) -> u64`: 2 for each letter, 1 for each number, sum, product, power and unary minus.
+- `tidy::value::shorter_value(store, id, domain) -> Res<ExprId>`: common numbers out of sums and radicands, square numbers out of roots, √ of a negative number over ℂ, each kept only when it is shorter.
+- `tidy::condition::shorter_condition(store, c, known, domain) -> Res<Option<Condition>>` (`None`: always true) and `Never` when it cannot hold.
+- `same_cases::says_the_same(store, domain, given: &[Condition], before: &[Case], after: &[Case]) -> Res<bool>`: every old case that can hold leads to a new one with the same solutions; every new case leads to an old one with the same solutions, or, where the old list is proven to cover every value, cannot hold with an old case that has others. Two values are the same when they are identical, or their difference is zero and both have a value under the case's conditions.
+- `tidy::tidy_answer(store, problem, given: &[Condition], outcome) -> Res<EquationOutcome>`.
+
+**Steps**
+- [ ] `same_cases` tests first, with the lists of `review-evaluation.md` §2 and §6: `cancelling_needs_the_sign`, `lost_conditions_are_refused`, `a_case_where_nothing_was_claimed_is_refused`, `zero_over_m_is_zero_inside_its_case`, `both_have_a_value`.
+- [ ] Move the comparison out of `assume.rs`, add the three rules, run the tests of CHECK1 unchanged.
+- [ ] `length` tests: the owner's five examples (m(g − a), a(b + c), b(bc − 1), z(z − a), (d − c − 2)(d − c + 2) win; r² − b² stays; a name such as N₀ counts as one letter).
+- [ ] Value tests: (√(4r² − 4b²) + 2a)/2 → a + √(r² − b²); (−2b + √(4b² − 4ac))/(2a) → (−b + √(b² − ac))/a; √(−4) → 2i over ℂ, √(−u) and √(a²u) stay; √12 → 2√3; 0/m → 0 only beside m ≠ 0.
+- [ ] Condition tests: 4b = 0 → b = 0; 2 = 0 never; m/2 ≠ 0 → m ≠ 0; 4ac + 4ab > 0 beside a > 0 → b + c > 0; m(E − ghm) > 0 beside m ≠ 0 stays; (a² + 1)p > 0 → p > 0.
+- [ ] `tidy_answer`, the service, and a test over every recorded problem: the tidied answer equals the first at exact values inside every case, and tidying twice changes nothing.
+- [ ] Commit and push.
+
+## Task 2. Tidy cases
+
+**Files:** create `src/core/tidy/cases.rs`; change `src/core/tidy/mod.rs`, `src/service/service.rs` ("Conditions used").
+
+**Produces**
+- `tidy::cases::tidy_cases(store, cases, given, domain) -> Res<Vec<Case>>`: own equation into the other conditions and values where that is shorter, impossible cases out, implied conditions out with the longest tried first; repeated until nothing changes.
+- `tidy::cases::needed(store, conditions, given, domain) -> Res<Vec<Condition>>` for "Conditions used".
+
+**Steps**
+- [ ] Tests: the eight "weaker form" problems read as in the spec's §3 (exact text pinned); `one_of_two_equal_conditions_stays`; the order of the input does not change the result (reversed lists give the same text); no recorded list keeps an impossible case the prover can see.
+- [ ] Build it, measure the work over all recorded lists, set the limit from the largest.
+- [ ] Mutations: drop each rule's guard in turn; every one must be caught.
+- [ ] Commit and push.
+
+## Task 3. The checker unfolds a problem itself
+
+**Files:** create `src/core/unfold/{mod,conditions,real,intervals,complex,integers,families,compare}.rs` and tests; change `src/core/decide.rs`.
+
+**Produces**
+- `unfold::check(store, problem, outcome) -> Res<Option<bool>>`: `Some(true)` proven, `Some(false)` refuted with `Ctx::refute`, `None` undecided.
+
+**Steps**
+- [ ] A trial over the 82 "Tested" problems with equations over ℝ first. **Fewer than 45 of the 63 in reach: stop and go back to the owner.**
+- [ ] Tests for every line of the tables, at its ends (c = ±1, 0, ±π/2, ±i, Im c = ±π).
+- [ ] The normal form of repeating answers, against direct lists of members.
+- [ ] Planted answers for every line: a branch left out, a wrong side condition, k one too early or late, a value added; the review's 18 problems and its wrong answers. None may come back proven, and none of the right ones refused.
+- [ ] The simple shapes first, in place of the second run.
+- [ ] Commit and push after ℝ, after intervals, after ℂ.
+
+## Task 4. The list, the Guide and the pictures
+
+- [ ] One list of every changed answer, old beside new, with counts by kind, as a file and a page for the owner. **Nothing is recorded before the owner agrees.**
+- [ ] Then: `responses.tsv`, the benchmark's grades and pins, the Guide's articles on cases and on verification with examples run on the real engine, browser tests and pictures at desktop and narrow width.
+- [ ] The full checks for the crate, both WebAssembly builds, the affected unit and page tests, the static gates. Records.
+
+## Task 5. Large answers (second pull request)
+
+Planned in detail when the first pull request is merged: `limits.rs` and `limits.ts` (an own limit for showing), each polynomial once in the document, the message for an answer that is still too large, and the page with 64 roots.
