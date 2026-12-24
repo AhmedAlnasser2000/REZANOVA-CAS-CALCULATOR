@@ -1,0 +1,194 @@
+# W3a: letters in systems, constants beside letters, and conditions as signs
+
+Date: 2026-12-24. Status: **design for the owner's approval. Nothing is built.**
+
+## Attribution
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## 1. Why
+
+Today's solver answers quantifiers over polynomials well, but refuses most everyday problems with letters (measured on 204 problems, [measurement](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__w3-planning/measurement.md)):
+
+| Problem | Today |
+|---|---|
+| x + y = s, xy = p | refused: "a nonlinear system with parameters" |
+| x² + y² = r², y = mx + c | refused |
+| v = u + gt, s = ut + gt²/2, for u and t | refused |
+| x + y + z = a, xy + yz + zx = b, xyz = c | stops at the work limit after 105 s |
+| x³ + bx + a = 0 | refused, although x³ + ax + b = 0 is answered |
+| A = πr², for r | refused: "transcendental constants … together with parameters" |
+| x³ + ax + b = 0 | answered, in 6 cases with radical bounds where 4 cases with signs are enough |
+
+Of 32 systems with letters, 5 are answered. Of 16 problems with π or √2 beside letters, 1 is answered.
+
+**Goals**
+- Systems with letters are answered completely, every boundary case included.
+- Constants such as π, e and √2 can stand beside letters.
+- The names of the letters never decide whether a problem is answered.
+- Conditions with two or more letters are signs of polynomials, as textbooks write them.
+- Every answer keeps the checker's four statuses, and the new answers are proven ("Verified exactly") wherever today's proofs reach.
+
+**Not goals:** letters inside roots, logarithms, absolute values, exponentials and sines (W3b); quantifiers with ⇒ and the faster quantifier methods (W3c); certificates written by the solver (W3d); letters over ℂ (W4); the conditions of problems with one letter, which stay as they are.
+
+## 2. The owner's decisions (2026-12-24)
+
+1. **W3 has four gates, letters first:** W3a systems with letters, W3b letters inside functions, W3c quantifiers, W3d proofs and groundwork.
+2. **W3a holds systems, constants and letter names.** The names of the letters must not decide an answer. The recorded answers this changes are approved from a list.
+3. **Gemini's order is not taken.** Its five gaps in the plan's wording are fixed here and in W3b ([evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__w3-planning/review-evaluation.md)).
+4. **W3a also reduces symmetric unknowns** to one polynomial.
+5. **Conditions: signs, else numbered roots.** Signs of the problem's own polynomials and of its root-counting polynomials; where they cannot separate two cases, a numbered root as a bound.
+6. **The freeze test's correction** (`claude/freeze-test-fix`) travels in W3a's pull request.
+7. **An outside review for each later gate** (W3b, W3c, W3d); the general handoff covered W3a.
+8. **Standing:** fixes are general; nothing partial is shown; a stop shows its exact reason; no heuristic decides an answer; recorded answers change only after the owner has seen the list.
+
+## 3. What you will see
+
+| Problem | Today | After |
+|---|---|---|
+| x³ + ax + b = 0 | 6 cases with bounds such as −2√(−3a³)/9 < b < 2√(−3a³)/9 | 4 cases: 4a³ + 27b² < 0 (three roots); 4a³ + 27b² = 0 and a ≠ 0 (x = 3b/a, x = −3b/(2a)); a = 0 and b = 0 (x = 0); 4a³ + 27b² > 0 (one root) |
+| x³ + bx + a = 0 | refused | the same 4 cases with a and b exchanged |
+| x⁵ + ax + b = 0 | refused | 256a⁵ + 3125b⁴ < 0 (three roots); = 0 and a ≠ 0 (x = −5b/(4a) and the other real root); a = 0 and b = 0 (x = 0); > 0 (one root) |
+| x + y = s, xy = p | refused | s² > 4p: the two points ((s ∓ √(s² − 4p))/2, (s ± √(s² − 4p))/2); s² = 4p: (s/2, s/2); s² < 4p: no solution |
+| x + y + z = a, xy + yz + zx = b, xyz = c | stops at the work limit | with Δ = a²b² − 4b³ − 4a³c − 27c² + 18abc: Δ > 0, the 6 orderings of the three real roots of T³ − aT² + bT − c; Δ = 0 and a² ≠ 3b, the 3 orderings of (d, d, a − 2d) with d = (ab − 9c)/(2(a² − 3b)); a² = 3b and a³ = 27c, (a/3, a/3, a/3); Δ < 0, no solution |
+| (y + 1)x = s, (x + 1)y = s | 5 cases | s > −1/4: x = y = (−1 ± √(4s + 1))/2; s = −1/4: x = y = −1/2; s < −1/4: no solution |
+| A = πr², for r | refused | A > 0: r = ±√(A/π); A = 0: r = 0; A < 0: no solution |
+| ax + by = a, bx + ay = b | 4 cases, right | unchanged (a test that joining cases cannot lose the two lines of solutions) |
+
+These forms were derived by hand and checked. The exact text follows from §5 and is on the list you approve.
+
+**One rule for cases:** within one case the number of different solutions is the same for every value of the letters. So a boundary where two solutions meet is a case of its own, as in the first row.
+
+## 4. How it stays safe
+
+1. **Every route is exact.** Signs are decided exactly or by certified intervals. A choice that only affects length or speed (which condition is written, which unknown is removed first) never affects which values are claimed.
+2. **Each new answer goes to the checker, as today.** Conditions written as signs are proven by the existing proof for regions and cases (`cad/prove_region.rs`), whose decomposition takes the answer's own polynomials.
+3. **Joining two cases needs equality both ways:** on both parts, the joined values are exactly the solutions. This is the existing comparison of EQUATION-TIDY2 (Gemini's example ax + by = a, bx + ay = b is a test).
+4. **A polynomial used in a condition must keep its sign on every cell where it is used.** A candidate that is not yet part of the decomposition of the letters is added to it, and the decomposition is refined (Brown's thesis, §4.2). A cell whose lifting was cut short by early truth is divided further where a condition needs it.
+5. **Constants are never replaced by a number in an answer.** Their place among the cells is proven by intervals, and a polynomial that vanishes at the constants makes the run stop at the work limit, never guess.
+6. **Nothing partial.** A part that cannot be decided refuses the whole problem with its reason.
+
+## 5. The work, in five tasks
+
+One pull request, pushed after each task.
+
+### Task 1: systems with letters through the decomposition
+
+- **Route:** a nonlinear system with letters goes to the decomposition with the letters as the outer variables, which already answers problems with one equation (`cad/cases.rs`). Experiment 1 showed this answers 20 of 25 refused systems without new mathematics.
+- **Joining cases** (`cases.rs::join_opposites`): each case's key is built once, not again for every pair after every join. The ellipse and line, x²/a² + y²/b² = 1 with y = mx + c, did not finish within 580 s for this reason.
+- **The checker reads a numbered root as the value of one of several unknowns** (`result_read.rs`): the coordinate says which unknown the root belongs to. Today such answers fail the check ("an indexed root outside a cell needs a single target"), for example xy = a, x² + y² = b.
+- **Measured, not promised:** the triangle problem of Yang and Xia (side a, height h, circumradius R) uses up the work limit in 5 s, where other problems need 105 to 130 s. Where its work goes is recorded. A change of how work is charged belongs to the gate for the uncharged shifts.
+
+### Task 2: linear unknowns first, and symmetric unknowns
+
+- **Linear unknowns** (handoff A1, checked by Gemini): an equation g·x + h = 0 with g and h free of x gives two branches:
+  - g ≠ 0, with x = −h/g put into the other rows. A row of degree k is multiplied by g^k, or by g^(k+1) when k is odd and the row is an inequality;
+  - g = 0 and h = 0, with x kept. If x then occurs in no row, x is free.
+- **Order:** first unknowns whose coefficient is a number, then unknowns whose coefficient holds only letters (fewest factors and lowest degree first). A substitution that would raise another row's degree is left to the decomposition.
+- **Under ∃** the same substitution holds, and it is used there too. Under ∀ it waits for W3c.
+- **Hidden linear equations:** a certified Gröbner basis of the rows, with the letters as variables (W2e's machinery), gives equations that hold for every value of the letters. Those linear in an unknown join the rows: for (y + 1)x = s, (x + 1)y = s it finds x − y = 0.
+- **Symmetric unknowns** (Gemini's proposal, owner's decision 4):
+  - Detection: every row stays the same when any two unknowns of a block are exchanged. A transposition and a cycle generate all exchanges, so two checks suffice.
+  - Each row is rewritten in the elementary symmetric polynomials e₁, …, e_k, by the classical algorithm on leading terms (exact).
+  - The system in e₁, …, e_k is solved by the rest of W3a.
+  - The unknowns are then the roots of T^k − e₁T^(k−1) + … ± e_k. They are real exactly when all k roots are real, which root-counting polynomials decide. The answer lists the distinct orderings.
+  - Under ∃ over the whole block, only the condition remains: ∃x∃y∃z with x + y + z = 0, x² + y² + z² = 1, xyz = a gives |a| ≤ √6/18.
+  - Limits: blocks of up to 4 unknowns (24 orderings), and only rows that are symmetric one by one. A set like x > 0, y > 0, symmetric only together, is left to the general route (W3c).
+
+### Task 3: conditions as signs, and values that hold on more of the letters
+
+**Conditions** (handoff A3 with the owner's decision 5), for cases whose conditions involve two or more letters:
+1. The cells of the letters are grouped by their answer: the same number of solutions and the same value formulas.
+2. **Simple decomposition first:** projection factors that separate no two groups are dropped (Brown 2001, SIMPLECAD; thesis chapter 3).
+3. **For each group,** conditions that hold on its cells and fail on all others are chosen by a covering, one cell at a time (Brown's thesis, §5.2). Conditions that the whole group shares are written once (§5.3). The largest group may be written as "otherwise".
+4. **Candidates, in this order:**
+   - polynomials of the problem in the letters alone;
+   - factors of the projection, lowest degree first;
+   - root-counting polynomials: the signs that give the number of real roots, from the subresultants of a polynomial and its derivative (Yang and Xia 2005);
+   - a numbered root as a bound ("b > the largest root of … in b"), which always works.
+5. **Every candidate outside the decomposition is added to it** (§4, rule 4).
+6. **Display:** a sign condition linear in one letter is written as a bound on that letter (b < a²/4, as today).
+
+**Values** (handoff A4, with Gemini's corrections):
+- **On a boundary,** where roots meet, subresultants of f and f′ give their multiplicities (Yun's decomposition). A class with one root gets a rational value (x = −3b/(2a)); a class of degree 2 gets the quadratic formula.
+- **Away from boundaries,** a value is taken from the equation whose leading coefficient vanishes on the fewest cells. If 1 lies in the ideal of the leading coefficients, the value needs no denominator.
+- **Two neighbouring cases are joined** only when both directions hold (§4, rule 3).
+
+**Letter names:** conditions no longer depend on the order of the letters, and a bound of degree 3 or more is now a sign or a numbered root. So x³ + bx + a = 0 and (x⁵ + a)/(x − m) = 0 are answered, and EQUATION-CHECK1's letter-name test extends to every problem with letters in the benchmark.
+
+**Scope:** joining cases with the same answer was listed for W5 in EQUATION-TIDY2. Decision 5 brings it forward for conditions with two or more letters; W5 keeps the rest.
+
+### Task 4: constants beside letters
+
+- **A transcendental constant** (π, e, ln 2, sin 1, …) becomes a new outermost letter.
+- **Locating the constants:** a box with rational ends is narrowed around all of them together, until certified interval evaluation proves that no polynomial of the projection in the constants can vanish on it. A rational point of the box then lies in the same cell as the constants (Gemini's correction to the handoff's one-after-another wording).
+- If such a polynomial vanishes at the constants, the box never shrinks enough, and the run stops at the work limit with its reason. Schanuel's conjecture is never assumed. Identities that today's handling of constants recognises (ln 4 = 2 ln 2) are applied first, so (ln 4 − 2 ln 2)x = a keeps today's right answer.
+- **An algebraic constant** (√2, ∛5) becomes a letter with its own equation and sign (s² = 2, s > 0).
+- **In the answer** the letter is replaced by the constant. Factors that hold only constants have a known sign and leave the conditions: A·π > 0 becomes A > 0.
+- **The checker** locates the box again and proves the answer for the cell, hence for the constants.
+- **Real problems only:** constants beside letters over ℂ wait for W4.
+
+### Task 5: tests, recorded answers, Guide and records
+
+- **Benchmark:** new cases with hand-derived answers for W3a's share of the plan's 30 W3 cases. They come from the measurement's groups A, C and E, from the papers' problems T1–T5, and from Gemini's problems 1, 2 and 9. The list is approved with the pull request.
+- **Recorded answers:** the list of changes for the owner's approval.
+  - Answers with cases from the decomposition: at most 14 problems (28 entries, with the page's copies).
+  - Recorded refusals that become answers. Of 322 entries that end in "transcendental constants or functions of the parameters together with parameters", many involve functions of letters, roots of letters or ℂ and stay refused; the exact list is measured. 14 more entries end in "a parameter case bounded by a root of degree ≥ 3".
+- **Replays:** every recorded answer natively at both digit sizes, in both WebAssembly builds and through the app's loader, with equal work totals except where the list says otherwise.
+- **Guide:** Equation's article on letters gets systems with letters, conditions as signs, constants beside letters and symmetric systems (Guide Documentation Policy).
+- **The freeze test's correction** is merged in from `claude/freeze-test-fix`.
+
+## 6. The answer document gets one extension (for approval)
+
+A condition can today only be the sign of one expression (`ConditionKind`: nonzero, positive, nonnegative, equal, not equal, in domain). A numbered root as a bound needs one new kind:
+
+- **a letter compared with the k-th real root, in that letter, of a polynomial** whose other letters are outer to it;
+- for example "b > the largest root of 256b³ − 27a⁴ in b";
+- it is read and proven like a region's numbered-root end, which the checker already handles.
+
+The Rust contract, its reader, the TypeScript validator and the page's text change together. Documents without the new kind are unchanged.
+
+## 7. Approaches considered
+
+| Approach | Why not, or not now |
+|---|---|
+| Comprehensive Gröbner systems or comprehensive triangular decomposition for the letters | Over ℂ: real solutions must still be counted in each part. The disjoint parts were the expensive step in the authors' own talk (1,097 of 1,109 s for one linear system) |
+| Counting first: border polynomial, Hermite matrices, generic RUR | They describe the open cells; boundaries need a recursion. The 2026 draft by Davenport, England and McCallum does W3a's task with a decomposition, as planned here, and says complete answers cost more |
+| Gemini's order (shared numbers and smaller projection first) | Not supported by the measurement (evaluation §3); the owner kept the letters first |
+| Derivatives as extra conditions (Brown, chapter 4) | The owner chose numbered roots where signs are not enough |
+| Bounds on one letter at a time (today) | Depend on the order of the letters, and refuse bounds of degree 3 or more |
+
+## 8. Tests that keep it fixed
+
+- Each task's unit tests, with exact expected answers, among them the papers' problems T1–T3 and T5, the measurement's refused systems and constants, and Gemini's problems 1, 2 and 9.
+- **The letter-name test** over every benchmark problem with letters: the answer is the same, letters renamed, within the same limit and as strongly proven.
+- **Planted mistakes:**
+  - a sign condition used on a cell where it changes sign;
+  - a join that holds one way only;
+  - a constant replaced by its rational sample;
+  - a symmetric block with one row that is not symmetric;
+  - a linear branch without g ≠ 0.
+  
+  Each must be caught.
+- **The checker's statuses:** every new answer is "Verified exactly" or says why not, and none of the planted mistakes reaches "Verified exactly".
+
+## 9. Risks
+
+| Risk | Answer |
+|---|---|
+| Adding candidates refines the decomposition of the letters and costs work | The letters are 1 to 4 variables. Candidates are added one at a time, and only where two groups cannot otherwise be separated |
+| Symmetric blocks list k! orderings | Blocks of at most 4 unknowns |
+| The list of changed recorded answers is long | It is measured early in task 5 and shown grouped, as for EQUATION-TIDY2 |
+| A need for the shared design of algebraic numbers (W3d) appears | The build stops and asks |
+| The work charge of the triangle problem points to a charging fault | Recorded for the gate of the uncharged shifts; not changed here |
+
+## 10. Evidence
+
+- **Measurement** of 204 problems and two experiments: `measurement.md` in the dossier.
+- **The handoff and Gemini's review,** with its evaluation: `gemini-handoff.md`, `gemini-review.md`, `review-evaluation.md`.
+- **Sources** read for the gate: `sources.md`. Above all Hong 1992, Brown 1999, Yang and Xia 2005, Davenport, Nair, Sankaran and Uncu 2023, and the 2026 draft by Davenport, England and McCallum.
