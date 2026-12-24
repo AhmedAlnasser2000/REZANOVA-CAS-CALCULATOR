@@ -42,4 +42,5 @@ Specification: `docs/architecture/numerics/n1-spec.md`. Kind: `backend`. Nothing
 ## Not checked
 
 - The other crates' suites were not run here: this branch does not change them. The pull request's CI runs what it selects.
-- `ci-linux` failed on `main` at the golden math corpus from #164 to #168 at least. Its run after #171 has not finished.
+- The longer `proofs` job has not run on GitHub yet. Judging by N0's times there it needs about 25 minutes, most of them for the 11 planted faults; the limit is 45.
+- On `main`, `ci-linux` passes again since #169. `e2e-linux` failed there in the run after #169: `new-equation-large.spec.ts`, "the largest answer never freezes the page", desktop and narrow. That is Equation's test; nothing of this branch is in it.
