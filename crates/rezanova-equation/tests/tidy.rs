@@ -222,7 +222,7 @@ const LETTERS: &[(&str, &[&str])] = &[
             "If u = 0:",
             "  No solution",
             "If f ≠ 0 and u ≠ f and u ≠ 0:",
-            "  v = -fu/(f - u)",
+            "  v = fu/(u - f)",
         ],
     ),
     (

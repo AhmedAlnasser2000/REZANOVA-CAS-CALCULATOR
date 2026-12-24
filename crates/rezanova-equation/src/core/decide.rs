@@ -198,7 +198,12 @@ pub fn verify_equation_outcome(
     if found != Evidence::Tested && !unknown_in_functions(store, problem)? {
         return Ok(found);
     }
-    match check(store, problem, outcome)? {
+    joined(found, check(store, problem, outcome)?)
+}
+
+/// What the route's verifier found, with the verdict of the unfolding beside it.
+fn joined(found: Evidence, unfolded: Verdict) -> Res<Evidence> {
+    match unfolded {
         Verdict::Proven => Ok(Evidence::Proven),
         Verdict::Open(_) => Ok(found),
         Verdict::Wrong(reason) => Err(EqError {
@@ -239,4 +244,20 @@ fn verify_by_route(store: &mut ExpressionStore, problem: &RelationProblem, outco
         return verify_complex_outcome(store, problem, outcome);
     }
     verify_generator_outcome(store, problem, outcome)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A difference that the unfolding shows refutes an answer that the route's verifier let pass.
+    #[test]
+    fn the_unfolding_has_the_last_word() {
+        for found in [Evidence::Tested, Evidence::Proven] {
+            assert_eq!(joined(found, Verdict::Proven).unwrap(), Evidence::Proven);
+            assert_eq!(joined(found, Verdict::Open("not in the table")).unwrap(), found);
+            let e = joined(found, Verdict::Wrong("a value is missing")).unwrap_err();
+            assert_eq!((e.code, e.reason), (Code::VerificationFailed, "a value is missing"));
+        }
+    }
 }

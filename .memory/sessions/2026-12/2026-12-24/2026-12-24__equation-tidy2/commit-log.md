@@ -24,4 +24,5 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - The design approved, and the implementation plan (`7e67cc25`)
 - Task 1: values and conditions in a shorter form, with a proof that both say the same (`2a52bbf9`)
 - Task 2: shorter lists of cases, and "Conditions used" without what follows from the rest (`cd084aa4`)
-- Task 3: the checker unfolds a problem itself, over ℝ, in intervals and over ℂ (this commit)
+- Task 3: the checker unfolds a problem itself, over ℝ, in intervals and over ℂ (`511df54d`)
+- Task 4, first part: a minus goes into a divisor, and tests for the last planted mistakes (this commit)

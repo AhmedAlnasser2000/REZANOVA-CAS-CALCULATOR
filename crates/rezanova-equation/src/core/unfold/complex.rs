@@ -120,7 +120,8 @@ pub fn unfold(store: &mut ExpressionStore, e: ExprId, needs: &[Condition], x: &s
     Ok(Some(out))
 }
 
-/// The values of `atom` for which e = 0: the roots of a polynomial of degree 1 or 2 with numbers as coefficients.
+/// The values of `atom` for which e = 0: the roots of a polynomial of degree 1 or 2 with numbers as coefficients. A
+/// coefficient with [`K`] is refused, so no value ever holds two whole numbers.
 fn values_of(store: &mut ExpressionStore, e: ExprId, atom: ExprId) -> Res<Option<Vec<ExprId>>> {
     let name = "ᚷ";
     let g = store.symbol(name)?;
@@ -186,10 +187,6 @@ fn invert(store: &mut ExpressionStore, atom: ExprId, v: ExprId, goal: &Goal) -> 
         let value = store.exp(v)?;
         let e = store.sub(u, value)?;
         return Ok(Some(vec![Goal { e, apart, ..*goal }]));
-    }
-    if goal.whole {
-        // Two whole numbers at once are not handled.
-        return Ok(None);
     }
     let k = store.symbol(K)?;
     let two = store.integer(2)?;

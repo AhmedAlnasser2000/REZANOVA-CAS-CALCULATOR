@@ -12,7 +12,7 @@ use crate::core::decide::decide_equation;
 use crate::core::periodic::rectangular::complex_bounds;
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain};
-use crate::core::representation::solution_set::{EquationOutcome, PointValue, SolutionSet};
+use crate::core::representation::solution_set::{Case, EquationOutcome, PointValue, SolutionSet};
 use crate::core::test_support::{problem_in, read, store};
 
 fn number(s: &mut ExpressionStore, e: ExprId) -> Option<(f64, f64)> {
@@ -232,10 +232,95 @@ fn what_is_left_open_over_c() {
     for json in [
         r#"["Subtract",["Exp",["Exp","x"]],2]"#,
         r#"["Subtract",["Exp","x"],"a"]"#,
+        r#"["Ln",["Add","x","a"]]"#,
         r#"["Multiply",0,["Subtract",["Exp","x"],1]]"#,
+        // The store keeps this product, since ln x has no value at 0.
+        r#"["Multiply",0,["Ln","x"]]"#,
         &format!(r#"["Multiply",{zero},["Subtract",["Exp","x"],1]]"#),
         r#"["Subtract",["Power","x",2],4]"#,
     ] {
         assert_eq!(count(json), None, "{json}");
     }
+}
+
+/// The solver's own answers to nested problems are proven.
+#[test]
+fn nested_problems_over_c() {
+    for json in [
+        r#"["Equal",["Sin",["Power","x",2]],5]"#,
+        r#"["Equal",["Exp",["Divide",["Subtract","x",1],["Add","x",2]]],1]"#,
+        r#"["Equal",["Exp",["Divide",["Add",["Power","x",2],1],["Subtract","x",2]]],"ImaginaryUnit"]"#,
+    ] {
+        let mut s = store();
+        let problem = problem_in(&mut s, json, Domain::Complex, &["x"]);
+        let outcome = decide_equation(&mut s, &problem).unwrap();
+        assert_eq!(check(&mut s, &problem, &outcome).unwrap(), Verdict::Proven, "{json}");
+    }
+}
+
+/// sin(π(x² + x + 1)/x²) = 0 is (1 − k)x² + x + 1 = 0: at k = 1 one root is left, x = −1.
+#[test]
+fn the_degree_can_fall_at_one_k() {
+    let u = r#"["Divide",["Multiply","Pi",["Add",["Power","x",2],"x",1]],["Power","x",2]]"#;
+    let equation = &format!(r#"["Equal",["Sin",{u}],0]"#);
+    let root = |sign: i64| {
+        let part = r#"["Sqrt",["Subtract",1,["Multiply",4,["Subtract",1,"k"]]]]"#;
+        format!(r#"["Divide",["Add",-1,["Multiply",{sign},{part}]],["Multiply",2,["Subtract",1,"k"]]]"#)
+    };
+    let (one, other) = (&root(1), &root(-1));
+    let not_1: &[&str] = &[r#"["Subtract","k",1]"#];
+    let families: &[(&str, &[&str])] = &[(one, not_1), (other, not_1)];
+    assert_eq!(says(equation, families, &["-1"]), Verdict::Proven);
+    assert_ne!(says(equation, families, &[]), Verdict::Proven);
+}
+
+#[test]
+fn what_a_divisor_takes_away() {
+    // sin(πx²)/(x − 1) = 0: of ±√k only x = 1 has no value. This is left open, and never proven with x = 1.
+    let equation = r#"["Equal",["Divide",["Sin",["Multiply","Pi",["Power","x",2]]],["Subtract","x",1]],0]"#;
+    let (root, minus) = (r#"["Sqrt","k"]"#, r#"["Negate",["Sqrt","k"]]"#);
+    assert_ne!(says(equation, &[(root, &[]), (minus, &[])], &[]), Verdict::Proven);
+    // x·ln x = 0 has no value at x = 0.
+    let equation = r#"["Equal",["Multiply","x",["Ln","x"]],0]"#;
+    assert_eq!(says(equation, &[], &["1"]), Verdict::Proven);
+    assert_ne!(says(equation, &[], &["0", "1"]), Verdict::Proven);
+    // πk²/k is πk, but not at k = 0, where sin x = 0 has a solution.
+    let hole = r#"["Divide",["Multiply","Pi",["Power","k",2]],"k"]"#;
+    assert_ne!(says(r#"["Equal",["Sin","x"],0]"#, &[(hole, &[])], &[]), Verdict::Proven);
+}
+
+/// Only an equation with one list of values, without conditions, is compared over ℂ.
+#[test]
+fn conditions_and_other_relations_are_left_open_over_c() {
+    let mut s = store();
+    let answer = |s: &mut ExpressionStore| SolutionSet::Periodic {
+        variables: vec!["x".to_string()],
+        values: vec![read(s, r#"["Multiply",2,"Pi","ImaginaryUnit","k"]"#)],
+        integer_parameters: vec!["k".to_string()],
+        constraints: Vec::new(),
+    };
+    let problem = problem_in(&mut s, r#"["Equal",["Exp","x"],1]"#, Domain::Complex, &["x"]);
+    let EquationOutcome::Solved { proof, .. } = decide_equation(&mut s, &problem).unwrap() else {
+        panic!("not solved");
+    };
+    let set = answer(&mut s);
+    let conditions = vec![Condition::unary(ConditionKind::Nonzero, read(&mut s, r#""b""#))];
+    let cases = SolutionSet::CaseTree(vec![Case {
+        conditions,
+        set: set.clone(),
+    }]);
+    let mut verdict = |json: &str, set: &SolutionSet| {
+        let problem = problem_in(&mut s, json, Domain::Complex, &["x"]);
+        let (set, proof) = (set.clone(), proof.clone());
+        check(&mut s, &problem, &EquationOutcome::Solved { set, proof }).unwrap()
+    };
+    assert_eq!(verdict(r#"["Equal",["Exp","x"],1]"#, &set), Verdict::Proven);
+    assert_ne!(verdict(r#"["Equal",["Exp","x"],1]"#, &cases), Verdict::Proven);
+    assert_ne!(verdict(r#"["NotEqual",["Exp","x"],1]"#, &set), Verdict::Proven);
+    // A value that does not solve the equation refutes the answer; for another relation nothing is said.
+    assert!(matches!(verdict(r#"["Equal",["Exp","x"],2]"#, &set), Verdict::Wrong(_)));
+    assert!(matches!(
+        verdict(r#"["NotEqual",["Exp","x"],2]"#, &set),
+        Verdict::Open(_)
+    ));
 }

@@ -117,6 +117,8 @@
 
 ## Task 4. The list, the Guide and the pictures
 
+- [x] Every changed answer read before the list is made. One rule was added for it: a minus goes into a divisor that is a sum (−fu/(f − u) = fu/(u − f)), but not beside a root, so that ± pairs stay pairs.
+- [x] The last planted mistakes of Task 3: 34 were tried again and six survived. Four got a test, one guard was idle and is gone, and one mistake is harmless (the comparison of values also refuses a k without a value).
 - [ ] One list of every changed answer, old beside new, with counts by kind, as a file and a page for the owner. **Nothing is recorded before the owner agrees.**
 - [ ] Then: `responses.tsv`, the benchmark's grades and pins, the Guide's articles on cases and on verification with examples run on the real engine, browser tests and pictures at desktop and narrow width.
 - [ ] The full checks for the crate, both WebAssembly builds, the affected unit and page tests, the static gates. Records.

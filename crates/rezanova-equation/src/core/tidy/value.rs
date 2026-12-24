@@ -10,7 +10,7 @@
 //! The others are kept only where they make the value shorter:
 //! - a number multiplied into a sum: 4 − 4(1 − a) = 4a;
 //! - a common number of a sum multiplied into the number in front of it: (2√u + 2a)/2 = √u + a;
-//! - a minus in front of a sum goes into it: −(b − a) = a − b;
+//! - a minus in front of a sum goes into it: −(b − a) = a − b, and −1/(b − a) = 1/(a − b);
 //! - 0/m = 0, and common letters of a quotient, only where the case shows that the value exists.
 //!
 //! Letters are never taken out of a root: √(a²u) is |a|√u.
@@ -223,6 +223,24 @@ fn opened_by(store: &mut ExpressionStore, c: ExprId, a: ExprId) -> Res<ExprId> {
     store.add(&sum)
 }
 
+/// The factor −f with the minus inside a sum: for a sum, and for an odd whole power of one, such as 1/(f − u).
+fn minus_of(store: &mut ExpressionStore, f: ExprId) -> Res<Option<ExprId>> {
+    let minus = store.integer(-1)?;
+    let (sum, exponent) = match store.node(f).clone() {
+        Node::Add(_) => return opened_by(store, minus, f).map(Some),
+        Node::Pow { base, exponent } => (base, exponent),
+        _ => return Ok(None),
+    };
+    let odd = store
+        .number_value(exponent)
+        .is_some_and(|q| q.den.is_one() && !q.num.is_even());
+    if !odd || !matches!(store.node(sum), Node::Add(_)) {
+        return Ok(None);
+    }
+    let turned = opened_by(store, minus, sum)?;
+    store.pow(turned, exponent).map(Some)
+}
+
 /// n = sᵏ·t for n > 0, with s from the numbers up to [`FACTORS`].
 fn power_out(store: &mut ExpressionStore, n: &BigInt, k: u64) -> Res<(BigInt, BigInt)> {
     let (mut s, mut t) = (BigInt::ONE, n.clone());
@@ -287,6 +305,10 @@ fn product(store: &mut ExpressionStore, plain: ExprId, args: &[ExprId], case: &U
         factors.push(factor);
     }
     factors.push(store.number(number)?);
+    let roots = args.iter().any(|a| match store.node(*a) {
+        Node::Pow { exponent, .. } => store.number_value(*exponent).is_none_or(|q| !q.den.is_one()),
+        _ => false,
+    });
     let mut best = plain;
     for list in [args, &factors] {
         let whole = store.mul(list)?;
@@ -294,12 +316,16 @@ fn product(store: &mut ExpressionStore, plain: ExprId, args: &[ExprId], case: &U
             best = whole;
         }
         for i in 0..list.len() {
-            if !negative || !matches!(store.node(list[i]), Node::Add(_)) {
+            if !negative {
                 continue;
             }
-            let minus = store.integer(-1)?;
+            // Beside a root the minus stays in front of a quotient: ±√c/(a − b) is read as a pair.
+            let pair = roots && !matches!(store.node(list[i]), Node::Add(_));
+            let Some(other) = minus_of(store, list[i])?.filter(|_| !pair) else {
+                continue;
+            };
             let mut turned = list.to_vec();
-            turned[i] = opened_by(store, minus, list[i])?;
+            turned[i] = other;
             let whole = store.mul(&turned)?;
             let whole = store.neg(whole)?;
             if shorter(store, whole, best)? {

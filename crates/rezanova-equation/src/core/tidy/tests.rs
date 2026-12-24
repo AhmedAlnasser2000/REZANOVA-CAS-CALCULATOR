@@ -227,6 +227,31 @@ fn the_root_of_a_negative_number() {
     value_in(Complex, &[], letter, letter);
 }
 
+/// A minus goes into a sum in a divisor too: −1/(−1 − a) = 1/(1 + a), −fu/(f − u) = fu/(u − f). An even power has no
+/// sign to give.
+#[test]
+fn a_minus_goes_into_a_divisor() {
+    value(
+        &[],
+        r#"["Divide",-1,["Subtract",-1,"a"]]"#,
+        r#"["Divide",1,["Add",1,"a"]]"#,
+    );
+    value(
+        &[],
+        r#"["Divide",["Multiply",-1,"f","u"],["Subtract","f","u"]]"#,
+        r#"["Divide",["Multiply","f","u"],["Subtract","u","f"]]"#,
+    );
+    let cube = r#"["Divide",-1,["Power",["Subtract","f","u"],3]]"#;
+    value(&[], cube, r#"["Divide",1,["Power",["Subtract","u","f"],3]]"#);
+    let square = r#"["Divide",-1,["Power",["Subtract","f","u"],2]]"#;
+    value(&[], square, square);
+    let root = r#"["Divide",-1,["Sqrt",["Subtract","f","u"]]]"#;
+    value(&[], root, root);
+    // x = −√c/(a − b) stands beside x = √c/(a − b): the two are read as a pair.
+    let pair = r#"["Divide",["Negate",["Sqrt","c"]],["Subtract","a","b"]]"#;
+    value(&[], pair, pair);
+}
+
 #[test]
 fn letters_stay_under_roots() {
     let root = r#"["Sqrt",["Multiply",["Power","a",2],"u"]]"#;

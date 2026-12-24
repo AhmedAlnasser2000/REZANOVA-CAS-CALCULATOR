@@ -6,8 +6,9 @@
 
 use std::collections::BTreeMap;
 
-use super::conditions::required;
-use super::families::{Part, Read, at_k, digits, parts_of, shown};
+use super::conditions::{Whole, required};
+use super::differs::At;
+use super::families::{Compare, Family, Part, Read, at_k, digits, parts_of, shown};
 use super::real::{Branch, unfold};
 use super::shape::ratio;
 use super::{Verdict, check};
@@ -313,7 +314,9 @@ fn a_wrong_answer_is_refuted_at_exact_values() {
     let abs = r#"["Equal",["Abs","x"],["Add",1,["Power","b",2]]]"#;
     let upper = r#"["Add",1,["Power","b",2]]"#;
     type Make<'a> = &'a dyn Fn(&mut ExpressionStore) -> SolutionSet;
-    let cases: [(&str, Make<'_>, Option<&str>); 9] = [
+    let cases: [(&str, Make<'_>, Option<&str>); 10] = [
+        // Not the answer to eˣ > 1, but x = 1 does hold there: only equations are refuted.
+        (r#"["Greater",["Exp","x"],1]"#, &|s| list(s, &["1"]), None),
         (sine, &|s| periodic(s, turn, None), None),
         (sine, &|s| periodic(s, twice, None), Some("x ≈ 3.141593")),
         (
@@ -357,5 +360,71 @@ fn a_wrong_answer_is_refuted_at_exact_values() {
         if at.is_some() {
             assert_eq!(s.ctx.refutation(), at, "{i}: {json}");
         }
+    }
+}
+
+/// A solution is missing from an interval only where the bounds show it outside.
+#[test]
+fn a_solution_outside_an_interval_is_missing() {
+    let mut s = store();
+    let e = read(&mut s, r#"["Subtract","x",1]"#);
+    let at = At {
+        e,
+        x: "x",
+        letters: &Values::new(),
+        domain: Domain::Real,
+    };
+    let one = Family::values(s.integer(1).unwrap(), None);
+    for (lo, hi, whole, missing) in [
+        (Some(2), Some(3), None, true),
+        (Some(-3), Some(0), None, true),
+        (None, Some(0), None, true),
+        (Some(2), None, None, true),
+        (Some(0), Some(3), None, false),
+        (None, Some(3), None, false),
+        (Some(0), None, None, false),
+        // Its copies are not looked at.
+        (Some(2), Some(3), Some(Whole::default()), false),
+    ] {
+        let mut end = |n: Option<i64>| n.map(|n| s.integer(n).unwrap());
+        let family = Family {
+            lo: end(lo),
+            hi: end(hi),
+            closed: (lo.is_some(), hi.is_some()),
+            whole,
+        };
+        let found = at.missing(&mut s, std::slice::from_ref(&one), &[family]).unwrap();
+        assert_eq!(found.is_some(), missing, "{lo:?} {hi:?}");
+    }
+}
+
+/// Two intervals are the same only where both ends are: digits that agree are no proof.
+#[test]
+fn ends_with_the_same_digits_are_told_apart() {
+    let mut s = store();
+    let small = s.fraction(1, 2_000_000_000).unwrap();
+    let (zero, one) = (s.integer(0).unwrap(), s.integer(1).unwrap());
+    let (more, above) = (s.add2(one, small).unwrap(), s.add2(zero, small).unwrap());
+    let compare = Compare {
+        known: &[],
+        domain: Domain::Real,
+        at: &Values::new(),
+    };
+    let family = |lo, hi| Family {
+        lo: Some(lo),
+        hi: Some(hi),
+        closed: (false, false),
+        whole: None,
+    };
+    let first = family(zero, one);
+    for (other, same) in [
+        (family(zero, one), true),
+        (family(zero, more), false),
+        (family(above, one), false),
+    ] {
+        assert_eq!(
+            compare.same(&mut s, std::slice::from_ref(&first), &[other]).unwrap(),
+            same
+        );
     }
 }
