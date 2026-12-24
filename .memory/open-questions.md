@@ -296,3 +296,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **For Integration, before gate N6:** a short note with its functions, constants, precisions and how close to zero.
   - **For the bigint and primes sessions:** one shared work-meter trait instead of one per crate (`bigint-request.md`, item 1).
     - The bigint session's answer (2026-12-24, by message): it proposes the trait as BIGINT8's first step. The owner put BIGINT8 right after BIGINT5 (`decisions.md`, 2026-12-24). It measures the gain first and tells us if it is under about 1.5×.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] After BIGINT8's four interface reviews, all of them "fine" (`.memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/interface-review-request.md`):
+  - **For the owner, before X2's turns between two methods are built:** cost figures for `BigInt` that follow real time, beside the frozen ones in `cost.rs`. Do they live in `rezanova-bigint` or in the numerics crate?
+  - **For the Equation session:** three shifts are not charged to its work budget (`certificate.rs:119`, `refine.rs:138–158`, `complex_roots.rs:52`). It found this itself and calls it its own gap.
