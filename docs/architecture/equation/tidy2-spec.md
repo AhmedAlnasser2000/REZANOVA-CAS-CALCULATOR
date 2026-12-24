@@ -1,6 +1,6 @@
 # EQUATION-TIDY2: tidier answers, and a proof that nothing is missing
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24. Parts 1 to 4 are merged (PR 164); Part 5 (large answers) is the second pull request: designed again after measurements, waiting for the owner's approval.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24. Parts 1 to 4 are merged (PR 164); Part 5 (large answers) is the second pull request: designed again after measurements; an outside review comes first (owner, 2026-12-24; [handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff-2.md)), then the owner's approval.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
 
 ## Attribution
 - primary_agent: claude
@@ -164,6 +164,7 @@ What was found: eight benchmark problems are solved and checked, then thrown awa
 - Writing an answer on the screen isolated all roots of each polynomial again, the complex ones too, for every single root, and found each root's digits six times (three styles, screen and copy). No answer was wrong; the work limit paid for it.
 - Now a real root needs only the real roots, each polynomial is read once, and digits and position are found once per root.
 - Measured on eight problems, with the same documents and the same rows: Bacillus 11.9 → 3.2 billion units, Katsura-6 2.2 → 0.8, Chandrasekhar-7 9.2 → 6.4. Katsura-7 stopped at the limit before; it finishes with 19.5 of 20 billion.
+- What is left is mostly the proof that each polynomial is irreducible. The cheap test (sets of possible degrees modulo a few primes) runs today only for polynomials with many modular factors. Tried first, it proves all polynomials of Katsura-6, Katsura-7 and Bacillus with 2 to 14 times less work, and Katsura-7 would need about 17 billion. It does not settle S₆ and Chandrasekhar-7. How far to go here waits for the review.
 
 *An answer that is still too large*
 - The title is "Solved, but too large to show", and the text: "The answer was found and checked. It has 12,345 values, and the limit is 10,000." Today the page says "Equation could not be solved", which is false.
