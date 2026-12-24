@@ -1,6 +1,6 @@
 # Primes Roadmap (`rezanova-primes`)
 
-Date: 2026-12-24. Status: **decided by the owner on 2026-12-24; nothing built yet.** The primes session builds and owns the crate. It is the shared number-theory crate allowed by the owner's exception of 2026-12-24 (`AGENTS.md`, **Sharing**).
+Date: 2026-12-24. Status: **decided by the owner on 2026-12-24; P0 and P1 built (PRIMES1, 2026-12-24; strengthened BPSW, Pratt certificates and the v1 checker moved into P1 from P2); P2 next.** The primes session builds and owns the crate. It is the shared number-theory crate allowed by the owner's exception of 2026-12-24 (`AGENTS.md`, **Sharing**).
 
 Companion documents:
 - [Findings from the study](../../../.memory/research/architecture/primes-findings-2026-12.md): the live measurements of PARI/GP, YAFU, FLINT, GMP-ECM, primecount and primesieve; the strongest known methods by size; what we must do differently; the outside review, checked point by point; references.

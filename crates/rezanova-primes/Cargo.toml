@@ -12,6 +12,8 @@ publish.workspace = true
 [features]
 # Forces rezanova-bigint's 32-bit digits on a 64-bit host, so the WebAssembly digit size is tested natively.
 limb32 = ["rezanova-bigint/limb32"]
+# Measurement hooks for the check crate's `primes-bench` (each splitting step alone); changes no result, never shipped.
+bench = []
 
 [dependencies]
 rezanova-bigint = { path = "../rezanova-bigint" }

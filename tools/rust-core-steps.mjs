@@ -83,6 +83,8 @@ export const steps = [
   ...on(N32, ['Equation vectors, optimized (32-bit digits)', 'cargo', [...EQUATION_VECTORS, '--features', 'rezanova-bigint/limb32', ...VECTORS_ONLY], crates]),
   ...on(N64, ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates]),
   ...on(N32, ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates]),
+  ...on(N64, ['primes, frozen data, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-primes', '--', '--include-ignored'], crates]),
+  ...on(N32, ['primes, frozen data, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-primes', '--features', 'limb32', '--', '--include-ignored'], crates]),
   ...on(WP, ["Graphing's kernel, large generated sets, optimized (64-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--', '--include-ignored'], crates]),
   ...on(N64, ["Graphing's kernel, large generated sets, optimized (32-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--features', 'rezanova-bigint/limb32', '--', '--include-ignored'], crates]),
   ...on(

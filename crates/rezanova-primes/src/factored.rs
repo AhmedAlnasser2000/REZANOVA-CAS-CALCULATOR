@@ -30,18 +30,23 @@ pub enum FactorStatus {
     Probable(ProbableTest),
     /// Composite and left unsplit, with the effort spent on it.
     Composite(Effort),
+    /// Neither proved, probable nor shown composite before the work stopped; may be prime. The effort says what was
+    /// spent on it.
+    Undecided(Effort),
 }
 
 impl FactorStatus {
-    /// Takes in a second status for the same value. Proved beats probable beats composite; two of one kind keep the
-    /// smaller certificate or test, or combine their efforts. The result does not depend on which came first.
+    /// Takes in a second status for the same value. Proved beats probable beats composite beats undecided; two of
+    /// one kind keep the smaller certificate or test, or combine their efforts. The result does not depend on which
+    /// came first.
     fn merge(&mut self, other: FactorStatus) {
-        use FactorStatus::{Composite, Prime, Probable};
+        use FactorStatus::{Composite, Prime, Probable, Undecided};
         match (self, other) {
             (Prime(kept), Prime(new)) if new < *kept => *kept = new,
             (Probable(kept), Probable(new)) if new < *kept => *kept = new,
-            (Composite(kept), Composite(new)) => kept.combine(new),
-            (kept @ Composite(_), new @ (Prime(_) | Probable(_))) => *kept = new,
+            (Composite(kept), Composite(new)) | (Undecided(kept), Undecided(new)) => kept.combine(new),
+            (kept @ (Composite(_) | Undecided(_)), new @ (Prime(_) | Probable(_))) => *kept = new,
+            (kept @ Undecided(_), new @ Composite(_)) => *kept = new,
             (kept @ Probable(_), new @ Prime(_)) => *kept = new,
             _ => {}
         }
@@ -57,9 +62,10 @@ pub struct Factorization {
 
 impl Factorization {
     /// Sorts the factors by value and merges equal values, adding their exponents (saturating). Of two statuses for
-    /// one value the stronger is kept (proved, then probable, then composite). Two proofs or two tests keep the
-    /// smaller one; two efforts are combined: work added (saturating), ledgers joined and sorted, and the greater
-    /// stop (memory, then work, then none). The order of the input does not matter.
+    /// one value the stronger is kept (proved, then probable, then composite, then undecided). Two proofs or two tests
+    /// keep the smaller one; two composite or two undecided efforts are combined: work added (saturating), ledgers
+    /// joined and sorted, and the greater stop (memory, then work, then none). The order of the input does not
+    /// matter.
     pub fn new(mut factors: Vec<Factor>) -> Factorization {
         factors.sort_by(|a, b| a.value.cmp(&b.value));
         factors.dedup_by(|later, kept| {
@@ -83,11 +89,12 @@ impl Factorization {
     }
 
     /// The number of positive divisors of the product, the product of each exponent plus one; 1 if there are no
-    /// factors. `None` if a factor is composite. A probable prime is counted as a prime, so the count is then only as
-    /// sure as that test. The values must be distinct, as [`Factorization::new`] leaves them. It is not metered.
+    /// factors. `None` if a factor is composite or undecided. A probable prime is counted as a prime, so the count is
+    /// then only as sure as that test. The values must be distinct, as [`Factorization::new`] leaves them. It is not
+    /// metered.
     pub fn divisor_count(&self) -> Option<BigInt> {
         self.factors.iter().try_fold(BigInt::ONE, |count, f| {
-            if matches!(f.status, FactorStatus::Composite(_)) {
+            if matches!(f.status, FactorStatus::Composite(_) | FactorStatus::Undecided(_)) {
                 return None;
             }
             Some(&count * &BigInt::from(u64::from(f.exponent) + 1))
@@ -206,6 +213,55 @@ mod tests {
         let a = composite(Some(Stop::Memory), u64::MAX, Vec::new());
         let b = composite(Some(Stop::Work), 1, Vec::new());
         assert_eq!(both_orders(a, b), composite(Some(Stop::Memory), u64::MAX, Vec::new()));
+    }
+
+    fn undecided(stop: Option<Stop>, work: u64, ledger: Vec<Attempt>) -> FactorStatus {
+        FactorStatus::Undecided(Effort { stop, work, ledger })
+    }
+
+    #[test]
+    fn composite_outranks_undecided_and_two_undecided_combine() {
+        let c = composite(None, 5, vec![attempt(Method::Rho, 1)]);
+        let u = undecided(Some(Stop::Work), 7, vec![attempt(Method::TrialDivision, 3)]);
+        assert_eq!(both_orders(c.clone(), u.clone()), c);
+        let probable = FactorStatus::Probable(ProbableTest::Bpsw2021);
+        assert_eq!(both_orders(u.clone(), probable.clone()), probable);
+        assert_eq!(both_orders(u.clone(), proved()), proved());
+        let v = undecided(None, 2, vec![attempt(Method::Ecm, 9)]);
+        let ledger = vec![attempt(Method::TrialDivision, 3), attempt(Method::Ecm, 9)];
+        assert_eq!(both_orders(u, v), undecided(Some(Stop::Work), 9, ledger));
+    }
+
+    #[test]
+    fn an_undecided_factor_proves_nothing_and_counts_no_divisors() {
+        let f = Factorization::new(vec![
+            factor(2, 3, proved()),
+            factor(91, 1, undecided(Some(Stop::Work), 0, Vec::new())),
+        ]);
+        assert!(!f.is_proved());
+        assert_eq!(f.divisor_count(), None);
+    }
+
+    #[test]
+    fn merging_two_proofs_keeps_the_smaller_certificate_in_either_order() {
+        use crate::cert::Node;
+        // The merge compares certificates by their derived order only; it does not read them.
+        let pratt = |a: u64| {
+            FactorStatus::Prime(Certificate {
+                nodes: vec![Node::Pratt {
+                    p: BigInt::from(65_537u64),
+                    a: BigInt::from(a),
+                    factors: vec![(BigInt::from(2u64), 16)],
+                }],
+            })
+        };
+        let small = FactorStatus::Prime(Certificate {
+            nodes: vec![Node::Small { p: BigInt::from(91u64) }],
+        });
+        assert_eq!(both_orders(pratt(5), pratt(3)), pratt(3));
+        assert_eq!(both_orders(small.clone(), pratt(5)), pratt(5));
+        assert_eq!(both_orders(small.clone(), proved()), proved());
+        assert_eq!(both_orders(small.clone(), small.clone()), small);
     }
 
     #[test]

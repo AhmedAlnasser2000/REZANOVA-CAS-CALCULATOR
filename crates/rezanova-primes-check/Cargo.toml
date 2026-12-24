@@ -14,6 +14,8 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 limb32 = ["rezanova-primes/limb32"]
+# Builds `primes-bench`'s per-method timings (native, by hand only; never in CI).
+bench = ["rezanova-primes/bench"]
 
 [dependencies]
 rezanova-primes = { path = "../rezanova-primes" }

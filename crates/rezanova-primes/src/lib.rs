@@ -19,12 +19,26 @@
 extern crate alloc;
 
 pub mod cert;
+mod check;
 mod factored;
 mod meter;
 mod outcome;
 pub mod rng;
+mod sieve;
+mod word;
 
+pub use cert::{Certificate, Node};
+pub use check::check;
 pub use factored::{Factor, FactorStatus, Factorization};
 pub use meter::{Budget, COST_MODEL_VERSION, Counting, Meter, Stop, Unmetered, mulmod64_cost, mulmod128_cost};
 pub use outcome::{Attempt, Effort, Method, Primality, ProbableTest, Witness};
 pub use rng::Stream;
+pub use sieve::{PrimesIn, next_prime_u64, prev_prime_u64, primes_in};
+pub use word::factor::{factor_u64, factor_u128};
+pub use word::pratt::{prove_u64, prove_u128};
+pub use word::prime::{is_prime_u64, is_prime_u128};
+
+/// Measurement hooks for `primes-bench`; only the `bench` feature builds them.
+#[cfg(feature = "bench")]
+#[doc(hidden)]
+pub use word::bench;

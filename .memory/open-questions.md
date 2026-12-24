@@ -296,3 +296,10 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **For Integration, before gate N6:** a short note with its functions, constants, precisions and how close to zero.
   - **For the bigint and primes sessions:** one shared work-meter trait instead of one per crate (`bigint-request.md`, item 1).
     - The bigint session's answer (2026-12-24, by message): it proposes the trait as BIGINT8's first step. The owner put BIGINT8 right after BIGINT5 (`decisions.md`, 2026-12-24). It measures the gain first and tells us if it is under about 1.5×.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES1 follow-ups (dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__primes1/`):
+  - **The interface review:** Equation, Integration, Graphing and the numerics session answer `interface-relay.md` through the owner; their changes are folded into the PRIMES1 pull request or a follow-up. Five points to ratify are listed there (`Witness::Lucas` not checkable, 0 and 1 as `Composite(Small)`, `Prime(c)` proved only once `check(&c)` is true, the unmetered `primes_in`, the `next`/`prev` result type).
+  - **The first full CI run** of the Rust-core suite is the pull request's; only the scoped checks ran locally.
+  - **Quiet-hardware timings:** re-measure `factor_u64` on 64-bit semiprimes (39.6 µs fastest-sample on a drifting VM).
+  - **Before P2's first line:** split `word/factor.rs` (1,273 of 1,300 code lines) and fold the duplicated helpers the final review listed.
+  - **The safety filter** stopped implementers three times on 64-bit factoring work; P3 (ECM at 100 digits) and P4 (quadratic sieves) are likelier to meet it. The owner's fallback order applies.
