@@ -5045,3 +5045,13 @@
     - log β for non-rational algebraic β only when its sign is exact (totally positive real quadratic); otherwise refused until G7;
     - the trivial case gives rationals.
   - **Stated limits:** the replay gap for factoring certificates spanning two or more constants (G2); relations among logarithms of non-rational algebraic numbers (G7); norms over towers of algebraic constants (G2/G3).
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2 planned; four owner decisions (spec §11).
+  - **Decision 18:** Integration builds its own relative van Hoeij over number fields (Belabas 2004, read in full; the owner brought the paper). Equation's W2b version rests on Equation's own lattice machinery and is tuned for Equation (owner: "out own tuned for integration is best for also later stages"). Its code is not copied.
+  - **Decision 19:** factoring over Q(c)(α) by Javadi–Monagan's efactor, with Trager as fallback and last-resort certificate ("efactor + our van Hoeij").
+  - **Decision 20:** GCD over Q(c)(α) by the sparse modular GCD, certified by cofactors and coprimality witnesses ("Sparse modular").
+  - **Decision 21:** G2 is three sub-gates in the first pull request ("I mean one PR with multiple gates"):
+    - G2a: the faults, the square-free step and the GCD;
+    - G2b: the relative van Hoeij;
+    - G2c: efactor.
+  - **Fault 2's fix:** adds rank witnesses as new encodings, with old forms still decoded. No frozen record holds those kinds (traced by probes over 21 test binaries), so no frozen-data approval was needed.

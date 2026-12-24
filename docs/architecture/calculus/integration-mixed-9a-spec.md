@@ -87,6 +87,21 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
     - log(−2x) = log 2 + log(−x) only on a stated region (x < 0).
     - iπ as a complex constant comes with Phase 2's complex domain.
 
+2026-12-24 (G2's plan):
+18. **Integration builds its own relative van Hoeij factoring over number fields** (Belabas 2004, read in full) for efactor's number-field step.
+    - Equation's version (`relative_van_hoeij.rs`, W2b) rests on Equation's own W2a lattice, cut and recombiner and is tuned for Equation.
+    - Integration's version is built natively on Integration's Hensel lifting and LLL. It has replayable certificates and is tuned for Integration's later stages (G10, 9B–9D).
+    - Reading Equation's design notes is allowed; its code is not copied (the no-shared-math rule; owner: "out own tuned for integration is best for also later stages").
+19. **Factoring over Q(c)(α) by Javadi–Monagan's efactor (2009)** (owner: "efactor + our van Hoeij").
+    - The constants are fixed at integers; the image is factored over a number field by decision 18's relative van Hoeij; the factors are Hensel-lifted back.
+    - Trager's norm stays as the fallback where it wins (small degree against the field's degree) and as the last-resort certificate.
+20. **GCD over Q(c)(α) by Javadi–Monagan's sparse modular GCD (2007), with Javadi's 2011 fixes** (owner: "Sparse modular").
+    - It is certified by exact multiplication of the cofactors, plus coprimality witnesses: one per variable, a prime, constant values and tower roots mod p where the leading coefficients survive and the gcd is 1 (reviewed).
+21. **G2 is three sub-gates in the first pull request** (owner: "I mean one PR with multiple gates"), about 3,000–4,000 lines in all. Each sub-gate is reported and committed on its own:
+    - G2a: the three faults, the square-free step and the sparse modular GCD;
+    - G2b: the relative van Hoeij over number fields;
+    - G2c: efactor over Q(c)(α) with its certificates.
+
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
 - **The structure theorem with algebraic levels.** Bronstein's book, Theorem 9.3.1 (Risch 1979) and Corollary 9.3.1
@@ -142,7 +157,9 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | G0a (done 2026-12-24, §8) | Study, read-only, before the outside review: where each Rust layer assumes constants in Q or a number field and what it needs over Q(c₁, …), with sizes; the fixture corpus checked exactly (scratch); both constants methods over Q(c₁, …) tried on real cases; the independence table drafted; the review handoff refined with these results. | G0a report; the refined handoff. |
 | G0b (done 2026-12-24, §9) | The outside review checked against the literature: three papers' worth of leads read in full, each claim adopted, refined or dropped; the constants method and the independence table settled; the gate list changed (decision 14). | The G0 report (§8, §9); the list recorded the same day. |
 | G1 (built 2026-12-24, §10) | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
-| G2 | Factoring and GCD over Q(c₁, …)(α), from the flat view (certified multivariate factoring over Z) (from the old G8). Also three faults in the existing multivariate factoring and proof code, found at G1 (owner, 2026-12-24: fixed here): (1) factoring along a line stops on a zero leading coefficient instead of trying the next line; (2) the line and multivariate certificates are checked by calling the linear solver, a producer, so they cannot be replayed with producers refused; (3) the proof decoder reads those certificates' lifted factors at the full arity, while the factoring code drops variables that do not occur. None gives a wrong answer; each is fixed with regression tests, and any change to a frozen record is reported and asked first. | Exact checks: products, norms, irreducibility certificates; every factoring certificate over two or more inner variables replayed with producers refused and decoded. |
+| G2a (planned, §11) | The three faults in the existing multivariate factoring and proof code (owner, 2026-12-24: fixed here), with rank witnesses as new encodings, old forms still decoded, and no frozen record affected; the flat factorization's square-free step proved by one image; the sparse modular GCD over Q(c₁, …)(α) (Javadi–Monagan 2007 with Javadi's 2011 fixes), certified by cofactors and coprimality witnesses (decision 20). | The faults' regression tests; every factoring certificate over two or more inner variables replayed with producers refused and decoded; GCDs of degree 5 and more over Q(c)(α); factor-g1's certificates unchanged. |
+| G2b (planned, §11) | Integration's own relative van Hoeij factoring over number fields (Belabas 2004; decision 18) on its Hensel lifting and LLL, with replayable certificates. | Exact divisions and irreducibility certificates replayed; Φ_n(X+Y) and Swinnerton-Dyer families against Trager. |
+| G2c (planned, §11) | efactor over Q(c₁, …)(α) (Javadi–Monagan 2009; decision 19): a good integer point, G2b on the image, Hensel lifting back, recombination; irreducibility by degree patterns, a good point, or Trager's norm; Trager as fallback; wired into `SymbolicConstants` and `AlgebraicField<'_, SymbolicConstants>`. | The measured blow-ups passing (x^n − c beyond n = 5, norms of degree 16 and more, two constants), with times; certificates replayed; frozen vectors unchanged. |
 | G3 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; an algebraic level can be inserted below existing transcendental levels; algebraic levels proved irreducible over the algebraic closure of the constants (Capelli) and separable. | Laws, derivation checks, irreducibility certificates. |
 | G4 | Constants of a mixed tower and each algebraic level's regular extension, by Gao's method level by level (§3), with the residue-degree test as a shortcut. | G0a's seven curves (2, 2, 1, 3, 1, 1, 4); P4 finds √2; y² = x over Q(x)(eˣ) moves below eˣ; certificates replayed. |
 | G5 | Exponential and logarithmic admission by the structure theorem: the differentiated system solved first, its constant offset found in the constant field; W kept along the tower; number-field and symbolic constants; a dependent level's invariant (replacement, refined generator θ = θ′ᵈ, or a new constant symbol); results over assumed constants marked; branch constants fixed by region. | Every admission replayed with producers refused. |
@@ -170,6 +187,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
   - **G5 before G6:** the builder composes admissions.
   - **G7 after the builder** (the owner's choice), so relations are complete before the layers.
   - **G8–G12 follow the layers' own dependencies:** only the algebraic layer uses splitting fields (G10 before G11). Torsion comes last because it needs curves and reuses PORT4 at a specialization.
+- **G2's sub-gates** (decision 21): the faults and the GCD first, then the number-field factoring, then efactor on top of both.
 - **Size.** The layers that must work over symbolic constants hold about 55,000 code lines (rational 2.1k,
   exponential 2.4k, towers 8.8k, number fields 5.0k, algebraic curves 27.2k, finite fields and reduction 6.3k). My
   first list put them in three gates; one gate per slice keeps each review bounded and lets each slice's frozen
@@ -352,6 +370,59 @@ Sources: `.task_tmp/integration-9a/g1/rust-study.md` and `g1/literature-notes.md
   - **A conditions record must be certified again** after a change of basis (G6's builder does this).
   - **Norms over towers of algebraic constants** wait for G2/G3.
   - **The replay gap** for factoring certificates spanning two or more constants belongs to G2.
+
+## 11. G2's plan (2026-12-24): G2a items 1–3, G2b item 4, G2c items 5–7
+
+Sources: `.task_tmp/integration-9a/g2/rust-study.md`, `g2/literature-notes.md` and `g2/belabas-notes.md`.
+- Read in full: van Hoeij–Monagan 2002 and 2004; Javadi–Monagan 2007 and 2009; Ansari–Monagan 2023; Abbott 2020; Belabas 2004 (pp. 641–668).
+- Read in part: Javadi's theses; Belabas–van Hoeij–Klüners–Steel 2009.
+
+1. **The three faults** (owner, 2026-12-24), each prototyped in scratch.
+   - **Line factoring:** skips a line whose restriction is free of the line's variable, and the checker refuses one.
+   - **A rank witness** in the line and multivariate evidence, so they replay with producers refused.
+     - New encodings ("line", 6) and ("multivariate", 5); old forms are still decoded.
+     - No frozen record holds these kinds: traced by probes over 21 test binaries.
+   - **The decoder** reads lifts at the compressed arity, and `verify_factored` checks it.
+2. **Square-free step.** The flat factorization's square-free step, a non-modular remainder sequence that fails on norms of degree 16 or more, is proved by one image: a specialization that keeps the degree, with a square-free image. Where Trager has already proved the norm square-free, it is skipped.
+3. **The sparse modular GCD over Q(c)(α)** (decision 20):
+   - images modulo word primes at points of the constants, with the shape learned from one dense image (Zippel);
+   - Javadi's corrected scaling of the images;
+   - no trial divisions mod p;
+   - a zero-divisor branch that splits a level in place (D5).
+4. **Relative van Hoeij over number fields** (decision 18):
+   - an unramified prime ideal of degree one where the polynomial stays square-free;
+   - Hensel lifting to 𝔭^a;
+   - one LLL reduction of 𝔭^a;
+   - the knapsack of Newton sums truncated by Belabas's bounds (with the Belabas–van Hoeij–Klüners–Steel coefficients);
+   - candidates by rounding, confirmed by exact division.
+
+   All of it is built on Integration's own Hensel lifting and LLL.
+5. **efactor over Q(c)(α)** (decision 19):
+   - a good integer point for the constants (leading coefficient and square-freeness kept; the tower stays a field);
+   - the univariate image factored by item 4;
+   - multivariate Hensel lifting back in the constants, then recombination;
+   - Trager as fallback and last-resort certificate.
+6. **Irreducibility certificates, cheapest first:**
+   - degree patterns at several good reductions (Abbott 2020, extended to places of K);
+   - one good point with an irreducible image of the same degree;
+   - Trager's norm.
+
+   A bad prime or point only costs time.
+7. **Wiring.**
+   - `SymbolicConstants`' base factoring and `AlgebraicField<'_, SymbolicConstants>`'s factoring and GCD use the new routes.
+   - Existing callers over Q and number fields are unchanged in G2, so the frozen vectors stand. Moving them to the new routes is a later decision (the speed revisit).
+- **Exit evidence:**
+  - the faults' regression tests (y² + c₁ − c₂; certificates over two or more constants replayed with producers refused and decoded);
+  - the measured blow-ups now passing (x^n − c beyond n = 5; norms of degree 16 and more; two constants; GCDs of degree 5 and more), with times;
+  - Javadi–Monagan's and Belabas's benchmark families where they can be transcribed (Φ_n(X+Y), Swinnerton-Dyer), against Trager;
+  - every certificate replayed with producers refused;
+  - the frozen vectors unchanged (factor-g1's 128 certificates);
+  - both digit sizes;
+  - clippy, fmt, file sizes, licence headers, the memory check;
+  - planted faults on the final code.
+
+  Each sub-gate is reported before its commit.
+- **Expected costs:** measured per stage while building, with a stop-and-look limit. The study's baselines are x² − c in 1.9 ms, x⁵ − c in 268 ms, a degree-3 GCD over Q(c₁, c₂)(α) in about 1 ms, and norm factorizations in 15–400 ms once the square-free step is fixed.
 
 ## Attribution
 
