@@ -54,7 +54,9 @@
 | Miri (nightly 1.103.0, 2026-12-23), strict provenance: Stacked Borrows, Tree Borrows, and a 32-bit target | pass, no undefined behaviour |
 | A threaded WebAssembly build | nightly: the crate refuses to compile. Stable: the linker refuses shared memory. Stable does not show the setting to the code, so the crate's own guard does not fire there |
 | Format; clippy at both digit sizes, wasm32 and wasm32 SIMD | pass |
-| WebAssembly modules, plain and SIMD: product exports, the typed memory stop, and every recorded answer replayed | CHECKS |
+| WebAssembly modules, plain and SIMD: product exports and the typed memory stop | pass |
+| Every recorded answer and work count replayed: Equation plain and SIMD, Integration plain | pass |
+| The same, Integration SIMD | runs in the pull request's CI |
 | Engine loader (21 tests), the engines' unit tests and the page tests (75) | pass |
 | Browser tests of the built app: both engines, offline, phone keyboard, security policy (44) | pass |
 | The built app: two engine workers after opening, one closed after its rehearsal, no console error | pass (a throwaway test) |
