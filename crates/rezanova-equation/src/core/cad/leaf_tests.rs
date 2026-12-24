@@ -616,7 +616,7 @@ fn the_homogeneity_split_gives_the_same_answers() {
         for settings in [on, off] {
             let (mut s, problem) = rows_problem(&[row], targets, settings);
             let o = decide_equation(&mut s, &problem).unwrap_or_else(|e| panic!("{row}: {e:?}"));
-            verify_equation_outcome(&mut s, &problem, &o).unwrap_or_else(|e| panic!("{row}: {e:?}"));
+            let _ = verify_equation_outcome(&mut s, &problem, &o).unwrap_or_else(|e| panic!("{row}: {e:?}"));
             answers.push(crate::core::test_support::describe(&mut s, &o));
         }
         assert_eq!(answers[0], answers[1], "{row}");
@@ -672,7 +672,7 @@ fn exact_zero_signs_give_the_same_decomposition() {
     for settings in [on, off] {
         let (mut s, problem) = rows_problem(rows, &["x", "y"], settings);
         let o = decide_equation(&mut s, &problem).unwrap();
-        verify_equation_outcome(&mut s, &problem, &o).unwrap();
+        let _ = verify_equation_outcome(&mut s, &problem, &o).unwrap();
         answers.push(crate::core::test_support::describe(&mut s, &o));
     }
     assert_eq!(answers[0], answers[1]);

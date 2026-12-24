@@ -57,6 +57,19 @@ export interface EquationResponse {
   assumptionsComplete: boolean;
   elapsedMs: number;
   usage: { work: number; allocation: number };
+  /** Why the decided answer was not accepted, when the run failed in its check. */
+  check?: EquationCheck;
+}
+
+/**
+ * The check's own verdict on an answer it did not accept (EQUATION-CHECK1): `failed` when the answer and the rows
+ * disagree, with the values where they do when there are any; `not-checked` when no exact check applies.
+ */
+export interface EquationCheck {
+  status: 'failed' | 'not-checked';
+  reason: string;
+  /** The values of the letters where they disagree, as "x = -2". */
+  at?: string;
 }
 
 /**

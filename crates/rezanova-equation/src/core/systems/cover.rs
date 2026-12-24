@@ -129,7 +129,7 @@ fn regular_reducer(
         }
         let t = k.quotient(m, lm);
         let Some(s) = e.sig.times(k, t) else {
-            return Ok(Err("an exponent overflows"));
+            return Ok(Err("an exponent is too large for this check"));
         };
         match s.order(k, sig) {
             std::cmp::Ordering::Less => return Ok(Ok(Some((j, t, false)))),
@@ -211,7 +211,7 @@ fn reduce(
         };
         for (mr, x) in &r.v[1..] {
             let Some(mm) = k.mul(t, *mr) else {
-                return Ok(Err("an exponent overflows"));
+                return Ok(Err("an exponent is too large for this check"));
             };
             let sub = imul(ctx, &b, x)?;
             let entry = acc.entry(mm).or_insert_with(|| {
@@ -296,12 +296,12 @@ pub fn rebuild(ctx: &mut Ctx, k: Packing, inputs: &[Vec<Term>], steps: &[Step]) 
                     return Ok(Err("the recipe holds a malformed monomial"));
                 }
                 let Some(sig) = e.sig.times(&k, t) else {
-                    return Ok(Err("an exponent overflows"));
+                    return Ok(Err("an exponent is too large for this check"));
                 };
                 let mut v = Vec::with_capacity(e.v.len());
                 for (m, a) in &e.v {
                     let Some(tm) = k.mul(t, *m) else {
-                        return Ok(Err("an exponent overflows"));
+                        return Ok(Err("an exponent is too large for this check"));
                     };
                     v.push((tm, a.clone()));
                 }
@@ -329,7 +329,7 @@ pub fn rebuild(ctx: &mut Ctx, k: Packing, inputs: &[Vec<Term>], steps: &[Step]) 
                     match leads.principal(j, idx, same) {
                         Ok(Some(s)) => ctx.tick(leads.add_syzygy(s))?,
                         Ok(None) => {}
-                        Err(Overflow) => return Ok(Err("an exponent overflows")),
+                        Err(Overflow) => return Ok(Err("an exponent is too large for this check")),
                     }
                 }
             }
@@ -347,7 +347,7 @@ pub fn rebuild(ctx: &mut Ctx, k: Packing, inputs: &[Vec<Term>], steps: &[Step]) 
             let same = pairs[j].ratio == pairs[i].ratio;
             let jp = match leads.jpair(j, i, same) {
                 Ok(x) => x,
-                Err(Overflow) => return Ok(Err("an exponent overflows")),
+                Err(Overflow) => return Ok(Err("an exponent is too large for this check")),
             };
             if let Some(jp) = jp {
                 let (covered, work) = leads.covered(&jp.sig, jp.lmv);
@@ -538,10 +538,10 @@ pub fn certify_recipe(
     steps: &[Step],
 ) -> Res<Result<Vec<Vec<Term>>, Failure>> {
     let Some(k) = Packing::with_order(width, order) else {
-        return Ok(Err("the system is too wide for the recipe"));
+        return Ok(Err("the system has too many unknowns for this check"));
     };
     if inputs.iter().flatten().any(|t| k.pack(&t.e).is_none()) {
-        return Ok(Err("an exponent overflows"));
+        return Ok(Err("an exponent is too large for this check"));
     }
     let certified = match rebuild(ctx, k, inputs, steps)? {
         Ok(c) => c,
@@ -549,7 +549,7 @@ pub fn certify_recipe(
     };
     Ok(match reduced_over_q(ctx, &k, &certified.minimal)? {
         Some(b) => Ok(b),
-        None => Err("an exponent overflows"),
+        None => Err("an exponent is too large for this check"),
     })
 }
 

@@ -24,15 +24,18 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::rational::{r_subtract, rational};
 use crate::core::constraints::radical_chain::{chain_zero_at, radical_chain};
 use crate::core::decision::radical_forms::form_matches;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::numeric::cover::verify_numeric_answer;
+use crate::core::parameters::prover::refute_at;
+use crate::core::representation::closed_zero::closed_form_is_zero;
 use crate::core::representation::enclosure::{Bounds, Enclosed, enclose};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
 use crate::core::representation::real_order::{START_BITS, exact_sign};
 use crate::core::representation::relation::{ConditionKind, Domain, Op, RelationProblem};
 use crate::core::representation::solution_set::{
-    Endpoint, EquationOutcome, Interval, PointValue, SolutionSet, assert_outcome, normalize_set, set_key,
+    Endpoint, EquationOutcome, Interval, PeriodicSet, PointValue, SolutionSet, assert_outcome, normalize_set, set_key,
     value_expression,
 };
 use crate::core::representation::solution_set::{compare_endpoints, floor_exact};
@@ -42,12 +45,23 @@ use super::closed_form_set::{ClosedDecision, all_hold, closed_atoms, decide_clos
 use super::samples::{rational_between, simplest_between};
 use super::solve::FINAL_FORM_RULES;
 use crate::core::periodic::families::{common_period, has_trig, kernel_periods, periodic_in};
+use crate::core::periodic::repeats::steps_to_repeat;
 
 const RESIDUAL_BITS: u64 = 192;
+/// The work of one exact zero test of a residual.
+const ZERO_CAP: u64 = 2_000_000;
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -84,14 +98,14 @@ enum Label {
 macro_rules! by_label {
     ($label:expr, $suffix:literal) => {
         match $label {
-            Label::Point => concat!("a point", $suffix),
-            Label::ClosedEndpoint => concat!("a closed endpoint", $suffix),
-            Label::IntervalSample => concat!("an interval sample", $suffix),
-            Label::PeriodicMember => concat!("a periodic member", $suffix),
-            Label::PeriodicIntervalSample => concat!("a periodic interval sample", $suffix),
-            Label::FamilyEnd => concat!("an interval-family end", $suffix),
-            Label::FamilySample => concat!("an interval-family sample", $suffix),
-            Label::FamilyMember => concat!("a family member", $suffix),
+            Label::Point => concat!("a point of the answer", $suffix),
+            Label::ClosedEndpoint => concat!("an end of the answer", $suffix),
+            Label::IntervalSample => concat!("a value inside the answer", $suffix),
+            Label::PeriodicMember => concat!("a repeated point of the answer", $suffix),
+            Label::PeriodicIntervalSample => concat!("a value inside a repeated part of the answer", $suffix),
+            Label::FamilyEnd => concat!("an end in the answer's family", $suffix),
+            Label::FamilySample => concat!("a value inside the answer's family", $suffix),
+            Label::FamilyMember => concat!("a member of the answer's family", $suffix),
         }
     };
 }
@@ -102,8 +116,17 @@ struct Check<'p> {
 }
 
 impl Check<'_> {
-    fn satisfies_problem(&self, store: &mut ExpressionStore, point: ExprId, label: Label) -> Res<()> {
+    /// A contradiction at a value of the unknown.
+    fn refuted<T>(&self, store: &mut ExpressionStore, point: ExprId, reason: &'static str) -> Res<T> {
+        refute_at(store, std::slice::from_ref(&self.x0), &[point])?;
+        fail(reason)
+    }
+
+    /// The point put back into every relation: proven when each holds exactly or by a certified sign, tested when the
+    /// residual is only shown to be near 0. A certified numeric root is `verify_numeric_answer`'s to prove.
+    fn satisfies_problem(&self, store: &mut ExpressionStore, point: ExprId, label: Label) -> Res<Evidence> {
         let x = self.x0.as_str();
+        let mut evidence = Evidence::Proven;
         for r in &self.problem.relations {
             // A chain of square roots: the isolate-and-square equivalence proves a zero exactly, without composing
             // the radicals (F(x₀) = 0 and every sign condition, modulo x₀'s minimal polynomial).
@@ -123,10 +146,12 @@ impl Check<'_> {
             let s = store.sub(r.lhs, r.rhs)?;
             let d = store.substitute(s, &BTreeMap::from([(x.to_string(), point)]))?;
             match evaluate_exact(store, d, EvaluationDomain::Real)? {
-                Evaluation::Undefined(_) => return fail(by_label!(label, " is outside the domain of a relation")),
+                Evaluation::Undefined(_) => {
+                    return self.refuted(store, point, by_label!(label, " is where a row is not defined"));
+                }
                 Evaluation::Exact(v) => {
                     if !holds(r.op, exact_sign(&mut store.ctx, &v)?) {
-                        return fail(by_label!(label, " does not satisfy a relation exactly"));
+                        return self.refuted(store, point, by_label!(label, " does not satisfy the rows"));
                     }
                     continue;
                 }
@@ -145,10 +170,19 @@ impl Check<'_> {
                 continue;
             }
             let Enclosed::Bounds(residual) = enclose(store, d, RESIDUAL_BITS)? else {
+                evidence = Evidence::Tested;
                 continue;
             };
             if r.op == Op::Eq && (residual.lo.num.is_positive() || residual.hi.num.is_negative()) {
-                return fail(by_label!(label, " does not satisfy an equation (residual excludes 0)"));
+                return self.refuted(store, point, by_label!(label, " does not satisfy the rows"));
+            }
+            let holds_at_zero = matches!(r.op, Op::Eq | Op::Le | Op::Ge);
+            if holds_at_zero
+                && !residual.lo.num.is_positive()
+                && !residual.hi.num.is_negative()
+                && store.capped(ZERO_CAP, |s| closed_form_is_zero(s, d))? == Some(true)
+            {
+                continue;
             }
             // Inequalities: a certified sign that contradicts the relation (an inconclusive enclosure proves
             // nothing).
@@ -163,10 +197,11 @@ impl Check<'_> {
                 && let Some(c) = certain
                 && !holds(r.op, c)
             {
-                return fail(by_label!(label, " does not satisfy a relation (certified sign)"));
+                return self.refuted(store, point, by_label!(label, " does not satisfy the rows"));
             }
+            evidence = evidence.and(Evidence::proven_if(r.op != Op::Eq && certain.is_some()));
         }
-        Ok(())
+        Ok(evidence)
     }
 }
 
@@ -265,12 +300,12 @@ pub fn verify_generator_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let (proof, set) = match outcome {
         EquationOutcome::Solved { set, proof } => (proof, Some(set)),
         EquationOutcome::Empty { proof } => (proof, None),
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     if proof.root != problem.hash {
         return fail("proof does not start from the problem");
@@ -291,7 +326,7 @@ pub fn verify_generator_outcome(
         if !matches!(decide_closed_form(store, &leaf)?, ClosedDecision::Empty) {
             return fail("claimed empty, but the leaf has solutions");
         }
-        return Ok(());
+        return Ok(Evidence::Proven);
     };
     let claimed = normalize_set(store, set, Domain::Real)?;
     for v in values(&claimed) {
@@ -308,24 +343,24 @@ pub fn verify_generator_outcome(
         problem,
         x0: problem.targets[0].clone(),
     };
-    evidence(store, &check, &claimed)?;
+    let mut found = evidence(store, &check, &claimed)?;
     // Certified numeric roots: their certificates, and an exclusion cover of the rest of the line or range.
-    verify_numeric_answer(store, problem, &claimed)?;
+    found = found.and(verify_numeric_answer(store, problem, &claimed)?);
 
     let decided = match decide_closed_form(store, &leaf)? {
-        ClosedDecision::Refused(_) => return fail("leaf is not decidable by this slice"),
-        ClosedDecision::Empty => return fail("claimed solutions, but the leaf is empty"),
+        ClosedDecision::Refused(_) => return no_method("a row could not be decided a second time"),
+        ClosedDecision::Empty => return fail("the answer has solutions where the exact method finds none"),
         ClosedDecision::Set(s) => s,
     };
     let again = normalize_set(store, &decided, Domain::Real)?;
     if set_key(store, &claimed)? != set_key(store, &again)? {
-        return fail("solution set differs from the re-derived set");
+        return fail("the answer differs from the one the exact method gives when it runs again");
     }
     if !matches!(claimed, SolutionSet::Finite { .. } | SolutionSet::Intervals { .. }) {
-        return Ok(());
+        return Ok(found);
     }
     let atoms = match closed_atoms(store, &leaf)? {
-        Err(_) => return fail("leaf atoms are not decidable"),
+        Err(_) => return no_method("a row could not be decided a second time"),
         Ok(atoms) => atoms,
     };
     let x = leaf.targets[0].clone();
@@ -334,7 +369,8 @@ pub fn verify_generator_outcome(
             for p in points {
                 let id = id_of(store, &p[0])?;
                 if !all_hold(store, &atoms, &x, id)? {
-                    return fail("a point does not satisfy the leaf");
+                    refute_at(store, &leaf.targets, &[id])?;
+                    return fail("a point of the answer does not satisfy the rows");
                 }
             }
         }
@@ -344,7 +380,8 @@ pub fn verify_generator_outcome(
             for i in ivs {
                 let s = sample_between(store, &i.lo, &i.hi)?;
                 if !all_hold(store, &atoms, &x, s)? {
-                    return fail("an interval sample does not satisfy the leaf");
+                    refute_at(store, &leaf.targets, &[s])?;
+                    return fail("a value inside the answer does not satisfy the rows");
                 }
             }
             let mut gaps: Vec<(Endpoint, Endpoint)> = Vec::new();
@@ -366,21 +403,59 @@ pub fn verify_generator_outcome(
                 }
                 let s = sample_between(store, &lo, &hi)?;
                 if all_hold(store, &atoms, &x, s)? {
-                    return fail("a gap sample satisfies the leaf");
+                    refute_at(store, &leaf.targets, &[s])?;
+                    return fail("a value outside the answer satisfies the rows");
                 }
             }
         }
         _ => {}
     }
-    Ok(())
+    Ok(found)
 }
 
-fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -> Res<()> {
+/// Every point, closed end and a value inside every interval of m periods put back: proven when each is.
+fn whole_periods(
+    store: &mut ExpressionStore,
+    check: &Check<'_>,
+    ps: &PeriodicSet,
+    period: ExprId,
+    m: i64,
+) -> Res<Evidence> {
+    let mut found = Evidence::Proven;
+    for j in 0..m {
+        let j = store.integer(j)?;
+        let shift = store.mul(&[j, period])?;
+        for c in &ps.components {
+            let (Endpoint::Value(lo), Endpoint::Value(hi)) = (&c.lo, &c.hi) else {
+                return Ok(Evidence::Tested);
+            };
+            let (lo, hi) = (id_of(store, lo)?, id_of(store, hi)?);
+            let (lo, hi) = (store.add(&[lo, shift])?, store.add(&[hi, shift])?);
+            if c.lo_closed {
+                found = found.and(check.satisfies_problem(store, lo, Label::PeriodicMember)?);
+            }
+            if lo == hi {
+                continue;
+            }
+            if c.hi_closed {
+                found = found.and(check.satisfies_problem(store, hi, Label::PeriodicMember)?);
+            }
+            let inside = sample_between(store, &expr_end(lo), &expr_end(hi))?;
+            found = found.and(check.satisfies_problem(store, inside, Label::PeriodicIntervalSample)?);
+        }
+    }
+    Ok(found)
+}
+
+/// The members of `set` put back into the problem: every point and closed end, and a sample of every interval. A set
+/// with infinitely many members of its own (a period, a family) is tested at a few of them.
+fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -> Res<Evidence> {
+    let mut found = Evidence::Proven;
     match set {
         SolutionSet::Finite { points, .. } => {
             for p in points {
                 let id = id_of(store, &p[0])?;
-                check.satisfies_problem(store, id, Label::Point)?;
+                found = found.and(check.satisfies_problem(store, id, Label::Point)?);
             }
         }
         SolutionSet::Intervals { intervals, .. } => {
@@ -389,27 +464,40 @@ fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -
                     && let Endpoint::Value(v) = &i.lo
                 {
                     let id = id_of(store, v)?;
-                    check.satisfies_problem(store, id, Label::ClosedEndpoint)?;
+                    found = found.and(check.satisfies_problem(store, id, Label::ClosedEndpoint)?);
                 }
                 if i.hi_closed
                     && let Endpoint::Value(v) = &i.hi
                 {
                     let id = id_of(store, v)?;
-                    check.satisfies_problem(store, id, Label::ClosedEndpoint)?;
+                    found = found.and(check.satisfies_problem(store, id, Label::ClosedEndpoint)?);
                 }
                 // Every interval is sampled (a one-point interval [c, c] at c, see `sample_between`).
                 let s = sample_between(store, &i.lo, &i.hi)?;
-                check.satisfies_problem(store, s, Label::IntervalSample)?;
+                found = found.and(check.satisfies_problem(store, s, Label::IntervalSample)?);
             }
         }
         SolutionSet::Union(sets) => {
             for s in sets {
-                evidence(store, check, s)?;
+                found = found.and(evidence(store, check, s)?);
             }
         }
         SolutionSet::PeriodicSet(ps) => {
             let x0 = check.x0.as_str();
             let period = id_of(store, &ps.period)?;
+            // On the whole line, where every row repeats after m periods: the members of m periods are all of them.
+            if matches!(
+                (&ps.range.lo, &ps.range.hi),
+                (Endpoint::Infinity(_), Endpoint::Infinity(_))
+            ) {
+                let mut rows = Vec::with_capacity(check.problem.relations.len());
+                for r in &check.problem.relations {
+                    rows.push(store.sub(r.lhs, r.rhs)?);
+                }
+                if let Some(m) = steps_to_repeat(store, &rows, x0, period)? {
+                    return whole_periods(store, check, ps, period, m);
+                }
+            }
             // A full-line periodic set needs every trig relation periodic (structurally) with a period that is an
             // integer multiple of the claimed one.
             if matches!(ps.range.lo, Endpoint::Infinity(_)) && matches!(ps.range.hi, Endpoint::Infinity(_)) {
@@ -439,7 +527,7 @@ fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -
                             }
                         };
                         if !ok {
-                            return fail("a periodic set for a relation without a matching period");
+                            return no_method("the answer repeats, and no matching period was found in the rows");
                         }
                     }
                 }
@@ -464,15 +552,15 @@ fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -
                     let b = id_of(store, ch)?;
                     let hi = store.add(&[b, shift])?;
                     if c.lo_closed && in_range(store, &ps.range, lo)? {
-                        check.satisfies_problem(store, lo, Label::PeriodicMember)?;
+                        found = found.and(check.satisfies_problem(store, lo, Label::PeriodicMember)?);
                     }
                     if c.hi_closed && in_range(store, &ps.range, hi)? {
-                        check.satisfies_problem(store, hi, Label::PeriodicMember)?;
+                        found = found.and(check.satisfies_problem(store, hi, Label::PeriodicMember)?);
                     }
                     if lo != hi {
                         let sample = sample_between(store, &expr_end(lo), &expr_end(hi))?;
                         if in_range(store, &ps.range, sample)? {
-                            check.satisfies_problem(store, sample, Label::PeriodicIntervalSample)?;
+                            found = found.and(check.satisfies_problem(store, sample, Label::PeriodicIntervalSample)?);
                         }
                     }
                 }
@@ -506,13 +594,13 @@ fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -
                 let at = BTreeMap::from([(parameter.clone(), ki)]);
                 let h = store.substitute(*hi, &at)?;
                 if *lo_closed {
-                    check.satisfies_problem(store, l, Label::FamilyEnd)?;
+                    found = found.and(check.satisfies_problem(store, l, Label::FamilyEnd)?);
                 }
                 if *hi_closed {
-                    check.satisfies_problem(store, h, Label::FamilyEnd)?;
+                    found = found.and(check.satisfies_problem(store, h, Label::FamilyEnd)?);
                 }
                 let s = sample_between(store, &expr_end(l), &expr_end(h))?;
-                check.satisfies_problem(store, s, Label::FamilySample)?;
+                found = found.and(check.satisfies_problem(store, s, Label::FamilySample)?);
             }
         }
         SolutionSet::Periodic {
@@ -552,10 +640,13 @@ fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -
                     continue;
                 }
                 let m = store.substitute(values[0], &at)?;
-                check.satisfies_problem(store, m, Label::FamilyMember)?;
+                found = found.and(check.satisfies_problem(store, m, Label::FamilyMember)?);
             }
         }
         _ => {}
     }
-    Ok(())
+    Ok(match set {
+        SolutionSet::Finite { .. } | SolutionSet::Intervals { .. } | SolutionSet::Union(_) => found,
+        _ => Evidence::Tested,
+    })
 }

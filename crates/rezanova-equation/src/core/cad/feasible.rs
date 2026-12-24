@@ -2,14 +2,18 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Whether polynomial conditions on several parameters can hold together over ℝ (port of `core/cad/feasible.ts`,
-//! W0C-1 PORT4), by a partial cylindrical decomposition: true exactly when some cell satisfies them all. This decides
-//! the assumption pruning that sign reasoning alone cannot (conditions coupling several parameters). `None` when a
-//! condition is not a rational function of the parameters.
+//! W0C-1 PORT4), by a partial cylindrical decomposition: they can exactly when some cell satisfies them all, and that
+//! cell's sample is a point where they do. This is the prover's last method (`parameters/prover.rs`), for conditions
+//! coupling several parameters. `None` when a condition is not a rational function of the parameters.
 
+use rezanova_bigint::BigInt;
+
+use crate::core::algebra::rational::rational;
 use crate::core::cad::decompose::{CadAtom, CadCell, CadFormula, CadProblem, Op, decompose};
 use crate::core::cad::recursive::from_mpoly;
 use crate::core::execution::Res;
 use crate::core::parameters::mpoly::{fraction_of, multiply};
+use crate::core::representation::evaluate::ExactValue;
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::relation::{Condition, ConditionKind};
 
@@ -23,12 +27,20 @@ fn op_of(kind: ConditionKind) -> Option<Op> {
     }
 }
 
-fn any_true(c: &CadCell) -> bool {
-    c.truth == Some(true) || c.children.as_deref().unwrap_or(&[]).iter().any(any_true)
+/// The first cell where the conditions hold.
+fn true_cell(c: &CadCell) -> Option<&CadCell> {
+    if c.truth == Some(true) {
+        return Some(c);
+    }
+    c.children.as_deref().unwrap_or(&[]).iter().find_map(true_cell)
 }
 
-/// Whether the conditions hold together somewhere (`conditionsSatisfiable`).
-pub fn conditions_satisfiable(store: &mut ExpressionStore, conditions: &[Condition]) -> Res<Option<bool>> {
+/// Exact values of the parameters, by name.
+pub type Point = Vec<(String, ExactValue)>;
+
+/// A point where the conditions hold together (`conditionsSatisfiable`, returning the point since EQUATION-CHECK1):
+/// `Some(None)` when there is none, `None` when a condition is not a rational function of the parameters.
+pub fn feasible_point(store: &mut ExpressionStore, conditions: &[Condition]) -> Res<Option<Option<Point>>> {
     let mut exprs = Vec::with_capacity(conditions.len());
     for c in conditions {
         exprs.push(match c.other {
@@ -79,5 +91,15 @@ pub fn conditions_satisfiable(store: &mut ExpressionStore, conditions: &[Conditi
         constraints: Some(constraints),
         quantifiers: None,
     };
-    Ok(Some(any_true(&decompose(store, &problem, false)?.root)))
+    let decomposition = decompose(store, &problem, false)?;
+    let Some(cell) = true_cell(&decomposition.root) else {
+        return Ok(Some(None));
+    };
+    // A cell fixed before the last level holds whatever the names after it are.
+    let mut sample = cell.sample.clone();
+    while sample.len() < n {
+        let zero = rational(&mut store.ctx, BigInt::ZERO, BigInt::ONE)?;
+        sample.push(ExactValue::Rational(zero));
+    }
+    Ok(Some(Some(names.into_iter().zip(sample).collect())))
 }

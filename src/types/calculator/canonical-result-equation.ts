@@ -208,10 +208,11 @@ export interface CanonicalEquationPrimary {
   assumptions?: CanonicalEquationRelation[];
   outcome: CanonicalEquationOutcome;
   /**
-   * A summary only; derivations stay outside the document. Answers (solved, empty) were verified independently by
-   * the producer before projection; non-answers have nothing to verify. `rules` lists the transform rules used.
+   * A summary only; derivations stay outside the document. An answer (solved, empty) passed the producer's own check
+   * before projection: `independent` when the check proved it, `tested` when every part passed its tests and at least
+   * one has no proof (EQUATION-CHECK1). Non-answers have nothing to verify. `rules` lists the transform rules used.
    */
-  provenance: { verification: 'independent' | 'not-applicable'; rules: string[] };
+  provenance: { verification: 'independent' | 'tested' | 'not-applicable'; rules: string[] };
   /** The problem it answered, for exact rebuilding (W0B-2 CONTRACT1); absent when it was too large to store. */
   problem?: CanonicalEquationProblem;
 }

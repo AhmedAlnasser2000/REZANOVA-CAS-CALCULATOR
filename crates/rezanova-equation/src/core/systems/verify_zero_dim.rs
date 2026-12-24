@@ -274,7 +274,7 @@ fn match_claimed(
         })()
     })?;
     if !matched {
-        return fail("a claimed point does not satisfy the system");
+        return fail("a point of the answer does not satisfy the rows");
     }
     Ok(true)
 }

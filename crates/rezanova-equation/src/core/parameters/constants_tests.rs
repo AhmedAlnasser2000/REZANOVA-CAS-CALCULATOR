@@ -207,7 +207,7 @@ fn rejects_shifted_bounds_a_wrong_index_and_a_widened_interval() {
         &mut p,
         &problem,
         &swap(0, PointValue::Root(Box::new(shifted))),
-        &["isolate", "differs"],
+        &["isolate", "disagree"],
     );
     let mut index = (**first).clone();
     index.index = 2;
@@ -215,7 +215,7 @@ fn rejects_shifted_bounds_a_wrong_index_and_a_widened_interval() {
         &mut p,
         &problem,
         &swap(0, PointValue::Root(Box::new(index))),
-        &["isolate", "differs"],
+        &["isolate", "disagree"],
     );
 
     let (mut q, problem, outcome) = setup(CUBIC_ORDER, Domain::Real, store());
@@ -235,7 +235,7 @@ fn rejects_shifted_bounds_a_wrong_index_and_a_widened_interval() {
             },
             proof,
         },
-        &["differs"],
+        &["disagree"],
     );
 }
 

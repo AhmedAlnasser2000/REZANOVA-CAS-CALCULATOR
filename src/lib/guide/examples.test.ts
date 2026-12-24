@@ -38,6 +38,8 @@ for (const article of GUIDE_ARTICLES) for (const example of article.examples) {
         problem:problemRecord(read.problem,draft.rows,draft.targets,draft.limits,read.build),
       });
       expect(result.document.outcomeKind).toBe('success');
+      const checked = result.document.primary;
+      expect(checked?.kind === 'equation-outcome' && checked.provenance.verification).toBe(example.status ?? 'independent');
       const answer = result.presentations?.exact?.copyLatex;
       for (const fragment of example.shows) expect(answer).toContain(fragment);
       if (example.id === 'radical' || example.id === 'exclusion') expect(answer).toBe('x = 2');

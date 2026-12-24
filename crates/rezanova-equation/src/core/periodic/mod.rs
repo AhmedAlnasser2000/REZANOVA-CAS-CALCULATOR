@@ -13,6 +13,7 @@ pub mod families;
 pub mod inversion;
 pub mod normal_form;
 pub mod rectangular;
+pub mod repeats;
 
 #[cfg(test)]
 mod complex_tests;

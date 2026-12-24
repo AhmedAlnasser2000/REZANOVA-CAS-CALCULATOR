@@ -11,6 +11,9 @@
 //!    rows' truth is constant; at each cell's sample the claimed answer must contain the point exactly when the rows
 //!    hold there.
 //!
+//! An answer in one unknown with parameters that is proven as a list of cases (`parameters/prove_case.rs`,
+//! EQUATION-CHECK1 part 3) needs neither step.
+//!
 //! W2d (`docs/architecture/equation/w2-spec.md` §7.2.5, decisions 39, 40 and 50): the other order is the legal one
 //! (free names in any order, bound variables only within their quantifier block) whose first projection has the least
 //! sotd, other than the solver's; before W2d it was the free names reversed (a setting keeps that). This is a check by
@@ -34,10 +37,14 @@ use crate::core::cad::atoms::{bound_quantifiers, cad_problem, cad_problem_in, qu
 use crate::core::cad::decompose::{CadCell, Quantifier, decompose, first_projection, sector_sample, sotd};
 use crate::core::cad::fiber::fiber_roots;
 use crate::core::cad::locate::locate;
+use crate::core::cad::prove_region::prove;
 use crate::core::cad::recursive::from_mpoly;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res, measured};
 use crate::core::parameters::mpoly::fraction_of;
+use crate::core::parameters::prover::refute_at;
 use crate::core::parameters::specialize::instantiate;
+use crate::core::parameters::verify::proven_as_cases;
 use crate::core::representation::evaluate::{Evaluation, ExactValue, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::formula::has_quantifier;
@@ -50,7 +57,7 @@ use crate::core::representation::solution_set::{
     normalize_set,
 };
 
-type Env = BTreeMap<String, ExprId>;
+pub(super) type Env = BTreeMap<String, ExprId>;
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
@@ -59,11 +66,28 @@ fn fail<T>(reason: &'static str) -> Res<T> {
     })
 }
 
-fn value_expression(store: &mut ExpressionStore, v: &ExactValue) -> Res<ExprId> {
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
+        reason,
+    })
+}
+
+pub(super) fn value_expression(store: &mut ExpressionStore, v: &ExactValue) -> Res<ExprId> {
     match v {
         ExactValue::Rational(q) => store.number(q.clone()),
         ExactValue::Algebraic(root) => store.algebraic(root),
     }
+}
+
+/// Keeps a point at which the answer and the rows disagree.
+fn refute_point(store: &mut ExpressionStore, names: &[String], point: &[ExactValue]) -> Res<()> {
+    let mut at = Vec::with_capacity(point.len());
+    for v in point {
+        at.push(value_expression(store, v)?);
+    }
+    refute_at(store, names, &at)
 }
 
 fn point_value(v: &ExactValue) -> PointValue {
@@ -83,7 +107,7 @@ fn sign_at(store: &mut ExpressionStore, e: ExprId, env: &Env) -> Res<Option<i8>>
     let at = store.substitute(e, env)?;
     match evaluate_exact(store, at, Domain::Real)? {
         Evaluation::Undefined(_) => Ok(None),
-        Evaluation::NotExact(..) => fail("a row could not be evaluated exactly at a sample"),
+        Evaluation::NotExact(..) => no_method("a row could not be evaluated exactly at a test value"),
         Evaluation::Exact(v) => Ok(Some(exact_sign(&mut store.ctx, &v)?)),
     }
 }
@@ -120,7 +144,7 @@ fn formula_holds(store: &mut ExpressionStore, f: &Formula, env: &Env) -> Res<boo
             }
             Ok(false)
         }
-        _ => fail("a quantifier in a decomposition answer"),
+        _ => no_method("there is no check for this kind of row with a quantifier"),
     }
 }
 
@@ -173,7 +197,12 @@ pub fn rows_hold(store: &mut ExpressionStore, problem: &RelationProblem, point: 
 /// A cell end (or point coordinate) at a point (`endAt`): `names` is the order of the point's coordinates, `outer`
 /// the values of the names before this one. Closed forms are evaluated by substitution, roots by the decomposition's
 /// fibres.
-fn end_at(store: &mut ExpressionStore, e: &Endpoint, outer: &[ExactValue], names: &[String]) -> Res<Endpoint> {
+pub(super) fn end_at(
+    store: &mut ExpressionStore,
+    e: &Endpoint,
+    outer: &[ExactValue],
+    names: &[String],
+) -> Res<Endpoint> {
     let v = match e {
         Endpoint::Infinity(_) => return Ok(e.clone()),
         Endpoint::Value(v) => v,
@@ -192,7 +221,7 @@ fn end_at(store: &mut ExpressionStore, e: &Endpoint, outer: &[ExactValue], names
             let a = from_mpoly(&mut store.ctx, &f.num, &levels, k)?;
             match fiber_roots(store, &a, k, outer)? {
                 Some(roots) if r.index <= roots.len() => Ok(Endpoint::Value(point_value(&roots[r.index - 1]))),
-                _ => fail("a cell end is not defined over its cell"),
+                _ => fail("an end of the answer has no value here"),
             }
         }
         PointValue::Expression(_) => {
@@ -202,20 +231,20 @@ fn end_at(store: &mut ExpressionStore, e: &Endpoint, outer: &[ExactValue], names
                 values.insert(names[i].clone(), x);
             }
             let Some(name) = names.get(outer.len()) else {
-                return fail("a cell end is not defined over its cell");
+                return fail("an end of the answer has no value here");
             };
             let one = finite_set(std::slice::from_ref(name), vec![vec![v.clone()]])?;
             match instantiate(store, &one, &values, Domain::Real)? {
                 Some(SolutionSet::Finite { mut points, .. }) if points.len() == 1 => {
                     Ok(Endpoint::Value(points.remove(0).remove(0)))
                 }
-                _ => fail("a cell end is not defined over its cell"),
+                _ => fail("an end of the answer has no value here"),
             }
         }
     }
 }
 
-fn compare_end(store: &mut ExpressionStore, a: &Endpoint, b: &ExactValue) -> Res<i32> {
+pub(super) fn compare_end(store: &mut ExpressionStore, a: &Endpoint, b: &ExactValue) -> Res<i32> {
     match a {
         Endpoint::Infinity(s) => Ok(i32::from(*s)),
         Endpoint::Value(v) => Ok(ordering(compare_values(store, v, &point_value(b))?)),
@@ -235,7 +264,7 @@ fn inside(
 }
 
 /// Whether a parameter case's conditions hold at the parameters' values, exactly (`conditionsHold`).
-fn conditions_hold(store: &mut ExpressionStore, conditions: &[Condition], env: &Env) -> Res<bool> {
+pub(super) fn conditions_hold(store: &mut ExpressionStore, conditions: &[Condition], env: &Env) -> Res<bool> {
     for c in conditions {
         let e = condition_expr(store, c)?;
         let ok = match sign_at(store, e, env)? {
@@ -299,9 +328,9 @@ pub fn contains(
         }
         if holding.len() != 1 {
             return fail(if holding.is_empty() {
-                "no case covers a parameter value"
+                "no case covers these values"
             } else {
-                "cases overlap"
+                "two cases with different answers hold for these values"
             });
         }
         return contains(store, problem, &holding[0].set, point, names, problem.parameters.len());
@@ -327,7 +356,7 @@ pub fn contains(
         return Ok(false);
     }
     let Some(mut cells) = as_cells(set).map(Some) else {
-        return fail("a decomposition answer is never this kind of set");
+        return no_method("there is no check for this kind of answer to a problem about regions");
     };
     for d in start..point.len() {
         store.ctx.tick(1)?;
@@ -352,12 +381,12 @@ pub fn contains(
     Ok(true)
 }
 
-fn exact_end(e: &Endpoint) -> Res<Option<ExactValue>> {
+pub(super) fn exact_end(e: &Endpoint) -> Res<Option<ExactValue>> {
     match e {
         Endpoint::Infinity(_) => Ok(None),
         Endpoint::Value(PointValue::Rational(q)) => Ok(Some(ExactValue::Rational(q.clone()))),
         Endpoint::Value(PointValue::Algebraic { root, .. }) => Ok(Some(ExactValue::Algebraic((**root).clone()))),
-        _ => fail("a cell end did not evaluate exactly"),
+        _ => no_method("an end of the answer could not be computed exactly"),
     }
 }
 
@@ -424,7 +453,7 @@ fn claimed_samples(
                 match v {
                     PointValue::Rational(q) => row.push(ExactValue::Rational(q.clone())),
                     PointValue::Algebraic { root, .. } => row.push(ExactValue::Algebraic((**root).clone())),
-                    _ => return fail("a point of a decomposition answer is not exact"),
+                    _ => return no_method("a point of the answer could not be computed exactly"),
                 }
             }
             out.push(row);
@@ -432,7 +461,7 @@ fn claimed_samples(
         return Ok(out);
     }
     let Some(cells) = as_cells(set) else {
-        return fail("a decomposition answer is never this kind of set");
+        return no_method("there is no check for this kind of answer to a problem about regions");
     };
     let mut s = Samples {
         names: &problem.targets,
@@ -528,7 +557,7 @@ pub fn verify_cad_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = store.ctx.usage().0;
@@ -543,7 +572,7 @@ fn verify_cad_outcome_profiled(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     // The verifier refines on a cache of its own: the solver's narrowed intervals are set aside and given back after.
     if !store.ctx.cad().separate_caches {
         return verify_cad_outcome_inner(store, problem, outcome);
@@ -558,15 +587,18 @@ fn verify_cad_outcome_inner(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let (set, proof) = match outcome {
         EquationOutcome::Solved { set, proof } => (Some(set), proof),
         EquationOutcome::Empty { proof } => (None, proof),
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     if proof.root != problem.hash {
         return fail("proof does not start from the problem");
+    }
+    if proven_as_cases(store, problem, outcome)? {
+        return Ok(Evidence::Proven);
     }
     let n = problem.targets.len();
     let quantified = problem.formulas.iter().any(has_quantifier);
@@ -575,6 +607,9 @@ fn verify_cad_outcome_inner(
         None if n > 0 => finite_set(&problem.targets, Vec::new())?,
         None => return fail("a statement is true or false"),
     };
+    // EQUATION-CHECK1 part 4: a proof, with the exact values where the answer is wrong. The second decomposition below
+    // stays as evidence of its own.
+    let evidence = Evidence::proven_if(n > 0 && prove(store, problem, &claimed)?);
     // Coordinates: the parameters, then the unknowns.
     let mut names = problem.parameters.clone();
     names.extend(problem.targets.iter().cloned());
@@ -598,14 +633,15 @@ fn verify_cad_outcome_inner(
     };
     let order: Vec<String> = chosen.free.clone();
     let Some(p) = cad_problem_in(store, problem, &order, Some(&chosen.bound))? else {
-        return fail("the problem is not polynomial");
+        return no_method("the problem is not polynomial");
     };
     let second = measured!("cad_verify_second", store.ctx, decompose(store, &p, quantified))?;
     if let SolutionSet::Truth(value) = claimed {
         if n != 0 || second.free != 0 || value != (second.root.truth == Some(true)) {
             return fail("the statement's truth differs from a second decomposition");
         }
-        return Ok(());
+        // The statement itself has no ends: both decompositions decide it for every value.
+        return Ok(Evidence::Proven);
     }
     let index = |list: &[String], t: &String| list.iter().position(|x| x == t);
     // 1. Each claimed cell holds at a sample of it: the rows themselves, exactly; quantified rows by deciding the
@@ -628,7 +664,7 @@ fn verify_cad_outcome_inner(
                     let fixed = at_rational_point(store, problem, pt)?;
                     match cad_problem(store, &fixed, &[])? {
                         Some(q) => decompose(store, &q, false)?.root.truth == Some(true),
-                        None => return fail("a sample statement is not polynomial"),
+                        None => return no_method("a row is not a polynomial at a test value"),
                     }
                 } else {
                     let at: Vec<ExactValue> = order
@@ -638,7 +674,8 @@ fn verify_cad_outcome_inner(
                     locate(store, &second, &at)?.1
                 };
                 if !holds {
-                    return fail("a claimed cell does not satisfy the rows at its sample");
+                    refute_point(store, &problem.targets, pt)?;
+                    return fail("a point of the answer does not satisfy the rows");
                 }
             }
             Ok(())
@@ -667,12 +704,14 @@ fn verify_cad_outcome_inner(
                     .map(|t| sample[index(&order, t).expect("a name")].clone())
                     .collect();
                 if contains(store, problem, &claimed, &point, &names, start)? != (leaf.truth == Some(true)) {
+                    refute_point(store, &names, &point)?;
                     return fail("the answer differs from a decomposition in another variable order");
                 }
             }
             Ok(())
         })()
-    )
+    )?;
+    Ok(evidence)
 }
 
 /// One order of a decomposition: the free names in order, and the bound variables' order (indices into
@@ -686,7 +725,7 @@ pub struct Order {
 }
 
 /// The permutations of 0…n − 1 in lexicographic order, at most `cap` of them.
-fn permutations(n: usize, cap: usize) -> Vec<Vec<usize>> {
+pub(super) fn permutations(n: usize, cap: usize) -> Vec<Vec<usize>> {
     fn walk(prefix: &mut Vec<usize>, used: &mut [bool], cap: usize, out: &mut Vec<Vec<usize>>) {
         if out.len() >= cap {
             return;

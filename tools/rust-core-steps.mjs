@@ -29,7 +29,8 @@ const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_
 // spec §14); the unoptimised lanes run the unit tests. The unit tests too heavy unoptimised (ignored there, such as the
 // 13-factor zero product) run here with the vectors (user, 2026-12-09).
 // W1b: the Equation benchmark (tests/benchmark.rs) runs with them; its cases over 10 s run weekly instead.
-const EQUATION_VECTORS = ['test', '--profile', 'vectors', '-p', 'rezanova-equation', '--lib', '--test', 'vectors', '--test', 'benchmark'];
+// EQUATION-CHECK1: so do the changed answers (tests/planted.rs), none of which may come back proven.
+const EQUATION_VECTORS = ['test', '--profile', 'vectors', '-p', 'rezanova-equation', '--lib', '--test', 'vectors', '--test', 'benchmark', '--test', 'planted'];
 const VECTORS_ONLY = ['--', '--ignored', '--skip', 'slow_'];
 // Integration's native tests run optimized, with overflow checks and debug assertions (the `vectors` profile), and
 // leave the unoptimised steps (RUST-CI-PERFORMANCE1 G2, owner 2026-12-19): the same 541 tests and 24 ignored at each

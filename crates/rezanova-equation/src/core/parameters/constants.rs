@@ -21,9 +21,12 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::rational::{Rational, r_abs, r_add, r_compare, r_divide, r_multiply, r_subtract, rational};
 use crate::core::decision::rational_form::owners;
 use crate::core::decision::real_set::assemble_values;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Ctx, EqError, Res, demand};
 use crate::core::insertion::InsertionMap;
 use crate::core::js_sort::js_sort_by;
+use crate::core::parameters::prover::refute_at;
+use crate::core::periodic::complex_verify;
 use crate::core::representation::enclosure::{Bounds, Enclosed, enclose};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, NotExactReason, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node, is_symbol_name};
@@ -33,7 +36,7 @@ use crate::core::representation::relation::{
 };
 use crate::core::representation::solution_set::{
     Endpoint, EquationOutcome, PointValue, RootValue, SolutionSet, assert_outcome, compare_values, finite_set,
-    normalize_set, resource_outcome, set_key,
+    normalize_set, resource_outcome, set_key, value_expression,
 };
 use crate::core::representation::transform::ProofLogBuilder;
 
@@ -961,6 +964,14 @@ fn fail<T>(reason: &'static str) -> Res<T> {
     })
 }
 
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
+        reason,
+    })
+}
+
 /// Rational bounds of a real value (refined by `bits` for closed forms).
 fn bounds_of(store: &mut ExpressionStore, v: &PointValue, bits: u64) -> Res<(Rational, Rational)> {
     let id = match v {
@@ -980,7 +991,7 @@ fn bounds_of(store: &mut ExpressionStore, v: &PointValue, bits: u64) -> Res<(Rat
         match enclose(store, id, b)? {
             Enclosed::Bounds(e) => return Ok((e.lo, e.hi)),
             Enclosed::Unknown => {}
-            _ => return fail("a value cannot be enclosed"),
+            _ => return no_method("a value could not be computed to enough digits"),
         }
         b = b.saturating_mul(2);
     }
@@ -1016,10 +1027,49 @@ fn contains(store: &mut ExpressionStore, set: &SolutionSet, v: &PointValue) -> R
     }
 }
 
-/// Whether every relation and condition holds at x = q (undefined counts as false).
-fn holds_at(store: &mut ExpressionStore, problem: &RelationProblem, q: &Rational) -> Res<bool> {
-    let n = store.number(q.clone())?;
-    let values = BTreeMap::from([(problem.targets[0].clone(), n)]);
+/// The work one point may take to be put back exactly; past it the answer is tested, not proven.
+const PUT_BACK_CAP: u64 = 5_000_000;
+
+/// The answer's own points put back into the problem: proven when each closed form satisfies it exactly. A root of a
+/// polynomial in the constants is only shown to be that polynomial's root (`check_root`), so it leaves the answer
+/// tested.
+fn put_back(store: &mut ExpressionStore, problem: &RelationProblem, set: &SolutionSet) -> Res<Evidence> {
+    let mut members = Vec::new();
+    match set {
+        SolutionSet::Finite { points, .. } => members.extend(points.iter().map(|p| p[0].clone())),
+        SolutionSet::Intervals { intervals, .. } => {
+            for i in intervals {
+                for (end, closed) in [(&i.lo, i.lo_closed), (&i.hi, i.hi_closed)] {
+                    if closed && let Endpoint::Value(v) = end {
+                        members.push(v.clone());
+                    }
+                }
+            }
+        }
+        _ => return Ok(Evidence::Tested),
+    }
+    let mut evidence = Evidence::Proven;
+    for v in &members {
+        if matches!(v, PointValue::Root(_)) {
+            evidence = Evidence::Tested;
+            continue;
+        }
+        let x = value_expression(store, v)?;
+        match store.capped(PUT_BACK_CAP, |s| holds_at(s, problem, x))? {
+            Some(true) => {}
+            Some(false) => {
+                refute_at(store, &problem.targets, &[x])?;
+                return fail("a point of the answer does not satisfy the rows");
+            }
+            None => evidence = Evidence::Tested,
+        }
+    }
+    Ok(evidence)
+}
+
+/// Whether every relation and condition holds at `x` (undefined counts as false).
+fn holds_at(store: &mut ExpressionStore, problem: &RelationProblem, x: ExprId) -> Res<bool> {
+    let values = BTreeMap::from([(problem.targets[0].clone(), x)]);
     let truth = |store: &mut ExpressionStore, e: ExprId, op: Op| -> Res<bool> {
         let id = store.substitute(e, &values)?;
         if let Evaluation::Undefined(_) = evaluate_exact(store, id, EvaluationDomain::Real)? {
@@ -1094,17 +1144,18 @@ fn check_root(store: &mut ExpressionStore, v: &RootValue) -> Res<()> {
 ///   the bounds);
 /// - at rational samples before, between and after the claimed ends, membership in the claimed set equals the truth
 ///   of the problem there (certified signs);
+/// - every claimed closed form satisfies the problem exactly (`put_back`; over ℂ that of `complex_verify`);
 /// - re-deriving gives the same set.
 pub fn verify_constant_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let (proof, set) = match outcome {
         EquationOutcome::Solved { set, proof } => (proof, Some(set)),
         EquationOutcome::Empty { proof } => (proof, None),
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     let x = problem.targets[0].clone();
     if proof.root != problem.hash || !proof.records.is_empty() {
@@ -1114,6 +1165,7 @@ pub fn verify_constant_outcome(
         Some(s) => s.clone(),
         None => finite_set(std::slice::from_ref(&x), Vec::new())?,
     };
+    let mut evidence = Evidence::Tested;
     if problem.domain == Domain::Real {
         let ends: Vec<PointValue> = match &set {
             SolutionSet::Finite { points, .. } => points.iter().map(|p| p[0].clone()).collect(),
@@ -1125,7 +1177,7 @@ pub fn verify_constant_outcome(
                     Endpoint::Infinity(_) => None,
                 })
                 .collect(),
-            _ => return fail("unexpected set kind"),
+            _ => return no_method("there is no check for this kind of answer"),
         };
         for v in &ends {
             if let PointValue::Root(r) = v {
@@ -1180,21 +1232,27 @@ pub fn verify_constant_outcome(
         }
         for q in samples {
             let claimed = contains(store, &set, &PointValue::Rational(q.clone()))?;
-            if claimed != holds_at(store, problem, &q)? {
-                return fail("the claimed set differs from the problem at a sample");
+            let x = store.number(q)?;
+            if claimed != holds_at(store, problem, x)? {
+                refute_at(store, &problem.targets, &[x])?;
+                return fail("the answer and the rows disagree at a value");
             }
         }
+        evidence = put_back(store, problem, &set)?;
+    } else if matches!(set, SolutionSet::Finite { .. }) {
+        let found = store.capped(PUT_BACK_CAP, |s| complex_verify::put_back(s, problem, &set))?;
+        evidence = found.unwrap_or(Evidence::Tested);
     }
     let again = decide_constant_problem(store, problem)?;
     if again.kind() != outcome.kind() {
-        return fail("re-derivation gives a different outcome");
+        return fail("the exact method differs from the answer when it runs again");
     }
     if let (EquationOutcome::Solved { set: a, .. }, EquationOutcome::Solved { set: b, .. }) = (&again, outcome) {
         let na = normalize_set(store, a, problem.domain)?;
         let nb = normalize_set(store, b, problem.domain)?;
         if set_key(store, &na)? != set_key(store, &nb)? {
-            return fail("the set differs from the re-derived set");
+            return fail("the answer differs from the one the exact method gives when it runs again");
         }
     }
-    Ok(())
+    Ok(evidence)
 }

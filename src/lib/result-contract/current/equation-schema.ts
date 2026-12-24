@@ -292,7 +292,7 @@ export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: 
   if ((outcomeKind === 'success') !== answer) bad('outcomeKind is success exactly for solved and empty outcomes.', '$.outcomeKind');
   const v = p.provenance;
   if (!record(v) || !keys(v, ['verification', 'rules']) || !Array.isArray(v.rules) || !v.rules.every(text)
-    || v.verification !== (answer ? 'independent' : 'not-applicable') || (!answer && v.rules.length)) bad('Invalid provenance.', '$.primary.provenance');
+    || !(answer ? ['independent', 'tested'] : ['not-applicable']).includes(v.verification as string) || (!answer && v.rules.length)) bad('Invalid provenance.', '$.primary.provenance');
   // The problem it answered (W0B-2 CONTRACT1).
   if (p.problem !== undefined) checkEquationProblem(p.problem, bad);
 }

@@ -126,7 +126,7 @@ fn run(json: &str, domain: Domain) -> (String, Vec<String>, EquationOutcome) {
     let mut s = ExpressionStore::new(Ctx::unbounded());
     let problem = problem_of(&mut s, json, domain);
     let outcome = decide_polynomial_problem(&mut s, &problem).unwrap();
-    verify_outcome(&mut s, &problem, &outcome).unwrap();
+    let _ = verify_outcome(&mut s, &problem, &outcome).unwrap();
     (describe(&mut s, &outcome), forms(&mut s, &outcome), outcome)
 }
 
@@ -313,7 +313,7 @@ fn problem_conditions_are_constraints() {
     input.conditions = vec![Condition::unary(ConditionKind::Positive, x)];
     let problem = relation_problem(&mut s, input).unwrap();
     let outcome = decide_polynomial_problem(&mut s, &problem).unwrap();
-    verify_outcome(&mut s, &problem, &outcome).unwrap();
+    let _ = verify_outcome(&mut s, &problem, &outcome).unwrap();
     assert_eq!(describe(&mut s, &outcome), "{2}");
 }
 
@@ -407,7 +407,10 @@ fn the_verifier_rejects_a_wrong_set() {
         set: SolutionSet::Finite { variables, points },
     };
     let e = verify_outcome(&mut s, &problem, &wrong).unwrap_err();
-    assert_eq!(e.reason, "solution set differs from the re-derived set");
+    assert_eq!(
+        e.reason,
+        "the answer differs from the one the exact method gives when it runs again"
+    );
 }
 
 /// Decides `json` over ℝ and returns the store, the problem and the outcome (verified).
@@ -415,7 +418,7 @@ fn solved(json: &str) -> (ExpressionStore, RelationProblem, EquationOutcome) {
     let mut s = ExpressionStore::new(Ctx::unbounded());
     let problem = problem_of(&mut s, json, Domain::Real);
     let outcome = decide_polynomial_problem(&mut s, &problem).unwrap();
-    verify_outcome(&mut s, &problem, &outcome).unwrap();
+    let _ = verify_outcome(&mut s, &problem, &outcome).unwrap();
     (s, problem, outcome)
 }
 
@@ -536,7 +539,7 @@ fn the_verifier_rejects_a_broken_log_and_a_foreign_problem() {
         },
         proof,
     };
-    rejected(&mut s, &problem, &claim, "leaf is empty");
+    rejected(&mut s, &problem, &claim, "the exact method finds none");
     let other = problem_of(&mut s, r#"["Equal","x",3]"#, Domain::Real);
     rejected(&mut s, &other, &outcome, "does not start from the problem");
 }

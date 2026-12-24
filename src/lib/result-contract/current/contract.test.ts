@@ -115,6 +115,12 @@ describe('current canonical result foundation', () => {
       expect(validateCanonicalResultDocument({ ...equationFixtures.finite, outcomeKind: answer ? 'success' : 'error',
         ...(answer ? {} : { error: 'No completed decision' }), primary: { ...equationFixtures.finite.primary, outcome,
           provenance: { verification: answer ? 'independent' : 'not-applicable', rules: [] } } }).ok).toBe(true);
+      // "tested" (EQUATION-CHECK1) belongs to an answer, and an answer always has one of the two.
+      for (const [verification, ok] of [['tested', answer], ['independent', answer], ['not-applicable', !answer], ['proven', false]] as const) {
+        expect(validateCanonicalResultDocument({ ...equationFixtures.finite, outcomeKind: answer ? 'success' : 'error',
+          ...(answer ? {} : { error: 'No completed decision' }), primary: { ...equationFixtures.finite.primary, outcome,
+            provenance: { verification: verification as 'tested', rules: [] } } }).ok, `${outcome.kind} ${verification}`).toBe(ok);
+      }
     }
   });
 

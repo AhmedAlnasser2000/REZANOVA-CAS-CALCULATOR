@@ -142,7 +142,7 @@ fn rejects_a_point_outside_the_domain_of_a_cancellation() {
             set: SolutionSet::Finite { variables, points },
             proof,
         },
-        &["outside the domain", "does not satisfy", "differs"],
+        &["where a row is not defined", "does not satisfy", "differs"],
     );
 }
 

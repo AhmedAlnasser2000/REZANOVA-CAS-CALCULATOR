@@ -20,6 +20,7 @@ use crate::core::algebra::rational::{Rational, rational};
 use crate::core::execution::{Code, EqError, Res, measured};
 use crate::core::numeric::identity::{isolated_leaves, quick_sign, vanishes_by_identity};
 use crate::core::parameters::product::Decide;
+use crate::core::parameters::prover::refute_at;
 use crate::core::parameters::specialize::{ParamAtom, canonical};
 use crate::core::parameters::verify::{condition_holds, same_set};
 use crate::core::periodic::rectangular::{ZeroTest, complex_is_zero};
@@ -45,6 +46,14 @@ use crate::core::systems::zero_dim::{hermite, multiplication, quotient, rank_sig
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -86,7 +95,7 @@ fn verify_polynomial_certificate_profiled(
     let polys = match recipe {
         Some(steps) => {
             let Some(k) = Packing::new(width) else {
-                return fail("the system is too wide for the recipe");
+                return no_method("the system has too many unknowns for this check");
             };
             // W2e step 3 sections (feature `profile` only).
             let certified = match measured!("v_rebuild", store.ctx, rebuild(&mut store.ctx, k, &extended, steps))? {
@@ -99,7 +108,7 @@ fn verify_polynomial_certificate_profiled(
                 reduced_over_q(&mut store.ctx, &k, &certified.minimal)
             )? {
                 Some(b) => b,
-                None => return fail("an exponent overflows"),
+                None => return no_method("an exponent is too large for this check"),
             }
         }
         None => {
@@ -162,7 +171,7 @@ fn finish(
     polys: Vec<Poly>,
 ) -> Res<bool> {
     let SolutionSet::Finite { points, .. } = set else {
-        return fail("expected a finite set");
+        return no_method("there is no check for this kind of answer to this system");
     };
     let claimed = points.len();
     if polys.len() == 1 && polys[0].len() == 1 && polys[0][0].e.iter().all(|v| *v == 0) {
@@ -172,7 +181,12 @@ fn finish(
         return Ok(true);
     }
     let Some(q) = quotient(&mut store.ctx, Order::Grevlex, &polys, width)? else {
-        return fail("a finite answer for an infinite system");
+        // Over ℝ that can be right: x² + y² = −1 has no real solution, and x² + y² = 0 has one.
+        return if problem.domain == Domain::Real {
+            no_method("counting the solutions does not apply, because the system has infinitely many complex ones")
+        } else {
+            fail("the answer has finitely many solutions, and the system has infinitely many")
+        };
     };
     #[cfg(feature = "profile")]
     crate::core::systems::zero_dim::note_quotient("verifier", &q);
@@ -243,7 +257,7 @@ fn sign_at(
         }
         return match quick_sign(store, id)? {
             Some(s) => Ok(Some(i32::from(s))),
-            None => fail("a value with a certified numeric root is not decided exactly"),
+            None => no_method("a value given by certified digits could not be decided exactly"),
         };
     }
     if problem.domain == Domain::Real {
@@ -252,7 +266,7 @@ fn sign_at(
     match complex_is_zero(store, id)? {
         ZeroTest::Zero => Ok(Some(0)),
         ZeroTest::Nonzero => Ok(Some(1)),
-        _ => fail("a value has no zero test"),
+        _ => no_method("the engine cannot decide exactly whether a value is zero"),
     }
 }
 
@@ -306,7 +320,8 @@ pub fn verify_elimination_samples(
 ) -> Res<()> {
     let check = |store: &mut ExpressionStore, ids: &[ExprId]| -> Res<()> {
         if !holds_at(store, problem, ids)? {
-            return fail("a claimed solution does not satisfy the system");
+            refute_at(store, &problem.targets, ids)?;
+            return fail("a point of the answer does not satisfy the rows");
         }
         Ok(())
     };
@@ -360,7 +375,7 @@ pub fn verify_elimination_samples(
                 verify_elimination_samples(store, problem, s)?;
             }
         }
-        _ => return fail("unexpected set for a system with kernels"),
+        _ => return no_method("there is no check for this kind of answer to a system with functions such as e^x"),
     }
     Ok(())
 }
@@ -393,7 +408,7 @@ pub fn verify_infinite_samples(
             constraints,
         } = s
         else {
-            return fail("unexpected piece");
+            return no_method("there is no check for a piece of this kind");
         };
         pieces.push(Piece {
             variables: variables.clone(),
@@ -409,7 +424,7 @@ pub fn verify_infinite_samples(
         .cloned()
         .collect();
     if free.is_empty() {
-        return fail("pieces share no free target");
+        return no_method("the pieces of the answer have no free unknown in common");
     }
     let dependents: Vec<String> = targets.iter().filter(|t| !free.contains(t)).cloned().collect();
     // Samples: small rationals.
@@ -448,7 +463,7 @@ pub fn verify_infinite_samples(
         let decided = match decide(store, &fixed)? {
             EquationOutcome::Empty { .. } => finite_set(&dependents, Vec::new())?,
             EquationOutcome::Solved { set, .. } => canonical(store, &set, problem.domain)?,
-            _ => return fail("a sample is not decidable"),
+            _ => return no_method("the problem could not be decided at a test value"),
         };
         let claimed = restrict(store, &pieces, &free, &env, &dependents, problem.domain)?;
         let ok = match claimed {

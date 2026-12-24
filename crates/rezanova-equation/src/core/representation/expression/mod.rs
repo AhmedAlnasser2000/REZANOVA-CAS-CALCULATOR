@@ -335,6 +335,13 @@ impl ExpressionStore {
         &self.entries[id.0 as usize]
     }
 
+    /// [`Ctx::capped`] for work on the store itself (EQUATION-CHECK1).
+    pub fn capped<T>(&mut self, cap: u64, f: impl FnOnce(&mut ExpressionStore) -> Res<T>) -> Res<Option<T>> {
+        let outer = self.ctx.open_cap(cap);
+        let r = f(self);
+        self.ctx.close_cap(outer, r)
+    }
+
     /// A node.
     pub fn node(&self, id: ExprId) -> &Node {
         &self.entry(id).node
@@ -1172,8 +1179,26 @@ impl ExpressionStore {
         id: ExprId,
         leaf: &mut dyn FnMut(&mut ExpressionStore, ExprId, &Node) -> Res<ExprId>,
     ) -> Res<ExprId> {
+        self.rebuild_with(id, &BTreeMap::new(), leaf)
+    }
+
+    /// `id` with the given nodes replaced.
+    pub fn replace(&mut self, id: ExprId, by: &BTreeMap<ExprId, ExprId>) -> Res<ExprId> {
+        self.rebuild_with(id, by, &mut |_, n, _| Ok(n))
+    }
+
+    fn rebuild_with(
+        &mut self,
+        id: ExprId,
+        by: &BTreeMap<ExprId, ExprId>,
+        leaf: &mut dyn FnMut(&mut ExpressionStore, ExprId, &Node) -> Res<ExprId>,
+    ) -> Res<ExprId> {
         let mut mapped: BTreeMap<ExprId, ExprId> = BTreeMap::new();
         for n in self.postorder(&[id])? {
+            if let Some(&to) = by.get(&n) {
+                mapped.insert(n, to);
+                continue;
+            }
             let node = self.node(n).clone();
             let m = |c: &ExprId| mapped[c];
             let out = match &node {

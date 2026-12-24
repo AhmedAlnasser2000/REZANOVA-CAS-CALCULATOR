@@ -12,7 +12,7 @@ use rezanova_contract::json::parse;
 use crate::core::algebra::rational::rational;
 use crate::core::cad::atoms::cad_problem;
 use crate::core::cad::decompose::decompose;
-use crate::core::cad::feasible::conditions_satisfiable;
+use crate::core::cad::feasible::feasible_point;
 use crate::core::cad::region::region_set;
 use crate::core::execution::Ctx;
 use crate::core::parameters::bivariate as b;
@@ -293,7 +293,7 @@ fn feasibility(out: &mut Out) {
     for (name, cs) in cases {
         let mut s = store();
         let list: Vec<Condition> = cs.iter().map(|(k, e, o)| cond(&mut s, k, e, *o)).collect();
-        let v = match conditions_satisfiable(&mut s, &list).unwrap() {
+        let v = match feasible_point(&mut s, &list).unwrap().map(|p| p.is_some()) {
             Some(true) => "true",
             Some(false) => "false",
             None => "undefined",
@@ -332,7 +332,7 @@ fn tidy(out: &mut Out) {
         ),
         ("tidy/other", ("equal", r#""a""#, Some(r#""b""#)), vec![]),
     ];
-    let mut sat = |s: &mut ExpressionStore, cs: &[Condition]| conditions_satisfiable(s, cs);
+    let mut sat = |s: &mut ExpressionStore, cs: &[Condition]| Ok(feasible_point(s, cs)?.map(|p| p.is_some()));
     for (name, c, known) in cases {
         let mut s = store();
         let k: Vec<Condition> = known.iter().map(|(kd, e, o)| cond(&mut s, kd, e, *o)).collect();

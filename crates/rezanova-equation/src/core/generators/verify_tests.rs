@@ -60,7 +60,7 @@ fn rejects_perturbed_closed_forms_and_wrong_lambert_branches() {
         &mut s,
         &problem,
         &with(vec![points[0].clone(), vec![ln5]]),
-        &["a point does not satisfy a relation exactly"],
+        &["a point of the answer does not satisfy the rows"],
     );
     rejects(&mut s, &problem, &with(vec![points[0].clone()]), &["differs"]);
     rejects(
@@ -114,7 +114,7 @@ fn rejects_wrong_interval_endpoints_and_closedness() {
         &mut s,
         &problem,
         &with(closed),
-        &["a closed endpoint does not satisfy a relation exactly"],
+        &["an end of the answer does not satisfy the rows"],
     );
 }
 
@@ -193,7 +193,7 @@ fn rejects_an_interval_by_its_sample_before_re_deriving() {
             },
             proof,
         },
-        &["an interval sample does not satisfy a relation"],
+        &["a value inside the answer does not satisfy the rows"],
     );
 }
 

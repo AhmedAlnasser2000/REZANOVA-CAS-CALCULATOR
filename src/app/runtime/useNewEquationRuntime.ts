@@ -12,6 +12,7 @@ import { equationFailure, runEquationJob } from '../../lib/new-equation/runtime'
 import { warmEquationEngine } from '../../lib/new-equation/engine-pool';
 import type { EquationDraft, EquationPreview, EquationRequest, EquationResponse } from '../../lib/new-equation/types';
 import { problemRecord } from '../../lib/new-equation/problem-record';
+import { checkMessage } from '../../lib/new-equation/verification';
 import { blankEquationDraft, loadEquationDrafts, readEquationDraft, saveEquationDrafts } from './new-equation-drafts';
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { workspaceInstanceRuntimeContext } from './workspace-instances';
@@ -178,12 +179,11 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
       const outcome = primary?.kind === 'equation-outcome' ? primary.outcome : undefined;
       if (previewed && now.preview && response.document.outcomeKind !== 'success') {
         const reason = response.document.error || response.document.title;
-        // The Rust service prefixes a refutation with its code. A trap or an exhausted
-        // worker provides no mathematical verdict.
-        const unchecked: UncheckedReason = outcome?.kind === 'stopped' ? outcome.stop : {
-          kind: reason.startsWith('verification-failed:') ? 'failed' : 'interrupted',
-          reason: reason === MEMORY_STOPPED ? 'Verification ran out of memory.' : reason.replace(/^verification-failed: /, ''),
-        };
+        // The check's own verdict (EQUATION-CHECK1). A trap or an exhausted worker gives none.
+        const { check } = response;
+        const unchecked: UncheckedReason = outcome?.kind === 'stopped' ? outcome.stop
+          : check ? { kind: check.status === 'failed' ? 'failed' : 'interrupted', reason: checkMessage(check) }
+            : { kind: 'interrupted', reason: reason === MEMORY_STOPPED ? 'Verification ran out of memory.' : reason };
         return { ...v, [id]: { ...now, unchecked } };
       }
       return { ...v, [id]: { ...now, response, preview: undefined, unchecked: undefined } };

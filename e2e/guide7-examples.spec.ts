@@ -18,7 +18,7 @@ async function checkEquation(page: Page, example: GuideExample) {
   const workspace = page.getByTestId('new-equation-page').filter({ visible: true });
   await workspace.getByRole('button', { name: 'Solve', exact: true }).click();
   const answer = workspace.getByTestId('new-equation-answer');
-  await expect(answer).toHaveAttribute('data-checked', 'yes', { timeout: 60_000 });
+  await expect(answer).toHaveAttribute('data-checked', example.status ?? 'yes', { timeout: 60_000 });
   await answer.getByRole('button', { name: 'Copy LaTeX', exact: true }).click();
   const text = await copied(page);
   for (const fragment of example.shows) expect(text, example.id).toContain(fragment);

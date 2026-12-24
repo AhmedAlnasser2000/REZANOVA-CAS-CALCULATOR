@@ -20,10 +20,13 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::linear::{LinearSolution, solve_linear};
 use crate::core::algebra::rational::{Rational, r_negate, rational};
+use crate::core::cad::prove_region::prove;
 use crate::core::decide::decide_equation;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::numeric::cover_box::verify_certified_system;
 use crate::core::parameters::mpoly::{exps, fraction_of, key, to_expression};
+use crate::core::parameters::prover::refute_at;
 use crate::core::parameters::specialize::{ParamAtom, parametric_atoms};
 use crate::core::parameters::verify::verify_parametric_outcome_with;
 use crate::core::representation::evaluate::{Evaluation, ExactValue, evaluate_exact};
@@ -40,10 +43,19 @@ use crate::core::systems::verify_nonlinear::{
     holds_at, verify_elimination_samples, verify_infinite_samples, verify_polynomial_certificate,
 };
 use crate::core::systems::verify_split::verify_split;
+use crate::core::systems::verify_unequal::unequal_rows_are;
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -62,11 +74,11 @@ pub fn verify_system_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let proof = match outcome {
         EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => proof,
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     if !problem.parameters.is_empty() {
         let mut rederive = |s: &mut ExpressionStore, p: &RelationProblem| decide_system(s, p);
@@ -90,23 +102,37 @@ pub fn verify_system_outcome(
             verify_elimination_samples(store, problem, set)?;
             // Certified system solutions: certificates, and completeness by an independent cover where it applies.
             if verify_certified_system(store, problem, set)? {
-                return Ok(());
+                return Ok(Evidence::Proven);
             }
         }
-        return rederive(store, problem, outcome);
+        rederive(store, problem, outcome)?;
+        return Ok(Evidence::Tested);
     }
     let atoms = match parametric_atoms(store, problem)? {
-        Err(_) => return fail("the problem has no polynomial atoms"),
+        Err(_) => return no_method("the rows are not polynomials"),
         Ok((_, atoms)) => atoms,
     };
+    if let Some(s) = set
+        && unequal_rows_are(store, &atoms, s, &problem.targets)?
+    {
+        return Ok(Evidence::Proven);
+    }
     if !atoms.iter().filter(|a| a.op == Op::Eq).all(|a| is_linear(a, n)) {
         let s = match set {
             Some(s) => s.clone(),
             None => finite_set(&problem.targets, Vec::new())?,
         };
+        // EQUATION-CHECK1 part 5: over ℝ, an answer with infinitely many solutions is proven cell by cell; a wrong one
+        // fails there with its point. The split certificate stays, and is the evidence where that proof is not reached.
+        let infinite = proof.split.is_some() || !matches!(s, SolutionSet::Finite { .. });
+        let shown = infinite && prove(store, problem, &s)?;
         // W2e step 4d (decisions 88, 95): a decomposed answer is proven by its split certificate.
         if let Some(claim) = proof.split.as_deref() {
-            return verify_split(store, problem, &atoms, &s, claim);
+            let evidence = verify_split(store, problem, &atoms, &s, claim)?;
+            return Ok(if shown { Evidence::Proven } else { evidence });
+        }
+        if shown {
+            return Ok(Evidence::Proven);
         }
         if let SolutionSet::Finite { points, .. } = &s {
             for (i, p) in points.iter().enumerate() {
@@ -118,15 +144,26 @@ pub fn verify_system_outcome(
             }
             // Complete without re-derivation: distinct claimed solutions, as many as the Hermite count of the
             // (certified) basis's solutions, are all of them.
-            if verify_polynomial_certificate(
+            let certificate = verify_polynomial_certificate(
                 store,
                 problem,
                 &atoms,
                 &s,
                 proof.rur.as_deref(),
                 proof.recipe.as_deref(),
-            )? {
-                return Ok(());
+            );
+            match certificate {
+                Ok(true) => return Ok(Evidence::Proven),
+                Ok(false) => {}
+                // Finitely many real solutions, or none, beside infinitely many complex ones.
+                Err(e) if e.code == Code::NotChecked => {
+                    return if prove(store, problem, &s)? {
+                        Ok(Evidence::Proven)
+                    } else {
+                        Err(e)
+                    };
+                }
+                Err(e) => return Err(e),
             }
             for p in points {
                 let mut ids = Vec::with_capacity(p.len());
@@ -134,10 +171,12 @@ pub fn verify_system_outcome(
                     ids.push(value_expression(store, v)?);
                 }
                 if !holds_at(store, problem, &ids)? {
-                    return fail("a point does not satisfy the system");
+                    refute_at(store, &problem.targets, &ids)?;
+                    return fail("a point of the answer does not satisfy the rows");
                 }
             }
-            return Ok(());
+            // As many distinct solutions as the certified count, each put back exactly.
+            return Ok(Evidence::Proven);
         }
         let mut decide = |st: &mut ExpressionStore, p: &RelationProblem| {
             if p.targets.len() > 1 {
@@ -147,7 +186,8 @@ pub fn verify_system_outcome(
             }
         };
         verify_infinite_samples(store, problem, &s, &mut decide)?;
-        return rederive(store, problem, outcome);
+        rederive(store, problem, outcome)?;
+        return Ok(Evidence::Tested);
     }
     let at = |store: &mut ExpressionStore, atom: &ParamAtom, point: &Point| -> Res<bool> {
         let e = to_expression(store, &atom.poly)?;
@@ -157,7 +197,7 @@ pub fn verify_system_outcome(
         }
         let id = store.substitute(e, &env)?;
         let Evaluation::Exact(v) = evaluate_exact(store, id, domain)? else {
-            return fail("an atom is not exactly evaluable at a point");
+            return no_method("a row could not be evaluated exactly at a solution");
         };
         let zero = matches!(v, ExactValue::Rational(q) if q.num.is_zero());
         Ok(if atom.op == Op::Eq { zero } else { !zero })
@@ -173,7 +213,12 @@ pub fn verify_system_outcome(
     if let Some(SolutionSet::Finite { points, .. }) = set {
         for p in points {
             if !all_at(store, p)? {
-                return fail("a point does not satisfy the system");
+                let mut at = Vec::with_capacity(p.len());
+                for v in p {
+                    at.push(value_expression(store, v)?);
+                }
+                refute_at(store, &problem.targets, &at)?;
+                return fail("a point of the answer does not satisfy the rows");
             }
         }
     }
@@ -196,7 +241,7 @@ pub fn verify_system_outcome(
     if let Some(s) = set
         && !matches!(s, SolutionSet::Finite { .. } | SolutionSet::Parametric { .. })
     {
-        return fail("unexpected set for a system");
+        return no_method("there is no check for this kind of answer to a system");
     }
     let equations: Vec<&ParamAtom> = atoms.iter().filter(|a| a.op == Op::Eq).collect();
     if equations.iter().all(|a| is_linear(a, n)) {
@@ -227,7 +272,7 @@ pub fn verify_system_outcome(
                 if !matches!(outcome, EquationOutcome::Empty { .. }) {
                     return fail("an inconsistent system was claimed solvable");
                 }
-                return Ok(());
+                return Ok(Evidence::Proven);
             }
             LinearSolution::Consistent { rank, particular, .. } if rank == n => {
                 let point: Point = particular.into_iter().map(PointValue::Rational).collect();
@@ -244,7 +289,7 @@ pub fn verify_system_outcome(
                     }
                     _ => return fail("the claimed point differs from the unique solution"),
                 }
-                return Ok(());
+                return Ok(Evidence::Proven);
             }
             LinearSolution::Consistent { rank, .. } => {
                 if let Some(s) = set {
@@ -286,25 +331,31 @@ pub fn verify_system_outcome(
                 }
             }
             if polynomial {
-                return Ok(());
+                return Ok(Evidence::Proven);
             }
         }
     }
-    rederive(store, problem, outcome)
+    if let Some(s) = set
+        && prove(store, problem, s)?
+    {
+        return Ok(Evidence::Proven);
+    }
+    rederive(store, problem, outcome)?;
+    Ok(Evidence::Tested)
 }
 
 fn rederive(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<()> {
     let domain = problem.domain;
     let again = decide_system(store, problem)?;
     if again.kind() != outcome.kind() {
-        return fail("re-derivation gives a different outcome");
+        return fail("the exact method differs from the answer when it runs again");
     }
     if let (EquationOutcome::Solved { set: a, .. }, EquationOutcome::Solved { set: b, .. }) = (&again, outcome) {
         let na = normalize_set(store, a, domain)?;
         let ka = set_key(store, &na)?;
         let nb = normalize_set(store, b, domain)?;
         if ka != set_key(store, &nb)? {
-            return fail("the set differs from the re-derived set");
+            return fail("the answer differs from the one the exact method gives when it runs again");
         }
     }
     Ok(())

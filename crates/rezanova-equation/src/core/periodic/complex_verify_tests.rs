@@ -78,7 +78,7 @@ fn rejects_a_wrong_residue_a_wrong_period_and_a_non_minimal_period() {
         &mut s,
         &problem,
         &family(&set, residue, &proof),
-        &["family member does not satisfy"],
+        &["member of the answer's family does not satisfy"],
     );
     let half = s.mul(&[pi, i, k]).unwrap();
     let period = s.add(&[ln2, half]).unwrap();
@@ -86,7 +86,7 @@ fn rejects_a_wrong_residue_a_wrong_period_and_a_non_minimal_period() {
         &mut s,
         &problem,
         &family(&set, period, &proof),
-        &["family member does not satisfy"],
+        &["member of the answer's family does not satisfy"],
     );
     let double = s.mul(&[two, two_pi_i, k]).unwrap();
     let wide = s.add(&[ln2, double]).unwrap();
@@ -116,7 +116,12 @@ fn rejects_a_missing_constraint_and_a_family_for_an_empty_problem() {
         },
         proof: proof.clone(),
     };
-    rejects(&mut s, &problem, &unconstrained, &["family member does not satisfy"]);
+    rejects(
+        &mut s,
+        &problem,
+        &unconstrained,
+        &["member of the answer's family does not satisfy"],
+    );
     rejects(&mut s, &problem, &EquationOutcome::Empty { proof }, &["claimed empty"]);
 
     let (mut b, empty_problem, empty) = setup(r#"["Equal",["Ln","z"],["Multiply",2,"Pi","ImaginaryUnit"]]"#, store());

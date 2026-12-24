@@ -8,6 +8,7 @@
 //! the whole problem's outcome. Quantified rows go to cylindrical algebraic decomposition (`cad/solve.rs`) when they
 //! are real and polynomial.
 
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::parameters::tree::SEMIALGEBRAIC;
 use crate::core::representation::expression::ExpressionStore;
@@ -21,11 +22,19 @@ use crate::core::representation::transform::ProofLogBuilder;
 /// A slice's decision.
 pub type Decide<'a> = dyn FnMut(&mut ExpressionStore, &RelationProblem) -> Res<EquationOutcome> + 'a;
 /// A slice's verifier.
-pub type Verify<'a> = dyn FnMut(&mut ExpressionStore, &RelationProblem, &EquationOutcome) -> Res<()> + 'a;
+pub type Verify<'a> = dyn FnMut(&mut ExpressionStore, &RelationProblem, &EquationOutcome) -> Res<Evidence> + 'a;
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -91,22 +100,23 @@ pub fn verify_formula_outcome(
     outcome: &EquationOutcome,
     decide: &mut Decide,
     verify: &mut Verify,
-) -> Res<()> {
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let proof = match outcome {
         EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => proof,
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     if proof.root != problem.hash {
         return fail("proof does not start from the problem");
     }
     let mut sets = Vec::new();
+    let mut evidence = Evidence::Proven;
     for sub in disjunct_problems(store, problem)? {
         let o = decide(store, &sub)?;
         if !matches!(o, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-            return fail("a disjunct is not decided");
+            return no_method("one of the parts joined by “or” could not be decided a second time");
         }
-        verify(store, &sub, &o)?;
+        evidence = evidence.and(verify(store, &sub, &o)?);
         if let EquationOutcome::Solved { set, .. } = o {
             sets.push(set);
         }
@@ -123,5 +133,5 @@ pub fn verify_formula_outcome(
     if set_key(store, &claimed)? != set_key(store, &expected)? {
         return fail("the answer differs from the union of its disjuncts");
     }
-    Ok(())
+    Ok(evidence)
 }

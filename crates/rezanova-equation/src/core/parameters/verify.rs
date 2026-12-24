@@ -3,13 +3,14 @@
 
 //! Independent evidence for a parameters outcome (port of `core/parameters/verify.ts`, W0C-1 PORT4):
 //! - the proof log is the problem itself (one state, no steps);
-//! - specialization: parameter samples are taken from the cases' own conditions (one parameter: every zero of every
-//!   condition and a rational between and beyond them; ℂ: those zeros and generic rationals; several: the grid
-//!   {0, ±1, 2, ½}ᵏ, plus one sample from a wider grid for each case the grid misses). Every sample must satisfy the
-//!   conditions of exactly one case (the cases tile the parameter space), and there the case's set must equal the
-//!   problem decided by slice 1 with the parameters replaced by the sample. With one parameter every case must be
-//!   sampled;
-//! - finally, re-deriving gives the same canonical case tree.
+//! - a proof (EQUATION-CHECK1 part 3): the cases cover every value of the parameters once (`cover_cases.rs`), and each
+//!   is right wherever its conditions hold (`prove_case.rs`);
+//! - where that is not reached, specialization: parameter samples are taken from the cases' own conditions (one
+//!   parameter: every zero of every condition and a rational between and beyond them; ℂ: those zeros and generic
+//!   rationals; several: the grid {0, ±1, 2, ½}ᵏ, plus an exact example from the prover for each case the grid
+//!   misses). Every sample must satisfy the conditions of a case, and of no two with different sets, and there the
+//!   case's set must equal the problem decided by slice 1 with the parameters replaced by the sample. Every case that
+//!   can hold must be proven or sampled. Finally, re-deriving gives the same canonical case tree.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,11 +22,16 @@ use crate::core::algebra::polynomial as poly;
 use crate::core::algebra::polynomial_division::{divides, rational_to_primitive};
 use crate::core::algebra::rational::rational;
 use crate::core::algebraic::root_of::{RootOf, sign_at_real};
+use crate::core::cad::prove_region::prove as prove_region;
 use crate::core::decision::rational_form::{CPoly, ExactPoly, LeafPoly, Recognition, exact_polynomial, rational_form};
 use crate::core::decision::real_set::{Piece, pieces, sorted_distinct};
 use crate::core::decision::univariate::zeros_of;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res, Stop};
+use crate::core::parameters::cover_cases::{Coverage, covers};
 use crate::core::parameters::mpoly::fraction_of;
+use crate::core::parameters::prove_case::{Shape, prove, shape_of};
+use crate::core::parameters::prover::{Held, can_hold, written};
 use crate::core::parameters::solve::decide_parametric_problem;
 use crate::core::parameters::specialize::{Specialized, canonical, decide_at, instantiate};
 use crate::core::periodic::rectangular::complex_bounds;
@@ -43,6 +49,14 @@ use crate::core::representation::transform::verify_proof_log;
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -76,7 +90,7 @@ pub fn verify_parametric_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     let mut rederive = |s: &mut ExpressionStore, p: &RelationProblem| decide_parametric_problem(s, p);
     verify_parametric_outcome_with(store, problem, outcome, &mut rederive)
 }
@@ -87,11 +101,11 @@ pub fn verify_parametric_outcome_with(
     problem: &RelationProblem,
     outcome: &EquationOutcome,
     rederive: &mut Rederive,
-) -> Res<()> {
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let proof = match outcome {
         EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => proof,
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     let domain = problem.domain;
     if proof.root != problem.hash {
@@ -102,55 +116,49 @@ pub fn verify_parametric_outcome_with(
         return fail("a parameters proof is the problem itself");
     }
     let cases = cases_of(outcome, &problem.targets)?;
-    let mut hit = BTreeSet::new();
-    for sample in samples(store, problem, &cases)? {
-        store.ctx.tick(1)?;
-        let mut matching = Vec::new();
-        for (i, c) in cases.iter().enumerate() {
-            if all_hold(store, &c.conditions, &sample, domain)? {
-                matching.push(i);
-            }
-        }
-        if matching.len() != 1 {
-            return fail(if matching.is_empty() {
-                "no case covers a sample"
-            } else {
-                "cases overlap at a sample"
-            });
-        }
-        hit.insert(matching[0]);
-        let decided = match decide_at(store, problem, &sample)? {
-            Specialized::Refused(_) => return fail("a sample is not decidable"),
-            Specialized::Set(s) => s,
-        };
-        let claimed = instantiate(store, &cases[matching[0]].set, &sample, domain)?;
-        let ok = match claimed {
-            None => false,
-            Some(claimed) => {
-                let c = canonical(store, &decided, domain)?;
-                same_set(store, &claimed, &c)?
-            }
-        };
-        if !ok {
-            return fail("a case set differs from the decision at a sample");
-        }
+    let keys = keys_of(store, &cases, domain)?;
+    let covered = cover_once(store, &cases, &keys, domain)?;
+    let mut right = match shape_of(store, problem)? {
+        Some(shape) => right_cases(store, problem, &shape, &cases)?,
+        None => BTreeSet::new(),
+    };
+    if covered && right.len() == cases.len() {
+        return Ok(Evidence::Proven);
     }
-    // One parameter: every case whose conditions are polynomial has a sample (cells are never empty).
-    if problem.parameters.len() == 1 {
-        let p = &problem.parameters[0];
-        for (i, c) in cases.iter().enumerate() {
-            if hit.contains(&i) {
-                continue;
-            }
-            let mut all = true;
-            for k in &c.conditions {
-                if !polynomial_in(store, k, p)? {
-                    all = false;
-                    break;
+    // Polynomial rows over ℝ, of any degree: cell by cell (EQUATION-CHECK1 part 4).
+    let claimed = match outcome {
+        EquationOutcome::Solved { set, .. } => set.clone(),
+        _ => finite_set(&problem.targets, Vec::new())?,
+    };
+    if problem.parameters.len() <= REGION_LETTERS && prove_region(store, problem, &claimed)? {
+        return Ok(Evidence::Proven);
+    }
+    let checker = Checker {
+        problem,
+        cases: &cases,
+        keys: &keys,
+    };
+    for sample in samples(store, problem, &cases)? {
+        right.extend(checker.agrees_at(store, &sample)?);
+    }
+    for (i, c) in cases.iter().enumerate() {
+        if right.contains(&i) {
+            continue;
+        }
+        match can_hold(store, &c.conditions, domain)? {
+            Held::Never => {}
+            Held::At(mut values) => {
+                // The parameters the conditions leave free: different values, so that no two solutions meet.
+                for (k, p) in problem.parameters.iter().enumerate() {
+                    if !values.contains_key(p) {
+                        values.insert(p.clone(), store.integer(k as u64 + 2)?);
+                    }
                 }
+                right.extend(checker.agrees_at(store, &values)?);
             }
-            if all {
-                return fail("a case is never sampled");
+            Held::Unknown => {
+                store.ctx.refute(format!("case {}", i + 1));
+                return no_method("no exact value of the letters was found inside a case");
             }
         }
     }
@@ -166,17 +174,134 @@ pub fn verify_parametric_outcome_with(
         });
     }
     if again.kind() != outcome.kind() {
-        return fail("re-derivation gives a different outcome");
+        return fail("the exact method differs from the answer when it runs again");
     }
     if let (EquationOutcome::Solved { set: a, .. }, EquationOutcome::Solved { set: b, .. }) = (outcome, &again) {
         let na = normalize_set(store, a, domain)?;
         let ka = set_key(store, &na)?;
         let nb = normalize_set(store, b, domain)?;
         if ka != set_key(store, &nb)? {
-            return fail("case tree differs from the re-derived tree");
+            return fail("the list of cases differs from the one the exact method gives when it runs again");
         }
     }
-    Ok(())
+    Ok(Evidence::Tested)
+}
+
+const NO_CASE: &str = "no case covers these values";
+const TWO_CASES: &str = "two cases with different answers hold for these values";
+
+/// The most parameters a problem of this route may have for the cell-by-cell proof, whose cells grow very fast with
+/// them.
+const REGION_LETTERS: usize = 3;
+
+/// The work the proof that the cases cover everything may take, and the proofs of all the cases together.
+const COVER_CAP: u64 = 20_000_000;
+const CASES_CAP: u64 = 20_000_000;
+
+/// A contradiction at these exact values.
+fn refuted<T>(store: &mut ExpressionStore, values: &Values, reason: &'static str) -> Res<T> {
+    let text = written(store, values)?;
+    store.ctx.refute(text);
+    fail(reason)
+}
+
+/// The keys of the cases' sets: equal keys, equal sets.
+fn keys_of(store: &mut ExpressionStore, cases: &[Case], domain: Domain) -> Res<Vec<String>> {
+    let mut keys = Vec::with_capacity(cases.len());
+    for c in cases {
+        let set = normalize_set(store, &c.set, domain)?;
+        keys.push(set_key(store, &set)?);
+    }
+    Ok(keys)
+}
+
+/// Whether the cases are proven to cover every value of the parameters once; exact values that say otherwise are a
+/// failure.
+fn cover_once(store: &mut ExpressionStore, cases: &[Case], keys: &[String], domain: Domain) -> Res<bool> {
+    match store.capped(COVER_CAP, |s| covers(s, cases, keys, domain))? {
+        Some(Coverage::Gap(values)) => refuted(store, &values, NO_CASE),
+        Some(Coverage::Overlap(values)) => refuted(store, &values, TWO_CASES),
+        Some(Coverage::Proven) => Ok(true),
+        Some(Coverage::Open) | None => Ok(false),
+    }
+}
+
+/// The cases proven right wherever their conditions hold.
+fn right_cases(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    shape: &Shape,
+    cases: &[Case],
+) -> Res<BTreeSet<usize>> {
+    let mut right = BTreeSet::new();
+    let start = store.ctx.usage().0;
+    for (i, c) in cases.iter().enumerate() {
+        let left = CASES_CAP.saturating_sub(store.ctx.usage().0 - start);
+        if store.capped(left, |s| prove(s, problem, shape, c))? == Some(true) {
+            right.insert(i);
+        }
+    }
+    Ok(right)
+}
+
+/// Whether an answer in one unknown with parameters is proven as a list of cases, whichever route gave it.
+pub fn proven_as_cases(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<bool> {
+    if problem.targets.len() != 1 || problem.parameters.is_empty() {
+        return Ok(false);
+    }
+    let Some(shape) = shape_of(store, problem)? else {
+        return Ok(false);
+    };
+    let cases = cases_of(outcome, &problem.targets)?;
+    let keys = keys_of(store, &cases, problem.domain)?;
+    Ok(cover_once(store, &cases, &keys, problem.domain)?
+        && right_cases(store, problem, &shape, &cases)?.len() == cases.len())
+}
+
+struct Checker<'a> {
+    problem: &'a RelationProblem,
+    cases: &'a [Case],
+    keys: &'a [String],
+}
+
+impl Checker<'_> {
+    /// The cases that hold at `sample`, whose set there is the problem's own: decided with these values in place of
+    /// the parameters.
+    fn agrees_at(&self, store: &mut ExpressionStore, sample: &Values) -> Res<Vec<usize>> {
+        let domain = self.problem.domain;
+        store.ctx.tick(1)?;
+        let mut matching = Vec::new();
+        for (i, c) in self.cases.iter().enumerate() {
+            if all_hold(store, &c.conditions, sample, domain)? {
+                matching.push(i);
+            }
+        }
+        let Some(&first) = matching.first() else {
+            return refuted(store, sample, NO_CASE);
+        };
+        if matching.iter().any(|&i| self.keys[i] != self.keys[first]) {
+            return refuted(store, sample, TWO_CASES);
+        }
+        let decided = match decide_at(store, self.problem, sample)? {
+            Specialized::Refused(_) => return no_method("the problem could not be decided at a test value"),
+            Specialized::Set(s) => s,
+        };
+        let same = match instantiate(store, &self.cases[first].set, sample, domain)? {
+            None => false,
+            Some(claimed) => {
+                let c = canonical(store, &decided, domain)?;
+                same_set(store, &claimed, &c)?
+            }
+        };
+        if !same {
+            return refuted(
+                store,
+                sample,
+                "the answer for these values is not the solution of the rows",
+            );
+        }
+        Ok(matching)
+    }
 }
 
 fn all_hold(store: &mut ExpressionStore, conditions: &[Condition], values: &Values, domain: Domain) -> Res<bool> {
@@ -275,7 +400,7 @@ pub fn condition_holds(store: &mut ExpressionStore, c: &Condition, values: &Valu
         }
         Evaluation::NotExact(NotExactReason::Transcendental, _) if real => Some(i32::from(real_sign(store, e)?)),
         Evaluation::Undefined(_) => return Ok(false),
-        _ => return fail("a condition is not evaluable at a sample"),
+        _ => return no_method("a condition could not be decided at a test value"),
     };
     Ok(holds(c.kind, sign))
 }
@@ -575,46 +700,12 @@ fn samples(store: &mut ExpressionStore, problem: &RelationProblem, cases: &[Case
         return Ok(cells);
     }
     // Several parameters: the grid {0, ±1, 2, ½}ᵏ in order of total index (all of it up to k = 3, otherwise the
-    // first 512), then, for each case none of those satisfies, the first tuple of the wider grid that does.
+    // first 512).
     let k = ps.len();
     let limit = if k <= 3 { SMALL.len().pow(k as u32) } else { 512 };
     let mut out = Vec::new();
     for t in enumerate(store, k, SMALL.len(), 4 * limit)?.into_iter().take(limit) {
         out.push(tuple_at(store, ps, &t, &SMALL)?);
-    }
-    let wide_limit = if k <= 3 { GRID.len().pow(k as u32) } else { 512 };
-    let mut wide: Option<Vec<Values>> = None;
-    for c in cases {
-        let mut covered = false;
-        for v in &out {
-            if all_hold(store, &c.conditions, v, problem.domain)? {
-                covered = true;
-                break;
-            }
-        }
-        if covered {
-            continue;
-        }
-        if wide.is_none() {
-            let mut w = Vec::new();
-            for t in enumerate(store, k, GRID.len(), 4 * wide_limit)?
-                .into_iter()
-                .take(wide_limit)
-            {
-                w.push(tuple_at(store, ps, &t, &GRID)?);
-            }
-            wide = Some(w);
-        }
-        let mut found = None;
-        for v in wide.as_ref().expect("built") {
-            if all_hold(store, &c.conditions, v, problem.domain)? {
-                found = Some(v.clone());
-                break;
-            }
-        }
-        if let Some(v) = found {
-            out.push(v);
-        }
     }
     Ok(out)
 }
