@@ -77,10 +77,17 @@
 - `tidy::cases::needed(store, conditions, given, domain) -> Res<Vec<Condition>>` for "Conditions used".
 
 **Steps**
-- [ ] Tests: the eight "weaker form" problems read as in the spec's §3 (exact text pinned); `one_of_two_equal_conditions_stays`; the order of the input does not change the result (reversed lists give the same text); no recorded list keeps an impossible case the prover can see.
-- [ ] Build it, measure the work over all recorded lists, set the limit from the largest.
-- [ ] Mutations: drop each rule's guard in turn; every one must be caught.
-- [ ] Commit and push.
+- [x] Tests: the eight "weaker form" problems read as in the spec's §3 (exact text pinned); `one_of_two_equal_conditions_stays`; the order of the input does not change the result (reversed lists give the same text); no recorded list keeps an impossible case the prover can see.
+- [x] Build it, measure the work over all recorded lists, set the limit from the largest.
+- [x] Mutations: drop each rule's guard in turn; every one must be caught.
+- [x] Commit and push.
+
+**What came out differently**
+- Every step goes from the longest condition to the shortest, not only the dropping. With the first version, b ≠ 0 disappeared beside b² > 0. The test that turns the order of the conditions around found it.
+- b² > 0 is written b ≠ 0, and a condition solved for a letter has its other side as a product where that is shorter: I = g(cv + b²), c = −(a − b)²/4.
+- A minus and a common number under a root come out: √(−4(y − 10))/2 is √(10 − y), √(−4a)/2 is √(−a). The checker's comparison learned the same identities by itself.
+- Result: all 2,272 recorded answers are proven the same, agree at exact values, hold no case that the prover can rule out, do not depend on the order of the conditions, and stay as they are when tidied again. 193 of 1,777 texts change, and none is lost. The most work one answer took is 12 million, so the limit is 100 million.
+- 58 mutations of the rules and of the comparison: all caught, one of them only by the recorded problems. The first round let 19 through. They led to new tests, to two guards that did nothing (removed), and to one rule that now compares all its candidates.
 
 ## Task 3. The checker unfolds a problem itself
 

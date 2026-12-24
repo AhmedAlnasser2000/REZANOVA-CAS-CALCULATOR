@@ -237,7 +237,9 @@ fn run(
     let document = with_stored_problem(projected, request.json.get("problem"))?;
     let presentations = present_all(store, &document, digits)?;
     // A typed stop leaves the conditions out; any other failure is the run's.
-    let used = match domain_conditions(store, &problem) {
+    let needs = domain_conditions(store, &problem)
+        .and_then(|conditions| tidy::conditions_used(store, problem.domain, &given, conditions));
+    let used = match needs {
         Ok(conditions) => match project_conditions(store, &problem, &conditions) {
             Ok(projected) => present_condition_list(&projected),
             Err(ResultError::Core(EqError {
@@ -354,6 +356,29 @@ mod tests {
             .and_then(Json::as_str)
             .unwrap_or("");
         (kind.to_string(), text.to_string())
+    }
+
+    /// "Conditions used" without those that the others or the assumptions imply (EQUATION-TIDY2 part 2).
+    #[test]
+    fn conditions_used_are_needed() {
+        let conditions = |rows: &[(&str, &str, &str)]| {
+            let r = execute_equation(&rows_request(rows, 20_000_000_000), &mut |_| {});
+            r.get("domainConditions").map(Json::to_text).unwrap_or_default()
+        };
+        const RATIO: (&str, &str, &str) = (
+            r#"["Equal",["Divide","x",["Multiply","k","T"]],1]"#,
+            r#"["T","k","x"]"#,
+            "eq",
+        );
+        const K: (&str, &str, &str) = (r#"["Greater","k",0]"#, r#"["k"]"#, "order");
+        const T: (&str, &str, &str) = (r#"["Greater","T",0]"#, r#"["T"]"#, "order");
+        assert!(conditions(&[RATIO]).contains("≠ 0"), "{}", conditions(&[RATIO]));
+        assert!(conditions(&[RATIO, K]).contains("≠ 0"));
+        assert_eq!(conditions(&[RATIO, K, T]), "[]");
+        // x > 0 of the logarithm says x ≠ 0 of the quotient.
+        const LN: (&str, &str, &str) = (r#"["Equal",["Divide",["Ln","x"],"x"],0]"#, r#"["x"]"#, "eq");
+        let ln = conditions(&[LN]);
+        assert!(ln.contains("> 0") && !ln.contains("≠"), "{ln}");
     }
 
     /// |x − |x − 1|| = 1 (W1a): answered with little work, shown as a point beside an interval; with a parameter,

@@ -144,6 +144,18 @@ fn a_case_where_nothing_was_claimed_is_refused() {
     assert!(!compare(Domain::Real, &[], before, after, &[]).unwrap());
 }
 
+const A: &str = r#""a""#;
+const AT_LEAST: &[L] = &[(&[(Nonnegative, A)], "1")];
+const ABOVE: &[L] = &[(&[(Positive, A)], "1")];
+
+/// a ≥ 0 does not become a > 0: the answer at a = 0 would be lost.
+#[test]
+fn a_narrower_case_is_refused() {
+    assert!(!same(&[], AT_LEAST, ABOVE));
+    assert!(!same(&[], ABOVE, AT_LEAST));
+    assert!(same(&[(Nonzero, A)], AT_LEAST, ABOVE));
+}
+
 #[test]
 fn only_an_impossible_case_may_go() {
     let before: &[L] = &[
@@ -183,6 +195,12 @@ fn both_have_a_value() {
         &one(r#"["Multiply",["Sqrt","a"],["Sqrt","a"]]"#),
         &one(r#""a""#)
     ));
+    // Over ℂ ln a exists for a ≠ 0 only.
+    let zero = r#"["Multiply",0,["Ln","a"]]"#;
+    let to = &[Some(0)];
+    assert!(!compare(Domain::Complex, &[], &one(zero), &one("0"), to).unwrap());
+    let a = (Nonzero, r#""a""#);
+    assert!(compare(Domain::Complex, &[a], &one(zero), &one("0"), to).unwrap());
 }
 
 #[test]
@@ -208,6 +226,24 @@ fn numbers_come_out_of_roots_and_letters_do_not() {
     let cube = r#"["Root",["Add",["Multiply",8,"a"],["Multiply",16,"b"]],3]"#;
     let short = r#"["Multiply",2,["Root",["Add","a",["Multiply",2,"b"]],3]]"#;
     assert!(same(&[], &one(cube), &one(short)));
+}
+
+/// √(−4a)/2 = √(−a): the number stands beside letters, not in a sum.
+#[test]
+fn numbers_come_out_of_products_under_roots() {
+    let long = r#"["Divide",["Sqrt",["Multiply",-4,"a"]],2]"#;
+    let minus = (Nonnegative, r#"["Negate","a"]"#);
+    let short = r#"["Sqrt",["Negate","a"]]"#;
+    assert!(same(&[minus], &[(&[], long)], &[(&[], short)]));
+    let two: &[Option<usize>] = &[Some(0)];
+    assert!(compare(Domain::Complex, &[], &[(&[], long)], &[(&[], short)], two).unwrap());
+    for wrong in [
+        r#"["Sqrt",["Multiply",-2,"a"]]"#,
+        r#"["Negate",["Sqrt",["Negate","a"]]]"#,
+        r#"["Multiply","ImaginaryUnit",["Sqrt","a"]]"#,
+    ] {
+        assert!(!compare(Domain::Complex, &[], &[(&[], long)], &[(&[], wrong)], two).unwrap_or(false));
+    }
 }
 
 #[test]

@@ -260,6 +260,8 @@ pub fn needs(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<Opti
             | Node::Symbol(_)
             | Node::Constant(_)
             | Node::Algebraic { .. }
+            // One real number, whatever defines it.
+            | Node::Isolated { .. }
             | Node::Add(_)
             | Node::Mul(_) => continue,
             Node::Apply {

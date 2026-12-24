@@ -578,7 +578,11 @@ fn plain_roots(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<Ex
         }
         let base = store.replace(base, &by)?;
         let new = match store.node(base).clone() {
-            Node::Add(terms) => {
+            node @ (Node::Add(_) | Node::Mul(_)) => {
+                let terms = match node {
+                    Node::Add(terms) => terms,
+                    _ => vec![base],
+                };
                 // The common number c > 0 of the terms: (c·A)^q = c^q·A^q.
                 let Some((c, a)) = over_common_number(store, &terms)? else {
                     continue;

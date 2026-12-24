@@ -22,4 +22,5 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Gemini's review, its evaluation, and the design brought up to date with it (`deb9365d`)
 - Two papers the owner brought, read, and three small rules from them in the design (`d0cbd5f4`)
 - The design approved, and the implementation plan (`7e67cc25`)
-- Task 1: values and conditions in a shorter form, with a proof that both say the same (this commit)
+- Task 1: values and conditions in a shorter form, with a proof that both say the same (`2a52bbf9`)
+- Task 2: shorter lists of cases, and "Conditions used" without what follows from the rest (this commit)

@@ -6,6 +6,7 @@
 //! - the number goes, with its sign; a condition between numbers is decided;
 //! - a factor that the other conditions show to be not zero goes from "= 0" and "≠ 0", and one whose sign they show goes
 //!   from "> 0" and "≥ 0", turning them around when it is negative;
+//! - b² > 0 is b ≠ 0;
 //! - what is left is written multiplied out or as a product, whichever is shorter; on a tie multiplied out.
 //!
 //! It replaces TIDY1's step 2 (`parameters/tidy.rs`) for the answer that is shown.
@@ -23,7 +24,7 @@ use crate::core::parameters::verify::Values;
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
 use crate::core::representation::relation::{Condition, ConditionKind};
 use crate::core::tidy::length::length;
-use crate::core::tidy::value::{opened, shorter_value};
+use crate::core::tidy::value::{common_number, opened, shorter_value};
 
 /// What became of a condition.
 #[derive(Clone, Copy, Debug)]
@@ -77,7 +78,8 @@ pub fn shorter_condition(store: &mut ExpressionStore, c: &Condition, case: &Unde
             None
         };
         match known {
-            Some(s) => negative ^= s < 0 && power % 2 != 0,
+            // An even power is asked about only as "not zero", and counts as positive.
+            Some(s) => negative ^= s < 0,
             // Under "= 0" and "≠ 0" a power is its base; under an order it is its base or its square.
             None if power > 0 => above.push((f, if ordered { 2 - power % 2 } else { 1 })),
             None => below.push((f, if ordered { 2 + power % 2 } else { 1 })),
@@ -90,6 +92,22 @@ pub fn shorter_condition(store: &mut ExpressionStore, c: &Condition, case: &Unde
             _ if negative => Tidied::Never,
             _ => Tidied::Always,
         });
+    }
+    // A square of a polynomial: b² > 0 is b ≠ 0, and −b² ≥ 0 is b = 0.
+    if ordered && below.is_empty() && read.back.is_empty() && above.iter().all(|(_, power)| power % 2 == 0) {
+        let kind = match (c.kind, negative) {
+            (ConditionKind::Positive, false) => ConditionKind::Nonzero,
+            (ConditionKind::Positive, true) => return Ok(Tidied::Never),
+            (_, false) => return Ok(Tidied::Always),
+            (_, true) => ConditionKind::Equal,
+        };
+        let mut bases = Vec::with_capacity(above.len());
+        for (f, _) in &above {
+            bases.push(*f);
+        }
+        let product = store.mul(&bases)?;
+        let c = of_kind(store, kind, product)?;
+        return shorter_condition(store, &c, case);
     }
     // The shortest; on a tie the first, which is multiplied out. "= 0" and "≠ 0" may also be turned around, and then the
     // same polynomial takes the same form in every case.
@@ -112,7 +130,64 @@ pub fn shorter_condition(store: &mut ExpressionStore, c: &Condition, case: &Unde
     };
     // A form that is neither multiplied out nor a product may be shorter still: I − g(cv + b²).
     let keep = size < n || size == n && multiplied_out(store, e)? || alone && !stands_alone(store, new)?;
-    Ok(Tidied::Is(if keep { plain } else { of_kind(store, c.kind, new)? }))
+    let (new, plain) = if keep {
+        (e, plain)
+    } else {
+        (new, of_kind(store, c.kind, new)?)
+    };
+    Ok(Tidied::Is(match solved_for(store, new)? {
+        Some(shorter) => of_kind(store, c.kind, shorter)?,
+        None => plain,
+    }))
+}
+
+/// A sum in which letters stand alone, with the rest as a product where that is shorter: I − g(cv + b²), 4c + (a − b)².
+fn solved_for(store: &mut ExpressionStore, e: ExprId) -> Res<Option<ExprId>> {
+    let Node::Add(terms) = store.node(e).clone() else {
+        return Ok(None);
+    };
+    let (mut letters, mut rest) = (Vec::new(), Vec::new());
+    for i in 0..terms.len() {
+        let side = if is_alone(store, &terms, i)? {
+            &mut letters
+        } else {
+            &mut rest
+        };
+        side.push(terms[i]);
+    }
+    if letters.is_empty() || rest.len() < 2 {
+        return Ok(None);
+    }
+    // Multiplied out, so that its common number is found; without letters below a fraction line.
+    let sum = store.add(&rest)?;
+    let (open, back) = named(store, sum)?;
+    let vars = store.free_symbols(&[open])?;
+    let Some(f) = fraction_of(store, open, &vars)? else {
+        return Ok(None);
+    };
+    let (sum, under) = (to_expression(store, &f.num)?, to_expression(store, &f.den)?);
+    if store.number_value(under).is_none() {
+        return Ok(None);
+    }
+    let Node::Add(terms) = store.node(sum).clone() else {
+        return Ok(None);
+    };
+    let (number, sum) = match common_number(store, &terms)? {
+        Some((c, sum)) => (store.number(c)?, sum),
+        None => (store.integer(1)?, sum),
+    };
+    let sum = store.substitute(sum, &back)?;
+    let Some(read) = Factors::of(store, sum)? else {
+        return Ok(None);
+    };
+    let Some(&product) = forms(store, &read.factors, &[], read.negative)?.last() else {
+        return Ok(None);
+    };
+    let product = store.substitute(product, &read.back)?;
+    let product = store.mul(&[number, product])?;
+    letters.push(store.div(product, under)?);
+    let new = store.add(&letters)?;
+    Ok((length(store, new)? < length(store, e)?).then_some(new))
 }
 
 /// Whether no sum stands inside a product or a power.
@@ -145,23 +220,24 @@ fn stands_alone(store: &mut ExpressionStore, e: ExprId) -> Res<bool> {
         Node::Add(terms) => terms,
         _ => vec![e],
     };
-    for (i, t) in terms.iter().enumerate() {
-        let (c, rest) = store.split_coefficient(*t)?;
-        let unit = c.den.is_one() && c.num.abs().is_one();
-        let Node::Symbol(name) = store.node(rest).clone() else {
-            continue;
-        };
-        let others: Vec<ExprId> = terms
-            .iter()
-            .enumerate()
-            .filter(|(j, _)| *j != i)
-            .map(|(_, t)| *t)
-            .collect();
-        if unit && !store.free_symbols(&others)?.contains(&name) {
+    for i in 0..terms.len() {
+        let (c, _) = store.split_coefficient(terms[i])?;
+        if c.den.is_one() && c.num.abs().is_one() && is_alone(store, &terms, i)? {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// Whether term `i` of a sum is a number times a letter that no other term holds.
+fn is_alone(store: &mut ExpressionStore, terms: &[ExprId], i: usize) -> Res<bool> {
+    let (_, rest) = store.split_coefficient(terms[i])?;
+    let Node::Symbol(name) = store.node(rest).clone() else {
+        return Ok(false);
+    };
+    let mut others = terms.to_vec();
+    others.remove(i);
+    Ok(!store.free_symbols(&others)?.contains(&name))
 }
 
 /// e compared with zero.
@@ -229,7 +305,14 @@ fn forms(store: &mut ExpressionStore, above: &Powers, below: &Powers, negative: 
             least = Some((n, whole));
         }
     }
-    out.extend(least.map(|(_, e)| e));
+    out.push(match least {
+        Some((_, e)) => e,
+        // Only squares: −(a − b)².
+        None => {
+            let whole = store.div(top, bottom)?;
+            store.neg(whole)?
+        }
+    });
     Ok(out)
 }
 

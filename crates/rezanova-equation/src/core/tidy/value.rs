@@ -9,7 +9,8 @@
 //!
 //! The others are kept only where they make the value shorter:
 //! - a number multiplied into a sum: 4 − 4(1 − a) = 4a;
-//! - a common number of a sum cancelled against the number in front of it: (2√u + 2a)/2 = √u + a;
+//! - a common number of a sum multiplied into the number in front of it: (2√u + 2a)/2 = √u + a;
+//! - a minus in front of a sum goes into it: −(b − a) = a − b;
 //! - 0/m = 0, and common letters of a quotient, only where the case shows that the value exists.
 //!
 //! Letters are never taken out of a root: √(a²u) is |a|√u.
@@ -38,12 +39,18 @@ pub fn shorter_value(store: &mut ExpressionStore, e: ExprId, case: &Under) -> Re
     for n in store.postorder(&[e])? {
         store.ctx.tick(1)?;
         let plain = rebuilt(store, n, &by)?;
+        // The root of a number times a sum: the store writes ∛(a/34) as ∛a·∛(1/34), and this keeps it whole.
+        if let Node::Pow { base, exponent } = store.node(n).clone()
+            && !matches!(store.node(plain), Node::Pow { .. })
+            && matches!(store.node(by[&base]), Node::Mul(_))
+        {
+            let next = root(store, n, by[&base], exponent, case.domain)?;
+            by.insert(n, next);
+            continue;
+        }
         let next = match store.node(plain).clone() {
             Node::Pow { base, exponent } => root(store, plain, base, exponent, case.domain)?,
-            Node::Mul(args) => {
-                let next = product(store, plain, &args, case)?;
-                if shorter(store, next, plain)? { next } else { plain }
-            }
+            Node::Mul(args) => product(store, plain, &args, case)?,
             Node::Add(terms) => {
                 let next = opened(store, &terms)?;
                 if shorter(store, next, plain)? { next } else { plain }
@@ -155,13 +162,28 @@ fn root(store: &mut ExpressionStore, plain: ExprId, base: ExprId, exponent: Expr
             return store.mul(&[turned, inner]);
         }
         Node::Number(n) if n.num.is_positive() => (n, None),
+        // −24(y² − 4) = 4·(24 − 6y²): a minus stays under the root.
+        Node::Mul(args) => match store.number_value(args[0]).cloned() {
+            Some(mut n) => {
+                let mut rest = store.mul(&args[1..])?;
+                if n.num.is_negative() {
+                    n.num = -&n.num;
+                    let minus = store.integer(-1)?;
+                    rest = opened_by(store, minus, rest)?;
+                }
+                (n, Some(rest))
+            }
+            None => return Ok(plain),
+        },
         _ => return Ok(plain),
     };
     // number = sᵏ·t.
     let k = q.den.to_i64().unwrap_or(2) as u64;
     let (sn, tn) = power_out(store, &number.num, k)?;
     let (sd, td) = power_out(store, &number.den, k)?;
-    if sn.is_one() && sd.is_one() {
+    // (25 + z²)/34 stays one fraction under its root.
+    let as_it_is = !number.den.is_one() || matches!(store.node(plain), Node::Pow { base: b, .. } if *b == base);
+    if sn.is_one() && sd.is_one() && as_it_is {
         return Ok(plain);
     }
     let (s, t) = (rational(&mut store.ctx, sn, sd)?, rational(&mut store.ctx, tn, td)?);
@@ -186,6 +208,11 @@ fn scaled(store: &mut ExpressionStore, c: &Rational, a: ExprId) -> Res<ExprId> {
         return Ok(a);
     }
     let c = store.number(c.clone())?;
+    opened_by(store, c, a)
+}
+
+/// c·a with c multiplied into the terms of a where a is a sum.
+fn opened_by(store: &mut ExpressionStore, c: ExprId, a: ExprId) -> Res<ExprId> {
     let Node::Add(terms) = store.node(a).clone() else {
         return store.mul(&[c, a]);
     };
@@ -229,7 +256,8 @@ pub fn opened(store: &mut ExpressionStore, terms: &[ExprId]) -> Res<ExprId> {
     store.add(&out)
 }
 
-/// A product with the common numbers of its sums multiplied into its own number, and 0·u where u exists.
+/// The shortest form of a product: with the common numbers of its sums multiplied into its own number or not, and a
+/// minus in front moved into one of its sums or not: (2√u + 2a)/2 = √u + a, −(b − a) = a − b. 0·u is 0 where u exists.
 fn product(store: &mut ExpressionStore, plain: ExprId, args: &[ExprId], case: &Under) -> Res<ExprId> {
     let Some(mut number) = store.number_value(args[0]).cloned() else {
         return Ok(plain);
@@ -241,26 +269,43 @@ fn product(store: &mut ExpressionStore, plain: ExprId, args: &[ExprId], case: &U
             Ok(plain)
         };
     }
+    let negative = number.num.is_negative();
     let mut factors = Vec::with_capacity(args.len());
     for a in &args[1..] {
         let inner = match store.node(*a).clone() {
             Node::Add(terms) => common_number(store, &terms)?,
             _ => None,
         };
-        match inner {
-            Some((c, rest)) => {
-                let next = r_multiply(&mut store.ctx, &number, &c)?;
-                // −(2k + 1/6) does not become −(12k + 1)/6.
-                if next.den > number.den {
-                    factors.push(*a);
-                } else {
-                    number = next;
-                    factors.push(rest);
-                }
+        let mut factor = *a;
+        if let Some((c, rest)) = inner {
+            let next = r_multiply(&mut store.ctx, &number, &c)?;
+            // 2πk + π/6 does not become (12πk + π)/6.
+            if next.den <= number.den {
+                (number, factor) = (next, rest);
             }
-            None => factors.push(*a),
         }
+        factors.push(factor);
     }
     factors.push(store.number(number)?);
-    store.mul(&factors)
+    let mut best = plain;
+    for list in [args, &factors] {
+        let whole = store.mul(list)?;
+        if shorter(store, whole, best)? {
+            best = whole;
+        }
+        for i in 0..list.len() {
+            if !negative || !matches!(store.node(list[i]), Node::Add(_)) {
+                continue;
+            }
+            let minus = store.integer(-1)?;
+            let mut turned = list.to_vec();
+            turned[i] = opened_by(store, minus, list[i])?;
+            let whole = store.mul(&turned)?;
+            let whole = store.neg(whole)?;
+            if shorter(store, whole, best)? {
+                best = whole;
+            }
+        }
+    }
+    Ok(best)
 }
