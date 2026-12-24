@@ -57,7 +57,7 @@ By step, at centre 0 and 512 bits:
 
 - **The size differences double at every step,** so the blocks shrink, and the needed products shrink with them.
 - **Both methods are needed:** one big product in the early steps, small sums in the late ones.
-- **Few products are needed at all:** 8 to 30% of them, if a sum skips the terms below its window.
+- **Few products are needed at all** if a sum skips the terms below its window: 8 to 30% of them on this curve, 43 to 51% on a dense random polynomial of the same degree.
 - The Mignotte polynomial has short blocks from the start: 2% in blocks of 64 or more.
 - With a tighter limit (2p) the shares fall, at centre 1 to 14% (128 bits) and 42% (512 bits) in blocks of 64 or more.
 

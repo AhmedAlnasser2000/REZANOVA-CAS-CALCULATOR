@@ -45,7 +45,7 @@ def tops(P, start):
 
 def block_lengths(t, p, H):
     """For each coefficient, the length of its block (greedy, after one common scaling of the whole part)."""
-    idx = np.arange(len(t)); ok = ~np.isnan(t); length = np.ones(len(t)); 
+    idx = np.arange(len(t)); ok = ~np.isnan(t); length = np.ones(len(t));
     if ok.sum() < 2: return length
     a, b = idx[ok][0], idx[ok][-1]; u = t - (t[b]-t[a])/(b-a)*idx
     start, high, low = a, u[a], u[a]
