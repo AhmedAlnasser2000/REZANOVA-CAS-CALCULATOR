@@ -19,7 +19,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { fastest, loadProblems, ratio, verdict } from './core-bench-core.mjs';
+import { fastest, loadProblems, marked, ratio, verdict } from './core-bench-core.mjs';
 import { buildEnv, requireTimingNode, root } from './wasm-builds.mjs';
 
 const CRATES = { equation: 'rezanova-equation-wasm', integration: 'rezanova-integration-wasm', bench: 'rezanova-bench' };
@@ -193,7 +193,7 @@ async function main() {
   const commit = alone ? head : git('rev-parse', `${o.base ?? git('merge-base', 'origin/main', 'HEAD')}^{commit}`);
   const dirty = git('status', '--porcelain', '--', 'crates') !== '';
   const here = dirty ? build(root, path.join(WORK, 'target-here'), 'this tree') : buildCommitted('HEAD', root, 'this tree');
-  const there = alone ? here : buildBase(commit);
+  const there = alone ? Object.fromEntries(Object.entries(here).map(([k, m]) => [k, marked(m)])) : buildBase(commit);
   if (!alone) {
     const equal = Object.keys(here).filter((k) => there[k]?.equals(here[k]));
     if (equal.length) console.log(`note: ${equal.join(', ')}: the same module in both builds`);

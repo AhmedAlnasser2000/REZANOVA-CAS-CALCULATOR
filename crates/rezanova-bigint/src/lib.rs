@@ -13,6 +13,7 @@ extern crate alloc;
 
 pub mod cost;
 mod division;
+pub mod fixed;
 mod float;
 mod gcd;
 mod limb;

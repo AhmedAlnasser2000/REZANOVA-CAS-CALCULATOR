@@ -23,19 +23,21 @@ pub(crate) enum Repr {
     Large { neg: bool, mag: Vec<Limb> },
 }
 
-/// A magnitude borrowed from a `BigInt`: inline digits for small values, a slice for large ones.
+/// A magnitude borrowed from a `BigInt`: inline digits for small values, a slice for large ones. A large magnitude is
+/// never empty, so an empty `large` means the inline digits count.
 pub(crate) struct Mag<'a> {
     inline: [Limb; 2],
     len: usize,
-    large: Option<&'a [Limb]>,
+    large: &'a [Limb],
 }
 
 impl Mag<'_> {
     #[inline]
     pub(crate) fn slice(&self) -> &[Limb] {
-        match self.large {
-            Some(s) => s,
-            None => &self.inline[..self.len],
+        if self.large.is_empty() {
+            &self.inline[..self.len]
+        } else {
+            self.large
         }
     }
 }
@@ -48,10 +50,17 @@ pub(crate) fn u64_digits(m: u64) -> ([Limb; 2], usize) {
     let mut len = 0;
     while x != 0 {
         out[len] = crate::limb::low_digit(x);
-        x = x.checked_shr(LIMB_BITS).unwrap_or(0);
+        // In two steps, because a shift by all 64 bits is not allowed.
+        x = (x >> (LIMB_BITS / 2)) >> (LIMB_BITS / 2);
         len += 1;
     }
     (out, len)
+}
+
+/// `|v|`.
+#[inline]
+fn magnitude(v: i64) -> u64 {
+    if v < 0 { 0u64.wrapping_sub(v as u64) } else { v as u64 }
 }
 
 /// The value of a magnitude of at most 64 bits.
@@ -62,7 +71,7 @@ pub(crate) fn mag_u64(mag: &[Limb]) -> Option<u64> {
     }
     let mut v: u64 = 0;
     for &d in mag.iter().rev() {
-        v = v.checked_shl(LIMB_BITS).unwrap_or(0) | crate::limb::to_u64(d);
+        v = ((v << (LIMB_BITS / 2)) << (LIMB_BITS / 2)) | crate::limb::to_u64(d);
     }
     Some(v)
 }
@@ -93,13 +102,13 @@ impl BigInt {
     pub(crate) fn parts(&self) -> (bool, Mag<'_>) {
         match &self.0 {
             Repr::Small(v) => {
-                let (inline, len) = u64_digits(v.unsigned_abs());
+                let (inline, len) = u64_digits(magnitude(*v));
                 (
                     *v < 0,
                     Mag {
                         inline,
                         len,
-                        large: None,
+                        large: &[],
                     },
                 )
             }
@@ -108,7 +117,7 @@ impl BigInt {
                 Mag {
                     inline: [0; 2],
                     len: 0,
-                    large: Some(mag),
+                    large: mag,
                 },
             ),
         }
@@ -173,7 +182,7 @@ impl BigInt {
     /// The number of bits of `|self|` (0 for zero).
     pub fn bit_len(&self) -> u64 {
         match &self.0 {
-            Repr::Small(v) => u64::from(64 - v.unsigned_abs().leading_zeros()),
+            Repr::Small(v) => u64::from(64 - magnitude(*v).leading_zeros()),
             Repr::Large { mag, .. } => nat::bit_len(mag),
         }
     }
@@ -182,7 +191,11 @@ impl BigInt {
     pub fn trailing_zeros(&self) -> Option<u64> {
         match &self.0 {
             Repr::Small(0) => None,
-            Repr::Small(v) => Some(u64::from(v.trailing_zeros())),
+            Repr::Small(v) => {
+                let m = magnitude(*v);
+                // The lowest set bit alone, counted from the top.
+                Some(u64::from(63 - (m & 0u64.wrapping_sub(m)).leading_zeros()))
+            }
             Repr::Large { mag, .. } => Some(nat::trailing_zeros(mag)),
         }
     }
