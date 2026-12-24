@@ -91,10 +91,36 @@ Date: 2026-12-24. The review is in `gemini-review.md`, its handoff in `gemini-ha
 
 ## 9. Literature
 
-Gemini quoted everything from memory. None of it could be opened here: ScienceDirect answers 403 (a bot check), the network rules block the authors' pages, ACM and NIST, and arXiv has no copy. **No decision above rests on these papers;** each was computed or run.
+Gemini quoted everything from memory. The first two papers were blocked here, and the owner brought them on 2026-12-24. Both were read in full.
 
-| Source | Use |
+### 9.1 Dolzmann and Sturm, "Simplification of quantifier-free formulae over ordered fields", Journal of Symbolic Computation 24, 1997, 209–231
+
+It is about conditions on polynomials over ℝ, as in our lists of cases. It says nothing about ℂ, about divisions, or about expressions without a value: its conditions hold polynomials only.
+
+| What it says | For us |
 |---|---|
-| A. Dolzmann, T. Sturm, "Simplification of quantifier-free formulae over ordered fields", Journal of Symbolic Computation 24, 1997 | Useful for Part 2: which conditions to drop, and in which order, so that the result does not depend on the order of the input |
-| J. Carette, "Understanding expression simplification", ISSAC 2004 | Useful for the count. Gemini's formula could not be confirmed as Carette's |
-| Corless, Davenport, Jeffrey, Watt 2000; Kahan 1987; Cooper 1972 | Not needed for this gate |
+| p·q² > 0 exactly when p > 0 and q ≠ 0, and the five like it (Proposition 3.1) | Confirms Gemini's rules for squares |
+| Other conditions may be reduced by the case's equations (Proposition 4.1) | Confirms Part 2. The reduction only adds multiples of the equation, so it never divides |
+| "A reduced term can be less simple than the original one" (§4.3) | **New rule:** an equation goes into another condition only when that gets shorter |
+| Assumptions simplify a condition and are not shown again (the "theory", §2) | What the engine does already |
+| Simplifying twice must change nothing more (§2, §5.1) | **New test** |
+| Contracting conditions on the same expression does not depend on the order (§4.2). With products it does, and this is left open (§4.5) | **Gemini's claim is too strong.** Dropping what follows from the rest depends on the order in our lists too, see below |
+| x ≥ 0 and x ≠ 0 become x > 0 (Table 1). a² + b² = 0 becomes a = 0 and b = 0 (§3.3) | Right, but none of our 1,218 cases has either. Not built |
+| Joining (ϕ and t = 0) or (ϕ and t < 0) or (ϕ and t > 0) into ϕ (§7.2) | For W5, where cases are joined |
+
+**The order matters on our own lists.** Dropping from the first condition or from the last gives different lists in 33 of 1,218 cases, of 15 kinds. For (z − a)/(z + b) = c it leaves "c = 1 and a + b ≠ 0" or "c = 1 and a + bc ≠ 0". **New rule:** the longest condition is tried first.
+
+### 9.2 Carette, "Understanding expression simplification", ISSAC 2004
+
+It defines "simpler": the same meaning in every place, and a shorter description. The description also counts the theory that is needed to read the expression.
+
+| What it says | For us |
+|---|---|
+| Any length may be used if a part is always shorter than the whole (§4) | Both counts we compared are allowed |
+| Gemini's formula, letters twice and numbers and signs once | **Not in the paper.** The formula is Gemini's own |
+| For short expressions "simpler" is not stable: small differences in length mean nothing (§4) | The paper cannot choose between gm − am and m(g − a). That is a matter of taste, and the owner chose |
+| "The same meaning in every context" (Definition 1) | Fits the proof in the design's §4 |
+
+### 9.3 Not needed for this gate
+
+Corless, Davenport, Jeffrey and Watt 2000; Kahan 1987; Cooper 1972.

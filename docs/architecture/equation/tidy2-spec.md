@@ -78,9 +78,9 @@ The checker never calls the tidying code.
 - **Done when:** the circle, the square and the square inequality of the benchmark have their short form.
 
 **Part 2. Tidy cases**
-- A case's own equation goes into its other conditions and values, when it gives a letter a number (q = 0) or a simpler expression (E = ghm). It is never solved by a new division such as m = E/(gh).
+- A case's own equation goes into its other conditions and values, when it gives a letter a number (q = 0) or a simpler expression (E = ghm). It is never solved by a new division such as m = E/(gh), and it is used only where the other condition or value gets shorter.
 - The condition that an expression has a value (kT ≠ 0) stays when the expression itself goes away.
-- Cases that can never hold are removed, and so are conditions the others already imply. "Conditions used" is shortened the same way (kT ≠ 0 where k > 0 and T > 0).
+- Cases that can never hold are removed, and so are conditions the others already imply. "Conditions used" is shortened the same way (kT ≠ 0 where k > 0 and T > 0). The longest condition is tried first, so the result does not depend on the order: today the order would change 33 of 1,218 cases.
 - This was planned for after W3 because it needed a costly method. EQUATION-CHECK1's prover made it cheap: all 370 lists of cases took under a second, solving included.
 - **Done when:** the 8 "weaker form" problems read as in §3, and no recorded list holds an impossible case that the prover can see.
 
@@ -141,7 +141,7 @@ The full tables with every condition, over ℝ and ℂ, are in the handoff (§3.
 - **Wrong answers never proven:** the 4,644 changed answers of EQUATION-CHECK1, and new ones for every line of the table: a branch left out, a wrong side condition, k starting one too early or too late, a value added.
 - **Gemini's cases:** its 18 test problems, its wrong answers and its wrong tidied lists. Today some are refused only because the solver runs again; the table must refuse them by itself.
 - **Tidying never changes an answer:** old and new are compared at exact values inside every case of every recorded problem, beside the proof.
-- **Fixed rule:** the same problem gives the same text every time, and with its letters renamed the same form.
+- **Fixed rule:** the same problem gives the same text every time, and with its letters renamed the same form. Tidying a tidied answer changes nothing.
 - **Never slower without saying so:** tidying has its own work limit, set from measurements. When it runs out, the untidied answer is shown.
 - **Large answers:** the 8 problems, and one just above the new limit.
 - Deliberate breaks of each rule, as in EQUATION-CHECK1.
@@ -163,4 +163,5 @@ The full tables with every condition, over ℝ and ℂ, are in the handoff (§3.
 - Large answers: the measurements of EQUATION-CHECK1's [first handoff](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/gemini-handoff.md) (§3.3) and [evaluation](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation.md) (§4).
 - The tables: about 1.1 million values and 397 random nested problems, with no error in a line (handoff §3.9). The test programs were temporary.
 - The review's points: [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md), with what was run for each.
+- Papers read for the rules: Dolzmann and Sturm 1997, and Carette 2004 (evaluation §9).
 - Rules and safety: [SIMPLIFY-DESIGN1](simplify-design1-spec.md) §4.1, §4.2 and §5, tier S1 with parts of S2 and one rule of S3. The table: [Gemini's second review](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/gemini-review-2.md), question 5, as evaluated.
