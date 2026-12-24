@@ -173,3 +173,137 @@ pub fn cmp(a: &BigInt, b: &BigInt) -> Cost {
         words: 0,
     }
 }
+
+/// Why a [`Meter`] refused a charge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Stop {
+    /// The work left does not cover the step.
+    Work,
+    /// The memory left does not cover the step.
+    Memory,
+}
+
+/// Takes each charge before the step it pays for, so a refused step never starts.
+pub trait Meter {
+    /// Accepts the cost, or refuses it: then the caller must not run the step, and nothing was taken.
+    ///
+    /// # Errors
+    /// The amount that is short.
+    fn charge(&mut self, cost: Cost) -> Result<(), Stop>;
+}
+
+impl<M: Meter + ?Sized> Meter for &mut M {
+    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
+        (**self).charge(cost)
+    }
+}
+
+/// A meter that accepts every charge and records nothing.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Unmetered;
+
+impl Meter for Unmetered {
+    fn charge(&mut self, _cost: Cost) -> Result<(), Stop> {
+        Ok(())
+    }
+}
+
+/// A meter that accepts every charge and adds it up. A total stops at `u64::MAX`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Counting {
+    /// The work charged so far.
+    pub work: u64,
+    /// The words charged so far.
+    pub words: u64,
+}
+
+impl Meter for Counting {
+    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
+        self.work = self.work.saturating_add(cost.work);
+        self.words = self.words.saturating_add(cost.words);
+        Ok(())
+    }
+}
+
+/// A meter that accepts charges while both amounts cover them. When both are short, the refusal names the work.
+#[derive(Clone, Copy, Debug)]
+pub struct Budget {
+    /// The work still available.
+    pub work_left: u64,
+    /// The words still available.
+    pub words_left: u64,
+}
+
+impl Meter for Budget {
+    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
+        let work_left = self.work_left.checked_sub(cost.work).ok_or(Stop::Work)?;
+        let words_left = self.words_left.checked_sub(cost.words).ok_or(Stop::Memory)?;
+        self.work_left = work_left;
+        self.words_left = words_left;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn cost(work: u64, words: u64) -> Cost {
+        Cost { work, words }
+    }
+
+    #[test]
+    fn a_budget_takes_a_charge_whole_or_not_at_all() {
+        let mut budget = Budget {
+            work_left: 5,
+            words_left: 10,
+        };
+        assert_eq!(budget.charge(cost(6, 1)), Err(Stop::Work));
+        assert_eq!(budget.charge(cost(1, 11)), Err(Stop::Memory));
+        assert_eq!(
+            budget.charge(cost(6, 11)),
+            Err(Stop::Work),
+            "short of both: the work is named"
+        );
+        assert_eq!((budget.work_left, budget.words_left), (5, 10));
+        assert_eq!(budget.charge(cost(5, 1)), Ok(()));
+        assert_eq!((budget.work_left, budget.words_left), (0, 9));
+        assert_eq!(budget.charge(cost(0, 9)), Ok(()));
+        assert_eq!(budget.charge(cost(0, 0)), Ok(()));
+    }
+
+    #[test]
+    fn counting_adds_up_and_stops_at_the_top() {
+        let mut meter = Counting::default();
+        assert_eq!(meter.charge(cost(3, 1)), Ok(()));
+        assert_eq!(meter.charge(cost(8, 2)), Ok(()));
+        assert_eq!((meter.work, meter.words), (11, 3));
+        assert_eq!(meter.charge(cost(u64::MAX, u64::MAX)), Ok(()));
+        assert_eq!((meter.work, meter.words), (u64::MAX, u64::MAX));
+        assert_eq!(Unmetered.charge(cost(u64::MAX, u64::MAX)), Ok(()));
+    }
+
+    /// A function can pass its caller's meter on, by reference or as a trait object.
+    #[test]
+    fn a_borrowed_meter_is_a_meter() {
+        fn twice(mut meter: impl Meter) -> Result<(), Stop> {
+            meter.charge(cost(2, 1))?;
+            meter.charge(cost(2, 1))
+        }
+        let mut counting = Counting::default();
+        twice(&mut counting).unwrap();
+        let object: &mut dyn Meter = &mut counting;
+        twice(object).unwrap();
+        assert_eq!((counting.work, counting.words), (8, 4));
+        let mut short = Budget {
+            work_left: 3,
+            words_left: 9,
+        };
+        assert_eq!(twice(&mut short), Err(Stop::Work));
+        assert_eq!(
+            (short.work_left, short.words_left),
+            (1, 8),
+            "the first step was paid for"
+        );
+    }
+}
