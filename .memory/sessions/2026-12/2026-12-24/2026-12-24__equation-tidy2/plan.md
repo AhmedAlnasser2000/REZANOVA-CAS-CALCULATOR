@@ -122,9 +122,18 @@
 - [x] One list of every changed answer, old beside new, with counts by kind, as a file and a page for the owner (2026-12-24, private page "Tidy answers list"). 180 of 1,777 recorded answers change: 53 are written with i, 47 have shorter values, 29 fewer cases (132 → 74), 26 shorter conditions, and in 25 only the order differs. 22 benchmark grades are proposed as "pass" (18 from "weaker form"). The owner approved it: "approved, do the steady order first, ask me where needed".
 - [x] One order for the terms of a sum ("Textbook, pairs match"): `rezanova-display/src/printer/order.rs`, with tests that turn every sum around; 19 planted mistakes, all caught. It changes 329 recorded answers beyond the first list (434 of 1,777 with both). One more rule for values came out of reading them: powers of sums are multiplied out where that is shorter ((2a + 1)² − 4(a² + a + 1) is −3), in the tidying and in the comparison.
 - [x] A second list with only these changes, for the owner (private page "Term order list"): 370 different lines, and four more benchmark grades that stay "pass".
-- [ ] The owner's word on it. **Nothing is recorded before the owner agrees.** **Nothing is recorded before the owner agrees.**
-- [ ] Then: `responses.tsv`, the benchmark's grades and pins, the Guide's articles on cases and on verification with examples run on the real engine, browser tests and pictures at desktop and narrow width.
-- [ ] The full checks for the crate, both WebAssembly builds, the affected unit and page tests, the static gates. Records.
+- [x] The owner's word on it: "Yes approved" (2026-12-24). Nothing was recorded before it.
+- [x] The panel "Conditions used" was missing from both lists: 147 sets of conditions, found when every changed text was compared with the lists. Added to the second page (rows 371 to 517) and shown before anything was recorded. Owner: "Record them too (Recommended)".
+- [x] The records (`1ce9af1a`): 1,549 of the 5,695 lines of `responses.tsv` change. Each of the 851 changed texts and 137 changed statuses (all from tested to proven) is on an approved list. 18 benchmark grades go from weaker form to pass (256 of 377 pass, 238 before), 24 benchmark problems hold the approved text, and four pinned proofs go from tested to proven. The recorded work grows by 0.28 %, the memory requested by 16 %. Two lines (L1257 over ℂ) keep V8's own digits, as before.
+- [x] The Guide: the articles on cases, on proof and on checks in "Equation", a new section on how an answer is written (`answer/order`), the control list, and examples run on the real engine, one of them still only "Tested".
+- [x] Browser tests at desktop width and at 390 px (`e2e/new-equation-tidy.spec.ts`), and the older ones that named an old text.
+- [x] The checks on the final code, all passed:
+  - 538 library tests of Equation and 10 of the printer; format, and lints for 64-bit digits, 32-bit digits and both WebAssembly builds.
+  - Every recorded lane natively with 64-bit and with 32-bit digits, and again in both WebAssembly builds (5,695 responses, and 292 benchmark cases against their grades).
+  - All 5,695 responses through the app's own loader and result validator, in both builds.
+  - 168 affected unit tests, 126 affected page tests (Notebook's own suites left out), and the browser tests of Equation, the Guide, offline use and the security policy.
+  - The static gates: file sizes, licences, Rust policy, dead code, compartments, memory protocol.
+  - Not run here: the full suites, which run in the pull request's CI, and the parked slow runs.
 
 ## Task 5. Large answers (second pull request)
 

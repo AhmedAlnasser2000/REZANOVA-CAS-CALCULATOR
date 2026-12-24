@@ -29,4 +29,6 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Task 4: a quotient is made shorter once more after its letters cancel (`e6bf0219`)
 - Task 4: the list is with the owner (`a2fd61c7`, records only)
 - Task 4: one order for the terms of a sum, and powers of sums multiplied out where that is shorter (`ad2b31c7`)
-- Task 4: the second list is with the owner (this commit, records only)
+- Task 4: the second list is with the owner (`d89ee399`, records only)
+- Task 4: the approved answers, grades and conditions recorded, the Guide, browser tests (`1ce9af1a`)
+- Task 4 closed: the results of the checks, the decisions and the open questions (this commit, records only)

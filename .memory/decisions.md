@@ -5059,3 +5059,5 @@
   - **The design is approved** (owner, 2026-12-24: "Yes approved"), after two papers the owner brought. Plan: `plan.md` in the gate's dossier.
   - **The first list is approved** (owner, 2026-12-24: "approved, do the steady order first, ask me where needed"): 180 of 1,777 recorded answers and 22 benchmark grades, all "pass". They are recorded together with the new order, so that the answers change once.
   - **The order of terms:** "Textbook, pairs match (Recommended)". Letters, numbers, π, roots, 2πk, then i; the two answers of a ± pair read the same up to the sign, so an answer may begin with a minus. Not chosen: "Textbook, positive first" and "Powers first everywhere".
+  - **The second list is approved** (owner, 2026-12-24: "Yes approved"): 370 lines that read differently because of the order.
+  - **"Conditions used":** "Record them too (Recommended)". 147 sets of conditions in that panel are shorter or in the new order. They had been left out of both lists and were shown to the owner before anything was recorded.
