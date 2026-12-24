@@ -13,7 +13,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Date: 2026-12-24. **Draft, not sent yet.** The owner decided it the same day ("Reword, prove in N1"): the bigint session makes the change and measures its speed, and the numerics session proves the result before gate N1 closes.
+Date: 2026-12-24. **Sent the same day.** The owner decided it the same day ("Reword, prove in N1"): the bigint session makes the change and measures its speed, and the numerics session proves the result before gate N1 closes.
 
 ## 1. Why
 
