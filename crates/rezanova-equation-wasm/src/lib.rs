@@ -94,6 +94,12 @@ unsafe impl GlobalAlloc for Watched {
     }
 }
 
+/// In WebAssembly small blocks come from the pool (CORE-ALLOC1). It returns null only when `Watched` does, so a
+/// failure is always recorded. Native test builds have threads and keep the system allocator.
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOCATOR: rezanova_alloc::Pool<Watched> = rezanova_alloc::Pool::new(Watched);
+#[cfg(not(target_arch = "wasm32"))]
 #[global_allocator]
 static ALLOCATOR: Watched = Watched;
 
@@ -261,6 +267,16 @@ pub unsafe extern "C" fn req_test(ptr: *const u8, len: usize) -> u32 {
                 let mut block = Vec::<u8>::with_capacity(1 << 20);
                 block.resize(1 << 20, 1);
                 hoard.push(block);
+            }
+        }
+        // Small blocks come from the pool (CORE-ALLOC1), so running out of them is its own path.
+        b"small-memory" => {
+            let mut last: Option<Box<(u64, [u32; 8], *mut u8)>> = None;
+            loop {
+                let below = last
+                    .take()
+                    .map_or(std::ptr::null_mut(), |b| Box::into_raw(b).cast::<u8>());
+                last = Some(Box::new((1, [2; 8], std::hint::black_box(below))));
             }
         }
         b"panic" => panic!("a deliberate crash (harness)"),

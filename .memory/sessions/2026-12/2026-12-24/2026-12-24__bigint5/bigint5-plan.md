@@ -14,7 +14,9 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Status: **approved by the owner, 2026-12-24, Part B included.** Kind: `backend`. Starts after CORE-BENCH1 is merged. Its own pull request.
+Status: **approved by the owner, 2026-12-24, Part B included; moved after CORE-ALLOC1 the same day** ("Allocator first"). Kind: `backend`. Its own pull request.
+
+**The table below is out of date for real problems.** With the core benchmark the prototypes gave about 1.0× on typed problems and 1.04× on heavy Equation ones (`prototypes.md`). Every part is measured again on top of CORE-ALLOC1, and only the parts that still pay are kept.
 
 **Goal:** make `rezanova-bigint` faster where real problems spend their time, without changing any result, interface or cost figure.
 

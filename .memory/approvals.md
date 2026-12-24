@@ -227,3 +227,23 @@
   source: chat-2026-12-24-bigint-session
   canonical_targets: .memory/decisions.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__core-bench1/
   notes: "commit and push to your branch freely, ask before pull requests. ask me also where needed". It covers this session's own branch (`claude/zen-keller-ydb5is` and its later gate branches), not `main`, and replaces "asked before each commit" in the plans' approval above.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: CORE-ALLOC1 (a small-block allocator) comes before BIGINT5, in one small shared crate owned by the bigint session. The crate may use `unsafe`. The design itself is not approved yet.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/decisions.md; docs/architecture/bigint/bigint-roadmap.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__core-alloc1/
+  notes: Two dialog answers, "Allocator first" and "One small shared crate". The second question said that an allocator cannot be written without `unsafe`.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: The CORE-ALLOC1 plan is approved and building starts - the shared crate `rezanova-alloc` (simple free lists with the review's sizes) and the engines' warm-up solve, in one pull request.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__core-alloc1/core-alloc1-plan.md; docs/architecture/bigint/bigint-roadmap.md
+  notes: "Yes approved and start building"; earlier the same day "Option 1 and in the same pr not a separate one" for the warm-up.

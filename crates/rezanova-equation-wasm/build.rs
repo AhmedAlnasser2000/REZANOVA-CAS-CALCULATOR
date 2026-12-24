@@ -7,6 +7,8 @@
 //! (PORT2b, spec §6).
 
 const SOURCES: &[&str] = &[
+    "rezanova-alloc/Cargo.toml",
+    "rezanova-alloc/src",
     "rezanova-bigint/Cargo.toml",
     "rezanova-bigint/src",
     "rezanova-contract/Cargo.toml",

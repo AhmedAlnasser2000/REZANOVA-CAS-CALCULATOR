@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { runIntegrationJob } from '../../lib/calculus/new-integration/runtime';
+import { warmIntegrationEngine } from '../../lib/calculus/new-integration/engine-pool';
 import { integrationError } from '../../lib/calculus/new-integration/error';
 import type { IntegrationDraft, IntegrationResponse, IntegrationPreview } from '../../lib/calculus/new-integration/types';
 import { loadIntegrationDrafts, readIntegrationDraft, readFormulaView, saveIntegrationDrafts, type FormulaView } from './new-integration-drafts';
@@ -22,6 +23,9 @@ export function useNewIntegrationRuntime(workspaces: ReturnType<typeof useWorksp
       ...(v[id]?.preview&&!v[id].unchecked&&!v[id].verificationFailure?{unchecked:'cancelled'}:{}),
       ...(v[id]?.phase==='exporting'&&v[id]?.response?{response:{...v[id].response!,exportUnavailable:'Saved-file preparation was stopped.'}}:{})}}));
   }, []);
+  // The Rust engine loads while an Integration tab is open, so the first run does not wait for it (CORE-ALLOC1).
+  const hasIntegrationTab = workspaces.workspaceInstances.some(v => v.workspaceKind === 'new-integration');
+  useEffect(() => { if (hasIntegrationTab) warmIntegrationEngine(); }, [hasIntegrationTab]);
   const create = useCallback((draft: IntegrationDraft, title = 'New Integration') => current.current.createNewIntegrationTabs([{title, state: {...draft, formulaView: 'compact'}}])[0], []);
   const openDraft = useCallback((source?: string) => {
     if (!enteredRef.current) {
