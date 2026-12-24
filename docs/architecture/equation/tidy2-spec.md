@@ -1,6 +1,6 @@
 # EQUATION-TIDY2: tidier answers, and a proof that nothing is missing
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24. Parts 1 to 4 are built, and the owner approved every changed answer the same day; Part 5 (large answers) is the second pull request.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24. Parts 1 to 4 are merged (PR 164); Part 5 (large answers) is the second pull request, being planned.** Gemini's outside review is in this design ([handoff](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-handoff.md), [review](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/gemini-review.md), [evaluation](../../../.memory/sessions/2026-12/2026-12-24/2026-12-24__equation-tidy2/review-evaluation.md)). It is the second Equation gate before W3 ([roadmap](equation-phase2-roadmap.md)). EQUATION-CHECK2 is folded into it (owner, 2026-12-24).
 
 ## Attribution
 - primary_agent: claude

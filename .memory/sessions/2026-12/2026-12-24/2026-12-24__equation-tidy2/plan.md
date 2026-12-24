@@ -138,4 +138,22 @@
 
 ## Task 5. Large answers (second pull request)
 
-Planned in detail when the first pull request is merged: `limits.rs` and `limits.ts` (an own limit for showing), each polynomial once in the document, the message for an answer that is still too large, and the page with 64 roots.
+Being planned (the first pull request is merged). The owner's decisions are in `decisions.md`: today's limit stays, very long polynomials are folded, and Show never freezes the page.
+
+**Measured with the limit off, on the engine of `ad828ed1`** (values are what the limit counts, 10,000 today; "once" is a simulation):
+
+| Problem | Roots | Polynomials | Values | Once | Bytes | Once |
+|---|---|---|---|---|---|---|
+| S₆ (degree 64) | 64 | 1 | 17,246 | 1,249 | 337,504 | 17,341 |
+| Katsura-5 | 84 | 6 | 21,515 | 1,996 | 395,068 | 28,248 |
+| Katsura-6 | 190 | 14 | 77,622 | 4,465 | 1,987,267 | 74,511 |
+| Chandrasekhar-5 | 80 | 5 | 11,634 | 1,325 | 321,315 | 23,915 |
+| Chandrasekhar-6 | 192 | 6 | 52,336 | 3,005 | 2,254,299 | 66,913 |
+| Chandrasekhar-7 | 448 | 7 | 236,654 | 6,845 | 18,682,689 | 218,494 |
+| Bacillus | 120 | 10 | 44,893 | 2,874 | 3,129,056 | 141,173 |
+
+- **Katsura-7** stops at the work limit after its preview, while the answer is written and read back. Expected to pass once each polynomial is read once; not measured.
+- **The rows are not bounded today.** The three styles of Chandrasekhar-7 are 97 MB of text, and d1, which is shown today, has 9.8 MB.
+- **The page** (Chromium, from delivery to drawn): S₆ 4.4 s, Katsura-5 5.6 s, Katsura-6 20.4 s; with each polynomial written once 0.6 s, 0.8 s, 1.6 s. Chandrasekhar-7 takes 4.3 s that way, and 1.4 s with long polynomials folded.
+- **Recorded answers that repeat a polynomial in their text:** 49; 3 with one longer than 40 characters.
+- **Also in this task:** `test:affected` must select the tests that use the built engine when a Rust crate changes.

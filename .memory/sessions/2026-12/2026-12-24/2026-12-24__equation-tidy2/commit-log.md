@@ -33,4 +33,5 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Task 4: the approved answers, grades and conditions recorded, the Guide, browser tests (`1ce9af1a`)
 - Task 4 closed: the results of the checks, the decisions and the open questions (`477eac13`, records only)
 - Main merged in (`20193697`), and the checks after it (`3833783b`, records only)
-- The first pull request is opened at the owner's word (this commit, records only)
+- The first pull request is opened at the owner's word (`ad828ed1`, records only); merged by the owner as PR 164 (`1aa2f50d`)
+- After the merge: two golden texts in the new order (`claude/equation-tidy2-golden`)

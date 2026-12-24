@@ -5061,6 +5061,10 @@
   - **The order of terms:** "Textbook, pairs match (Recommended)". Letters, numbers, π, roots, 2πk, then i; the two answers of a ± pair read the same up to the sign, so an answer may begin with a minus. Not chosen: "Textbook, positive first" and "Powers first everywhere".
   - **The second list is approved** (owner, 2026-12-24: "Yes approved"): 370 lines that read differently because of the order.
   - **"Conditions used":** "Record them too (Recommended)". 147 sets of conditions in that panel are shorter or in the new order. They had been left out of both lists and were shown to the owner before anything was recorded.
+  - **Part 5, after the measurements** (owner, 2026-12-24, by dialog):
+    - **Size limit:** "Keep today's limit (Recommended)", in place of the design's own higher limit for Equation. Each polynomial stored once brings the known problems under it. If Katsura-7 needs more, the session comes back with its numbers.
+    - **Very long polynomials** (over about 300 characters): folded, with Show. "when revealing we shouldn't let the screen freeze the app while showing a loading sign in the chip so user doesn't think something crashed".
+    - **How a shared polynomial is shown:** open. The owner asked for a mock and an explanation (private page "Polynomial names mock").
 - 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES-STUDY: the study of six reference tools, an outside review, and the owner's decisions for `rezanova-primes`. The roadmap follows.
   - **The study**, at the owner's word ("Study then review"):
     - PARI/GP 2.19.1, YAFU 3.1.9, FLINT (development head), GMP-ECM 7.0.5, primecount 9.1 and primesieve 13.0 were built and run live, and their sources read, for notes only;
