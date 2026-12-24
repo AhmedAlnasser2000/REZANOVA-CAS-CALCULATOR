@@ -122,16 +122,46 @@ A polynomial product can also be done by packing each polynomial into one large 
 
 At 871 coefficients of 512 bits: 269 ms by small products, 11.7 ms by one big product.
 
-**The catch:** the coefficients of the real polynomials can differ in size by up to about 10¹² bits, so they must be cut into blocks of similar size, and each pair of blocks is one product (Johansson 2017). **We do not know the real block lengths.** The 18 benchmark polynomials are on the owner's computer and have not been looked at for this.
+**The catch:** the coefficients of the real polynomials can differ in size by up to about 10¹² bits, so they must be cut into blocks of similar size, and each pair of blocks is one product (Johansson 2017). The 18 real benchmark polynomials are on the owner's computer and have not been looked at for this. The numerics session made one of the same kind (the discriminant of a random curve of degree 30: degree 870, 715 bits) and counted, for all 23 Graeffe steps, the products that reach the window of their sum. A block is a run of coefficients within 3p + 512 bits of each other after one common scaling:
 
-### 5.3 Today's app gains almost nothing
+| 23 Graeffe steps, a curve discriminant of degree 870 | Products needed | In blocks of 64 or more | In blocks of 128 or more |
+|---|---|---|---|
+| Centre 0, 128 bits | 0.96 million | 86% | 85% |
+| Centre 0, 512 bits | 1.33 million | 86% | 85% |
+| Centre 1, 128 bits | 0.36 million | 55% | 47% |
+| Centre 1, 512 bits | 0.73 million | 67% | 58% |
+
+The size differences double at every step. In steps 1 to 4 all products lie in blocks of 128 or more, in steps 13 to 23 none. So both methods seem to be needed: one big product early, small sums late. Its estimate for one pass, with big products for blocks of 64 or more and small sums for the rest: 12.2 ms with today's `BigInt` against 1.6 ms with variant A at 128 bits; 59.6 against 30.4 ms at 512 bits.
+
+### 5.3 Sums with exponents
+
+The terms of a real sum are a·b·2ᵉ. Nanoseconds per product, e from 0 to 190 and known only at run time:
+
+| Words | No exponents (variant A) | Whole words: operands one word longer, word offset per term | Bit shift per term, on the product | Bit shift per term, on one operand |
+|---|---|---|---|---|
+| 1 | 3.7 | 13.1 | **12.5** | 13.6 |
+| 2 | 13.2 | 29.9 | 27.8 | **27.2** |
+| 3 | 32.2 | 49.9 | 47.8 | **46.7** |
+| 4 | 45.3 | 75.6 | 74.2 | **69.6** |
+| 6 | 94.0 | 148.6 | **132.6** | 139.9 |
+| 8 | 186.2 | 256.7 | **243.8** | 252.4 |
+
+A bit shift for each term is as fast as whole-word alignment or up to 9% faster.
+
+### 5.4 Today's app gains almost nothing
 
 After the allocator, memory work inside the big-integer crate is at most about 4% of the time of Equation and Integration. So we do not plan to store larger values inline in `BigInt` itself, which you suggested as the first step after the allocator. A value of up to 96 bits would fit in today's 16 bytes, as you said.
 
 ## 6. The draft design
 
 - **A public type for unsigned magnitudes:** `Fixed<const W: usize>`, W logical 64-bit words, opaque. Sign and exponent stay with the caller.
-- **In memory:** `[[Limb; PER_WORD]; W]`, read as one slice with `as_flattened`: 32-bit digits in WebAssembly, 64-bit natively. Results never depend on that. (Stable Rust does not allow `[u32; 2 * W]` for a generic W.)
+- **In memory: open.** 32-bit digits in WebAssembly, 64-bit natively; results never depend on that. Stable Rust does not allow `[u32; 2 * W]` for a generic W. The code will be proved with Lean through Aeneas, which reads const generics, arrays of arrays by index and `const { assert!(..) }`, but has no model of `as_flattened` and refuses `iter_mut().enumerate()`. The choices:
+  1. `[[u32; 2]; W]` read by two indexes: provable, but 1.4 to 1.5 times slower from 4 words;
+  2. the same with `as_flattened`: fast, but the proof must trust that function;
+  3. generic in the number of digits, with one name per size in words: fast and provable, but the number of digits differs between builds;
+  4. one type per size from a macro: fast and provable, more code.
+
+  We lean to 3.
 - **Operations without allocation:** add and subtract with the carry returned, compare, bit length, trailing zeros, shifts with "was any lost bit set?", `mul` (W × M words into W + M, checked at compile time), `add_mul` and `sub_mul` into a wider accumulator, conversions. Later: quotient with remainder and floor square root, up to 16 words by 8.
 - **A shared work meter first:** a trait `charge(&mut self, cost) -> Result<(), Stop>`, called before each operation, so that three crates do not each keep their own.
 
@@ -157,25 +187,25 @@ After the allocator, memory work inside the big-integer crate is at most about 4
 
 | # | Decision | Our proposal |
 |---|---|---|
-| D1 | Build the type now, or first measure how the real polynomials fall into blocks? | Measure first |
+| D1 | Build the type now, or first measure how the real polynomials fall into blocks? | Build it; the count above says both methods are needed |
 | D2 | How much goes into the first version? | Only what sums of products need; division and square root later |
 | D3 | Also an in-place `add_mul` for `BigInt` itself? | No: slower than the fixed type at every size |
-| D4 | Must this code be machine-checked too? | Ask the numerics session what its tool can handle before fixing the interface |
+| D4 | How is the storage written, so that it is generic, fast and provable? | Choice 3 above |
 | D5 | The meter first, in the same pull request? | Yes |
 
 ## 9. Questions
 
 1. **The right problem?** Given section 5.2, is a fixed-size type still worth building for Graeffe iterations on polynomials of degree up to 900 with midpoints of 64 to 512 bits? What do Arb and FLINT do today for this case, and from which lengths and precisions?
-2. **Uneven coefficients.** How are blocks chosen well when exponents vary a lot (Johansson 2017, or something newer)? For typical polynomials whose roots are being isolated, how long are the blocks usually? Can a scaling x → 2ᵏ·x, or one per block, make them longer, and at what cost in the error bounds?
+2. **Uneven coefficients.** How are blocks chosen well when exponents vary a lot (Johansson 2017, or something newer)? For typical polynomials whose roots are being isolated, how long are the blocks usually? Is the count in section 5.2 plausible for discriminants of plane curves, and is "within 3p + 512 bits" a sensible limit for a block? Can a scaling x → 2ᵏ·x, or one per block, make blocks longer, and at what cost in the error bounds?
 3. **Squaring.** P(x)·P(−x) = E(x²)² − x²·O(x²)², with E and O the even and odd parts. That needs two squarings of half the degree instead of one product. Does it move the crossover for either method?
 4. **The error bounds.** With balls, the radii need a product of their own. Is a rounded-up radius product in floating point (`f64` with an outward margin) sound and standard here, or should it be exact integers too?
 5. **The kernel.** Is variant A the best we can do on wasm32 without wide multiplication? Would Comba (column by column with a three-word accumulator), a 29- or 30-bit digit with late carries, or operand scanning with two accumulators beat it at 2, 4 and 8 words? Why was our SIMD version slower, and what would a good one look like?
 6. **Variant C at 3 words** is 1.5× faster than A, but slower at 2, 4 and 6. Is that likely real (how the compiler unrolls), or a trap of our measurement?
 7. **Code size.** Generic sizes multiply code. Which is better in WebAssembly: one copy per size, a few sizes (2, 4, 8 words), or one loop with a length and storage of fixed capacity?
 8. **Subtraction.** Sums contain terms of both signs. Two accumulators (plus and minus) and one subtraction at the end, two's complement, or columns of signed `i64`?
-9. **A window.** Terms whose lowest bits lie below the working precision are cut off. Should the accumulator take a product with a bit shift (`acc += a·b·2ᵏ`, k in bits), or only whole-word offsets with the shift done once at the end?
+9. **A window.** Terms whose lowest bits lie below the working precision are cut off. Section 5.3 found no gain in whole-word offsets, so the accumulator would take a bit shift for each term (`acc += a·b·2ᵏ`). Do you agree, or is there a better way to handle exponents in such sums?
 10. **The interface.** What will we regret in `Fixed<const W>` with `mul` checked at compile time? Look at experience with `crypto-bigint`, `ruint`, `ethnum` or similar crates (we may study them, not use them).
-11. **Proof tools.** Which parts of such code do Aeneas or hax with Lean, Rocq or F* handle today: const generics, arrays of arrays, `as_flattened`, slices, iterators? What should we avoid in the code to keep it provable?
+11. **Storage and proofs.** Which of the four choices in section 6 is best, or is there a fifth? Is there a form that LLVM turns into the same code as a flat array in WebAssembly, and that Aeneas reads?
 12. **The fraction proof** in section 4.2: is it complete? Is there any case, such as zero, one, negative values or equal denominators, where the result would not be reduced?
 13. **BIGINT5.** Do you see a flaw in closing it? The loops gave 1.18–1.30× on products of 64 to 3,700 digits, which polynomials packed into one integer do use.
 14. **What did we miss?** In particular: is there a different way to make the Graeffe iteration, or root isolation as a whole, much faster than either method here?

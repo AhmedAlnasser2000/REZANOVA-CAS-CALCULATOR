@@ -45,6 +45,44 @@ Two polynomials with random coefficients of equal size. "Small" is every coeffic
 
 At 871 coefficients and 8 words: 269 ms by small products, 11.7 ms by one big product.
 
+## 2a. How long the blocks are: the numerics session's count
+
+From `bigint8-reply.md` in the numerics N0 dossier, not checked here. **Not Graphing's own polynomials,** but one of the same kind made by that session:
+
+| 23 Graeffe steps, a curve discriminant of degree 870 | Products needed | In blocks of 64 or more | In blocks of 128 or more |
+|---|---|---|---|
+| Centre 0, 128 bits | 0.96 million | 86% | 85% |
+| Centre 0, 512 bits | 1.33 million | 86% | 85% |
+| Centre 1, 128 bits | 0.36 million | 55% | 47% |
+| Centre 1, 512 bits | 0.73 million | 67% | 58% |
+
+The size differences double at every step: 100% of the products of steps 1 to 4 are in blocks of 128 or more, and none of those of steps 13 to 23. Its estimate for one pass, when blocks of 64 or more use one big product and the rest small sums: 12.2 ms with today's `BigInt` against 1.6 ms with variant A at 128 bits, and 59.6 against 30.4 ms at 512 bits.
+
+## 2b. Sums with exponents, nanoseconds per product
+
+Each term is a·b·2ᵉ with e from 0 to 190, known only at run time; 256 terms; all forms equal to the exact sum:
+
+| Words | No exponents (variant A) | Whole words: operands one word longer, word offset per term | Bit shift per term, on the product | Bit shift per term, on one operand |
+|---|---|---|---|---|
+| 1 | 3.7 | 13.1 | **12.5** | 13.6 |
+| 2 | 13.2 | 29.9 | 27.8 | **27.2** |
+| 3 | 32.2 | 49.9 | 47.8 | **46.7** |
+| 4 | 45.3 | 75.6 | 74.2 | **69.6** |
+| 6 | 94.0 | 148.6 | **132.6** | 139.9 |
+| 8 | 186.2 | 256.7 | **243.8** | 252.4 |
+
+Two runs agreed within 3%, except 3 and 6 words of the first column (32 to 46 and 94 to 132 ns). A bit shift for each term is as fast as whole words or up to 9% faster, and it needs no longer operands.
+
+## 2c. Digits read by two indexes, `a[i / 2][i % 2]`
+
+| Words | 1 | 2 | 3 | 4 | 6 | 8 |
+|---|---|---|---|---|---|---|
+| Speed of two indexes against one flat array | 1.06× | 1.02× | 0.68–0.81× | 0.67× | 0.64–0.71× | 0.73× |
+
+## 2d. Karatsuba's two helper loops by index, as the numerics session asks
+
+`BigInt` products of 40 to 800 digits, two builds in one page, two runs: 0.993 to 1.035× of today's speed. No cost.
+
 ## 3. What this would do for today's app
 
 Almost nothing. In the profile of `main` after CORE-ALLOC1, memory work that is not the workspaces' own takes 3.9% of typed Equation, 3.7% of heavy Equation, 0.9% of typed Integration and 4.4% of heavy Integration. That is the ceiling for avoiding allocations inside bigint.

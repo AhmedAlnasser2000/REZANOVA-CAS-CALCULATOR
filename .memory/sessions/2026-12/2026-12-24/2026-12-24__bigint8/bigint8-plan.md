@@ -24,17 +24,23 @@ Status: **draft. It waits for an outside review (Gemini, on the owner's request)
 
 - **The gain is real:** sums of products run 21× faster at 1 word and 2× at 8. The numerics session asked us to stop below 1.5×.
 - **But a better way exists for long, even polynomials:** one big product beats even the new type from blocks of about 32 to 128 coefficients upward (`measurements.md` §2), and `BigInt` can do it today. For numerics' largest case, degree 870, it is 5 to 23 times faster if the coefficients can stay in one block.
-- **So the new type matters** for uneven polynomials that must be cut into short blocks, for single ball operations, and for low degrees. How often that happens is not known: Graphing's 18 benchmark polynomials exist only on the owner's computer.
+- **So the new type matters** for uneven polynomials that must be cut into short blocks, for single ball operations, and for low degrees. The numerics session counted it on a polynomial of the same kind as Graphing's (`measurements.md` §2a): 55 to 86% of the products lie in blocks of 64 or more, the rest in short ones. So its N3 needs **both** methods, and by its estimate the new type still saves 12.2 → 1.6 ms (128 bits) and 59.6 → 30.4 ms (512 bits) for a pass. Graphing's own 18 polynomials exist only on the owner's computer and should confirm this.
 
 ## 2. Design (draft)
 
 - **A public type for unsigned magnitudes:** `Fixed<const W: usize>`, W logical 64-bit words for W from 1 to 17, opaque. Sign and exponent stay with the caller.
-- **In memory:** `[[Limb; PER_WORD]; W]`, so 32-bit digits in WebAssembly and 64-bit ones natively, read as one slice with `as_flattened`. Variant A was the fastest or close to it at every size but 3 words.
+- **In memory: open.** The type must be generic, fast, and readable by the proof tool. Stable Rust has no `[u32; 2 * W]` for a generic W, and each way around it has a price:
+  - `[[Limb; PER_WORD]; W]` read by two indexes: the tool accepts it, but it is 1.4 to 1.5 times slower from 4 words (`measurements.md` §2c);
+  - the same read with `as_flattened`: fast, but the tool has no model of that function;
+  - generic in the number of **digits**, `Fixed<const D: usize>`, with one name per size in words (`Fixed4 = Fixed<{ digits(4) }>`): fast and accepted, but the number of digits differs between builds, which a user who is generic in the size must not depend on;
+  - one type per size from a macro: fast and accepted, more code to prove.
+
+  The session leans to the third way. It is asked in the outside review.
 - **Operations,** none of which allocates:
   - add and subtract with the carry returned; compare; bit length; trailing zeros;
   - shifts, with "was any lost bit set?";
   - `mul`: W × M words into W + M, checked at compile time;
-  - `add_mul` and `sub_mul`: a product added to or taken from a wider accumulator. The function used most;
+  - `add_mul` and `sub_mul`: a product a·b·2ᵏ added to or taken from a wider accumulator, with k in bits, known at run time. The function used most. A shift for each term costs no more than whole-word offsets (`measurements.md` §2b);
   - quotient with remainder, and integer square root, up to 16 words by 8;
   - to and from `BigInt`.
 - **Same results on every build.** No public digit slices, no `u128` in WebAssembly, no `unsafe`.
@@ -44,12 +50,12 @@ Status: **draft. It waits for an outside review (Gemini, on the owner's request)
 
 | # | Decision | The session's proposal |
 |---|---|---|
-| D1 | Build the type now, or first measure how Graphing's real polynomials fall into blocks? | **Measure first.** It costs the owner one file transfer and may shrink the gate |
+| D1 | Build the type now, or first measure how Graphing's real polynomials fall into blocks? | **Build it.** (First: "measure first".) The numerics session's count shows that both methods are needed. The real files should still confirm it before its N3 |
 | D2 | Which operations in the first version? | Everything that sums need: add, subtract, compare, shifts, `mul`, `add_mul`, `sub_mul`, conversions. Division and square root follow when numerics reaches them |
 | D3 | Also give `BigInt` an in-place `add_mul`? It gives 5.5× at 1 word but nothing at 8 | **No.** `Fixed` is better at every size here. In-place addition of large numbers stays in BIGINT9 |
 | D4 | Must this code be machine-checked, as numerics requires of its own? | Partly answered: the owner chose Lean with Aeneas, and a date for the proof of each part of bigint that numerics uses (`docs/architecture/numerics/numerics-roadmap.md` §5). So `Fixed` is written in the form that tool accepts: loops by index, no `iter_mut().enumerate()` |
 | D5 | Do the meter first, in this same pull request? | **Yes.** It is small, and both waiting sessions then stop keeping their own |
-| D6 | Write two of Karatsuba's helper loops by index, five lines with the same results, so the proof tool can read them? Asked by the numerics session, needed before its N3 closes (`bigint-request-karatsuba.md` in its N0 dossier) | **Yes, in this pull request, if it costs no speed in Chromium.** Not measured yet |
+| D6 | Write two of Karatsuba's helper loops by index, five lines with the same results, so the proof tool can read them? Asked by the numerics session, needed before its N3 closes (`bigint-request-karatsuba.md` in its N0 dossier) | **Yes, in this pull request.** Measured: 0.99 to 1.04× of today's speed, so it costs nothing |
 
 ## 4. Tasks, once approved
 
@@ -63,7 +69,7 @@ Status: **draft. It waits for an outside review (Gemini, on the owner's request)
 
 ## 5. Risks
 
-- **It may be built for a case that hardly occurs.** D1 is there to find out.
+- **The count of block lengths rests on made-up polynomials.** The real ones may differ.
 - **Generic sizes multiply code** in a module that uses many of them. Measured in task 6 and in numerics.
 - **Three functions are proved now** (`mul_basecase_into`, `mul_limb_add_in_place`, `mul_add2`; branch `claude/numerics-n0`). Changing one breaks its proof, so the numerics session is told first. This gate does not need to change them.
 - **The crate is published.** A public type cannot be taken back lightly, so its first version stays small (D2).
