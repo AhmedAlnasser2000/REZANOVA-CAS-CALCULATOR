@@ -9,6 +9,7 @@ import simdUrl from './generated/rezanova-equation-simd.wasm?url';
 import { compileEngine } from '../wasm-engine/module';
 import { EnginePool, type WorkerLike } from '../wasm-engine/pool';
 import { EQUATION_CALLABLE, EQUATION_EXPORT_PREFIX, EQUATION_MEMORY_MAXIMUM_BYTES } from '../wasm-engine/equation';
+import { EQUATION_REHEARSAL } from '../wasm-engine/rehearsal';
 import type { EquationEngine } from './engine';
 import { trustedScriptUrl } from '../security/trusted-types';
 // The worker's built address, started through the `rezanova-script-url` policy (TRUSTED-TYPES1 spec §4.1).
@@ -21,7 +22,7 @@ function equationPool(): EnginePool {
   pool ??= new EnginePool({
     engine: () => compileEngine({ plain: plainUrl, simd: simdUrl }),
     createWorker: () => new Worker(trustedScriptUrl(engineWorkerUrl), { type: 'module' }) as unknown as WorkerLike,
-    maximumBytes: EQUATION_MEMORY_MAXIMUM_BYTES, prefix: EQUATION_EXPORT_PREFIX, callable: EQUATION_CALLABLE,
+    maximumBytes: EQUATION_MEMORY_MAXIMUM_BYTES, prefix: EQUATION_EXPORT_PREFIX, callable: EQUATION_CALLABLE, rehearsal: EQUATION_REHEARSAL,
   });
   return pool;
 }

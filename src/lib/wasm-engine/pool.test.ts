@@ -134,3 +134,82 @@ describe('the engine pool (W0C-1 PORT1)', () => {
     await p.dispose();
   });
 });
+
+describe('the rehearsal (CORE-ALLOC1)', () => {
+  const settled = () => new Promise(r => setTimeout(r, 5));
+  /** A pool that rehearses `practice`, and every call its workers heard. */
+  function rehearsing(reply: (name: string, input?: string) => EngineOutcome | 'hang', engine?: () => Promise<never>) {
+    const calls: string[] = [], workers: FakeWorker[] = [];
+    const p = new EnginePool({
+      engine: engine ?? (async () => ({ module: {} as WebAssembly.Module, initialPages: 18, build: 'plain' })),
+      createWorker: () => { const w = new FakeWorker((name, input) => { calls.push(`${name} ${input}`); return reply(name, input); }); workers.push(w); return w; },
+      maximumBytes: 64 * PAGE_BYTES, prefix: 'req', callable: ['solve'],
+      rehearsal: { name: 'solve', input: 'practice' },
+    });
+    return { p, workers, calls };
+  }
+
+  it('solves the practice problem once, in a worker of its own, and leaves the ready worker untouched', async () => {
+    const { p, workers, calls } = rehearsing(() => answer('fine'));
+    p.warm();
+    await settled();
+    expect(calls).toEqual(['solve practice']);
+    expect(workers.map(w => w.terminated)).toEqual([false, true]);
+    p.warm();
+    await expect(p.run('solve', 'x')).resolves.toEqual(answer('fine'));
+    await settled();
+    expect(calls).toEqual(['solve practice', 'solve x']);
+    expect(workers).toHaveLength(3);
+    await p.dispose();
+  });
+
+  it('gives way to a real run: it is stopped, or never starts', async () => {
+    const busy = rehearsing((_, input) => (input === 'practice' ? 'hang' : answer('real')));
+    busy.p.warm();
+    await settled();
+    expect(busy.calls).toEqual(['solve practice']);
+    const run = busy.p.run('solve', 'x');
+    expect(busy.workers[1].terminated).toBe(true);
+    await expect(run).resolves.toEqual(answer('real'));
+    const early = rehearsing(() => answer('real'));
+    early.p.warm();
+    await expect(early.p.run('solve', 'x')).resolves.toEqual(answer('real'));
+    await settled();
+    expect(early.calls).toEqual(['solve x']);
+    const unwarmed = rehearsing(() => answer('real'));
+    await expect(unwarmed.p.run('solve', 'x')).resolves.toEqual(answer('real'));
+    await settled();
+    expect(unwarmed.calls).toEqual(['solve x']);
+  });
+
+  it('keeps its own failures to itself', async () => {
+    const crash = rehearsing((_, input) => (input === 'practice' ? { kind: 'crash', message: 'unreachable', build: 'b' } : answer('real')));
+    crash.p.warm();
+    await settled();
+    expect(crash.workers[1].terminated).toBe(true);
+    await expect(crash.p.run('solve', 'x')).resolves.toEqual(answer('real'));
+    const broken = rehearsing(() => 'hang');
+    broken.p.warm();
+    await settled();
+    broken.workers[1].onerror?.({});
+    expect(broken.workers[1].terminated).toBe(true);
+    const missing = rehearsing(() => answer('never'), async () => { throw new Error('no module'); });
+    missing.p.warm();
+    await settled();
+    await expect(missing.p.run('solve', 'x')).resolves.toEqual({ kind: 'crash', message: 'no module', build: 'not loaded' });
+  });
+
+  it('ends with the pool', async () => {
+    const { p, workers } = rehearsing(() => 'hang');
+    p.warm();
+    await settled();
+    await p.dispose();
+    expect(workers.map(w => w.terminated)).toEqual([true, true]);
+    const early = rehearsing(() => 'hang');
+    early.p.warm();
+    await early.p.dispose();
+    await settled();
+    expect(early.calls).toEqual([]);
+    expect(early.workers.every(w => w.terminated)).toBe(true);
+  });
+});

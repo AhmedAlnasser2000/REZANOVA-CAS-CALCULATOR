@@ -6,6 +6,10 @@
  * ready. A run takes the ready worker and starts the next one at once, so Stop (terminating the busy worker) never
  * leaves the page waiting. Every run gets a fresh worker, and a worker is discarded after its run, so a trap never
  * leaves a damaged instance behind.
+ *
+ * The first run would still wait for the browser to compile the module's functions, each at its first call. So the
+ * pool may solve one small practice problem ahead of it, in a third worker: all workers share the compiled module
+ * (CORE-ALLOC1; docs/architecture/engine/core-alloc1-spec.md §6).
  */
 import type { CompiledEngine } from './module';
 import { PAGE_BYTES } from './module';
@@ -42,6 +46,8 @@ interface EnginePoolOptions {
   readonly prefix: string;
   /** The names (without the prefix) the workspace's pages may run, as `solve`; any other is refused. */
   readonly callable: readonly string[];
+  /** A small problem that uses much of the engine: solved once after `warm`, its answer dropped. */
+  readonly rehearsal?: { readonly name: string; readonly input: string };
 }
 
 interface Ready { readonly worker: WorkerLike; readonly build: string }
@@ -49,14 +55,40 @@ interface Ready { readonly worker: WorkerLike; readonly build: string }
 export class EnginePool {
   readonly #options: EnginePoolOptions;
   #spare: Promise<Ready> | undefined;
+  /** The rehearsal: not begun, begun (its worker once there is one), or over for good. */
+  #rehearsal: 'due' | 'begun' | WorkerLike | 'over' = 'due';
 
   constructor(options: EnginePoolOptions) {
     if (options.maximumBytes % PAGE_BYTES !== 0) throw new Error('the memory maximum must be whole 64 KiB pages');
     this.#options = options;
   }
 
-  /** Starts the ready worker now, so the first run does not wait for it. */
-  warm(): void { this.#spare ??= this.#start(); }
+  /** Starts the ready worker now, so the first run does not wait for it, and then rehearses once. */
+  warm(): void {
+    this.#spare ??= this.#start();
+    if (this.#options.rehearsal && this.#rehearsal === 'due') void this.#rehearse(this.#spare, this.#options.rehearsal);
+  }
+
+  /** Solves the practice problem once the ready worker is there. Whatever happens to it, no run hears of it. */
+  async #rehearse(spare: Promise<Ready>, { name, input }: { readonly name: string; readonly input: string }): Promise<void> {
+    this.#rehearsal = 'begun';
+    try {
+      await spare;
+      if (this.#rehearsal !== 'begun') return;
+      const { worker } = await this.#start();
+      if (this.#rehearsal !== 'begun') { worker.terminate(); return; }
+      this.#rehearsal = worker;
+      worker.onmessage = event => { if (event.data.type !== 'preview') this.#endRehearsal(); };
+      worker.onerror = () => this.#endRehearsal();
+      worker.postMessage({ type: 'call', name, input });
+    } catch { this.#rehearsal = 'over'; }
+  }
+
+  /** Ends the rehearsal, or keeps it from beginning. What it has compiled so far stays compiled. */
+  #endRehearsal(): void {
+    if (typeof this.#rehearsal === 'object') this.#rehearsal.terminate();
+    this.#rehearsal = 'over';
+  }
 
   #start(): Promise<Ready> {
     const { engine, createWorker, maximumBytes, prefix, callable } = this.#options;
@@ -83,6 +115,7 @@ export class EnginePool {
    */
   async run(name: string, input?: string, signal?: AbortSignal, onPreview?: (text: string) => void): Promise<PoolOutcome> {
     if (!this.#options.callable.includes(name)) throw new Error(`the engine does not offer ${name}`);
+    this.#endRehearsal();
     let ready: Ready;
     try {
       ready = await (this.#spare ?? this.#start());
@@ -118,8 +151,9 @@ export class EnginePool {
     });
   }
 
-  /** Terminates the ready worker (when the workspace closes). */
+  /** Terminates the ready worker and the rehearsal (when the workspace closes). */
   async dispose(): Promise<void> {
+    this.#endRehearsal();
     const spare = this.#spare;
     this.#spare = undefined;
     try { (await spare)?.worker.terminate(); } catch { /* it never loaded */ }
