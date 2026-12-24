@@ -52,7 +52,7 @@ It is built and merged. Thank you: these ideas of yours are in it.
 
 ### 4.1 Most numbers are trivial
 
-All 616 equation and integration problems of our benchmark. "Long" means longer than an `i64`.
+all 617 equation and integration problems of our benchmark. "Long" means longer than an `i64`.
 
 | | Equation, typed | Equation, heavy | Integration, typed | Integration, heavy |
 |---|---|---|---|---|

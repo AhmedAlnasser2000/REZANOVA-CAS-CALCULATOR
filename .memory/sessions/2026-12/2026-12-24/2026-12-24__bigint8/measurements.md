@@ -419,7 +419,7 @@ mod tests { #[test] fn equal() { use super::*; assert_eq!([w1::check(), w2::chec
 
 **Timing could not settle a 2% question on this machine.** The same build of part B read 1.005, 0.977, 1.017, 1.013 and 0.989× on Integration's heavy group, and a build compared with itself read 0.994× (failed), 1.014× and 1.019×.
 
-**So the executed instructions were counted,** on the app's own SIMD modules, for all 616 Equation and Integration problems. The count is the same in every run. It says how much work a change adds, not how long a browser takes. Above 1 means fewer instructions than before:
+**So the executed instructions were counted,** on the app's own SIMD modules, for all 617 Equation and Integration problems. The count is the same in every run. It says how much work a change adds, not how long a browser takes. Above 1 means fewer instructions than before:
 
 | Group | Part B: mean / worst | First rewording: mean / worst | Final rewording with the shift fix: mean / worst |
 |---|---|---|---|
@@ -429,7 +429,7 @@ mod tests { #[test] fn equal() { use super::*; assert_eq!([w1::check(), w2::chec
 | Integration, heavy | 1.0000 / 0.9997 | 0.9917 / 0.9869 | 0.9998 / 0.9991 |
 
 - **What made the first rewording slow:** a flag beside the slice in the borrowed magnitude, and `trim` counting down first and cutting once. An empty slice in place of the flag, and cutting one digit at a time, compile to what was there before.
-- **Who uses part B's loops:** 72 of the 616 problems call one of the changed functions, 48 reach the two-digit loop.
+- **Who uses part B's loops:** 72 of the 617 problems call one of the changed functions, 48 reach the two-digit loop.
 
 **The counter** (a scratch program; Wasmtime 52 counts "fuel", about one unit for each instruction; it is no part of the project). Its input has one problem in each line: module, group, id and request, separated by tabs, from `loadProblems` in `tools/core-bench-core.mjs`.
 

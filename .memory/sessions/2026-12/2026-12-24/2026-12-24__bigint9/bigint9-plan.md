@@ -1,4 +1,4 @@
-# BIGINT9: short cuts for trivial numbers, and the standard functions (draft plan)
+# BIGINT9: no work for trivial numbers, then the standard functions
 
 ## Attribution
 
@@ -14,76 +14,101 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Status: **draft.** The owner decided the scope (§3). An outside review by Gemini comes next (`gemini-review-handoff.md`), then the final plan for approval. Nothing is built. Kind: `backend`; additive public interface of `rezanova-bigint`, and new insides for a few existing functions with identical results.
+Status: **final draft, after the outside review (`gemini-review-check.md`). It waits for the owner's approval.** Kind: `backend`. Two pull requests:
 
-**Goal:** make today's pages faster by not doing full work on trivial numbers, and give the crate the functions people expect of an integer type, once and tested, instead of copies in each crate.
+- **Part A, speed:** short cuts in `rezanova-bigint`, and a short path for whole numbers in the fractions of Integration and Equation. No interface changes.
+- **Part B, functions:** the additive public interface of `rezanova-bigint`.
 
-**Who gains:** Integration's and Equation's pages (part A); the numerics session, for its gate N4 (adding in place); the primes session (random numbers); everyone who uses the published crate.
+**Who gains:** Part A: everyone who solves an integral or an equation. Part B: the numerics session before its gate N4 (adding in place), the primes session (random numbers), and users of the published crate.
 
-## 1. What the measurements say (`measurements.md`)
+## 1. What the measurements say
 
-- **Most numbers are trivial.** 64 to 95% of the gcds have 0 or 1 as one number; 95% of the divisions in typed Integration are by 1. Short cuts make Integration 1.13 to 1.15× faster and Equation 1.02 to 1.04×.
-- **Adding in place** is 1.9 to 3.7× faster than making a new number, but gives the engines at most 0.5%. It is for numerics.
-- **Reading decimal text** is at most 0.2% of the work. Left out.
+| Group | Short cuts in the crate | With the fractions too |
+|---|---|---|
+| Integration, typed | 1.12× | **2.66×** |
+| Integration, heavy | 1.13× | **1.77×** |
+| Equation, typed | 1.04× | **1.15×** |
+| Equation, heavy | 1.03× | **1.04×** |
 
-## 2. Design
+Time in Chromium with the prototypes; every answer identical. The reason: 64 to 95% of the gcds have 0 or 1 as one number, 95% of typed Integration's divisions are by 1, and most fractions are whole numbers. Details: `measurements.md`, `gemini-review-check.md`.
 
-### Part A: short cuts
+## 2. Part A: speed
 
-| Operation | Short cut |
+**In `rezanova-bigint`:**
+
+| Operation | Change |
 |---|---|
-| gcd | 1 at once when either number is 1 or −1; short numbers go straight to the word method. To be measured: one division first when their sizes differ much, as GMP does |
-| product | both numbers within 32 bits: one plain 64-bit product; one number is 1 or −1: copy, with the sign |
-| sum, difference | one number is 0: copy the other |
-| division with remainder | by 1: copy, remainder 0; short numbers: one division, the remainder from the quotient |
+| gcd | 1 at once when either number is 1 or −1. Two words: one division first when their sizes differ by 8 bits or more, then a loop without swaps |
+| product | two words whose leading zeros add up to 65 or more: one plain product. One number is 1 or −1: a copy, with the sign |
+| sum, difference | one number is 0: a copy |
+| division with remainder | by 1: a copy and remainder 0. Two words: one division, the remainder from the quotient |
 
-Results, signatures and cost figures stay. The functions in `nat/`, which the numerics session proves, are not touched.
+**In the fractions** (`rezanova-integration/src/rational.rs`, `rezanova-equation/src/core/algebra/rational.rs`):
+- **Sum and product of two whole numbers that fit one word,** with a result that fits: computed directly.
+- **Work counts do not change.** The charges of all skipped steps add up to a fixed sum. If both budgets cover it, it is taken at once. If not, the old steps run and stop where they always did.
+- **Tried while building, kept only if it pays:** the same for a difference, a negation, a comparison and a whole number with a fraction.
 
-### Part B: the functions
+**What does not change:** results, signatures, cost figures, work counts, and the functions in `nat/` that the numerics session proves.
+
+## 3. Part B: the functions
 
 | Group | Functions |
 |---|---|
-| Arithmetic | `lcm` (never negative; 0 when either is 0); `+=`, `-=`, `*=`, `/=`, `%=`; `add_shl` and `sub_shl` (± b·2ᵏ in place); an owned operand gives its memory to the result; `Sum` and `Product` |
-| Conversions | `From` for the missing integer types and `bool`; `TryFrom` back to every integer type, with an error type |
-| Bits | `&`, `\|`, `^`, `!` as on endless two's complement, like JavaScript's BigInt; `<<` and `>>`; `bit(k)`; `low_bits(k)`, the value modulo 2ᵏ; `count_ones`; `is_power_of_two` |
-| Bases | Text in any base from 2 to 36, both ways; `{:x}`, `{:X}`, `{:o}`, `{:b}` with a minus sign for negative numbers |
-| Hashing | `Hash` over the sign and the 64-bit words, so that it is the same with either digit size |
-| Random | `random_below(bound, next)` and `random_bits(bits, next)`, where the caller gives the source of 64-bit words. Which words are taken, and the result, are fixed for good |
+| Arithmetic | `lcm` (never negative; 0 when either is 0); `+= -= *= /= %=`; `add_shl`, `sub_shl` (± b·2ᵏ in place); an owned sum reuses the operand with more room; `Sum`; `Product`, multiplied in a balanced tree; `is_multiple_of`, `div_ceil`, `abs_diff` |
+| Conversions | `From` for the missing integer types and `bool`; `TryFrom` back to every integer type; big-endian bytes, and signed bytes in two's complement in both orders |
+| Bits | `& \| ^ !` and their `=` forms as on endless two's complement, like JavaScript's BigInt; `<< >> <<= >>=`; `bit(k)`, `set_bit(k, on)`; `low_bits(k)`, the value modulo 2ᵏ; `count_ones` (`None` for a negative number); `is_power_of_two` |
+| Bases | Text in every base from 2 to 36, both ways: powers of two digit by digit, the others by divide and conquer, so that no base becomes slow for long numbers. `{:x} {:X} {:o} {:b}` with a minus sign, and Rust's own padding |
+| Hashing | `Hash` over the sign and the 64-bit words, the same with either digit size |
+| Random | `random_bits(bits, next)`, `random_below(bound, next)`; the caller gives the source of 64-bit words. For a bound b: as many bits as b − 1 has, lowest word first, the top word cut; again if the number is not below b; `None` if b is below 1 |
+| Housekeeping | `shrink_to_fit`; both error types implement `Error`; the new one is a plain marker |
 
-- **`cost.rs`:** new functions get figures of their own, so that a budget can cover them. Existing figures stay.
-- **The engines are not switched over** in this gate. Their sessions use `lcm` and `+=` when they work on those places; the gain there is tidiness, not speed.
+- **New functions get cost figures of their own.** Existing figures stay.
+- **The engines are not switched to the new functions** in this gate. Their sessions do that when they work on those places.
 
-## 3. Decisions
+## 4. Decisions
 
 | # | Decision | Answer |
 |---|---|---|
-| D1 | The short cuts | **Part A of this gate** (owner, 2026-12-24) |
-| D2 | Which functions | **All on the list but faster decimal reading** (owner, 2026-12-24) |
-| D3 | May the inside of public functions change, with identical results? | **Yes, as a standing rule** (owner, 2026-12-24; `AGENTS.md`) |
-| D4 | Room left in a number that grows in place | proposal: never shrink; asked in the review |
-| D5 | How random numbers are drawn from words | proposal: draw as many bits as the bound less 1 has, lowest word first, and draw again if too large; asked in the review |
-| D6 | Hexadecimal of negative numbers: minus sign, or two's complement | proposal: minus sign |
+| D1 | Short cuts for trivial numbers | in this gate (owner) |
+| D2 | Which functions | all on the list but faster decimal reading (owner), and the useful ones of the review (owner) |
+| D3 | The inside of public functions may change, with identical results | yes, a standing rule (owner; `AGENTS.md`) |
+| D4 | The fractions, and how it all goes in | **speed first in one pull request, built here; the Integration and Equation sessions review it. The functions follow in a second one** (owner) |
+| D5 | Spare memory | never given back by itself; `shrink_to_fit` for the caller |
+| D6 | Random numbers | drawn again if too large; fixed for good |
+| D7 | Hexadecimal of negative numbers | a minus sign, as in `num-bigint` |
 
-## 4. Tasks
+## 5. Tasks
 
-1. **Part A,** tests first: the old functions stay in the tests as referees; every pair from a set of edge values (0, ±1, ±2, around 2^31, 2^32, 2^63, 2^64, long numbers). Then the instruction count and the core benchmark on all 630 problems.
-2. **Part B,** group by group, each with its tests first: against plain references natively on both digit sizes, and against JavaScript's BigInt in both WebAssembly builds.
-3. **Random numbers and hashes:** recorded values that must never change.
-4. **Deliberate mistakes,** each of which must fail a test.
-5. **Examples in the documentation** of every new function, a README and changelog entry, and a decision with the owner about the published version.
-6. **Reviews:** an independent reader; the numerics, primes, Equation, Graphing and Integration sessions for the interface.
+**Part A**
+1. **Tests first.** The old functions stay in the tests as referees. For the crate: every pair of edge values (0, ±1, ±2, around 2^31, 2^32, 2^62, 2^63, 2^64, long numbers) and random ones. For the fractions: values, counts and the stopping point at every possible limit, in both engines.
+2. The short cuts, then the fractions, each counted and timed.
+3. Deliberate mistakes, each of which must fail a test.
+4. The core benchmark on all 630 problems, the instruction count, and the recorded answers of both engines on every build.
+5. An independent review; the Integration and Equation sessions review their crates. Pull request on the owner's word.
 
-## 5. It passes when
+**Part B**
+6. Group by group, tests first: against plain references natively on both digit sizes, against JavaScript's BigInt in both WebAssembly builds. Hashes and random numbers against recorded values that never change.
+7. An example in the documentation of every function; README and changelog; a decision with the owner about the published version.
+8. An independent review; the numerics, primes, Equation, Graphing and Integration sessions review the interface. Pull request on the owner's word.
 
-- part A: every answer of the core benchmark is identical; no problem needs more than 0.5% more instructions; typed Integration needs at least 10% fewer; the timing of every group is at least level;
-- part B: adding in place is at least 1.5× faster than making a new number from 128 bits up;
-- the app's modules grow by no more than 1 KB;
-- all checks are green.
+## 6. It passes when
 
-If one is missed, I stop and bring the numbers.
+**Part A**
+- every answer of the core benchmark and every recorded answer is identical, work and memory included;
+- typed Integration is at least 2× faster in Chromium, heavy Integration at least 1.5×; no group is slower;
+- no counted problem needs more than 0.5% more instructions.
 
-## 6. Risks
+**Part B**
+- adding in place is at least 1.5× faster than making a new number from 128 bits up;
+- text in base 3 and base 36 grows like base 10 for long numbers, not with the square of the length;
+- no counted problem needs more than 0.5% more instructions.
 
-- **The crate is published.** New public functions cannot be taken back lightly, so names and meanings follow Rust's own integers where they exist.
+**Both:** the app's modules grow by no more than 1 KB (the prototype of part A makes them 0.4 and 1.9 KB smaller); all checks are green. If one is missed, I stop and bring the numbers.
+
+## 7. Risks
+
+- **A wrong fixed sum would move a stopping point.** That is what the tests at every limit are for. They must also fail if someone changes a cost figure later without changing the sum.
+- **Other sessions work in the same crates.** Integration's 9A branch does not touch `rational.rs`; Equation's session is asked before I start.
+- **The published crate:** new public functions cannot be taken back lightly. Names and meanings follow Rust's own integers where they exist.
 - **More `From` types can make a literal ambiguous** in someone's code. All crates here are compiled as the check.
-- **Proofs.** The numerics session was told that `BigInt`'s operators change here and that `nat/` does not.
+- **Proofs:** the numerics session knows that `BigInt`'s operators change here and that `nat/` does not.
