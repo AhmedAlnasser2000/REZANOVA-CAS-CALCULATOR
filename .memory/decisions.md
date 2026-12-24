@@ -5110,4 +5110,5 @@
   - **Outside review:** the owner asked for a handoff to Gemini. The reply was checked claim by claim (`gemini-review-check.md` in the dossier). Its two alternative designs were built and raced; all three designs are equally fast.
   - **Design** ("Simple lists, his sizes"): free lists by size, with the reviewer's 20 sizes and growing chunks. Slabs that reclaim memory are not built: no measured problem needs them.
   - **The warm first solve joins the same pull request** ("Option 1 and in the same pr not a separate one"): one small background solve after a page opens made the first real solve 2.0× faster for Equation and 2.5× for Integration. The bigint session does it, after the allocator.
+  - **Result (2026-12-24):** built; all targets met (typed Equation 1.39×, heavy 1.22×, Integration 1.21–1.22×, first solve 2.1× and 3.1×). An independent review found a loader bug that `main` has too, fixed here: two runs that began while the engine was loading shared one worker.
   - **Recorded in:** the roadmap, the approvals, the current state, the journal and the dossiers `2026-12-24__core-alloc1` and `2026-12-24__bigint5`.
