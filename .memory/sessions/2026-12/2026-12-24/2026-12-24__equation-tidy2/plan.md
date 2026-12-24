@@ -133,6 +133,7 @@
   - All 5,695 responses through the app's own loader and result validator, in both builds.
   - 168 affected unit tests, 126 affected page tests (Notebook's own suites left out), and the browser tests of Equation, the Guide, offline use and the security policy.
   - The static gates: file sizes, licences, Rust policy, dead code, compartments, memory protocol.
+  - Again after main was merged in, with its new memory allocator: both WebAssembly builds, the app's loader, and 65 browser tests.
   - Not run here: the full suites, which run in the pull request's CI, and the parked slow runs.
 
 ## Task 5. Large answers (second pull request)

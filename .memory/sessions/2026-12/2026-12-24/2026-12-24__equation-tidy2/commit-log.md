@@ -31,4 +31,5 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Task 4: one order for the terms of a sum, and powers of sums multiplied out where that is shorter (`ad2b31c7`)
 - Task 4: the second list is with the owner (`d89ee399`, records only)
 - Task 4: the approved answers, grades and conditions recorded, the Guide, browser tests (`1ce9af1a`)
-- Task 4 closed: the results of the checks, the decisions and the open questions (this commit, records only)
+- Task 4 closed: the results of the checks, the decisions and the open questions (`477eac13`, records only)
+- Main merged in (`20193697`), and the checks after it (this commit, records only)
