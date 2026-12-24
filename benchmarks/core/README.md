@@ -10,7 +10,7 @@ Every change to `rezanova-bigint`'s kernels, switch points or number format runs
 node tools/core-bench.mjs
 ```
 
-This compares your tree with the commit it branched from. It needs Node 26, Rust and Playwright's Chromium, and a quiet machine. It never runs in CI.
+This compares your tree with the commit it branched from. It needs Node 26, Rust and Playwright's Chromium, and a quiet machine. It never runs in CI. A full run takes about 15 minutes of timing, plus 6 to 7 minutes for each build it does not have yet (measured on a 4-core cloud machine).
 
 | Option | What it does |
 |---|---|

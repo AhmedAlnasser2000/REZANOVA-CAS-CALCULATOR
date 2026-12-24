@@ -28,8 +28,8 @@
 | `--scan`: 650 problems once in Chromium 159 | 20 over 5 s, listed in `benchmarks/core/problems.json` |
 | `--same`, first design: the build against itself | **failed**: 4 problems "slower", one group 1.055× "faster" (see below) |
 | `--same`, second design, one repeat | group means 1.000–1.011; **failed** by a hair on 2 of 630 problems (0.978, 0.979) |
-| `--same`, a suspect repeated twice | running |
-| A planted slowdown is caught | not run yet |
+| `--same`, a suspect repeated twice | **pass**: 630 problems, groups 1.000–1.008, no failure, 13 minutes of timing (`benchmarks/core/results-baseline-2026-12.json`) |
+| A planted slowdown is caught | running |
 | `npm run test:rust-core`, file sizes, dead code | not run yet |
 
 ## Why the first design failed, and what replaced it
