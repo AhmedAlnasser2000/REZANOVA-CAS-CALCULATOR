@@ -54,25 +54,28 @@ The existing `check(&Certificate)`, `to_text` and `from_text` take the new steps
 - `from_text` still reads v1 exactly as before;
 - `to_text` writes v1 when every step is v1 (`small`, `pratt`), and v2 otherwise.
 
-New step lines, ascending by p, each p once, the last being the certified prime, as in v1:
+New step lines, ascending by p, each p once, the last being the certified prime, as in v1. Each step implements a named theorem of Brillhart, Lehmer and Selfridge (*Math. Comp.* 29, 1975, 620–647), "BLS", or Morrison (*Math. Comp.* 29, 1975, 181–182). Both papers were supplied by the owner on 2026-12-24.
 
-- **`pocklington <N> <F-factors> <witnesses>`.** Pocklington's theorem as in Brillhart–Lehmer–Selfridge (1975), Theorem 4, with N − 1 = F·R and F's factorization listed.
-  - Each prime q | F has its own witness a_q, with a_q^(N−1) ≡ 1 (mod N) and gcd(a_q^((N−1)/q) − 1, N) = 1.
-  - If F² > N, then N is prime.
-- **`bls-cube <N> <F-factors> <witnesses>`.** The cube-root N−1 test (BLS 1975, Theorem 5): the same conditions with F³ ≥ N, plus the theorem's condition on the base-F digits of N.
-- **`morrison <N> <F-factors> <lucas-params>`.** The N+1 test (Morrison 1975; BLS 1975, Theorem 15), with N + 1 = F·R.
-  - For each prime q | F, a Lucas pair (P, Q) with D = P² − 4Q and (D/N) = −1, N | U_(N+1), and gcd(U_((N+1)/q), N) = 1.
-  - If F > √N + 1, then N is prime.
-- **`bls-combined <N> <F1-factors> <F2-factors> <witnesses> <lucas-params>`.** The combined N²−1 tests (BLS 1975, §5), with partial factorizations of N − 1 and N + 1.
+The notation is BLS's:
+- N − 1 = F₁R₁, with F₁ the even factored portion, (F₁, R₁) = 1 and R₁ > 1;
+- N + 1 = F₂R₂, likewise;
+- F̄₁ = F₁/2 and F̄₂ = F₂/2.
+
+| Step | Theorem | What the line carries |
+| --- | --- | --- |
+| `pocklington` | BLS Theorem 4 with Corollary 1 (F₁ > √N); or with Corollary 3 (all prime factors of R₁ are ≥ B₁, condition (II) holds, and B₁F₁ > √N) | F₁'s factorization; a witness a_i for each prime p_i dividing F₁ (condition (I): N is a pseudoprime to base a_i, and (a_i^((N−1)/p_i) − 1, N) = 1); for the B₁ form, B₁ and the witness for R₁ (condition (II)) |
+| `bls-cube` | BLS Theorem 5 (parameter m ≥ 1, with λF₁ + 1 ∤ N for 1 ≤ λ < m, and inequality (4)); or Theorem 7 (B₁, condition (II), inequality (10)). In both, N is prime if and only if s = 0 or r² − 8s is not a square, where R₁ = 2F₁s + r and 1 ≤ r < 2F₁ | as for `pocklington`, plus m or B₁ |
+| `morrison` | Morrison's theorem = BLS Theorem 16, with Corollary 8 (F₂ > √N + 1); or with Corollary 10 (B₂, condition (IV), B₂F₂ > √N + 1) | F₂'s factorization; **one discriminant D** with (D/N) = −1, and for each prime q_i dividing F₂ a Lucas pair (P_i, Q_i) with P_i² − 4Q_i = D, N dividing U_(N+1), and (U_((N+1)/q_i), N) = 1 (condition (III)); for the B₂ form, B₂ and the pair for R₂ (condition (IV)) |
+| `bls-cube-plus` | BLS Theorem 17 (m) or Theorem 19 (B₂). N is prime if and only if s = 0 or r² + 8s is not a square, where R₂ = 2F₂s + r and \|r\| < F₂ | as for `morrison`, plus m or B₂ |
+| `bls-combined` | BLS Theorem 20 (conditions (I)–(IV), B₁, B₂, m; G as defined there; N < G(B₁B₂F₁F̄₂ + 1)), or its Corollary 11 | both factorizations, the witnesses and Lucas pairs, R₁'s witness and R₂'s pair, B₁, B₂ and m |
+
+BLS Theorem 21 (algebraic factors of N ± 1) is not used in P2.
+
+A bound B₁ or B₂ asserts that R₁ or R₂ has no prime factor below it. The checker confirms this by its own trial division, so B ≤ 2^16.
 
 Every q that is not below 2^16 is the p of an earlier step, as in v1.
 
-**The exact conditions of each step are taken from the cited theorems, not paraphrased:**
-- The papers are BLS 1975 and Morrison 1975, supplied by the owner where they cannot be fetched here.
-- The plan's first checker task fixes, from those papers, which theorem each step type uses, and transcribes its conditions into `check.rs`'s documentation.
-- Each step line carries every parameter its theorem uses: for example the cube-root test's m, a trial-division bound B on the unfactored cofactors, or a single discriminant D when the N+1 theorem requires one for all q.
-- A trial-division bound is allowed only up to 2^16, so the checker redoes that division within its stated work bound.
-- Every condition gets a test that fails without it, by hand-mutation as in PRIMES1.
+**The exact conditions of each step are taken from the theorems in the table, not paraphrased.** The plan transcribes each statement verbatim from the papers into `check.rs`'s documentation, including BLS's standing assumptions: F₁ and F₂ even, (F₁, R₁) = (F₂, R₂) = 1, and R₁, R₂ > 1. Every condition gets a test that fails without it, by hand-mutation as in PRIMES1.
 
 **The checker stays the trust anchor:**
 - it uses `BigInt` operations and its own trial division only, with no tables and nothing from the search code;
@@ -95,12 +98,14 @@ Every q that is not below 2^16 is the p of an earlier step, as in v1.
 
 The found prime factors are proved recursively, by the cheapest step that applies.
 
-**Choice of step.** With F₁ | N − 1 and F₂ | N + 1 the factored parts:
-- `pocklington` if F₁² > N;
-- `morrison` if F₂ > √N + 1;
-- `bls-cube` if F₁³ ≥ N;
-- `bls-combined` when its condition holds;
-- otherwise `Undecided`. The effort's ledger records how many bits of N − 1 and N + 1 were factored, under a new `Method` variant. The factors themselves are not kept in P2; resuming from a partial factorization is P3's partial-factorization state machine.
+**Choice of step.** With F₁ | N − 1 and F₂ | N + 1 the factored parts, and B the trial-division bound reached (at most 2^16), the prover takes the first step whose theorem's inequality holds, cheapest first:
+1. `pocklington`;
+2. `morrison`;
+3. `bls-cube`;
+4. `bls-cube-plus`;
+5. `bls-combined`, with m chosen as BLS's Remark 3 to Theorem 5 describes.
+
+Otherwise the answer is `Undecided`. The effort's ledger records how many bits of N − 1 and N + 1 were factored, under a new `Method` variant. The factors themselves are not kept in P2; resuming from a partial factorization is P3's partial-factorization state machine.
 
 Feasibility is checked cheaply first, as FLINT does (lcm(F₁, F₂)³ > N).
 
@@ -192,7 +197,7 @@ These come first, from the final review's list:
 
 ## 14. Risks
 
-- **The checker's conditions must match the theorems exactly.** This is mitigated by transcription from the papers (BLS 1975, Morrison 1975), a test per condition and the Gemini review. The owner can supply papers that cannot be fetched here.
+- **The checker's conditions must match the theorems exactly.** This is mitigated by verbatim transcription from the papers (BLS 1975 and Morrison 1975, both in hand since 2026-12-24), a test per condition and the Gemini review.
 - **The safety filter.** The factoring code may trigger it again; the fallback order applies.
 - **Primo's licence** permits free use. Its output is used as frozen data only, never shipped.
 - **Coverage.** Most random big primes stay `Probable` until P5. This is stated in every answer's label and in the coverage report.
