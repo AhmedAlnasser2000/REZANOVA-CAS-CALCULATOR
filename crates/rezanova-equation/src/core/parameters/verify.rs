@@ -371,10 +371,13 @@ pub fn condition_holds(store: &mut ExpressionStore, c: &Condition, values: &Valu
     // structure or reach the exact evaluation below.
     if store.free_symbols(&[e])?.is_empty() {
         if real {
-            if let Enclosed::Bounds(b) = enclose(store, e, START_BITS * 2)?
-                && (b.lo.num.is_positive() || b.hi.num.is_negative())
-            {
-                return Ok(holds(c.kind, Some(if b.lo.num.is_positive() { 1 } else { -1 })));
+            match enclose(store, e, START_BITS * 2)? {
+                Enclosed::Bounds(b) if b.lo.num.is_positive() || b.hi.num.is_negative() => {
+                    return Ok(holds(c.kind, Some(if b.lo.num.is_positive() { 1 } else { -1 })));
+                }
+                // No value, such as arccos(5): nothing holds of it.
+                Enclosed::Undefined(_) => return Ok(false),
+                _ => {}
             }
         } else if let Some((re, im)) = complex_bounds(store, e, START_BITS * 2)?
             && (re.lo.num.is_positive()

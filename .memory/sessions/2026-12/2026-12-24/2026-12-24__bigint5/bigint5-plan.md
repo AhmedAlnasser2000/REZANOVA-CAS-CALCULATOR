@@ -14,9 +14,15 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Status: **approved by the owner, 2026-12-24, Part B included; moved after CORE-ALLOC1 the same day** ("Allocator first"). Kind: `backend`. Its own pull request.
+Status: **closed on 2026-12-24 without being built** (owner: "Option 1", close it and start BIGINT8). Kind: `backend`.
 
-**The table below is out of date for real problems.** With the core benchmark the prototypes gave about 1.0× on typed problems and 1.04× on heavy Equation ones (`prototypes.md`). Every part is measured again on top of CORE-ALLOC1, and only the parts that still pay are kept.
+**What changed in this plan, and why:**
+1. Approved with Part B included (the former BIGINT6).
+2. Moved after CORE-ALLOC1 the same day ("Allocator first"), because the core benchmark showed memory work as the larger cost.
+3. Every part was measured again on top of the allocator: at most 1.06×, and two problems more than 2% slower. So nothing below is built. The numbers are in `docs/architecture/bigint/bigint-roadmap.md` §3.
+4. The add and subtract loops are taken up again with BIGINT9, on the large numbers they help. The GCD and division parts are dropped.
+
+**The plan below is kept as it was approved.** Its table of gains is out of date.
 
 **Goal:** make `rezanova-bigint` faster where real problems spend their time, without changing any result, interface or cost figure.
 

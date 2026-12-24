@@ -1,6 +1,6 @@
 # EQUATION-CHECK1: an honest checker
 
-Date: 2026-12-23. Status: **approved by the owner on 2026-12-23; being built** ([plan](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/plan.md)). It is the first of two Equation gates before W3 ([roadmap](equation-phase2-roadmap.md)).
+Date: 2026-12-23. Status: **approved by the owner on 2026-12-23; built and merged on 2026-12-24 (PR 157)** ([plan](../../../.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/plan.md)). It is the first of two Equation gates before W3 ([roadmap](equation-phase2-roadmap.md)).
 
 ## Attribution
 - primary_agent: claude

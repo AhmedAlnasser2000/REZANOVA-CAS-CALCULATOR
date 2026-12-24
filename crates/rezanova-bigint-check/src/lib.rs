@@ -9,6 +9,8 @@
 //! `3` f64 (its 8 IEEE bytes LE). Comparison results are 0 (less), 1 (equal) or 2 (greater). `run` returns 0 with results, 1 when the operation has no result (`None`),
 //! 2 for malformed input and 3 for an unknown operation.
 
+mod fixed;
+
 use rezanova_bigint::{BigInt, EuclidStop, MontgomeryCtx, Round, tiers};
 use std::cell::RefCell;
 
@@ -183,7 +185,12 @@ pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
         (40, [U64(t), Int(a), Int(b), Int(bound)]) => {
             stop(tiers::ext_gcd_until_with(*pick(&tiers::GCD_ALL, *t)?, a, b, bound).ok_or_else(none)?)
         }
-        (1..=40, _) => return Err(Status::BadInput),
+        // Numbers of a fixed size (BIGINT8); sizes in words.
+        (41, [U64(wa), U64(wb), U64(shift), Int(acc), Int(a), Int(b)]) => {
+            return fixed::run_sums((*wa, *wb), *shift, acc, a, b);
+        }
+        (42, [U64(words), U64(shift), Int(a), Int(b)]) => return fixed::run_single(*words, *shift, a, b),
+        (1..=42, _) => return Err(Status::BadInput),
         _ => return Err(Status::UnknownOp),
     })
 }
@@ -246,7 +253,8 @@ pub extern "C" fn rb_out_len() -> usize {
 /// A tier timing case (W0A-3): kind 0 multiplies and 1 squares (tier codes as `tiers::ALL`), 2 divides
 /// (`tiers::DIV_ALL`), 3 and 4 take the GCD and the extended GCD (`tiers::GCD_ALL`), 5 writes and 6 reads decimal
 /// text (`tiers::CONV_ALL`), 7 and 8 multiply and square by a transform variant (`tiers::TRANSFORM_ALL`, W0A-7
-/// BIGINT3). Operand lengths are in digits of this build (the dividend and the divisor for kind 2),
+/// BIGINT3), 9 adds up products of numbers of `a_digits` 64-bit words with `BigInt` (code 0) or `Fixed` (code 1,
+/// BIGINT8). Operand lengths are otherwise in digits of this build (the dividend and the divisor for kind 2),
 /// except kind 6, which reads text of `a_digits` chunks (one digit's worth of decimal digits each: 19 for 64-bit
 /// digits, 9 for 32-bit), so its crossover is in the unit `CONV_DC_IN` counts.
 pub struct TierCase {
@@ -255,6 +263,7 @@ pub struct TierCase {
     a: BigInt,
     b: BigInt,
     text: String,
+    sums: Option<fixed::Sums>,
 }
 
 /// A positive integer of exactly `digits` digits of this build, from a fixed xorshift stream.
@@ -297,12 +306,18 @@ impl TierCase {
             3 | 4 => tiers::GCD_ALL.len(),
             5 | 6 => tiers::CONV_ALL.len(),
             7 | 8 => tiers::TRANSFORM_ALL.len(),
+            9 => 2,
             _ => return None,
         };
         let code = code as usize;
         if code >= tiers {
             return None;
         }
+        let sums = if kind == 9 {
+            Some(fixed::Sums::new(a_digits)?)
+        } else {
+            None
+        };
         let a = operand(a_digits as usize, 0x9e37_79b9 ^ u64::from(a_digits));
         let b = operand(b_digits as usize, 0x7f4a_7c15 ^ u64::from(b_digits));
         let chunk = if rezanova_bigint::DIGIT_BITS == 64 { 19 } else { 9 };
@@ -311,7 +326,14 @@ impl TierCase {
         } else {
             String::new()
         };
-        Some(TierCase { kind, code, a, b, text })
+        Some(TierCase {
+            kind,
+            code,
+            a,
+            b,
+            text,
+            sums,
+        })
     }
 
     /// Runs the case once: a checksum of the result, or `None` when the tier cannot take this shape.
@@ -332,6 +354,10 @@ impl TierCase {
             5 => tiers::to_decimal_with(tiers::CONV_ALL[c], a).len() as u64,
             6 => tiers::from_decimal_with(tiers::CONV_ALL[c], &self.text).ok()?.bit_len(),
             7 => tiers::transform_with(c, a, Some(b))?.bit_len(),
+            9 => {
+                let sums = self.sums.as_ref()?;
+                if c == 0 { sums.with_bigint() } else { sums.with_fixed() }.bit_len()
+            }
             _ => tiers::transform_with(c, a, None)?.bit_len(),
         })
     }
@@ -420,6 +446,23 @@ mod tests {
         );
         assert_eq!(dispatch(36, &[]), Ok(vec![Arg::U64(0), Arg::U64(9)]));
         assert_eq!(dispatch(36, &[i(1)]), Err(Status::BadInput));
+        let w = Arg::U64;
+        assert_eq!(
+            dispatch(41, &[w(1), w(1), w(1), i(100), i(7), i(9)]),
+            Ok(vec![
+                i(63),
+                i(226),
+                Arg::Int(BigInt::ONE.shl(192) - BigInt::from(26)),
+                i(-26),
+                i(114),
+                i(86)
+            ])
+        );
+        assert_eq!(
+            dispatch(41, &[w(9), w(1), w(1), i(1), i(1), i(1)]),
+            Err(Status::BadInput)
+        );
+        assert_eq!(dispatch(42, &[w(1), w(0), i(-1), i(0)]), Err(Status::BadInput));
     }
 
     #[test]
@@ -433,5 +476,9 @@ mod tests {
             }
             assert!(TierCase::new(kind, tiers, 40, 20).is_none());
         }
+        for code in 0..2 {
+            assert!(TierCase::new(9, code, 8, 8).expect("a known case").run().is_some());
+        }
+        assert!(TierCase::new(9, 0, 9, 9).is_none() && TierCase::new(9, 2, 8, 8).is_none());
     }
 }

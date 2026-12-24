@@ -16,6 +16,8 @@
 
 GCD, the add and subtract loops, half-GCD, and a division that makes two heap blocks instead of four. Base: `main` at `66fdb7a5`. The crate's unit tests pass on all of it with 32-bit digits.
 
+**The result that counts, after CORE-ALLOC1:** `docs/architecture/bigint/bigint-roadmap.md` §3 (the core benchmark, all 630 problems). The table below is the first sample, before the allocator. It is less exact than it looks: with several builds in one page the browser treats identical files as one, so the unchanged twin was optimized sooner, and the first build loaded had up to 4% advantage.
+
 **Measured on real problems, 2026-12-24** (a sample in one Chromium page, SIMD build, three copies of each build, geometric means; every answer identical). A twin of the base read 0.992–1.011×, so gains under about 2% are noise.
 
 | Group | GCD | GCD and loops | Division | All three | All three, second sample |
