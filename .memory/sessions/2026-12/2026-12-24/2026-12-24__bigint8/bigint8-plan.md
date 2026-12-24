@@ -14,7 +14,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Status: **final draft, after the outside review (`gemini-review-check.md`). It waits for the owner's approval.** Kind: `backend`, additive public interface of `rezanova-bigint`. Asked for by the numerics session (`bigint-request.md` in its dossier, items 1 and 2).
+Status: **approved by the owner, 2026-12-24** ("Approve, start building"; part B: "Yes, under a condition"), after the outside review (`gemini-review-check.md`). Kind: `backend`, additive public interface of `rezanova-bigint`. Asked for by the numerics session (`bigint-request.md` in its dossier, items 1 and 2).
 
 **Goal:** give the numerics crate, and through it Graphing's X2, integers of 64 to 512 bits that live without the heap, and one shared work meter.
 

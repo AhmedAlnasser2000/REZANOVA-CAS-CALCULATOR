@@ -257,3 +257,13 @@
   source: chat-2026-12-24-bigint-session
   canonical_targets: docs/architecture/bigint/bigint-roadmap.md; .memory/decisions.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint5/
   notes: Dialog answers, then "I meant not on a new pr because it is small". BIGINT8's plan still needs its own approval.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: The BIGINT8 plan is approved and building starts. Part B takes BIGINT5's add and subtract loops back in, only if no problem of the core benchmark gets more than 2% slower.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/bigint8-plan.md; docs/architecture/bigint/bigint-roadmap.md
+  notes: Two dialog answers. Integration's fraction fix is in the same pull request.
