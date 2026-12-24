@@ -5213,3 +5213,10 @@
   - **The strips** above Graphing and Notebook that the Guide gates took away: "Leave them out (Recommended)".
   - **Inside the articles:** "Keep all three (Recommended)": Copy Input, Open in New Tab, Try it here.
   - **The "Need help?" card in Settings,** older than the Guide gates: "Remove the card". Not chosen: a text that says where the Guide is; the old text.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] W3 is split into four gates (owner, by dialog, after a measurement of 204 problems; dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__w3-planning/`).
+  - **The split and the order:** "Letters first, 4 gates (Recommended)". W3a: systems with letters. W3b: letters inside roots, logarithms, |x| and sine. W3c: quantifiers with ⇒, |x| and roots, and the slow ones made fast. W3d: proofs written by the solver, and the remaining groundwork. Not chosen: quantifiers first; letters only and then W4.
+  - **W3a's contents:** "Systems, π and names (Recommended)": also constants beside letters (A = πr²), and the names of the letters no longer decide whether a problem is answered. The second changes recorded answers, which the owner approves from a list.
+  - **Gemini:** "Option 1 but remember that I will let you give him for every gate so this one is general for all of W3. Later ones like b and c and d will have also handoffs okay?" So: one general handoff now, and one for each of W3b, W3c and W3d before it is built.
+  - **The freeze test's correction** (branch `claude/freeze-test-fix`) goes in "W3a's pull request". Until then `e2e-linux` stays red on `main`, and the cause is known.
+  - **Literature:** "Any literature you couldn't access I will bring" (`sources.md` of the dossier).
