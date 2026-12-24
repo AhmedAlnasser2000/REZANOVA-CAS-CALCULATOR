@@ -58,7 +58,14 @@ The owner chose Lean with Aeneas, and a deadline for every part of bigint (`deci
 
 **Not checked:** the job `proofs` has not run on GitHub yet; it runs first in N0's pull request. The other crates' suites were not run here, because nothing they read has changed.
 
+## After `main` was merged and the shared meter taken (2026-12-24)
+
+- `node tools/proofs-check.mjs` passes: 8 theorems, all 3 public functions. The three meters are bigint's now, read through `proofs/numerics/door`.
+- `--faults`: all seven planted mistakes are caught.
+- The crate's tests pass natively at both digit sizes, and all golden cases match in both WebAssembly builds.
+- Policy, CI alignment, licence headers, file sizes and the memory protocol pass.
+- The words of a cost are a running total, not the memory in use at one time; the documentation says so (Graphing's note).
+
 ## Open before N0's pull request
 
-- Graphing's and Integration's review of the meter, through the owner.
 - The owner's word.

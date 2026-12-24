@@ -1,8 +1,8 @@
 numerics.cost.words_of_bits | Meter.words_of_bits_spec | Classical.choice, Quot.sound, propext
 numerics.cost.words | Meter.words_spec | Classical.choice, Quot.sound, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.bit_len, propext
 numerics.cost.plus | Meter.plus_spec | Classical.choice, Quot.sound, propext
-numerics.meter.Unmetered.Insts.Rezanova_numericsMeterMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext
-numerics.meter.Counting.Insts.Rezanova_numericsMeterMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext
-numerics.meter.Budget.Insts.Rezanova_numericsMeterMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext
+meters.rezanova_bigint.cost.Unmetered.Insts.Rezanova_bigintCostMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext
+meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext
+meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext
 bigint64.nat.mul.mul_basecase_into | Mul64.mul_basecase_into_spec | Classical.choice, Quot.sound, propext
 bigint32.nat.mul.mul_basecase_into | Mul32.mul_basecase_into_spec | Classical.choice, Quot.sound, propext

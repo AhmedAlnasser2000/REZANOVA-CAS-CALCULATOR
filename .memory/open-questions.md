@@ -287,14 +287,14 @@ Only currently actionable unresolved decisions or verified live risks belong her
 
 - 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The numerics crate: open after its plan was approved (`docs/architecture/numerics/numerics-roadmap.md`; gate N0 is built on `claude/numerics-n0`).
   - **Answered by the owner on 2026-12-24:** the proof tool is Lean with Aeneas, and bigint is proved in steps with deadlines (`decisions.md`, NUMERICS N0).
-  - **For Graphing and Integration, through the owner, before N0's pull request:** does the work meter's interface fit them (`crates/rezanova-numerics/src/meter.rs`, `cost.rs`)?
+  - **For Graphing and Integration, through the owner, before N0's pull request:** does the work meter's interface fit them (`crates/rezanova-numerics/src/meter.rs`, `cost.rs`)? **Answered 2026-12-24: "fine", both.**
   - **For the bigint session, before gate N3 closes:** two loops of Karatsuba written by index, so that the tool can translate them (`bigint-request-karatsuba.md` in the N0 dossier; sent 2026-12-24, after BIGINT5 was closed without being built).
   - **For Graphing, through the owner:**
     - Does its prototype already use even/odd squaring in the Graeffe step, and partial Taylor shifts near clusters? This tells how much of the cover's 7.1 s can still be saved.
-    - Does it accept the turn rule of the roadmap's §3 (run the method whose total would be smaller after its next step)?
-    - Before gate N3: the 18 benchmark polynomials and the prototype's times. The bigint session asks for the polynomials too, before it builds BIGINT8's type: the block lengths at each Graeffe step decide how much the type is worth.
+    - Does it accept the turn rule of the roadmap's §3 (run the method whose total would be smaller after its next step)? **Yes (2026-12-24, #166).**
+    - **Received 2026-12-24.** Before gate N3: the 18 benchmark polynomials and the prototype's times. The bigint session asks for the polynomials too, before it builds BIGINT8's type: the block lengths at each Graeffe step decide how much the type is worth.
   - **For Integration, before gate N6:** a short note with its functions, constants, precisions and how close to zero.
-  - **For the bigint and primes sessions:** one shared work-meter trait instead of one per crate (`bigint-request.md`, item 1).
+  - **For the bigint and primes sessions:** one shared work-meter trait instead of one per crate (`bigint-request.md`, item 1). **Settled: it is on `main` in `rezanova_bigint::cost` (#167), and this crate uses it.** The primes crate still has its own.
     - The bigint session's answer (2026-12-24, by message): it proposes the trait as BIGINT8's first step. The owner put BIGINT8 right after BIGINT5 (`decisions.md`, 2026-12-24). It measures the gain first and tells us if it is under about 1.5×.
 
 - 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PRIMES1 follow-ups (dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__primes1/`):

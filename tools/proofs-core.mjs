@@ -26,7 +26,7 @@ export function publicFunctions(text, { crate, namespace, lineOf }) {
 export const mathlibImports = (texts) =>
   [...new Set(texts.flatMap((t) => [...t.matchAll(/^(?:public )?(?:meta )?import (?:all )?(Mathlib(?:\.[\w']+)*)/gmu)].map((m) => m[1])))].sort();
 
-/** The lines `function | theorem | assumptions` that Proved.lean printed. */
+/** The lines `function | theorem | assumptions | conditions` that Proved.lean printed. */
 export const parseProved = (output) => [...output.matchAll(/(?:info: )?Proved\.lean:\d+:\d+:(?: info:)? (\S+ \| \S+ \| [^\n]+)/gu)].map((m) => m[1].trim());
 
 /** What differs between the lines printed now and the expected file. */
@@ -44,8 +44,8 @@ export function unprovedFunctions(functions, lines) {
   return functions.filter((f) => !proved.has(f));
 }
 
-/** Lean's own three axioms, which nearly every proof rests on. */
-const STANDARD = new Set(['Classical.choice', 'Quot.sound', 'propext']);
+/** Lean's own three axioms, which nearly every proof rests on; or `nothing`. */
+const STANDARD = new Set(['Classical.choice', 'Quot.sound', 'propext', 'nothing']);
 
 /** Assumptions in `lines` that are neither Lean's own nor named, in backquotes, in ASSUMPTIONS.md. */
 export const unlistedAssumptions = (lines, assumptionsText) =>

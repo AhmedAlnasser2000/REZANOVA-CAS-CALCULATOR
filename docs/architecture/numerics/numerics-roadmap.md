@@ -122,7 +122,7 @@ N0 is a milestone of its own: the proof tool decides how the code is written, so
 ## 7. What the crate needs from others
 
 - **From `rezanova-bigint`,** asked in writing (`bigint-request.md`); this session does not change that crate. **Only N3's fast path waits for bigint;** everything else can first be built on today's functions.
-  - One shared work-meter trait, before N0's meter is final.
+  - One shared work-meter trait, before N0's meter is final. (Done: BIGINT8, #167.)
   - Numbers of 1 to 8 words without allocation (BIGINT8), before N3.
   - Adding in place, and high, low and middle products, before N4 is tuned.
   - Fast square roots (BIGINT7), before N6. Reused transforms and product trees, before N8.

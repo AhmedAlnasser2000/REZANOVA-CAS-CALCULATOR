@@ -27,9 +27,10 @@ elab "#proved " f:ident " by " t:ident : command => do
 #proved numerics.cost.words_of_bits by Meter.words_of_bits_spec
 #proved numerics.cost.words by Meter.words_spec
 #proved numerics.cost.plus by Meter.plus_spec
-#proved numerics.meter.Unmetered.Insts.Rezanova_numericsMeterMeter.charge by Meter.unmetered_charge_spec
-#proved numerics.meter.Counting.Insts.Rezanova_numericsMeterMeter.charge by Meter.counting_charge_spec
-#proved numerics.meter.Budget.Insts.Rezanova_numericsMeterMeter.charge by Meter.budget_charge_spec
+-- The work meters: `rezanova-bigint`'s, which the crate offers as its own.
+#proved meters.rezanova_bigint.cost.Unmetered.Insts.Rezanova_bigintCostMeter.charge by Meter.unmetered_charge_spec
+#proved meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge by Meter.counting_charge_spec
+#proved meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge by Meter.budget_charge_spec
 
 -- What the crate relies on in `rezanova-bigint` (roadmap, steps B1 to B5).
 #proved bigint64.nat.mul.mul_basecase_into by Mul64.mul_basecase_into_spec

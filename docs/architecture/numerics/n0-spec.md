@@ -70,7 +70,7 @@ If hax cannot translate a sample to Rocq, Aeneas's own Rocq output is tried once
 Starts beside the study, because it does not depend on the tool.
 
 - **`crates/rezanova-numerics`:** `no_std` with `alloc`, no `unsafe`, depends on `rezanova-bigint` only, with a `limb32` feature passed through. In N0 it holds the work meter and the cost module, and nothing else.
-- **The meter:** the trait `fn charge(&mut self, cost: Cost) -> Result<(), Stop>`, on bigint's `Cost`, with `Stop::Work` and `Stop::Memory`. It is our own for now, in the same shape as the primes crate's. The bigint session proposes a shared one as BIGINT8's first step; we switch to it then.
+- **The meter:** the trait `fn charge(&mut self, cost: Cost) -> Result<(), Stop>`, on bigint's `Cost`, with `Stop::Work` and `Stop::Memory`. It is `rezanova-bigint`'s, shared by every crate that counts work (BIGINT8, #167); until that was merged, ours was its own in the same shape. Our crate offers the trait and its three meters under its own name, and proves them.
 - **The cost module:** `COST_MODEL_VERSION = 0` (provisional) and the size function in 64-bit words. Each later gate adds the figures of its own operations.
 - **`crates/rezanova-numerics-check`:** test-only and never shipped, the pattern of the bigint and primes check crates. Raw exports run the cases of `golden/cases.txt` and compare results and work counts with `golden/expected.txt`, on both digit sizes natively and in both WebAssembly builds.
 - **Frozen data:** `crates/rezanova-numerics/tests/data/`, with a README that names for each file the program and version, the command, the seed and the SHA-256. The generators stay outside the repository. N0 adds the rules, not data: the first data comes with N6.
@@ -93,7 +93,7 @@ Starts beside the study, because it does not depend on the tool.
 - Every planted fault was caught, by the proofs and by the golden files.
 - `npm run test:rust-core` passes for the new crates on all four builds, and the proof job passes in CI.
 - N0's code is machine-checked, with no unlisted assumption.
-- Graphing and Integration have reviewed the meter's interface, through the owner.
+- Graphing and Integration have reviewed the meter's interface, through the owner. (Done 2026-12-24: both "fine".)
 - The records are complete. One pull request, on the owner's word.
 
 ## 6. Risks

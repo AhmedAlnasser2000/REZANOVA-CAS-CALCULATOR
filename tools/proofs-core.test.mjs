@@ -97,6 +97,8 @@ test('names an assumption that is neither standard in Lean nor written in ASSUMP
   assert.deepEqual(unlistedAssumptions(lines, 'A1 `n.BigInt.bit_len` is exact.'), []);
   assert.deepEqual(unlistedAssumptions(lines, 'A1 `n.BigInt` is exact.'), ['n.BigInt.bit_len (used by T.g_spec)']);
   assert.deepEqual(unlistedAssumptions(['a.f | T.f_spec | Lean.ofReduceBool'], ''), ['Lean.ofReduceBool (used by T.f_spec)']);
+  // The fourth part, the theorem's conditions, is not an assumption; and a proof may rest on nothing.
+  assert.deepEqual(unlistedAssumptions(['a.f | T.f_spec | A.Facts, propext | A.Good, Eq', 'a.g | T.g_spec | nothing | always'], ''), ['A.Facts (used by T.f_spec)']);
 });
 
 test('finds gaps and ways around the checker, but not the words inside a comment or a longer name', () => {
