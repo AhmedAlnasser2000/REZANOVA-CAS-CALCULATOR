@@ -228,6 +228,27 @@ fn numbers_come_out_of_roots_and_letters_do_not() {
     assert!(same(&[], &one(cube), &one(short)));
 }
 
+/// Over ℝ 1/√(e^(2a)) = e^(−a). Over ℂ √(e^(2a)) is −eᵃ at a = πi.
+#[test]
+fn powers_of_e() {
+    let long = r#"["Divide",1,["Sqrt",["Exp",["Multiply",2,"a"]]]]"#;
+    let short = r#"["Exp",["Negate","a"]]"#;
+    assert!(same(&[], &[(&[], long)], &[(&[], short)]));
+    assert!(!same(&[], &[(&[], long)], &[(&[], r#"["Exp","a"]"#)]));
+    let to = &[Some(0)];
+    assert!(!compare(Domain::Complex, &[], &[(&[], long)], &[(&[], short)], to).unwrap_or(false));
+    let (root, half) = (r#"["Sqrt",["Exp",["Multiply",2,"a"]]]"#, r#"["Exp","a"]"#);
+    assert!(same(&[], &[(&[], root)], &[(&[], half)]));
+    assert!(!compare(Domain::Complex, &[], &[(&[], root)], &[(&[], half)], to).unwrap_or(false));
+    // What stands under the root is a power of e only once it is multiplied out: √(4 − 4(1 − e^(2a)))/2 = eᵃ.
+    let hidden = r#"["Divide",["Sqrt",["Subtract",4,["Multiply",4,["Subtract",1,["Exp",["Multiply",2,"a"]]]]]],2]"#;
+    assert!(same(&[], &[(&[], hidden)], &[(&[], half)]));
+    // e^((a + 1)²) = e^(a² + 2a + 1).
+    let square = r#"["Exp",["Power",["Add","a",1],2]]"#;
+    let open = r#"["Exp",["Add",["Power","a",2],["Multiply",2,"a"],1]]"#;
+    assert!(same(&[], &[(&[], square)], &[(&[], open)]));
+}
+
 /// √(−4a)/2 = √(−a): the number stands beside letters, not in a sum.
 #[test]
 fn numbers_come_out_of_products_under_roots() {

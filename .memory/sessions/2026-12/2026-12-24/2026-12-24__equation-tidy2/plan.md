@@ -91,18 +91,29 @@
 
 ## Task 3. The checker unfolds a problem itself
 
-**Files:** create `src/core/unfold/{mod,conditions,real,intervals,complex,integers,families,compare}.rs` and tests; change `src/core/decide.rs`.
+**Files:** create `src/core/unfold/{mod,conditions,shape,real,intervals,complex,families,differs}.rs` and tests; change `src/core/decide.rs`.
 
 **Produces**
-- `unfold::check(store, problem, outcome) -> Res<Option<bool>>`: `Some(true)` proven, `Some(false)` refuted with `Ctx::refute`, `None` undecided.
+- `unfold::check(store, problem, outcome) -> Res<Verdict>`: `Proven`, `Wrong(reason)` with the values kept by `Ctx::refute`, or `Open(why)`.
 
 **Steps**
-- [ ] A trial over the 82 "Tested" problems with equations over ℝ first. **Fewer than 45 of the 63 in reach: stop and go back to the owner.**
-- [ ] Tests for every line of the tables, at its ends (c = ±1, 0, ±π/2, ±i, Im c = ±π).
-- [ ] The normal form of repeating answers, against direct lists of members.
-- [ ] Planted answers for every line: a branch left out, a wrong side condition, k one too early or late, a value added; the review's 18 problems and its wrong answers. None may come back proven, and none of the right ones refused.
-- [ ] The simple shapes first, in place of the second run.
-- [ ] Commit and push after ℝ, after intervals, after ℂ.
+- [x] A trial over the 82 "Tested" problems with equations over ℝ first. **Fewer than 45 of the 63 in reach: stop and go back to the owner.** 50 were reached.
+- [x] Tests for every line of the tables, at its ends (c = ±1, 0, ±π/2, ±i, Im c = ±π).
+- [x] The normal form of repeating answers, against direct lists of members.
+- [x] Planted answers for every line: a branch left out, a wrong side condition, k one too early or late, a value added; the review's 18 problems and its wrong answers. None may come back proven, and none of the right ones refused.
+- [x] The simple shapes first, in place of the second run.
+- [x] Commit and push after ℝ, after intervals, after ℂ. (One commit for all three, see below.)
+
+**What came out differently**
+- **Result:** of the 82 recorded answers that were "Tested", 69 are proven now: 67 by the unfolding, 2 by Task 1's comparison. 13 stay, where about 15 were expected: ln(x − 1) + 1/(x − 2) = 3 (four times), three systems, sin z + log z + 2ᶻ = 0, three polynomials of degree 4 and 6 with letters, and two quotients with a letter over ℂ.
+- Every problem where the unknown stands inside a function or a root is unfolded, not only the simple shapes: 1,073 recorded answers are proven this way. It runs **after** the existing check, not in its place. Eleven older tests showed why: that check also reads the record of the steps, and an answer whose record had been tampered with came back proven.
+- The prover now names roots and functions beside a single letter too (c ≥ 0 and c ≠ √(c²) cannot hold), which √(ax + b) = c needed.
+- Two families are compared by a link k → mk + s, found with digits at small k and then proven for every k, instead of a normal form with a common period. The same links decide which k are covered.
+- **Over ℂ no branch of a root is chosen.** What is left is a polynomial in x with k in it, and the answer must give it as the product of all (x − root).
+- A repeating answer in intervals is compared interval by interval. Two answers that cut the same set differently are left open.
+- **Refuting** happens only at exact values with proven bounds: a value of the answer that does not solve the problem, or a solution that no k of the answer reaches. Over ℂ only the first.
+- **Three gaps found by the new tests before anything was pushed:** a quotient such as 1/(1 + 1/t) + 2/(t + 1) lost the gap at t = 0 when written as one fraction; 0·ln x = 0 was read as ln x = 0; and the digits were taken so far from k = 0 that one example cost 100 million units of work (now 1.9 million).
+- The three parts went into one commit. They share the comparison, and it changed until ℂ was done.
 
 ## Task 4. The list, the Guide and the pictures
 

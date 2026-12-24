@@ -14,10 +14,11 @@ use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
 use crate::core::execution::Res;
+use crate::core::parameters::given::given_letters;
 use crate::core::parameters::prover::{Held, Implied, can_hold, implies};
 use crate::core::parameters::signs::expression_of;
 use crate::core::parameters::surd::Under;
-use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
+use crate::core::representation::expression::{ExpressionStore, Node};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain};
 use crate::core::representation::solution_set::Case;
 use crate::core::tidy::condition::{Tidied, shorter_condition};
@@ -191,41 +192,4 @@ fn polynomial(store: &mut ExpressionStore, c: &Condition) -> Res<bool> {
         }
     }
     Ok(true)
-}
-
-/// The letters an equation gives outright, each with its value: a letter with a number in front. It is used only where
-/// the result is shorter.
-fn given_letters(store: &mut ExpressionStore, c: &Condition) -> Res<Vec<(String, ExprId)>> {
-    let mut out = Vec::new();
-    if c.kind != ConditionKind::Equal {
-        return Ok(out);
-    }
-    let e = expression_of(store, c)?;
-    let terms = match store.node(e).clone() {
-        Node::Add(terms) => terms,
-        _ => vec![e],
-    };
-    for (i, t) in terms.iter().enumerate() {
-        if store.number_value(*t).is_some() {
-            continue;
-        }
-        let (k, rest) = store.split_coefficient(*t)?;
-        let Node::Symbol(letter) = store.node(rest).clone() else {
-            continue;
-        };
-        let others: Vec<ExprId> = terms
-            .iter()
-            .enumerate()
-            .filter(|(j, _)| *j != i)
-            .map(|(_, t)| *t)
-            .collect();
-        if k.num.is_zero() {
-            continue;
-        }
-        let rest = store.add(&others)?;
-        let k = store.number(k)?;
-        let value = store.div(rest, k)?;
-        out.push((letter, store.neg(value)?));
-    }
-    Ok(out)
 }

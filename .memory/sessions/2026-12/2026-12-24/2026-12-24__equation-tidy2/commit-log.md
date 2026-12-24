@@ -23,4 +23,5 @@ Branch `claude/equation-tidy2`, from `main` at `6a44116d`.
 - Two papers the owner brought, read, and three small rules from them in the design (`d0cbd5f4`)
 - The design approved, and the implementation plan (`7e67cc25`)
 - Task 1: values and conditions in a shorter form, with a proof that both say the same (`2a52bbf9`)
-- Task 2: shorter lists of cases, and "Conditions used" without what follows from the rest (this commit)
+- Task 2: shorter lists of cases, and "Conditions used" without what follows from the rest (`cd084aa4`)
+- Task 3: the checker unfolds a problem itself, over ℝ, in intervals and over ℂ (this commit)

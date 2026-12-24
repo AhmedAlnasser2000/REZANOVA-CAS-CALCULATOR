@@ -19,8 +19,8 @@ use crate::core::parameters::surd::Under;
 use crate::core::parameters::verify::{Values, same_set};
 use crate::core::representation::angles::expand_deep;
 use crate::core::representation::closed_zero::closed_form_is_zero;
-use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
-use crate::core::representation::kernel_identity::kernel_identity_holds;
+use crate::core::representation::expression::{ExprId, ExpressionStore, Func, Node};
+use crate::core::representation::kernel_identity::{kernel_identity_holds, kernel_normal_form};
 use crate::core::representation::relation::{Condition, Domain, condition_key};
 use crate::core::representation::solution_set::{
     Case, Endpoint, Interval, Point, PointValue, RegionCell, SolutionSet, value_expression, value_key,
@@ -244,6 +244,13 @@ pub fn says_the_same(
         }
     }
     Ok(from.iter().all(Option::is_some))
+}
+
+/// Whether two values exist at the same places among those where `known` holds, and are equal there. `false` means only
+/// that this is not shown.
+pub fn same_value(store: &mut ExpressionStore, domain: Domain, known: &[Condition], a: ExprId, b: ExprId) -> Res<bool> {
+    let known = known.to_vec();
+    Same { domain, known }.expression(store, a, b)
 }
 
 /// Sets and values compared wherever the known conditions hold.
@@ -539,9 +546,12 @@ impl Same {
     }
 
     /// `e` multiplied out inside and outside its roots: two forms of one value are then mostly the same expression.
+    /// What stands under a root is known only once it is multiplied out, so that powers of e are read twice.
     fn open(&self, store: &mut ExpressionStore, e: ExprId) -> Res<ExprId> {
+        let e = functions_open(store, e, self.domain)?;
         let e = expand_deep(store, e)?;
         let e = plain_roots(store, e, self.domain)?;
+        let e = functions_open(store, e, self.domain)?;
         expand_deep(store, e)
     }
 
@@ -561,6 +571,48 @@ impl Same {
 
 /// The largest number whose powers are looked for under a root.
 const FACTORS: u64 = 1_000;
+
+/// Over ℝ, (eᵘ)^q as e^(qu), before products of powers of e are taken apart; and in every function, powers of sums
+/// multiplied out: e^((k + 1)²) is e^(k² + 2k + 1).
+fn functions_open(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<ExprId> {
+    let mut by = std::collections::BTreeMap::new();
+    for n in store.postorder(&[e])? {
+        store.ctx.tick(1)?;
+        match store.node(n).clone() {
+            Node::Pow { base, exponent } if domain == Domain::Real && store.number_value(exponent).is_some() => {
+                let base = store.replace(base, &by)?;
+                if let Node::Apply { func: Func::Exp, arg } = store.node(base).clone() {
+                    let u = store.mul2(exponent, arg)?;
+                    let u = powers_open(store, u)?;
+                    by.insert(n, store.exp(u)?);
+                }
+            }
+            Node::Apply { func, arg } => {
+                let u = store.replace(arg, &by)?;
+                let u = powers_open(store, u)?;
+                if u != arg {
+                    by.insert(n, store.apply(func, u)?);
+                }
+            }
+            _ => {}
+        }
+    }
+    store.replace(e, &by)
+}
+
+/// `u` as one quotient of multiplied out polynomials, if it has a whole power of a sum.
+fn powers_open(store: &mut ExpressionStore, u: ExprId) -> Res<ExprId> {
+    for n in store.postorder(&[u])? {
+        store.ctx.tick(1)?;
+        if let Node::Pow { base, exponent } = store.node(n)
+            && matches!(store.node(*base), Node::Add(_))
+            && store.number_value(*exponent).is_some_and(|q| q.den.is_one())
+        {
+            return Ok(kernel_normal_form(store, u, None)?.unwrap_or(u));
+        }
+    }
+    Ok(u)
+}
 
 /// The same value with numbers taken out of its roots, so that √(4a) and √a are read as one root.
 fn plain_roots(store: &mut ExpressionStore, e: ExprId, domain: Domain) -> Res<ExprId> {

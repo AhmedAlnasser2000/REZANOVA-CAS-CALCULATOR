@@ -109,11 +109,12 @@ The full tables with every condition, over ℝ and ℂ, are in the handoff (§3.
 - Inequalities use the matching table of intervals. Single points belong to it: −(sin x − 1)² ≥ 0 holds only where sin x = 1. Intervals that meet across the end of a period are joined.
 - **The end of an unfolding** is a polynomial in x whose coefficients may hold letters and the whole numbers k. EQUATION-CHECK1's prover handles it. The condition on k (such as k ≥ 0) comes from an exact inequality.
 - **Stays "Tested":** a condition that ties two whole numbers k together, one of degree 2 or more in k, and one with a letter that has no bounds. The solver answers none of these today.
-- **Repeating answers** are compared in a normal form: both sides at a common period, sorted by their start, with the allowed k beside each. Two starts are the same when they differ by a whole number of periods, which is proven. Functions inside functions go from the inside out. Digits only suggest a match, at small k.
-- **Over ℂ, all roots must be there:** for x² = w the answer must show both, and for xⁿ = w all n.
-- The end is compared with the answer shown. Equal means proven. A difference at an exact value means "Verification failed" with that value. Anything undecided stays "Tested, not proven".
+- **Repeating answers** are compared family by family: k → mk + s takes one to the other. Digits at small k only suggest m and s, and the equality is proven for every k. The links also show which k are covered, so π/4 + πk/2 and four families with step 2π are the same.
+- **Over ℂ, all roots must be there:** what is left is a polynomial in x with k in it, and the answer must give it as the product of all (x − root). For x² = w that needs both roots, and no branch of a root is ever chosen.
+- The end is compared with the answer shown. Equal means proven. A difference at an exact value means "Verification failed" with that value: a value of the answer that does not solve the problem, or a solution that the answer does not have. Both are shown with proven bounds, never with digits. Anything undecided stays "Tested, not proven".
 - **Expected:** counted by hand, about 60 of the 63 problems with nested functions or letters under a root or a sine unfold this way, and the 6 repeating answers with a value left out. Of the 82, about 15 stay "Tested": roots given by digits, a few of degree 3 and 4 with letters, and four over ℂ. **If a first trial reaches fewer than 45 of the 63, I stop and come back to you.**
-- Simple problems (sin x = 1/2, eˣ = 5) go through the same table first. The solver's own method then no longer vouches for itself there.
+- **Built (2026-12-24):** 69 of the 82 are proven now, 13 stay "Tested". No recorded answer is refuted, and none of 5,437 deliberately wrong ones is proven (`plan.md` in the dossier, Task 3).
+- Simple problems (sin x = 1/2, eˣ = 5) go through the same table too, so the solver's own method no longer vouches for itself there. The existing check still runs before it, because it also reads the record of the steps.
 
 **Part 4. One list of changed answers, and the page**
 - About 150 of the 1,777 recorded problems should change their text, and about 65 their status. You get the full list, old beside new, and I re-record only after you agree.

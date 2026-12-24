@@ -10,11 +10,11 @@ use crate::core::decide::{decide_equation, verify_equation_outcome};
 use crate::core::evidence::Evidence;
 use crate::core::execution::Ctx;
 use crate::core::parameters::assume::{assume_outcome, assumption_condition, verify_assumed_outcome};
-use crate::core::parameters::prover::{Held, Implied, all_hold, can_hold, implies, written};
+use crate::core::parameters::prover::{Held, Implied, all_hold, can_hold, implies, needs, written};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::mathjson::read_relations;
 use crate::core::representation::relation::{Condition, Domain, canonical_relation, condition_negation};
-use crate::core::test_support::{TEST_BUDGET, problem_in, store};
+use crate::core::test_support::{TEST_BUDGET, problem_in, read, store};
 
 /// Conditions from MathJSON relations.
 fn conditions(s: &mut ExpressionStore, list: &[&str]) -> Vec<Condition> {
@@ -155,6 +155,62 @@ fn an_expression_with_a_root_is_never_guessed() {
     // It is implied by itself, and its example is checked exactly.
     assert_eq!(implied(&[root, root]), "yes");
     assert_eq!(held(&[root, r#"["Greater","b",1]"#]), "a = 5, b = 2, c = 1");
+}
+
+/// A sign read from the form: sums, products and powers of eᵘ, π and numbers above 0, where they have a value.
+#[test]
+fn a_sign_can_be_read_from_the_form() {
+    let e = r#"["Exp","a"]"#;
+    for (left, right) in [
+        (e, "yes"),
+        (r#"["Divide",1,["Sqrt",["Exp",["Power","a",2]]]]"#, "yes"),
+        (r#"["Add",["Multiply","Pi",["Exp","a"]],1]"#, "yes"),
+        (r#"["Exp",["Sqrt","a"]]"#, "no"),
+        (r#"["Multiply",-1,["Exp","a"]]"#, "no"),
+        (r#"["Add",["Exp","a"],-1]"#, "no"),
+        (r#"["Multiply","a",["Exp","a"]]"#, "no"),
+    ] {
+        for op in ["Greater", "GreaterEqual", "NotEqual"] {
+            let said = implied(&[&format!(r#"["{op}",{left},0]"#)]);
+            let expected = right == "yes" || op == "NotEqual" && left.contains("-1,[\"Exp");
+            assert_eq!(said == "yes", expected, "{left} {op} 0: {said}");
+        }
+        assert_ne!(implied(&[&format!(r#"["Equal",{left},0]"#)]), "yes", "{left}");
+    }
+    // Over ℂ eᵃ + 1 is 0 at a = πi.
+    let mut s = store();
+    let cs = conditions(&mut s, &[r#"["NotEqual",["Add",["Exp","a"],1],0]"#]);
+    let said = implies(&mut s, &[], &cs[0], Domain::Complex).unwrap();
+    assert!(!matches!(said, Implied::Yes));
+}
+
+/// c ≥ 0 and c ≠ √(c²) cannot hold together: a root is named beside a single letter too.
+#[test]
+fn a_root_of_one_letter_is_named() {
+    let list = [
+        r#"["GreaterEqual","c",0]"#,
+        r#"["NotEqual","c",["Sqrt",["Power","c",2]]]"#,
+    ];
+    assert_eq!(held(&list), "never");
+    assert_eq!(held(&list[1..]), "c = -3");
+}
+
+/// arcsin a and arccos a have a value from −1 to 1.
+#[test]
+fn where_inverse_functions_have_a_value() {
+    for f in ["Arcsin", "Arccos"] {
+        let mut s = store();
+        let e = read(&mut s, &format!(r#"["{f}","a"]"#));
+        let list = needs(&mut s, e, Domain::Real).unwrap().unwrap();
+        for (n, inside) in [(-2, false), (-1, true), (0, true), (1, true), (2, false)] {
+            let at = [("a".to_string(), s.integer(n).unwrap())].into();
+            assert_eq!(
+                all_hold(&mut s, &list, &at, Domain::Real).unwrap(),
+                Some(inside),
+                "{f} at {n}"
+            );
+        }
+    }
 }
 
 #[test]

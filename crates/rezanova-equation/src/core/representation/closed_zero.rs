@@ -48,6 +48,10 @@ fn sign_shown(store: &mut ExpressionStore, id: ExprId) -> Res<Option<i8>> {
 
 /// Whether the real, defined, number-only value `id` is shown to be exactly 0.
 pub fn closed_form_is_zero(store: &mut ExpressionStore, id: ExprId) -> Res<bool> {
+    // An enclosure without 0 settles it; the exact rules for angles are costly for π/180.
+    if sign_shown(store, id)?.is_some() {
+        return Ok(false);
+    }
     let mut current = expand_deep(store, id)?;
     let mut positive = |s: &mut ExpressionStore, a: ExprId| -> Res<bool> { Ok(sign_shown(s, a)? == Some(1)) };
     for _ in 0..ROUNDS {

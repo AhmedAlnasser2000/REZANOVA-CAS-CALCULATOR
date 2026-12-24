@@ -135,17 +135,21 @@ fn degree_two_and_one_exponential_are_proven_for_every_value() {
     }
 }
 
+/// The first three are proven only by the checker's own unfolding.
 #[test]
 fn what_has_no_proof_is_tested() {
-    for json in [
-        r#"["Equal",["Sqrt",["Add",["Multiply","a","x"],"b"]],"c"]"#,
-        r#"["Equal",["Abs",["Subtract","x","a"]],"b"]"#,
-        r#"["Equal",["Sin","x"],"a"]"#,
-        r#"["Greater",["Exp",["Multiply","a","x"]],"b"]"#,
+    for (json, expected) in [
+        (
+            r#"["Equal",["Sqrt",["Add",["Multiply","a","x"],"b"]],"c"]"#,
+            Evidence::Proven,
+        ),
+        (r#"["Equal",["Abs",["Subtract","x","a"]],"b"]"#, Evidence::Proven),
+        (r#"["Equal",["Sin","x"],"a"]"#, Evidence::Proven),
+        (r#"["Greater",["Exp",["Multiply","a","x"]],"b"]"#, Evidence::Tested),
     ] {
         let mut v = solve(json, Domain::Real);
         let e = verify_equation_outcome(&mut v.s, &v.problem, &v.outcome).unwrap();
-        assert_eq!(e, Evidence::Tested, "{json}");
+        assert_eq!(e, expected, "{json}");
     }
 }
 
