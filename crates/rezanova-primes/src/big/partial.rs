@@ -47,8 +47,9 @@
 //! - dividing a part by a factor, and building the cofactor from what is left open: `cost::div_rem`, `cost::pow`,
 //!   `cost::mul`.
 //!
-//! A refusal never yields a wrong `Partial`: it ends [`split`] with `Err(Stop)`, dropping what was found, or, since
-//! with some budgets below the total of an unrefused run the work still gets through, [`split`] gives the full answer.
+//! A refusal never yields a wrong `Partial`. It normally ends [`split`] with `Err(Stop)`, dropping what was found. With
+//! some budgets below the total of an unrefused run the work still gets through, and [`split`] then gives the full
+//! answer.
 //!
 //! The N ± 1 prover is the caller.
 

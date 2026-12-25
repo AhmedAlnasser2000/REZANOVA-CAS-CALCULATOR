@@ -20,9 +20,9 @@
 //!
 //! **The bound on |D|.** The word test's 2^10 is too small here: (D/n) = (n/|D|) for D ≡ 1 (mod 4), so every n that
 //! is a square modulo each odd prime below 2^10 passes it, among them the primes p# + 1 and m! + 1 with p, m ≥ 1021.
-//! Under GRH (Bach, 1990), the least x with χ(x) ∉ {0, 1} for the character q ↦ (q*/n) is O(log² n); the bound
-//! 3·bits(n)² is chosen well above it, and the bases 3–37 fallback remains a backstop. No answer relies on GRH: it
-//! bears only on whether step 4 ends with a D.
+//! Under GRH (Bach, 1990), for non-square n the least x with χ(x) ∉ {0, 1} for the character q ↦ (q*/n) is
+//! O(log² n); the bound 3·bits(n)² is chosen well above it, and the bases 3–37 fallback remains a backstop. No answer
+//! relies on GRH: it bears only on whether step 4 ends with a D.
 //!
 //! **When step 4 finds no D** all the same, strong tests to the bases 3 to 37 run instead, each charged before it
 //! runs. A failing base shows n composite. Passing them all shows nothing, since n ≥ 2^128 is far above ψ13, so the
@@ -195,8 +195,8 @@ pub(crate) enum Selfridge {
     Exhausted,
 }
 
-/// Selfridge's method A* for an odd non-square n > 1: the first D in 5, −7, 9, −11, … with |D| ≤ `limit` and (D/n) = −1,
-/// with P = 1 and Q = (1 − D)/4, except that D = 5 (Q = −1) gives P = Q = 5.
+/// Selfridge's method A* for an odd non-square n > 1: the first D in 5, −7, 9, −11, … with |D| ≤ `limit`
+/// and (D/n) = −1, with P = 1 and Q = (1 − D)/4, except that D = 5 (Q = −1) gives P = Q = 5.
 ///
 /// A symbol of 0 at |D| ≥ 2^10 gives gcd(|D|, n), which is proper when |D| < n, as for every n [`is_prime`] sends
 /// here; below 2^10 the search passes over it, as the word test does, and trial division has left no such n. Each

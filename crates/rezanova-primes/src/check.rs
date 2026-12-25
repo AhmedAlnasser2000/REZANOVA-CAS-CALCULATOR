@@ -163,9 +163,9 @@
 //! power of N's size per witness and at most two Lucas chains of N's size per pair, at most 2^16 trial divisions by a
 //! single word per bound, at most 2^16 − 1 rounds of a λ test, and 254 divisions per trial-divided factor (a
 //! `strong-bases` step takes thirteen powers below ψ13 and at most 81 squarings after each); every exponent and
-//! parameter is bounded before it is used. A step that is refused can cost up to one full modular power of N's size,
-//! and one Lucas chain for the N + 1 forms, before it is refused. The λ loops at m = 2^16 do a division of N, of full
-//! size, in each round.
+//! parameter is bounded before it is used. A step may be refused only at its last witness or pair, so a refusal can
+//! cost as much as an acceptance: every modular power and Lucas chain of the step. The λ loops at m = 2^16 do one or
+//! two divisions of N, of full size, in each round.
 
 use alloc::vec;
 use alloc::vec::Vec;
