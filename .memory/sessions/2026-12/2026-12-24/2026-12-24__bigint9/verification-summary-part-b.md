@@ -18,10 +18,10 @@
 
 | Condition | Result |
 |---|---|
-| Adding in place at least 1.5× faster from 128 bits up | **1.8 to 3.6×,** 2.4× at 128 bits; a shifted sum 2.5 to 5× |
+| Adding in place at least 1.5× faster from 128 bits up | **1.8 to 3.5×,** 2.5× at 128 bits; a shifted sum 2.9 to 5.9× |
 | Base 3 and base 36 grow like base 10 | yes, up to 262,144 bits (table below) |
 | No counted problem above 0.5% more instructions | **yes:** the worst needs 0.01% more; on average typed Equation needs 2.5% fewer, heavy Equation 1.1%, typed Integration 1.5%, heavy Integration 3.9% (their sums of owned numbers now reuse memory). All answers identical |
-| Modules grow by at most 1 KB, both parts together | **Equation misses it:** +1,282 bytes (of 6.8 MB); Integration −1,353 bytes. Together −71 bytes. For the owner to decide |
+| Modules grow by at most 1 KB, both parts together | **Equation misses it:** +1,477 bytes (of 6.8 MB); Integration −1,158 bytes. Together +319 bytes. For the owner to decide |
 
 ## Speed in Chromium
 
@@ -29,13 +29,13 @@ Nanoseconds, best of 9, SIMD build. "Shifted" adds b·2⁷.
 
 | Bits | Add: new / in place | Shifted: new / in place |
 |---|---|---|
-| 64 | 32 / 10 (3.2×) | 53 / 10 (5.2×) |
-| 128 | 33 / 14 (2.4×) | 58 / 11 (5.1×) |
-| 512 | 54 / 15 (3.6×) | 85 / 22 (3.9×) |
-| 2,048 | 121 / 51 (2.4×) | 198 / 62 (3.2×) |
-| 8,192 | 403 / 206 (2.0×) | 717 / 222 (3.2×) |
-| 66,048 | 2,964 / 1,628 (1.8×) | 5,215 / 1,714 (3.0×) |
-| 120,000 | 5,371 / 3,052 (1.8×) | 9,492 / 3,232 (2.9×) |
+| 64 | 31 / 10 (3.3×) | 51 / 9 (5.9×) |
+| 128 | 33 / 13 (2.5×) | 56 / 10 (5.6×) |
+| 512 | 52 / 15 (3.5×) | 84 / 19 (4.4×) |
+| 2,048 | 122 / 51 (2.4×) | 194 / 58 (3.3×) |
+| 8,192 | 389 / 207 (1.9×) | 706 / 224 (3.2×) |
+| 66,048 | 2,988 / 1,648 (1.8×) | 5,195 / 1,716 (3.0×) |
+| 120,000 | 5,547 / 3,008 (1.8×) | 9,316 / 3,193 (2.9×) |
 
 The first version moved the number out of its place and back, and reached only 1.36× at 128 bits. It was rewritten.
 
@@ -64,8 +64,9 @@ SIMD build, bytes, against `main` before BIGINT9:
 |---|---|---|
 | Part A | −548 | −3,015 |
 | Part B, first version | +1,500 | −304 |
-| Helpers out of line, `settle` written directly (kept) | **+1,282** | **−1,353** |
+| Helpers out of line, `settle` written directly (kept) | +1,282 | −1,353 |
 | One helper for two owned numbers (not kept: larger) | +1,391 | −1,041 |
+| Final: a sum takes exactly the memory that it needs (the independent review) | **+1,477** | **−1,158** |
 
 What is left is the code of the sums in place itself, about 1,500 bytes, and about 350 for a base other than 10 in the text conversion.
 
@@ -81,7 +82,7 @@ The translation half of `tools/proofs-check.mjs` was run on part B: every transl
 
 | Round | Planted | Noticed |
 |---|---|---|
-| First version | 58 | 57, one of them by running for ever; the last one changes no result (two equal numbers give 0 on either way) |
+| First version | 59 | 58, one of them by running for ever; the last one changes no result (two equal numbers give 0 on either way) |
 | Sums rewritten | 28 | 28 |
 | After the independent review | 21, one of them in WebAssembly | 21, after one more test case |
 
