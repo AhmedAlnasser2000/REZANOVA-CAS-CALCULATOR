@@ -10,7 +10,7 @@ Our theorems hold if everything on this page holds. `node tools/proofs-check.mjs
 
 ## `rezanova-bigint`
 
-Our exact numbers call 18 things of `rezanova-bigint`. Lean knows them by name and type only; together they are `Dyadics.ops`. What our proofs use about them is one structure, `Bigint.Facts`, in `proofs/numerics/Proofs/Bigint.lean`. Every theorem that needs it takes it as a condition, so it is never a hidden axiom. `Bigint.facts_consistent` proves that the facts can all hold at once.
+Our exact numbers, rounded numbers and balls call 19 things of `rezanova-bigint`. Lean knows them by name and type only; together they are `Dyadics.ops`. What our proofs use about them is one structure, `Bigint.Facts`, in `proofs/numerics/Proofs/Bigint.lean`. Every theorem that needs it takes it as a condition, so it is never a hidden axiom. `Bigint.facts_consistent` proves that the facts can all hold at once.
 
 The steps B1 to B5, with deadlines, are in `docs/architecture/numerics/numerics-roadmap.md`. Until a part is proved, it stands here, and `crates/rezanova-numerics/tests/bigint_contract.rs` tests it on all four builds. A test is not a proof.
 
@@ -44,6 +44,6 @@ A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit di
 
 ## How to read `proved.txt`
 
-Each line is `function | theorem | what it rests on | its conditions`. The conditions are the requirements on the inputs: `Dyadics.Good` is a number our crate can make, `Bigint.Facts.fine` is a `BigInt` stored as `rezanova-bigint` stores it.
+Each line is `function | theorem | what it rests on | its conditions`. The conditions are the requirements on the inputs: `Dyadics.Good` is a number our crate can make, `Bigint.Facts.fine` is a `BigInt` stored as `rezanova-bigint` stores it, `Radii.Stored` is an error bound in range, and `Balls.Fine` is a ball of two such parts. The real numbers in the theorems about balls (`Exact.add_inside` and its relatives) are Mathlib's.
 
 Printing a number for debugging (`Debug`) has no theorem.
