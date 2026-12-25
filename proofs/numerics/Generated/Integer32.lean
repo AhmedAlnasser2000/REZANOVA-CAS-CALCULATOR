@@ -33,12 +33,6 @@ axiom I64.Insts.CoreConvertTryFromU64TryFromIntError.try_from
   Std.U64 → Result (core.result.Result Std.I64
     core.num.error.TryFromIntError)
 
-/-- [core::num::{i64}::checked_neg]:
-    Name pattern: [core::num::{i64}::checked_neg]
-    Visibility: public -/
-@[rust_fun "core::num::{i64}::checked_neg"]
-axiom core.num.I64.checked_neg : Std.I64 → Result (Option Std.I64)
-
 /-- [core::ops::bit::{impl core::ops::bit::Not<bool> for &'_0 bool}::not]:
     Name pattern: [core::ops::bit::{core::ops::bit::Not<&'0 bool, bool>}::not]
     Visibility: public -/
@@ -974,7 +968,7 @@ def rezanova_bigint.ops.BigInt.neg_ref
   := do
   match self with
   | rezanova_bigint.repr.Repr.Small v =>
-    let o ← core.num.I64.checked_neg v
+    let o ← lift (I64.checked_sub 0#i64 v)
     match o with
     | none =>
       let i ← 1#u64 <<< 63#i32
