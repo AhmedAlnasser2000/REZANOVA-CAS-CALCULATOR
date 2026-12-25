@@ -27,7 +27,15 @@ fn check(a: &BigInt, b: &BigInt, what: &str) {
         let (tq, tr) = x.checked_div_rem_trunc(&y).expect("nonzero divisor");
         let sq = if sa != sb { -q } else { q.clone() };
         let sr = if sa { -r } else { r.clone() };
-        assert_eq!((tq, tr), (sq, sr), "truncated, signs {sa} {sb}: {what}");
+        assert_eq!((tq, tr), (sq.clone(), sr), "truncated, signs {sa} {sb}: {what}");
+        // The exact x/y against q: the sign of (x − q·y)/y.
+        let below = (&x - &(&sq * &y)).cmp(&BigInt::ZERO);
+        let order = if sb { below.reverse() } else { below };
+        assert_eq!(
+            x.checked_div_trunc_cmp(&y),
+            Some((sq, order)),
+            "with its comparison, signs {sa} {sb}: {what}"
+        );
     }
 }
 

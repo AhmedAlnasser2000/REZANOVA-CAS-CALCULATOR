@@ -10,7 +10,9 @@ use alloc::vec::Vec;
 
 use super::thresholds::{DIV_BZ, DIV_NEWTON};
 use super::{shift, trim};
-use crate::limb::{LIMB_BITS, Limb, div_2by1, div_3by2, mul_add2, reciprocal_3by2, reciprocal_word, sub_borrow};
+use crate::limb::{
+    LIMB_BITS, Limb, add_carry, div_2by1, div_3by2, mul_add2, reciprocal_3by2, reciprocal_word, sub_borrow,
+};
 
 /// How many times Algorithm D had to add the divisor back (a quotient digit estimate one too large). Test builds
 /// only: the pitfall tests prove the rare path really runs.
@@ -136,6 +138,32 @@ pub fn div_rem(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
     (q, rem)
 }
 
+/// `⌊a/b⌋` and whether something is left (`a mod b ≠ 0`), for normalized `a` and nonzero normalized `b`. The quotient
+/// is that of [`div_rem`]; the remainder is not built where that can be saved (Algorithm D and one-digit divisors).
+pub fn div_left(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, bool) {
+    assert!(!b.is_empty(), "division by zero");
+    if super::cmp(a, b) == core::cmp::Ordering::Less {
+        return (Vec::new(), !a.is_empty());
+    }
+    let s = b.iter().take_while(|&&d| d == 0).count();
+    if s > 0 {
+        // As in `div_rem`: the dividend's digits below the divisor's zero digits are left over too.
+        let (q, left) = div_left(super::trimmed(&a[s..]), &b[s..]);
+        return (q, left || a[..s].iter().any(|&x| x != 0));
+    }
+    if b.len() == 1 {
+        let (q, r) = LimbDivisor::new(b[0]).div_rem(a);
+        return (q, r != 0);
+    }
+    match choose_div(a.len(), b.len()) {
+        DivTier::Knuth => knuth_left(a, b),
+        tier => {
+            let (q, r) = div_with(tier, a, b, false);
+            (q, !r.is_empty())
+        }
+    }
+}
+
 /// `(⌊a/b⌋, a mod b)` by the given tier (normalized inputs, `b` nonzero). With `force`, Burnikel–Ziegler splits at
 /// the top even below its crossover (tier timing and tests).
 pub fn div_with(tier: DivTier, a: &[Limb], b: &[Limb], force: bool) -> (Vec<Limb>, Vec<Limb>) {
@@ -163,41 +191,83 @@ pub fn knuth_or_small(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
 
 /// Algorithm D for `b.len() ≥ 2` and `a ≥ b`.
 fn knuth(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
+    let (q, u, s) = knuth_parts(a, b);
+    // The remainder is u[0..n] shifted back.
+    let mut r = shift::shr(&u[..b.len()], u64::from(s));
+    trim(&mut r);
+    (q, r)
+}
+
+/// Algorithm D without its remainder: the quotient, and whether something is left.
+fn knuth_left(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, bool) {
+    let (q, u, _) = knuth_parts(a, b);
+    (q, u[..b.len()].iter().any(|&x| x != 0))
+}
+
+/// The quotient of Algorithm D (trimmed), its working number, whose low `b.len()` digits hold the remainder shifted
+/// left, and that shift.
+fn knuth_parts(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>, u32) {
     let n = b.len();
     let s = b[n - 1].leading_zeros();
     let d = shift::shl_small_into(b, s, 0);
     let mut u = shift::shl_small_into(a, s, 1);
-    let m = a.len() - n;
-    let (d1, d0) = (d[n - 1], d[n - 2]);
-    let v = reciprocal_3by2(d1, d0);
-    let mut q = vec![0; m + 1];
-    for j in (0..=m).rev() {
-        // Window u[j .. j+n] (n+1 digits); its top n digits are below d.
-        let (u2, u1, u0) = (u[j + n], u[j + n - 1], u[j + n - 2]);
-        let mut qhat = if u2 == d1 && u1 == d0 {
-            #[cfg(test)]
-            TOP_EQUAL.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
-            Limb::MAX
-        } else {
-            div_3by2(u2, u1, u0, d1, d0, v).0
-        };
-        // u[j..=j+n] −= qhat · d.
-        let mut borrow = submul(&mut u[j..=j + n], &d, qhat);
-        while borrow != 0 {
-            #[cfg(test)]
-            ADD_BACKS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
-            qhat = qhat.wrapping_sub(1);
-            let carry = super::add::add_in_place(&mut u[j..=j + n], &d);
-            // The add-back wraps the window past zero exactly once.
-            borrow = borrow.wrapping_sub(carry);
-        }
-        q[j] = qhat;
-    }
+    let mut q = vec![0; a.len() - n + 1];
+    knuth_digits(&mut u, &d, &mut q);
     trim(&mut q);
-    // The remainder is u[0..n] shifted back.
-    let mut r = shift::shr(&u[..n], u64::from(s));
-    trim(&mut r);
-    (q, r)
+    (q, u, s)
+}
+
+/// The quotient digits of Algorithm D, from the top. `d` is normalized (its top bit set) with at least 2 digits, `u`
+/// has `q.len() + d.len()` digits and its top `d.len()` are below `d`. Afterwards `q` holds `⌊u/d⌋` and the low
+/// `d.len()` digits of `u` hold `u mod d`; the others are zero. Nothing is allocated.
+fn knuth_digits(u: &mut [Limb], d: &[Limb], q: &mut [Limb]) {
+    let n = d.len();
+    let v = reciprocal_3by2(d[n - 1], d[n - 2]);
+    let mut j = q.len();
+    while j > 0 {
+        j -= 1;
+        q[j] = quotient_digit(&mut u[j..j + n + 1], d, v);
+    }
+}
+
+/// One digit of Algorithm D. `w` has `d.len() + 1` digits and its top `d.len()` are below `d`, which is normalized;
+/// `v` is the reciprocal of `d`'s top two digits. Returns `⌊w/d⌋` and leaves `w mod d` in `w`.
+///
+/// The estimate from the top three digits of `w` is never too small and at most one too large, and then one addition
+/// of `d` repairs it: proved by the numerics session for both digit sizes (2026-12-25), so this is an `if`, not a
+/// loop.
+fn quotient_digit(w: &mut [Limb], d: &[Limb], v: Limb) -> Limb {
+    let n = d.len();
+    let (d1, d0) = (d[n - 1], d[n - 2]);
+    let (u2, u1, u0) = (w[n], w[n - 1], w[n - 2]);
+    let qhat = if u2 == d1 && u1 == d0 {
+        #[cfg(test)]
+        TOP_EQUAL.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        Limb::MAX
+    } else {
+        div_3by2(u2, u1, u0, d1, d0, v).0
+    };
+    // w −= qhat · d.
+    if submul(w, d, qhat) == 0 {
+        return qhat;
+    }
+    #[cfg(test)]
+    ADD_BACKS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+    add_back(w, d);
+    qhat.wrapping_sub(1)
+}
+
+/// `w += d` over `w.len() = d.len() + 1` digits, without the carry out of the top: after a subtraction that went
+/// below zero, this undoes the wrap.
+fn add_back(w: &mut [Limb], d: &[Limb]) {
+    let mut carry: Limb = 0;
+    for i in 0..d.len() {
+        let (sum, c) = add_carry(w[i], d[i], carry);
+        w[i] = sum;
+        carry = c;
+    }
+    let top = d.len();
+    w[top] = w[top].wrapping_add(carry);
 }
 
 /// `w −= d · m` over `w.len() = d.len() + 1` digits; returns the borrow out of the top (0 when no wrap).
