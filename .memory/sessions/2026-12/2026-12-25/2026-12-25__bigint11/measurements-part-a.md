@@ -78,3 +78,13 @@ Native, a counting allocator in a program outside the repository (the crate may 
 
 - A first round found a real gap: negating 0 could leave the modulus itself, which leaves the form as 0. Every result is now also compared digit by digit with the residue of the right number.
 - The carry test in `is_minus_one` was removed: it can never be 1 there.
+
+## The engines and the core benchmark
+
+- **Executed WebAssembly instructions** on all 617 counted problems: the same to four places in every group (Equation, Integration, typed and heavy), every answer identical. Neither engine uses the residues; only Integration calls `mod_pow`, and no counted problem reaches it. The modules: Equation +144 bytes, Integration unchanged.
+- **The core benchmark against `0b119bd0`,** Chromium, all 630 problems (`benchmarks/core/results-bigint11a-2026-12.json`): equation typed 0.999×, heavy 1.004×; integration typed 1.009×, heavy 1.055×; graphing 1.018×. Three single problems were flagged as slower (`p1-rad-001` 0.958×, `w3-par-006` 0.95×, an integral 0.98×), so the run reads FAILED.
+- **That is the machine,** checked three ways:
+  - those three problems execute exactly the same instructions before and after (8,745,831; 18,453,694; 18,168,991);
+  - a second run of the two groups flagged six other problems and none of the first three, with the whole machine 20% slower than in the first run;
+  - the benchmark's own noise check, the same code against itself (`--same`, equation typed), flagged four problems, down to 0.945×.
+- A first run was stopped, because six endless test programs left from the independent review's planted mistakes were still running (load 14 on 4 cores). They were stopped by their process ids.
