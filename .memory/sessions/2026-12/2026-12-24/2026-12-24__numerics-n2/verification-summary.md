@@ -95,5 +95,6 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
   - Without any assumption when the divisor has at most 3,008 bits, or the dividend at most 2,976 bits more than the divisor. Longer divisions rest on one assumption: the recursive method (Burnikel and Ziegler) is exact.
   - The third method (Newton) is switched off in every build, and `choose_div` is proved never to choose it.
   - The full check passes with 230 theorems (290 s). A new planted mistake, a division that forgets to add the divisor back, is caught; the check has 21 now.
+  - **Our crate divides with `checked_div_trunc_cmp` now:** it needs the quotient and the side of the exact value, not the remainder. Both places are proved again, the contract test covers the new function on all four builds, and division is 1 to 6% faster (`speed-chrome.md`).
 - Speed: every target of N2 is met (`speed-chrome.md`, final measurement).
 - **The last full run on the final code:** `node tools/proofs-check.mjs --update` passed in 227 s with 208 theorems, all 98 public functions among them. **All 20 mistakes planted in the check were caught:** 10 in the half `1/2` (20 minutes), 10 in `2/2`.

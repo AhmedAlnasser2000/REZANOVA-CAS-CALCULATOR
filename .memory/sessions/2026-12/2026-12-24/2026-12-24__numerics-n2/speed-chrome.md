@@ -97,3 +97,14 @@ Nothing else was running. Since the last measurement the overflow corrections an
 | the same with rounded numbers | 0.43 | 0.50 | 0.74 | 0.91 | the same: **met** |
 
 One product of two balls against the bare product: **1.44 to 1.45 at 1,000 bits (target 1.5, met),** 1.28 at 1,500, 1.20 at 2,000.
+
+## Division with bigint's `checked_div_trunc_cmp` (2026-12-25, SIMD)
+
+New against old, measured in turns in one page of Chromium 159. bigint is the same in both (part B of BIGINT11); only our crate changed. The middle half of each result spans 1 to 6%.
+
+| Bits | 64 | 128 | 256 | 512 | 1,000 | 2,000 |
+|---|---|---|---|---|---|---|
+| quotient of two balls | 0.96 | 0.98 | 0.96 | 0.96 | 0.98 | 0.99 |
+| quotient of rounded numbers | 0.94 | 0.95 | 0.97 | 0.97 | 0.99 | 0.98 |
+
+**Division is 1 to 6% faster, and slower nowhere.** The control, a product of two balls at 256 bits, which did not change, gives 1.00. There is no target for division.
