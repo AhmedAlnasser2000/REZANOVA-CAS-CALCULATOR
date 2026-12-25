@@ -3979,6 +3979,15 @@ def sum.Strided.Insts.CoreMarkerCopy (T : Type _) : core.marker.Copy
   cloneInst := sum.Strided.Insts.CoreCloneClone T
 }
 
+/-- [rezanova_numerics::sum::{rezanova_numerics::sum::Strided<'a, T>}::width]: -/
+def sum.Strided.width
+  {T : Type _} (self : sum.Strided T) : Result Std.U64 := do
+  if self.step < 0#i64
+  then
+    let i ← lift (IScalar.hcast .U64 self.step)
+    ok (core.num.U64.wrapping_sub 0#u64 i)
+  else ok (IScalar.hcast .U64 self.step)
+
 /-- [rezanova_numerics::sum::{rezanova_numerics::sum::Strided<'a, T>}::holds]: -/
 def sum.Strided.holds
   {T : Type _} (self : sum.Strided T) (count : Std.Usize) : Result Bool := do
@@ -3992,34 +4001,32 @@ def sum.Strided.holds
       if count = 1#usize
       then ok true
       else
-        let (room, step) ←
+        let room ←
           if self.step < 0#i64
-          then
-            do
-            let i1 ← lift (IScalar.hcast .U64 self.step)
-            let i2 ← lift (core.num.U64.wrapping_sub 0#u64 i1)
-            ok (self.start, i2)
+          then ok self.start
           else
             do
             let i1 := Slice.len self.items
             let i2 ← i1 - 1#usize
-            let i3 ← i2 - self.start
-            let i4 ← lift (IScalar.hcast .U64 self.step)
-            ok (i3, i4)
-        let i1 ← count - 1#usize
-        let i2 ← room / i1
-        let i3 ← lift (UScalar.cast .U64 i2)
-        ok (step <= i3)
+            i2 - self.start
+        let i1 ← sum.Strided.width self
+        let i2 ← count - 1#usize
+        let i3 ← room / i2
+        let i4 ← lift (UScalar.cast .U64 i3)
+        ok (i1 <= i4)
 
 /-- [rezanova_numerics::sum::{rezanova_numerics::sum::Strided<'a, T>}::at]: -/
 def sum.Strided.at
   {T : Type _} (self : sum.Strided T) (i : Std.Usize) : Result T := do
-  let i1 ← lift (UScalar.hcast .I64 self.start)
-  let i2 ← lift (UScalar.hcast .I64 i)
-  let i3 ← i2 * self.step
-  let i4 ← i1 + i3
-  let i5 ← lift (IScalar.hcast .Usize i4)
-  Slice.index_usize self.items i5
+  let i1 ← lift (UScalar.cast .U64 i)
+  let i2 ← sum.Strided.width self
+  let i3 ← i1 * i2
+  let far ← lift (UScalar.cast .Usize i3)
+  let index ←
+    if self.step < 0#i64
+    then self.start - far
+    else self.start + far
+  Slice.index_usize self.items index
 
 /-- Trait declaration: [rezanova_numerics::sum::Factor] -/
 structure sum.Factor (Self : Type _) where

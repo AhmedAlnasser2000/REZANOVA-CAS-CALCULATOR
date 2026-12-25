@@ -42,6 +42,15 @@ impl<T> Clone for Strided<'_, T> {
 impl<T> Copy for Strided<'_, T> {}
 
 impl<'a, T> Strided<'a, T> {
+    /// How far one step goes, in either direction.
+    fn width(self) -> u64 {
+        if self.step < 0 {
+            0u64.wrapping_sub(self.step as u64)
+        } else {
+            self.step as u64
+        }
+    }
+
     /// Whether `count` numbers lie in the array.
     fn holds(self, count: usize) -> bool {
         if count == 0 {
@@ -53,18 +62,24 @@ impl<'a, T> Strided<'a, T> {
         if count == 1 {
             return true;
         }
-        // How far the last number may be from the first, and how far one step may go.
-        let (room, step) = if self.step < 0 {
-            (self.start, 0u64.wrapping_sub(self.step as u64))
+        // How far the last number may be from the first.
+        let room = if self.step < 0 {
+            self.start
         } else {
-            (self.items.len() - 1 - self.start, self.step as u64)
+            self.items.len() - 1 - self.start
         };
-        step <= (room / (count - 1)) as u64
+        self.width() <= (room / (count - 1)) as u64
     }
 
     /// Number `i`, for `i` below the checked count.
     fn at(self, i: usize) -> &'a T {
-        &self.items[(self.start as i64 + i as i64 * self.step) as usize]
+        let far = (i as u64 * self.width()) as usize;
+        let index = if self.step < 0 {
+            self.start - far
+        } else {
+            self.start + far
+        };
+        &self.items[index]
     }
 }
 
