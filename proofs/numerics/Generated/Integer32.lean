@@ -57,12 +57,51 @@ def
   next_back := core.slice.iter.IteratorSliceIter.next_back
 }
 
-/-- [rezanova_bigint::limb::width::to_u64]:
-    Name pattern: [rezanova_bigint::limb::width::to_u64]
+/-- [rezanova_bigint::repr::Repr]
+    Name pattern: [rezanova_bigint::repr::Repr] -/
+@[discriminant isize, rust_type "rezanova_bigint::repr::Repr"]
+inductive rezanova_bigint.repr.Repr where
+| Small : Std.I64 → rezanova_bigint.repr.Repr
+| Large : Bool → alloc.vec.Vec Std.U32 → rezanova_bigint.repr.Repr
+
+/-- [rezanova_bigint::repr::BigInt]
+    Name pattern: [rezanova_bigint::repr::BigInt]
     Visibility: public -/
-@[rust_fun "rezanova_bigint::limb::width::to_u64"]
-def rezanova_bigint.limb.width.to_u64 (d : Std.U32) : Result Std.U64 := do
-  ok (core.convert.num.FromU64U32.from d)
+@[reducible, rust_type "rezanova_bigint::repr::BigInt"]
+def rezanova_bigint.repr.BigInt := rezanova_bigint.repr.Repr
+
+/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small]:
+    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small] -/
+@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small"]
+def rezanova_bigint.repr.BigInt.small
+  (self : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
+  match self with
+  | rezanova_bigint.repr.Repr.Small v => ok (some v)
+  | rezanova_bigint.repr.Repr.Large _ _ => ok none
+
+/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]:
+    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]
+    Visibility: public -/
+@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64"]
+def rezanova_bigint.repr.BigInt.to_i64
+  (self : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
+  rezanova_bigint.repr.BigInt.small self
+
+/-- [rezanova_bigint::repr::magnitude]:
+    Name pattern: [rezanova_bigint::repr::magnitude] -/
+@[rust_fun "rezanova_bigint::repr::magnitude"]
+def rezanova_bigint.repr.magnitude (v : Std.I64) : Result Std.U64 := do
+  if v < 0#i64
+  then
+    let i ← lift (IScalar.hcast .U64 v)
+    ok (core.num.U64.wrapping_sub 0#u64 i)
+  else ok (IScalar.hcast .U64 v)
+
+/-- [rezanova_bigint::limb::LIMB_BITS]
+    Name pattern: [rezanova_bigint::limb::LIMB_BITS]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "rezanova_bigint::limb::LIMB_BITS"]
+def rezanova_bigint.limb.LIMB_BITS : Std.U32 := core.num.U32.BITS
 
 /-- [rezanova_bigint::limb::width::low_digit]:
     Name pattern: [rezanova_bigint::limb::width::low_digit]
@@ -71,11 +110,211 @@ def rezanova_bigint.limb.width.to_u64 (d : Std.U32) : Result Std.U64 := do
 def rezanova_bigint.limb.width.low_digit (x : Std.U64) : Result Std.U32 := do
   ok (UScalar.cast .U32 x)
 
-/-- [rezanova_bigint::limb::LIMB_BITS]
-    Name pattern: [rezanova_bigint::limb::LIMB_BITS]
+/-- [rezanova_bigint::repr::u64_digits]: loop body 0:
+    Name pattern: [rezanova_bigint::repr::u64_digits] -/
+@[rust_loop_body, rust_fun "rezanova_bigint::repr::u64_digits"]
+def rezanova_bigint.repr.u64_digits_loop.body
+  (out : Array Std.U32 2#usize) (x : Std.U64) (len : Std.Usize) :
+  Result (ControlFlow ((Array Std.U32 2#usize) × Std.U64 × Std.Usize) ((Array
+    Std.U32 2#usize) × Std.Usize))
+  := do
+  if x != 0#u64
+  then
+    let i ← rezanova_bigint.limb.width.low_digit x
+    let a ← Array.update out len i
+    let i1 ← rezanova_bigint.limb.LIMB_BITS / 2#u32
+    let i2 ← x >>> i1
+    let x1 ← i2 >>> i1
+    let len1 ← len + 1#usize
+    ok (cont (a, x1, len1))
+  else ok (done (out, len))
+
+/-- [rezanova_bigint::repr::u64_digits]: loop 0:
+    Name pattern: [rezanova_bigint::repr::u64_digits] -/
+@[rust_loop, rust_fun "rezanova_bigint::repr::u64_digits"]
+def rezanova_bigint.repr.u64_digits_loop
+  (out : Array Std.U32 2#usize) (x : Std.U64) (len : Std.Usize) :
+  Result ((Array Std.U32 2#usize) × Std.Usize)
+  := do
+  loop
+    (fun (out1, x1, len1) => rezanova_bigint.repr.u64_digits_loop.body out1 x1
+      len1)
+    (out, x, len)
+
+/-- [rezanova_bigint::repr::u64_digits]:
+    Name pattern: [rezanova_bigint::repr::u64_digits] -/
+@[rust_fun "rezanova_bigint::repr::u64_digits"]
+def rezanova_bigint.repr.u64_digits
+  (m : Std.U64) : Result ((Array Std.U32 2#usize) × Std.Usize) := do
+  let out := Array.repeat 2#usize 0#u32
+  rezanova_bigint.repr.u64_digits_loop out m 0#usize
+
+/-- [rezanova_bigint::repr::Mag]
+    Name pattern: [rezanova_bigint::repr::Mag] -/
+@[rust_type "rezanova_bigint::repr::Mag"]
+structure rezanova_bigint.repr.Mag where
+  inline : Array Std.U32 2#usize
+  len : Std.Usize
+  large : Slice Std.U32
+
+/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::parts]:
+    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::parts] -/
+@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::parts"]
+def rezanova_bigint.repr.BigInt.parts
+  (self : rezanova_bigint.repr.BigInt) :
+  Result (Bool × rezanova_bigint.repr.Mag)
+  := do
+  match self with
+  | rezanova_bigint.repr.Repr.Small v =>
+    let i ← rezanova_bigint.repr.magnitude v
+    let (inline, len) ← rezanova_bigint.repr.u64_digits i
+    let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
+    ok (v < 0#i64, { inline, len, large := s })
+  | rezanova_bigint.repr.Repr.Large neg mag =>
+    let a := Array.repeat 2#usize 0#u32
+    let s := alloc.vec.Vec.deref mag
+    ok (neg, { inline := a, len := 0#usize, large := s })
+
+/-- [rezanova_bigint::repr::{rezanova_bigint::repr::Mag<'_0>}::slice]:
+    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::Mag<'0>}::slice] -/
+@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::Mag<'0>}::slice"]
+def rezanova_bigint.repr.Mag.slice
+  (self : rezanova_bigint.repr.Mag) : Result (Slice Std.U32) := do
+  let b ← core.slice.Slice.is_empty self.large
+  if b
+  then
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U32)) self.inline
+      { «end» := self.len }
+  else ok self.large
+
+/-- [rezanova_bigint::limb::width::to_u64]:
+    Name pattern: [rezanova_bigint::limb::width::to_u64]
     Visibility: public -/
-@[global_simps, irreducible, rust_const "rezanova_bigint::limb::LIMB_BITS"]
-def rezanova_bigint.limb.LIMB_BITS : Std.U32 := core.num.U32.BITS
+@[rust_fun "rezanova_bigint::limb::width::to_u64"]
+def rezanova_bigint.limb.width.to_u64 (d : Std.U32) : Result Std.U64 := do
+  ok (core.convert.num.FromU64U32.from d)
+
+/-- [rezanova_bigint::arith::slice_top]: loop body 0:
+    Name pattern: [rezanova_bigint::arith::slice_top] -/
+@[rust_loop_body, rust_fun "rezanova_bigint::arith::slice_top"]
+def rezanova_bigint.arith.slice_top_loop0.body
+  (d : Slice Std.U32) (whole : Std.Usize) (n : Std.Usize) (top : Std.U64)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.U64 × Std.Usize) Std.U64)
+  := do
+  if i < whole
+  then
+    let i1 ← rezanova_bigint.limb.LIMB_BITS / 2#u32
+    let i2 ← top <<< i1
+    let i3 ← i2 <<< i1
+    let i4 ← n - 1#usize
+    let i5 ← i4 - i
+    let i6 ← Slice.index_usize d i5
+    let i7 ← rezanova_bigint.limb.width.to_u64 i6
+    let top1 ← lift (i3 ||| i7)
+    let i8 ← i + 1#usize
+    ok (cont (top1, i8))
+  else ok (done top)
+
+/-- [rezanova_bigint::arith::slice_top]: loop 0:
+    Name pattern: [rezanova_bigint::arith::slice_top] -/
+@[rust_loop, rust_fun "rezanova_bigint::arith::slice_top"]
+def rezanova_bigint.arith.slice_top_loop0
+  (d : Slice Std.U32) (whole : Std.Usize) (n : Std.Usize) (top : Std.U64)
+  (i : Std.Usize) :
+  Result Std.U64
+  := do
+  loop
+    (fun (top1, i1) => rezanova_bigint.arith.slice_top_loop0.body d whole n
+      top1 i1)
+    (top, i)
+
+/-- [rezanova_bigint::arith::slice_top]: loop body 1:
+    Name pattern: [rezanova_bigint::arith::slice_top] -/
+@[rust_loop_body, rust_fun "rezanova_bigint::arith::slice_top"]
+def rezanova_bigint.arith.slice_top_loop1.body
+  (d : Slice Std.U32) (whole : Std.Usize) (n : Std.Usize) (below : Bool)
+  (j : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  if below
+  then ok (done below)
+  else
+    let i ← j + 1#usize
+    let i1 ← i + whole
+    if i1 < n
+    then let i2 ← Slice.index_usize d j
+         ok (cont (i2 != 0#u32, i))
+    else ok (done below)
+
+/-- [rezanova_bigint::arith::slice_top]: loop 1:
+    Name pattern: [rezanova_bigint::arith::slice_top] -/
+@[rust_loop, rust_fun "rezanova_bigint::arith::slice_top"]
+def rezanova_bigint.arith.slice_top_loop1
+  (d : Slice Std.U32) (whole : Std.Usize) (n : Std.Usize) (below : Bool)
+  (j : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (below1, j1) => rezanova_bigint.arith.slice_top_loop1.body d whole n
+      below1 j1)
+    (below, j)
+
+/-- [rezanova_bigint::arith::slice_top]:
+    Name pattern: [rezanova_bigint::arith::slice_top] -/
+@[rust_fun "rezanova_bigint::arith::slice_top"]
+def rezanova_bigint.arith.slice_top
+  (d : Slice Std.U32) : Result (Std.U64 × Bool) := do
+  let i ← 64#u32 / rezanova_bigint.limb.LIMB_BITS
+  let whole ← lift (UScalar.cast .Usize i)
+  let n := Slice.len d
+  let top ← rezanova_bigint.arith.slice_top_loop0 d whole n 0#u64 0#usize
+  let up ← lift (core.num.U64.leading_zeros top)
+  let next ←
+    if n > whole
+    then do
+         let i1 ← n - 1#usize
+         let i2 ← i1 - whole
+         Slice.index_usize d i2
+    else ok 0#u32
+  let top1 ←
+    if up > 0#u32
+    then
+      do
+      let i1 ← top <<< up
+      let i2 ← rezanova_bigint.limb.width.to_u64 next
+      let i3 ← rezanova_bigint.limb.LIMB_BITS - up
+      let i4 ← i2 >>> i3
+      ok (i1 ||| i4)
+    else ok top
+  let i1 ← rezanova_bigint.limb.width.to_u64 next
+  let i2 ← i1 <<< up
+  let i3 ← rezanova_bigint.limb.width.low_digit i2
+  let below ←
+    rezanova_bigint.arith.slice_top_loop1 d whole n (i3 != 0#u32) 0#usize
+  ok (top1, below)
+
+/-- [rezanova_bigint::arith::{rezanova_bigint::repr::BigInt}::top_bits]:
+    Name pattern: [rezanova_bigint::arith::{rezanova_bigint::repr::BigInt}::top_bits]
+    Visibility: public -/
+@[rust_fun "rezanova_bigint::arith::{rezanova_bigint::repr::BigInt}::top_bits"]
+def rezanova_bigint.arith.BigInt.top_bits
+  (self : rezanova_bigint.repr.BigInt) : Result (Std.U64 × Bool) := do
+  let o ← rezanova_bigint.repr.BigInt.to_i64 self
+  match o with
+  | none =>
+    let (_, m) ← rezanova_bigint.repr.BigInt.parts self
+    let s ← rezanova_bigint.repr.Mag.slice m
+    rezanova_bigint.arith.slice_top s
+  | some v =>
+    let m ← rezanova_bigint.repr.magnitude v
+    if m = 0#u64
+    then ok (0#u64, false)
+    else
+      let i ← lift (core.num.U64.leading_zeros m)
+      let i1 ← m <<< i
+      ok (i1, false)
 
 /-- [rezanova_bigint::limb::add_carry]:
     Name pattern: [rezanova_bigint::limb::add_carry]
@@ -725,19 +964,6 @@ def rezanova_bigint.repr.mag_u64
     let v ← rezanova_bigint.repr.mag_u64_loop iter 0#u64
     ok (some v)
 
-/-- [rezanova_bigint::repr::Repr]
-    Name pattern: [rezanova_bigint::repr::Repr] -/
-@[discriminant isize, rust_type "rezanova_bigint::repr::Repr"]
-inductive rezanova_bigint.repr.Repr where
-| Small : Std.I64 → rezanova_bigint.repr.Repr
-| Large : Bool → alloc.vec.Vec Std.U32 → rezanova_bigint.repr.Repr
-
-/-- [rezanova_bigint::repr::BigInt]
-    Name pattern: [rezanova_bigint::repr::BigInt]
-    Visibility: public -/
-@[reducible, rust_type "rezanova_bigint::repr::BigInt"]
-def rezanova_bigint.repr.BigInt := rezanova_bigint.repr.Repr
-
 /-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::from_parts]:
     Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::from_parts] -/
 @[rust_fun
@@ -820,103 +1046,6 @@ def rezanova_bigint.repr.BigInt.is_zero
     | 0#iscalar => ok true
     | _ => ok false
   | rezanova_bigint.repr.Repr.Large _ _ => ok false
-
-/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small]:
-    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small] -/
-@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::small"]
-def rezanova_bigint.repr.BigInt.small
-  (self : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
-  match self with
-  | rezanova_bigint.repr.Repr.Small v => ok (some v)
-  | rezanova_bigint.repr.Repr.Large _ _ => ok none
-
-/-- [rezanova_bigint::repr::magnitude]:
-    Name pattern: [rezanova_bigint::repr::magnitude] -/
-@[rust_fun "rezanova_bigint::repr::magnitude"]
-def rezanova_bigint.repr.magnitude (v : Std.I64) : Result Std.U64 := do
-  if v < 0#i64
-  then
-    let i ← lift (IScalar.hcast .U64 v)
-    ok (core.num.U64.wrapping_sub 0#u64 i)
-  else ok (IScalar.hcast .U64 v)
-
-/-- [rezanova_bigint::repr::u64_digits]: loop body 0:
-    Name pattern: [rezanova_bigint::repr::u64_digits] -/
-@[rust_loop_body, rust_fun "rezanova_bigint::repr::u64_digits"]
-def rezanova_bigint.repr.u64_digits_loop.body
-  (out : Array Std.U32 2#usize) (x : Std.U64) (len : Std.Usize) :
-  Result (ControlFlow ((Array Std.U32 2#usize) × Std.U64 × Std.Usize) ((Array
-    Std.U32 2#usize) × Std.Usize))
-  := do
-  if x != 0#u64
-  then
-    let i ← rezanova_bigint.limb.width.low_digit x
-    let a ← Array.update out len i
-    let i1 ← rezanova_bigint.limb.LIMB_BITS / 2#u32
-    let i2 ← x >>> i1
-    let x1 ← i2 >>> i1
-    let len1 ← len + 1#usize
-    ok (cont (a, x1, len1))
-  else ok (done (out, len))
-
-/-- [rezanova_bigint::repr::u64_digits]: loop 0:
-    Name pattern: [rezanova_bigint::repr::u64_digits] -/
-@[rust_loop, rust_fun "rezanova_bigint::repr::u64_digits"]
-def rezanova_bigint.repr.u64_digits_loop
-  (out : Array Std.U32 2#usize) (x : Std.U64) (len : Std.Usize) :
-  Result ((Array Std.U32 2#usize) × Std.Usize)
-  := do
-  loop
-    (fun (out1, x1, len1) => rezanova_bigint.repr.u64_digits_loop.body out1 x1
-      len1)
-    (out, x, len)
-
-/-- [rezanova_bigint::repr::u64_digits]:
-    Name pattern: [rezanova_bigint::repr::u64_digits] -/
-@[rust_fun "rezanova_bigint::repr::u64_digits"]
-def rezanova_bigint.repr.u64_digits
-  (m : Std.U64) : Result ((Array Std.U32 2#usize) × Std.Usize) := do
-  let out := Array.repeat 2#usize 0#u32
-  rezanova_bigint.repr.u64_digits_loop out m 0#usize
-
-/-- [rezanova_bigint::repr::Mag]
-    Name pattern: [rezanova_bigint::repr::Mag] -/
-@[rust_type "rezanova_bigint::repr::Mag"]
-structure rezanova_bigint.repr.Mag where
-  inline : Array Std.U32 2#usize
-  len : Std.Usize
-  large : Slice Std.U32
-
-/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::parts]:
-    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::parts] -/
-@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::parts"]
-def rezanova_bigint.repr.BigInt.parts
-  (self : rezanova_bigint.repr.BigInt) :
-  Result (Bool × rezanova_bigint.repr.Mag)
-  := do
-  match self with
-  | rezanova_bigint.repr.Repr.Small v =>
-    let i ← rezanova_bigint.repr.magnitude v
-    let (inline, len) ← rezanova_bigint.repr.u64_digits i
-    let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
-    ok (v < 0#i64, { inline, len, large := s })
-  | rezanova_bigint.repr.Repr.Large neg mag =>
-    let a := Array.repeat 2#usize 0#u32
-    let s := alloc.vec.Vec.deref mag
-    ok (neg, { inline := a, len := 0#usize, large := s })
-
-/-- [rezanova_bigint::repr::{rezanova_bigint::repr::Mag<'_0>}::slice]:
-    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::Mag<'0>}::slice] -/
-@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::Mag<'0>}::slice"]
-def rezanova_bigint.repr.Mag.slice
-  (self : rezanova_bigint.repr.Mag) : Result (Slice Std.U32) := do
-  let b ← core.slice.Slice.is_empty self.large
-  if b
-  then
-    core.array.Array.index (core.ops.index.IndexSlice
-      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U32)) self.inline
-      { «end» := self.len }
-  else ok self.large
 
 /-- [rezanova_bigint::repr::{impl core::clone::Clone for rezanova_bigint::repr::Repr}::clone]:
     Name pattern: [rezanova_bigint::repr::{core::clone::Clone<rezanova_bigint::repr::Repr>}::clone]
@@ -1043,14 +1172,6 @@ def rezanova_bigint.ops.BigInt.sub_ref
             let s1 ← rezanova_bigint.repr.Mag.slice m1
             rezanova_bigint.ops.add_signed an s (¬ bn) s1
       | some s => rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from s
-
-/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]:
-    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]
-    Visibility: public -/
-@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64"]
-def rezanova_bigint.repr.BigInt.to_i64
-  (self : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
-  rezanova_bigint.repr.BigInt.small self
 
 /-- [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::shl]:
     Name pattern: [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::shl]
@@ -1388,11 +1509,11 @@ def integers.is_odd (a : rezanova_bigint.repr.BigInt) : Result Bool := do
 def integers.signum (a : rezanova_bigint.repr.BigInt) : Result Std.I32 := do
   rezanova_bigint.repr.BigInt.signum a
 
-/-- [door::integers::to_i64]:
+/-- [door::integers::top_bits]:
     Visibility: public -/
-def integers.to_i64
-  (a : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
-  rezanova_bigint.repr.BigInt.to_i64 a
+def integers.top_bits
+  (a : rezanova_bigint.repr.BigInt) : Result (Std.U64 × Bool) := do
+  rezanova_bigint.arith.BigInt.top_bits a
 
 /-- [door::integers::bit_len]:
     Visibility: public -/

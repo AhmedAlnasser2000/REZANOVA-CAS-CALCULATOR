@@ -23,6 +23,19 @@ noncomputable section
 
 namespace numerics
 
+/-- [rezanova_bigint::repr::BigInt]
+    Name pattern: [rezanova_bigint::repr::BigInt]
+    Visibility: public -/
+@[rust_type "rezanova_bigint::repr::BigInt"]
+axiom rezanova_bigint.repr.BigInt : Type
+
+/-- [rezanova_bigint::arith::{rezanova_bigint::repr::BigInt}::top_bits]:
+    Name pattern: [rezanova_bigint::arith::{rezanova_bigint::repr::BigInt}::top_bits]
+    Visibility: public -/
+@[rust_fun "rezanova_bigint::arith::{rezanova_bigint::repr::BigInt}::top_bits"]
+axiom rezanova_bigint.arith.BigInt.top_bits
+  : rezanova_bigint.repr.BigInt → Result (Std.U64 × Bool)
+
 /-- [rezanova_bigint::cost::Cost]
     Name pattern: [rezanova_bigint::cost::Cost]
     Visibility: public -/
@@ -46,12 +59,6 @@ inductive rezanova_bigint.cost.Stop where
 structure rezanova_bigint.cost.Meter (Self : Type _) where
   charge : Self → rezanova_bigint.cost.Cost → Result ((core.result.Result
     Unit rezanova_bigint.cost.Stop) × Self)
-
-/-- [rezanova_bigint::repr::BigInt]
-    Name pattern: [rezanova_bigint::repr::BigInt]
-    Visibility: public -/
-@[rust_type "rezanova_bigint::repr::BigInt"]
-axiom rezanova_bigint.repr.BigInt : Type
 
 /-- [rezanova_bigint::division::{rezanova_bigint::repr::BigInt}::checked_div_rem_trunc]:
     Name pattern: [rezanova_bigint::division::{rezanova_bigint::repr::BigInt}::checked_div_rem_trunc]
@@ -182,13 +189,6 @@ axiom rezanova_bigint.repr.BigInt.bit_len
   "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::trailing_zeros"]
 axiom rezanova_bigint.repr.BigInt.trailing_zeros
   : rezanova_bigint.repr.BigInt → Result (Option Std.U64)
-
-/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]:
-    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]
-    Visibility: public -/
-@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64"]
-axiom rezanova_bigint.repr.BigInt.to_i64
-  : rezanova_bigint.repr.BigInt → Result (Option Std.I64)
 
 /-- [rezanova_bigint::repr::{impl core::convert::From<i64> for rezanova_bigint::repr::BigInt}::from]:
     Name pattern: [rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, i64>}::from]
@@ -607,34 +607,40 @@ def ball.around
   let r1 ← radius.Radius.add_up inherited r
   ok { mid, rad := r1 }
 
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::exponent]:
-    Visibility: public -/
-def dyadic.Dyadic.exponent (self : dyadic.Dyadic) : Result Std.I64 := do
-  ok self.exp
-
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mantissa]:
-    Visibility: public -/
-def dyadic.Dyadic.mantissa
-  (self : dyadic.Dyadic) : Result rezanova_bigint.repr.BigInt := do
-  ok self.mant
-
 /-- [rezanova_numerics::radius::size]: -/
 def radius.size
-  (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) (way : round.Way) :
+  (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) (up : Bool) :
   Result (radius.Radius × Bool)
   := do
-  let i ← lift (core.convert.num.FromU64U32.from radius.BITS)
-  let (short, exact) ← round.round mant exp i way
-  let bi ← dyadic.Dyadic.mantissa short
-  let o ← rezanova_bigint.repr.BigInt.to_i64 bi
-  let word ← lift (core.option.Option.unwrap_or o 0#i64)
-  let word1 ← if word < 0#i64
-                then -. word
-                else ok word
-  let i1 ← lift (IScalar.hcast .U64 word1)
-  let i2 ← dyadic.Dyadic.exponent short
-  let r ← radius.from_word i1 i2
-  ok (r, exact)
+  let (top, below) ← rezanova_bigint.arith.BigInt.top_bits mant
+  if top = 0#u64
+  then ok (radius.Radius.ZERO, true)
+  else
+    let i ← 64#u32 - radius.BITS
+    let kept ← top >>> i
+    let i1 ← rezanova_bigint.repr.BigInt.bit_len mant
+    let i2 ← lift (UScalar.hcast .I64 i1)
+    let i3 ← exp + i2
+    let i4 ← lift (UScalar.hcast .I64 radius.BITS)
+    let exp1 ← i3 - i4
+    if below
+    then
+      let word ← if up
+                   then kept + 1#u64
+                   else ok kept
+      let r ← radius.from_word word exp1
+      ok (r, false)
+    else
+      let i5 ← top <<< radius.BITS
+      if i5 != 0#u64
+      then
+        let word ← if up
+                     then kept + 1#u64
+                     else ok kept
+        let r ← radius.from_word word exp1
+        ok (r, false)
+      else let r ← radius.from_word kept exp1
+           ok (r, true)
 
 /-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::compare]:
     Visibility: public -/
@@ -655,7 +661,7 @@ def ball.exceeds
   (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) (rad : radius.Radius) :
   Result Bool
   := do
-  let (below, exact) ← radius.size mant exp round.Way.Down
+  let (below, exact) ← radius.size mant exp false
   let o ← radius.Radius.compare below rad
   match o with
   | Ordering.lt => ok false
@@ -706,6 +712,11 @@ def ball.radius_fits
     Visibility: public -/
 def dyadic.Dyadic.is_zero (self : dyadic.Dyadic) : Result Bool := do
   rezanova_bigint.repr.BigInt.is_zero self.mant
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::exponent]:
+    Visibility: public -/
+def dyadic.Dyadic.exponent (self : dyadic.Dyadic) : Result Std.I64 := do
+  ok self.exp
 
 /-- [rezanova_numerics::ball::part_fits]: -/
 def ball.part_fits
@@ -956,6 +967,12 @@ def ball.Ball.from_ratio_cost
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal) residual
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mantissa]:
+    Visibility: public -/
+def dyadic.Dyadic.mantissa
+  (self : dyadic.Dyadic) : Result rezanova_bigint.repr.BigInt := do
+  ok self.mant
 
 /-- [rezanova_numerics::dyadic::signed_sum]: -/
 def dyadic.signed_sum
@@ -1342,7 +1359,7 @@ def ball.Ball.from_ends
       then ok (core.result.Result.Ok none, budget1)
       else
         let i1 ← width.exp - 1#i64
-        let (half, _) ← radius.size width.mant i1 round.Way.Up
+        let (half, _) ← radius.size width.mant i1 true
         let both ← round.sum low high false precision
         let i2 ← both.exp - 1#i64
         let b ← ball.around { both with exp := i2 } half precision
@@ -1756,7 +1773,7 @@ def round.product
 def radius.above (x : dyadic.Dyadic) : Result radius.Radius := do
   let bi ← dyadic.Dyadic.mantissa x
   let i ← dyadic.Dyadic.exponent x
-  let (r, _) ← radius.size bi i round.Way.Up
+  let (r, _) ← radius.size bi i true
   ok r
 
 /-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::mul_up]: -/
@@ -1979,7 +1996,7 @@ def ball.Ball.least_size (self : ball.Ball) : Result radius.Radius := do
   let d ← radius.Radius.to_dyadic self.rad
   let i ← dyadic.Dyadic.signum self.mid
   let least ← round.sum self.mid d (i > 0#i32) ball.SHORT
-  let (r, _) ← radius.size least.mant least.exp round.Way.Down
+  let (r, _) ← radius.size least.mant least.exp false
   ok r
 
 /-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::div]:
@@ -2009,7 +2026,7 @@ def ball.Ball.div
         else
           let bi ← dyadic.Dyadic.mantissa other.mid
           let i ← dyadic.Dyadic.exponent other.mid
-          let (divisor, _) ← radius.size bi i round.Way.Down
+          let (divisor, _) ← radius.size bi i false
           let r2 ← radius.above self.mid
           let ratio ← radius.Radius.div_up r2 divisor
           let r3 ← radius.Radius.mul_up ratio other.rad
@@ -2021,7 +2038,7 @@ def ball.Ball.div
       else
         let bi ← dyadic.Dyadic.mantissa other.mid
         let i ← dyadic.Dyadic.exponent other.mid
-        let (divisor, _) ← radius.size bi i round.Way.Down
+        let (divisor, _) ← radius.size bi i false
         let r2 ← radius.above self.mid
         let ratio ← radius.Radius.div_up r2 divisor
         let r3 ← radius.Radius.mul_up ratio other.rad
@@ -2208,7 +2225,7 @@ def ball.Ball.size_above
       let d ← radius.Radius.to_dyadic self.rad
       let i ← dyadic.Dyadic.signum self.mid
       let most ← round.sum self.mid d (i < 0#i32) ball.SHORT
-      let (r2, _) ← radius.size most.mant most.exp round.Way.Up
+      let (r2, _) ← radius.size most.mant most.exp true
       ok (core.result.Result.Ok r2, budget1)
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r2 ←

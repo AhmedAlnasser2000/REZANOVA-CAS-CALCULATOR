@@ -493,4 +493,215 @@ theorem u64_digits_spec (m : U64) : rezanova_bigint.repr.u64_digits m ⦃ r => r
       rw [hll, h2, width]; exact h4 hpos
   · exact ⟨by simp, by simp [Nat.mod_one], by simp, fun h => by simp at h⟩
 
+/-! ### The highest 64 bits -/
+
+/-- The digits that hold 64 bits. -/
+theorem whole_digits {w : ℕ} (h : BITS * w = 64) : 1 ≤ w ∧ w ≤ 2 := by omega
+
+/-- The first loop reads the highest digits. -/
+theorem slice_top_high (d : Slice Digit) {whole n : Usize} (hw : BITS * whole.val = 64) (hn : n.val = d.val.length) (hle : whole.val ≤ n.val) :
+    rezanova_bigint.arith.slice_top_loop0 d whole n 0#u64 0#usize ⦃ t => t.val = num (d.val.drop (n.val - whole.val)) ⦄ := by
+  unfold rezanova_bigint.arith.slice_top_loop0
+  have hlb := limb_bits
+  apply loop.spec_decr_nat (measure := fun s : U64 × Usize => whole.val - s.2.val)
+    (inv := fun s => s.2.val ≤ whole.val ∧ s.1.val = num (d.val.drop (n.val - s.2.val)))
+  · rintro ⟨t, i⟩ ⟨h1, h2⟩
+    simp only at h1 h2
+    unfold rezanova_bigint.arith.slice_top_loop0.body
+    dsimp only
+    split
+    · next h =>
+      have h : i.val < whole.val := (UScalar.lt_equiv _ _).mp h
+      have hp : n.val - (i.val + 1) < d.val.length := by omega
+      have hdrop : d.val.drop (n.val - (i.val + 1)) = d.val[n.val - (i.val + 1)] :: d.val.drop (n.val - i.val) := by
+        rw [List.drop_eq_getElem_cons hp]; congr 2; omega
+      have hnum : num (d.val.drop (n.val - (i.val + 1))) = d.val[n.val - (i.val + 1)].val + 2^BITS * t.val := by
+        rw [hdrop, num_cons, width, h2]
+      have hfit : num (d.val.drop (n.val - (i.val + 1))) < 2^64 := by
+        have hlen : BITS * (d.val.drop (n.val - (i.val + 1))).length ≤ 64 := by rw [List.length_drop]; omega
+        exact lt_of_lt_of_le (num_lt _) (Nat.pow_le_pow_right (by norm_num) hlen)
+      have hd : d.val[n.val - (i.val + 1)].val < 2^BITS := UScalar.hBounds _
+      have hpow : (2:ℕ)^BITS = 2^(BITS/2) * 2^(BITS/2) := by rw [← pow_add, half_width]
+      have hle2 : t.val * 2^(BITS/2) ≤ t.val * 2^BITS := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by norm_num) (by norm_num))
+      have hcomm : 2^BITS * t.val = t.val * 2^BITS := Nat.mul_comm _ _
+      step as ⟨i1, hi⟩
+      have hi : i1.val = BITS / 2 := by rw [hi, hlb]
+      step with (shl_u64 (x := t) (k := i1) (by rw [hi]; norm_num) (by rw [hi]; omega)) as ⟨i2, hi2⟩
+      have hi2 : i2.val = t.val * 2^(BITS/2) := by rw [hi2, hi]
+      have e2 : i2.val * 2^i1.val = t.val * 2^BITS := by rw [hi2, hi, hpow]; ring
+      step with (shl_u64 (x := i2) (k := i1) (by rw [hi]; norm_num) (by rw [e2]; omega)) as ⟨i3, hi3⟩
+      step as ⟨i4, hi4⟩
+      step as ⟨i5, hi5⟩
+      have hi5 : i5.val = n.val - (i.val + 1) := by omega
+      step as ⟨i6, hi6⟩
+      step with (to_u64_spec i6) as ⟨i7, hi7⟩
+      simp only [lift, bind_ok]
+      step as ⟨i8, hi8⟩
+      have h6 : i6.val = d.val[n.val - (i.val + 1)].val := by rw [hi6]; simp [hi5]
+      refine ⟨by omega, ?_, by omega⟩
+      rw [UScalar.val_or, hi3, e2, hi7, or_low (by rw [h6]; exact hd), hi8, hnum, h6, hcomm, Nat.add_comm]
+    · next h =>
+      have h : i.val = whole.val := le_antisymm h1 (not_lt.mp (fun h' => h ((UScalar.lt_equiv _ _).mpr h')))
+      rw [WP.spec_ok]
+      show t.val = num (d.val.drop (n.val - whole.val))
+      rw [h2, h]
+  · refine ⟨Nat.zero_le _, ?_⟩
+    show 0 = num (d.val.drop (n.val - 0))
+    rw [Nat.sub_zero, hn, List.drop_length, num_nil]
+
+/-- The second loop looks for a digit that is not 0, below the ones that were read. -/
+theorem slice_top_low (d : Slice Digit) {whole n : Usize} (hn : n.val = d.val.length) (hs : n.val + 2 ≤ Usize.max) (hle : whole.val ≤ n.val) (b : Bool) :
+    rezanova_bigint.arith.slice_top_loop1 d whole n b 0#usize ⦃ r => r = true ↔ b = true ∨ num (d.val.take (n.val - 1 - whole.val)) ≠ 0 ⦄ := by
+  unfold rezanova_bigint.arith.slice_top_loop1
+  apply loop.spec_decr_nat (measure := fun s : Bool × Usize => n.val - s.2.val)
+    (inv := fun s => s.2.val ≤ n.val - 1 - whole.val ∧ (s.1 = true ↔ b = true ∨ num (d.val.take s.2.val) ≠ 0))
+  · rintro ⟨c, j⟩ ⟨h1, h2⟩
+    simp only at h1 h2
+    unfold rezanova_bigint.arith.slice_top_loop1.body
+    dsimp only
+    split
+    · next h =>
+      rw [WP.spec_ok]
+      refine ⟨fun h' => (h2.mp h').imp_right (fun h0 h3 => h0 ?_), fun _ => h⟩
+      have : num (d.val.take j.val) ≤ num (d.val.take (n.val - 1 - whole.val)) := by
+        rw [show d.val.take j.val = (d.val.take (n.val - 1 - whole.val)).take j.val by rw [List.take_take, Nat.min_eq_left h1], num_take]
+        exact Nat.mod_le _ _
+      omega
+    · next h =>
+      have hj1 : j.val + 1 + whole.val ≤ Usize.max := by omega
+      step as ⟨i, hi⟩
+      step as ⟨i1, hi1⟩
+      split
+      · next h' =>
+        have h' : i1.val < n.val := (UScalar.lt_equiv _ _).mp h'
+        have hj : j.val < d.val.length := by omega
+        step as ⟨x, hx⟩
+        have hx : x.val = d.val[j.val].val := by rw [hx]
+        have h0 : ¬ (b = true ∨ num (d.val.take j.val) ≠ 0) := fun h3 => h (h2.mpr h3)
+        push Not at h0
+        refine ⟨by omega, ?_, by omega⟩
+        rw [digit_nonzero, hi, num_take_succ, dite_eq_left hj, h0.2, hx, Nat.zero_add]
+        have : 0 < 2^(BITS * j.val) := by positivity
+        simp [h0.1]
+      · next h' =>
+        have h' : ¬ i1.val < n.val := fun h3 => h' ((UScalar.lt_equiv _ _).mpr h3)
+        rw [WP.spec_ok]
+        show c = true ↔ b = true ∨ num (d.val.take (n.val - 1 - whole.val)) ≠ 0
+        rw [h2, show j.val = n.val - 1 - whole.val by omega]
+  · exact ⟨Nat.zero_le _, by simp⟩
+
+/-- **`slice_top`,** for a number of at least 64 bits' worth of digits. -/
+theorem slice_top_spec (d : Slice Digit) (hc : Clean d.val) (hl : 64 ≤ BITS * d.val.length) (hs : d.val.length + 2 ≤ Usize.max) :
+    rezanova_bigint.arith.slice_top d ⦃ r => TopBits (num d.val : ℤ) r ⦄ := by
+  unfold rezanova_bigint.arith.slice_top
+  have hlb := limb_bits
+  step as ⟨w0, hw0⟩
+  simp only [lift, bind_ok]
+  have hwv : (UScalar.cast .Usize w0).val = 64 / BITS := by
+    rw [UScalar.cast_val_eq, hw0, hlb]
+    exact Nat.mod_eq_of_lt (lt_of_lt_of_le (by norm_num : 64 / BITS < 2^32) (Nat.pow_le_pow_right (by norm_num) (by cases System.Platform.numBits_eq <;> simp_all [UScalarTy.numBits])))
+  generalize UScalar.cast .Usize w0 = whole at hwv ⊢
+  have hw : BITS * whole.val = 64 := by rw [hwv]
+  have hn : (Slice.len d).val = d.val.length := by simp
+  generalize Slice.len d = n at hn ⊢
+  have hle : whole.val ≤ n.val := by omega
+  step with (slice_top_high d hw hn hle) as ⟨t, ht⟩
+  -- The lengths of the number and of its top part.
+  obtain ⟨l, c, hlc⟩ : ∃ l c, d.val = l ++ [c] := (empty_or_top d.val).resolve_left (fun h => by rw [h] at hl; simp at hl)
+  have c0 : c.val ≠ 0 := clean_concat.mp (hlc ▸ hc)
+  have hll : l.length + 1 = n.val := by rw [hn, hlc]; simp
+  have hbN : bits (num d.val : ℤ) = BITS * l.length + bits (c.val : ℤ) := by rw [hlc, bits_concat l c0, width]
+  have hbT : bits (t.val : ℤ) = BITS * (l.length - (n.val - whole.val)) + bits (c.val : ℤ) := by
+    rw [ht, hlc, List.drop_append_of_le_length (by omega), bits_concat _ c0, width, List.length_drop]
+  have hc1 : 0 < bits (c.val : ℤ) := bits_pos (by exact_mod_cast c0)
+  have hc2 : bits (c.val : ℤ) ≤ BITS := by rw [bits_le, Int.natAbs_natCast]; exact c.hBounds
+  have hup := leading_zeros_u64 t
+  generalize core.num.U64.leading_zeros t = up at hup ⊢
+  have hupB : up.val < BITS := by omega
+  have hupT : bits (t.val : ℤ) + up.val = 64 := by omega
+  -- The digit just below.
+  have hnext : (if n > whole then do
+        let i1 ← n - 1#usize
+        let i2 ← i1 - whole
+        Slice.index_usize d i2
+      else ok ZERO : Result Digit) ⦃ x => (whole.val < n.val → ∀ h : n.val - 1 - whole.val < d.val.length, x.val = d.val[n.val - 1 - whole.val].val) ∧
+        (¬ whole.val < n.val → x.val = 0) ⦄ := by
+    split
+    · next h =>
+      have h : whole.val < n.val := (UScalar.lt_equiv _ _).mp h
+      step as ⟨i1, hi1⟩
+      step as ⟨i2, hi2⟩
+      step as ⟨x, hx⟩
+      have e : i2.val = n.val - 1 - whole.val := by omega
+      exact ⟨fun _ _ => by rw [hx]; simp only [e], fun h' => absurd h h'⟩
+    · next h =>
+      have h : ¬ whole.val < n.val := fun h' => h ((UScalar.lt_equiv _ _).mpr h')
+      rw [WP.spec_ok]
+      exact ⟨fun h' => absurd h' h, fun _ => rfl⟩
+  step with hnext as ⟨x, hx1, hx2⟩
+  have hx : x.val < 2^BITS := x.hBounds
+  have hUV : (2:ℕ)^BITS = 2^up.val * 2^(BITS - up.val) := by rw [← pow_add]; congr 1; omega
+  have hxV : x.val / 2^(BITS - up.val) < 2^up.val := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm, ← hUV]; exact hx)
+  have htU : t.val * 2^up.val < 2^64 := by
+    have h1 := lt_two_pow_bits (t.val : ℤ)
+    rw [Int.natAbs_natCast] at h1
+    calc t.val * 2^up.val < 2^(bits (t.val : ℤ)) * 2^up.val := Nat.mul_lt_mul_of_pos_right h1 (by positivity)
+      _ = 2^64 := by rw [← pow_add, hupT]
+  -- The 64 bits.
+  have htop : (if up > 0#u32 then do
+        let i1 ← t <<< up
+        let i2 ← rezanova_bigint.limb.width.to_u64 x
+        let i3 ← rezanova_bigint.limb.LIMB_BITS - up
+        let i4 ← i2 >>> i3
+        ok (i1 ||| i4)
+      else ok t : Result U64) ⦃ r => r.val = t.val * 2^up.val + x.val / 2^(BITS - up.val) ⦄ := by
+    split
+    · next h =>
+      have h : 0 < up.val := (UScalar.lt_equiv _ _).mp h
+      step with (shl_u64 (x := t) (k := up) (by omega) htU) as ⟨i1, hi1⟩
+      step with (to_u64_spec x) as ⟨i2, hi2⟩
+      step as ⟨i3, hi3⟩
+      have hi3 : i3.val = BITS - up.val := by omega
+      step as ⟨i4, hi4, _⟩
+      have hi4 : i4.val = x.val / 2^(BITS - up.val) := by rw [hi4, hi2, hi3, Nat.shiftRight_eq_div_pow]
+      rw [UScalar.val_or, hi1, hi4, or_low hxV]
+    · next h =>
+      have h : up.val = 0 := by by_contra h'; exact h ((UScalar.lt_equiv _ _).mpr (Nat.pos_of_ne_zero h'))
+      rw [WP.spec_ok, h, Nat.sub_zero, Nat.div_eq_of_lt hx]; simp
+  step with htop as ⟨r, hr⟩
+  step with (to_u64_spec x) as ⟨i1, hi1⟩
+  step as ⟨i2, hi2, _⟩
+  step with (low_digit_spec i2) as ⟨i3, hi3⟩
+  have hlow : i3.val = 2^up.val * (x.val % 2^(BITS - up.val)) := by
+    rw [hi3, hi2, hi1, Nat.shiftLeft_eq, u64_size, Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by norm_num)), hUV, Nat.mul_comm x.val, Nat.mul_mod_mul_left]
+  have hlow0 : (i3 != ZERO) = true ↔ x.val % 2^(BITS - up.val) ≠ 0 := by
+    rw [digit_nonzero, hlow]
+    have : 0 < 2^up.val := by positivity
+    simp
+  step with (slice_top_low d hn (by omega) hle (i3 != ZERO)) as ⟨below, hbelow⟩
+  rw [hlow0] at hbelow
+  by_cases g : whole.val < n.val
+  · -- The number is longer than 64 bits' worth of digits.
+    have hi : n.val - 1 - whole.val < d.val.length := by omega
+    have hxd := hx1 g hi
+    have hN : num d.val = num (d.val.take (n.val - 1 - whole.val)) +
+        2^(BITS * (n.val - 1 - whole.val)) * (x.val + 2^up.val * 2^(BITS - up.val) * t.val) := by
+      conv_lhs => rw [split_at hi]
+      rw [num_append, num_cons, width, List.length_take, Nat.min_eq_left (by omega), ← hxd, ← hUV, ht,
+        show n.val - 1 - whole.val + 1 = n.val - whole.val by omega]
+    have hL : num (d.val.take (n.val - 1 - whole.val)) < 2^(BITS * (n.val - 1 - whole.val)) := by
+      have := num_lt (d.val.take (n.val - 1 - whole.val))
+      rwa [width, List.length_take, Nat.min_eq_left (by omega)] at this
+    refine top_long hN hL (by positivity) ?_ hr hbelow
+    rw [← pow_add, ← pow_add]; congr 1; omega
+  · -- It has exactly 64 bits' worth.
+    have hx0 := hx2 g
+    have hz : n.val - 1 - whole.val = 0 := by omega
+    have hb : below = false := by
+      rw [← Bool.not_eq_true, hbelow, hz, hx0]; simp
+    have hN : t.val = num d.val := by rw [ht, show n.val - whole.val = 0 by omega, List.drop_zero]
+    rw [hb]
+    refine top_short (by rw [← hN]; omega) ?_
+    rw [hr, hx0, Nat.zero_div, Nat.add_zero, Int.natAbs_natCast, ← hN, show 64 - bits (t.val : ℤ) = up.val by omega]
+
 end Nat64

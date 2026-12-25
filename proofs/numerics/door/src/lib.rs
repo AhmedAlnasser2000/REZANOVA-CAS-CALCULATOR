@@ -44,8 +44,8 @@ pub mod integers {
     pub fn signum(a: &BigInt) -> i32 {
         a.signum()
     }
-    pub fn to_i64(a: &BigInt) -> Option<i64> {
-        a.to_i64()
+    pub fn top_bits(a: &BigInt) -> (u64, bool) {
+        a.top_bits()
     }
     pub fn bit_len(a: &BigInt) -> u64 {
         a.bit_len()

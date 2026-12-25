@@ -248,21 +248,64 @@ theorem signum_fact {x : Big} (h : Fine x) : ∃ s, integer64.integers.signum x 
   · refine ⟨1#i32, ?_, by rw [Int.sign_eq_one_of_pos h']; rfl⟩
     simp [h'.ne', not_lt.mpr h'.le]
 
-theorem to_i64_fact {x : Big} (h : Fine x) : ∃ r, integer64.integers.to_i64 x = ok r ∧
-    match r with
-    | none => ¬ (-2^63 ≤ val x ∧ val x < 2^63)
-    | some k => k.val = val x := by
-  unfold integer64.integers.to_i64 rezanova_bigint.repr.BigInt.to_i64 rezanova_bigint.repr.BigInt.small
+theorem top_bits_fact {x : Big} (h : Fine x) : ∃ r, integer64.integers.top_bits x = ok r ∧ TopBits (val x) r := by
+  apply of_spec
+  unfold integer64.integers.top_bits rezanova_bigint.arith.BigInt.top_bits
   cases x with
-  | Small v => exact ⟨some v, rfl, rfl⟩
+  | Small v =>
+    rw [show rezanova_bigint.repr.BigInt.to_i64 (.Small v) = ok (some v) from rfl, bind_ok]
+    dsimp only
+    step with (magnitude_spec v) as ⟨m, hm⟩
+    have hb : bits (m.val : ℤ) = bits v.val := by rw [hm, bits_natAbs]
+    have hb64 : bits (m.val : ℤ) ≤ 64 := by rw [bits_le, Int.natAbs_natCast]; exact m.hBounds
+    split
+    · next h =>
+      have h0 : m.val = 0 := by rw [h]; rfl
+      rw [WP.spec_ok]
+      refine top_short (by show bits v.val ≤ 64; omega) ?_
+      show 0 = v.val.natAbs * _
+      rw [← hm, h0, Nat.zero_mul]
+    · next h =>
+      have h0 : m.val ≠ 0 := fun h' => h (UScalar.eq_of_val_eq h')
+      have hlz := leading_zeros_u64 m
+      generalize core.num.U64.leading_zeros m = up at hlz ⊢
+      have hpos := bits_pos (z := (m.val : ℤ)) (by exact_mod_cast h0)
+      have hlt := lt_two_pow_bits (m.val : ℤ)
+      rw [Int.natAbs_natCast] at hlt
+      have hfit : m.val * 2^up.val < 2^64 := by
+        calc m.val * 2^up.val < 2^(bits (m.val : ℤ)) * 2^up.val := Nat.mul_lt_mul_of_pos_right hlt (by positivity)
+          _ = 2^64 := by rw [← pow_add]; congr 1; omega
+      simp only [lift, bind_ok]
+      step with (shl_u64 (x := m) (k := up) (by omega) hfit) as ⟨r, hr⟩
+      refine top_short (by show bits v.val ≤ 64; omega) ?_
+      show r.val = v.val.natAbs * 2^(64 - bits v.val)
+      rw [hr, hm, hlz, hb]
   | Large neg mag =>
-    refine ⟨none, rfl, ?_⟩
-    obtain ⟨-, -, -, h4⟩ := h
-    cases neg
-    · have h4 : 2^63 ≤ num mag.val := h4
-      show ¬ (-2^63 ≤ (num mag.val : ℤ) ∧ (num mag.val : ℤ) < 2^63); omega
-    · have h4 : 2^63 < num mag.val := h4
-      show ¬ (-2^63 ≤ -(num mag.val : ℤ) ∧ -(num mag.val : ℤ) < 2^63); omega
+    obtain ⟨m, s, hp, hs, hsv, hsc, hsl⟩ := parts_spec h
+    rw [show rezanova_bigint.repr.BigInt.to_i64 (.Large neg mag) = ok none from rfl, bind_ok]
+    dsimp only
+    rw [hp, bind_ok]
+    change ((do let s ← rezanova_bigint.repr.Mag.slice m; rezanova_bigint.arith.slice_top s) : Result (U64 × Bool)) ⦃ r => TopBits _ r ⦄
+    rw [hs, bind_ok]
+    have hbig : 2^63 ≤ num s.val := by
+      rw [hsv]
+      obtain ⟨-, -, -, h4⟩ := h
+      cases neg
+      · have h4 : 2^63 ≤ num mag.val := h4
+        show 2^63 ≤ (num mag.val : ℤ).natAbs; omega
+      · have h4 : 2^63 < num mag.val := h4
+        show 2^63 ≤ (-(num mag.val : ℤ)).natAbs; omega
+    have hlen : 64 ≤ BITS * s.val.length := by
+      by_contra hc
+      have h1 := num_lt s.val
+      have h2 : 2^(BITS * s.val.length) ≤ 2^63 := Nat.pow_le_pow_right (by norm_num) (by omega)
+      rw [width] at h1; omega
+    apply WP.spec_mono (slice_top_spec s hsc hlen hsl)
+    intro r hr
+    have e : (num s.val : ℤ) = ((val (rezanova_bigint.repr.Repr.Large neg mag)).natAbs : ℤ) := by rw [hsv]
+    unfold TopBits at hr ⊢
+    rw [e, bits_natAbs, Int.natAbs_natCast] at hr
+    exact hr
 
 theorem bit_len_fact {x : Big} (h : Fine x) : ∃ n, integer64.integers.bit_len x = ok n ∧ n.val = bits (val x) := by
   apply of_spec
@@ -726,7 +769,7 @@ noncomputable def ops : Ops where
   is_zero := integer64.integers.is_zero
   is_odd := integer64.integers.is_odd
   signum := integer64.integers.signum
-  to_i64 := integer64.integers.to_i64
+  top_bits := integer64.integers.top_bits
   bit_len := integer64.integers.bit_len
   trailing_zeros := integer64.integers.trailing_zeros
   eq := integer64.integers.equal
@@ -751,7 +794,7 @@ noncomputable def known : Known ops where
   is_zero := is_zero_fact
   is_odd := is_odd_fact
   signum := signum_fact
-  to_i64 := to_i64_fact
+  top_bits := top_bits_fact
   bit_len := bit_len_fact
   trailing_zeros := trailing_zeros_fact
   eq := eq_fact

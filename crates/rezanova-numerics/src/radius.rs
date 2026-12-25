@@ -160,10 +160,13 @@ pub(crate) fn size(mant: &BigInt, exp: i64, up: bool) -> (Radius, bool) {
         return (Radius::ZERO, true);
     }
     let kept = top >> (64 - BITS);
-    // Nothing was lost if the other 34 bits are 0 and so is everything below them.
-    let exact = !below && top << BITS == 0;
-    let word = if up && !exact { kept + 1 } else { kept };
-    (from_word(word, exp + mant.bit_len() as i64 - BITS as i64), exact)
+    let exp = exp + mant.bit_len() as i64 - BITS as i64;
+    // Something is lost if one of the other 34 bits is set, or one below them.
+    if below || top << BITS != 0 {
+        let word = if up { kept + 1 } else { kept };
+        return (from_word(word, exp), false);
+    }
+    (from_word(kept, exp), true)
 }
 
 /// The size of an exact number, rounded up.

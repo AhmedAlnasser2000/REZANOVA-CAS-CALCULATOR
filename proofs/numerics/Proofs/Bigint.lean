@@ -19,6 +19,10 @@ namespace Bigint
 /-- The number of bits of the absolute value; 0 for zero. -/
 def bits (z : ℤ) : ℕ := if z = 0 then 0 else Nat.log2 z.natAbs + 1
 
+/-- The 64 highest bits of the absolute value, the highest set bit on top, and whether anything is left below them. -/
+def TopBits (z : ℤ) (r : U64 × Bool) : Prop :=
+  r.1.val = z.natAbs * 2^64 / 2^(bits z) ∧ (r.2 = true ↔ ¬ 2^(bits z) ∣ z.natAbs * 2^64)
+
 /-- The operations of `BigInt` that our crate calls. -/
 structure Ops where
   T : Type
@@ -29,7 +33,7 @@ structure Ops where
   is_zero : T → Result Bool
   is_odd : T → Result Bool
   signum : T → Result I32
-  to_i64 : T → Result (Option I64)
+  top_bits : T → Result (U64 × Bool)
   bit_len : T → Result U64
   trailing_zeros : T → Result (Option U64)
   eq : T → T → Result Bool
@@ -59,10 +63,7 @@ structure Known (O : Ops) where
   is_zero : ∀ {x}, fine x → O.is_zero x = ok (decide (val x = 0))
   is_odd : ∀ {x}, fine x → O.is_odd x = ok (decide (val x % 2 = 1))
   signum : ∀ {x}, fine x → ∃ s, O.signum x = ok s ∧ s.val = (val x).sign
-  to_i64 : ∀ {x}, fine x → ∃ r, O.to_i64 x = ok r ∧
-    match r with
-    | none => ¬ (-2^63 ≤ val x ∧ val x < 2^63)
-    | some k => k.val = val x
+  top_bits : ∀ {x}, fine x → ∃ r, O.top_bits x = ok r ∧ TopBits (val x) r
   bit_len : ∀ {x}, fine x → ∃ n, O.bit_len x = ok n ∧ n.val = bits (val x)
   trailing_zeros : ∀ {x}, fine x → ∃ r, O.trailing_zeros x = ok r ∧
     match r with

@@ -26,11 +26,10 @@ private theorem twos_lt {z : ℤ} (h : z ≠ 0) : twos z < bits z := by
   rw [one_mul, show bits 1 = 1 from by decide] at h2
   omega
 
-/-- What fits a machine integer. -/
-private theorem fits {z : ℤ} (h : -2^63 ≤ z ∧ z < 2^63) : IScalar.cMin .I64 ≤ z ∧ z ≤ IScalar.cMax .I64 := by
-  have h1 : IScalar.cMin .I64 = -2^63 := by simp [IScalar.cMin, IScalar.rMin, I64.rMin]
-  have h2 : IScalar.cMax .I64 = 2^63 - 1 := by simp [IScalar.cMax, IScalar.rMax, I64.rMax]
-  rw [h1, h2]; omega
+/-- The highest 64 bits fit a machine word. -/
+private theorem high (z : ℤ) : z.natAbs * 2^64 / 2^(bits z) < 2^UScalarTy.U64.numBits := by
+  apply Nat.div_lt_of_lt_mul
+  exact Nat.mul_lt_mul_of_pos_right (lt_two_pow_bits z) (by positivity)
 
 open Classical in
 /-- Integers as Lean has them. A length that does not fit a machine word is a failure, as it would be in Rust. -/
@@ -43,7 +42,7 @@ noncomputable def model : Ops where
   is_zero z := ok (decide (z = 0))
   is_odd z := ok (decide (z % 2 = 1))
   signum z := ok (if z < 0 then (-1)#i32 else if z = 0 then 0#i32 else 1#i32)
-  to_i64 z := if h : -2^63 ≤ z ∧ z < 2^63 then ok (some (IScalar.ofInt z (fits h))) else ok none
+  top_bits z := ok (UScalar.ofNatCore (z.natAbs * 2^64 / 2^(bits z)) (high z), decide (¬ 2^(bits z) ∣ z.natAbs * 2^64))
   bit_len z := if h : bits z < 2^50 then ok (UScalar.ofNatCore (bits z) (word _ h)) else fail .panic
   trailing_zeros z := if z = 0 then ok none
     else if h : twos z < 2^50 then ok (some (UScalar.ofNatCore (twos z) (word _ h))) else fail .panic
@@ -110,10 +109,7 @@ theorem facts_consistent : Nonempty (Facts model) :=
     is_zero := fun _ => by simp [model]
     is_odd := fun _ => by simp [model]
     signum := fun {z} _ => ⟨_, rfl, sign z⟩
-    to_i64 := fun {z : ℤ} _ => by
-      by_cases h : -2^63 ≤ z ∧ z < 2^63
-      · exact ⟨some _, dite_eq_left h, IScalar.ofInt_val_eq _⟩
-      · exact ⟨none, dite_eq_right h, h⟩
+    top_bits := fun _ => ⟨_, rfl, rfl, by simp⟩
     bit_len := fun h => ⟨_, dite_eq_left h, rfl⟩
     trailing_zeros := fun h => zeros h
     eq := fun _ _ => by simp [model]

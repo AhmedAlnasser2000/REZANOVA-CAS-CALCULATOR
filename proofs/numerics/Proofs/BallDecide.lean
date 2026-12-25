@@ -24,7 +24,7 @@ theorem exceeds_spec {x : Big} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^30 - 1
     (he : H.val x ≠ 0 → -2^62 - 2^31 < e.val ∧ e.val + bits (H.val x) + 1 < 2^62 + 2^31) {r : radius.Radius} (hr : Radii.Fine r) :
     ball.exceeds x e r ⦃ b => b = true ↔ Radii.val r < |(H.val x : ℚ) * 2^e.val| ⦄ := by
   unfold ball.exceeds
-  obtain ⟨⟨d, ex⟩, hd, d1, d2, d3⟩ := of_spec (Radii.size_spec H hf hb he .Down)
+  obtain ⟨⟨d, ex⟩, hd, d1, d2, d3⟩ := of_spec (Radii.size_spec H hf hb he false)
   rw [hd, bind_ok]
   change Radii.Fine d at d1; change IsRnd .down 30 _ (Radii.val d) at d2; change ex = true ↔ Radii.val d = _ at d3
   set q := |(H.val x : ℚ) * 2^e.val|
@@ -80,10 +80,10 @@ theorem exceeds_mid {b : ball.Ball} (hb : Fine H b) : ball.exceeds b.mid.mant b.
   exact exceeds_spec H hb.1.fine (by omega) (fun _ => by omega) hb.2.1
 
 /-- `size` for a number that stands for q at 30 bits. -/
-theorem size_ready {m : ℤ} {q : ℚ} {x : round.Exact} (h : ReadyIn H m 30 q x) (hm : 0 ≤ m) (w : round.Way) :
-    radius.size x.mant x.exp w ⦃ r => Radii.Stored r.1 ∧ IsRnd (way w) 30 |q| (Radii.val r.1) ∧
+theorem size_ready {m : ℤ} {q : ℚ} {x : round.Exact} (h : ReadyIn H m 30 q x) (hm : 0 ≤ m) (up : Bool) :
+    radius.size x.mant x.exp up ⦃ r => Radii.Stored r.1 ∧ IsRnd (Radii.side up) 30 |q| (Radii.val r.1) ∧
       Radii.Between (-2^62 + 2^28) (2^62 - 2^28) r.1 ⦄ := by
-  apply WP.spec_mono (Radii.size_spec H h.1 h.2.1 (room_wide H h hm) w)
+  apply WP.spec_mono (Radii.size_spec H h.1 h.2.1 (room_wide H h hm) up)
   rintro r ⟨r1, r2, _⟩
   have hb : Radii.Between (-2^62 + 2^28) (2^62 - 2^28) r.1 := Radii.between_of_top r1 r2 (fun h0 => by
     have m0 : H.val x.mant ≠ 0 := by intro h'; rw [h'] at h0; simp at h0
