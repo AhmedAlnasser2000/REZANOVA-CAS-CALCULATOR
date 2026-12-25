@@ -7,6 +7,7 @@
 pub mod answer_polys;
 pub mod atoms;
 pub mod cases;
+pub mod conditions;
 pub mod decompose;
 pub mod feasible;
 pub mod fiber;

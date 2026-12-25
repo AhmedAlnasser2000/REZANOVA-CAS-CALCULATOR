@@ -71,6 +71,8 @@ pub struct Piece {
     pub desc: Desc,
     /// A single section: `lo` and `hi` are the same bound (TypeScript's `lo === hi`).
     pub point: bool,
+    /// The first and last cell of its stack that it covers (W3a task 3: the cells under a merged description).
+    pub cells: (usize, usize),
 }
 
 /// The description of the formula over a cell: all, none, or the cells of the next variable.
@@ -363,6 +365,7 @@ fn describe(
                 hi_closed: true,
                 desc,
                 point: true,
+                cells: (i, i),
             });
         } else {
             let desc = describe(store, b, c, fixed, numeric, &child_tower(tower, c))?;
@@ -374,6 +377,7 @@ fn describe(
                 hi_closed: false,
                 desc,
                 point: false,
+                cells: (i, i),
             });
         }
     }
@@ -673,6 +677,7 @@ fn merge(
             lo_closed: pieces[g.from].lo_closed,
             hi_closed: pieces[g.to].hi_closed,
             point: g.from == g.to && pieces[g.from].point,
+            cells: (pieces[g.from].cells.0, pieces[g.to].cells.1),
             desc: g.desc,
         })
         .collect();

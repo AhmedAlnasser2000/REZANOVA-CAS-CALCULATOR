@@ -969,3 +969,36 @@ fn symmetric_unknowns_with_root_formulas_that_meet() {
     assert_eq!(r.at(&[("a", 5)]), "{(-1, 2), (2, -1)}", "{text}");
     assert_eq!(r.at(&[("a", 0)]), "{}", "{text}");
 }
+
+/// W3a task 3: x³ + ax + b and x³ + bx + a have conditions as signs of 4a³ + 27b² (and 4b³ + 27a²): four cases each,
+/// proven, whatever the letters are called (the second was refused: a bound of degree 3 in the other letter).
+#[test]
+fn conditions_on_two_letters_are_signs_and_letter_names_do_not_decide() {
+    for (json, swap) in [
+        (r#"["Equal",["Add",["Power","x",3],["Multiply","a","x"],"b"],0]"#, false),
+        (r#"["Equal",["Add",["Power","x",3],["Multiply","b","x"],"a"],0]"#, true),
+    ] {
+        let (mut r, text) = run_in(json, &["x"], Domain::Real);
+        let o = r.outcome.clone();
+        assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+        let EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            ..
+        } = &r.outcome
+        else {
+            panic!("not a case tree: {text}");
+        };
+        assert_eq!(cases.len(), 4, "{text}");
+        let at = |a: i64, b: i64| {
+            if swap {
+                [("a", b), ("b", a)]
+            } else {
+                [("a", a), ("b", b)]
+            }
+        };
+        assert_eq!(r.at(&at(-3, 2)), "{-2, 1}", "{text}");
+        assert_eq!(r.at(&at(0, 0)), "{0}", "{text}");
+        assert_eq!(r.at(&at(-1, 0)), "{-1, 0, 1}", "{text}");
+        assert_eq!(r.at(&at(1, 0)), "{0}", "{text}");
+    }
+}

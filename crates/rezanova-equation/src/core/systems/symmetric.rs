@@ -278,6 +278,11 @@ fn root_cases(
         // Fewer: their multiplicities, read at a point of the case.
         let counts = if roots.len() == n {
             vec![1; n]
+        } else if roots.iter().any(|r| matches!(r, PointValue::Root(_))) {
+            // Which numbered root is the multiple one can change within a case (Vieta's system with a double root:
+            // the smaller in one part, the larger in another), and one point cannot tell: refuse. A root written by a
+            // formula is that root everywhere in the case.
+            return Ok(None);
         } else {
             let sample = match feasible_point(store, &all)? {
                 None => return Ok(None),

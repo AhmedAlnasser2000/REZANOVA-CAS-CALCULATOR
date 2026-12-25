@@ -95,10 +95,12 @@ fn q(s: &mut ExpressionStore, n: i64, d: i64) -> Endpoint {
 
 #[test]
 fn parameters_as_outer_levels_give_verified_case_trees() {
-    // Root order across polynomials, a depressed cubic, and a parametric region in two unknowns.
+    // Root order across polynomials, a depressed cubic, and a parametric region in two unknowns. W3a task 3: two
+    // letters get sign conditions (on the owner's list): the cubic's four cases of the design's §3 instead of six with
+    // bounds such as −2√(−3a³)/9 < b, and five cases for x² < a, x > b instead of four, one of which needed b < −√a.
     for (key, cases) in [
-        ("x^2<a ; x>b | x | real", 4),
-        ("x^3+ax+b=0 | x | real", 6),
+        ("x^2<a ; x>b | x | real", 5),
+        ("x^3+ax+b=0 | x | real", 4),
         ("x^2+y^2<a ; y>x | x,y | real", 2),
     ] {
         let r = solve(key);
