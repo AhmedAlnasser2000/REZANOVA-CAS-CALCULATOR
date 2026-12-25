@@ -347,3 +347,13 @@
   source: chat-2026-12-25-bigint-session
   canonical_targets: docs/architecture/bigint/bigint-roadmap.md
   notes: A weighting, not an order; the owner chooses the next gate when the session resumes. Recorded on the branch without a pull request.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: Processor-tuned code for rezanova-bigint, for later. Intel and AMD (x86-64) only, ARM when the owner sees ARM devices, in a separate small crate that may use `unsafe`; rezanova-bigint itself stays free of it.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: .memory/decisions.md; docs/architecture/bigint/bigint-roadmap.md
+  notes: Only recorded; nothing is to be built now. It replaces the ban of 2026-12-24 for bigint.

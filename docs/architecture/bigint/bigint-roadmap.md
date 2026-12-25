@@ -25,7 +25,8 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 | not named yet | High, low and middle products whose results are exact by definition. | numerics, before its N4 is tuned |
 | later, **decided** | **A native transform with 62-bit primes** (owner, 2026-12-25: it will be built, later in the roadmap; no date yet). Native multiplication of large numbers, portable Rust without processor-specific code. | — |
 | later | The Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |
-| later, a measurement | **How we compare with other libraries** (owner, 2026-12-25, for later): `rezanova-bigint` against JavaScript's BigInt and a WebAssembly build of GMP, in Chromium, where the app runs; natively against GMP too once the 62-bit transform exists. Products, divisions, GCD, roots and text conversion from 64 bits to the largest sizes the engines meet. Today's comparison is by algorithms only, never measured. | — |
+| later, **approved** | **Processor-tuned loops for Intel and AMD** (x86-64; owner, 2026-12-25; no date, nothing is built yet). Native builds only; the browser gains nothing. They live in a small crate of their own, because x86 instructions need `unsafe` (tested 2026-12-24); `rezanova-bigint` stays free of it. ARM comes later, when the owner sees ARM devices; no other or old processors. The ordinary Rust version stays for everything else, with identical results and work counts. To settle when it is planned: which loops, how the choice is made at run time, and how the numerics session's proofs, which cover the ordinary loops, treat them. | — |
+| later, a measurement | **How we compare with other libraries** (owner, 2026-12-25, for later): `rezanova-bigint` against JavaScript's BigInt and a WebAssembly build of GMP, in Chromium, where the app runs; natively against GMP too once the 62-bit transform exists. Products, divisions, GCD, roots and text conversion from 64 bits to the largest sizes the engines meet. Measured so far: natively against GMP 6.3 (2026-12-24, before BIGINT8, 9 and 11; `bigint-handoff.md` §5 in the dossier `2026-12-24__shared-primes-exception`), products take 1.8–2.6× GMP's time up to 8,000 64-bit words, small divisions 2.0–4.1×, GCD 1.6–4.8×, square roots 17.5–72×; the prototype of the 62-bit transform, portable Rust, 1.09–1.15× from 6,400 words up. Against JavaScript's BigInt: BIGINT2 (`w0a3-bigint2-spec.md`). Never measured: GMP in WebAssembly. | — |
 
 **BIGINT6 is not used.** The loops and half-GCD had this name for a few hours on 2026-12-24, until they were folded into BIGINT5.
 
@@ -46,7 +47,7 @@ What this changes:
 - **BIGINT12 serves exact algebra too,** not only the numerics crate.
 - **The native transform with 62-bit primes** fits a workstation, which is likely to get a native desktop build.
 - **The comparison with GMP matters more,** because academic users will make it themselves.
-- **Unchanged:** no code for particular processors, and no work aimed at gigantic numbers.
+- **Unchanged:** no work aimed at gigantic numbers.
 
 This is a weighting, not an order: the owner still chooses the next gate.
 
@@ -97,7 +98,7 @@ The plan came from micro-benchmarks (GCD 1.3–1.9×, products 1.18–1.30×) an
 
 ## Decided not to build
 
-- **CPU-specific code and per-machine switch points** (owner, 2026-12-24, with the certified-numerics decisions).
+- **Per-machine switch points** (owner, 2026-12-24, with the certified-numerics decisions). The same decision ruled out processor-tuned code; the owner approved that for later on 2026-12-25 (§1).
 - **GPU multiplication** is left out for now (owner, 2026-12-24). Our numbers are too small to gain from it.
 - **A binary `divsteps` GCD for short numbers.** Measured in Chromium at 0.67–1.03× of today's speed up to 48 digits.
 - **Bernstein's scaled remainder tree.** Graphing measured it slower at every size (`docs/architecture/graphing/x1-exact-spec.md`, measurement 4).
