@@ -210,20 +210,26 @@ macro_rules! binary_op {
     };
 }
 
-binary_op!(Add, add, add_ref);
-binary_op!(Sub, sub, sub_ref);
+/// Only borrowed operands here: `in_place` gives a sum the memory of an operand that is owned.
+impl Add<&BigInt> for &BigInt {
+    type Output = BigInt;
+    fn add(self, rhs: &BigInt) -> BigInt {
+        self.add_ref(rhs)
+    }
+}
+
+impl Sub<&BigInt> for &BigInt {
+    type Output = BigInt;
+    fn sub(self, rhs: &BigInt) -> BigInt {
+        self.sub_ref(rhs)
+    }
+}
+
 binary_op!(Mul, mul, mul_ref);
 binary_op!(Div, div, div_trunc_ref);
 binary_op!(Rem, rem, rem_trunc_ref);
 
 impl Neg for &BigInt {
-    type Output = BigInt;
-    fn neg(self) -> BigInt {
-        self.neg_ref()
-    }
-}
-
-impl Neg for BigInt {
     type Output = BigInt;
     fn neg(self) -> BigInt {
         self.neg_ref()

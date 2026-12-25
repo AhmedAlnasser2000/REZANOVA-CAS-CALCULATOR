@@ -12,6 +12,8 @@
 //!   multiplication.
 //!
 //! Every split is exact, so the digits are those of the word-at-a-time methods.
+//!
+//! `C` is a parameter, so that text in any other base takes the same way (BIGINT9 part B, `radix_any`).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -49,8 +51,8 @@ pub enum ConvTier {
 }
 
 /// `[P₀, P₁, …]` while each next power, at least `2·len − 1` digits long, stays within `limit` digits; at least `P₀`.
-fn powers_within(limit: usize) -> Vec<Vec<Limb>> {
-    let mut p = vec![vec![CHUNK_BASE]];
+fn powers_within(limit: usize, base: Limb) -> Vec<Vec<Limb>> {
+    let mut p = vec![vec![base]];
     while let Some(last) = p.last()
         && 2 * last.len() - 1 <= limit
     {
@@ -61,8 +63,8 @@ fn powers_within(limit: usize) -> Vec<Vec<Limb>> {
 }
 
 /// `[P₀, …, P_k]`.
-fn powers_upto(k: usize) -> Vec<Vec<Limb>> {
-    let mut p = vec![vec![CHUNK_BASE]];
+fn powers_upto(k: usize, base: Limb) -> Vec<Vec<Limb>> {
+    let mut p = vec![vec![base]];
     while p.len() <= k {
         let next = square(&p[p.len() - 1]);
         p.push(next);
@@ -71,8 +73,8 @@ fn powers_upto(k: usize) -> Vec<Vec<Limb>> {
 }
 
 /// Appends the chunks of `x`, lowest first, with no leading zero chunk.
-fn chunked_out(x: &[Limb], out: &mut Vec<Limb>) {
-    let d = LimbDivisor::new(CHUNK_BASE);
+fn chunked_out(x: &[Limb], base: Limb, out: &mut Vec<Limb>) {
+    let d = LimbDivisor::new(base);
     let mut rest = x.to_vec();
     while !rest.is_empty() {
         let (q, r) = d.div_rem(&rest);
@@ -85,7 +87,7 @@ fn chunked_out(x: &[Limb], out: &mut Vec<Limb>) {
 fn exact_out(x: &[Limb], i: usize, p: &[Vec<Limb>], out: &mut Vec<Limb>) {
     let start = out.len();
     if i == 0 || x.len() < CONV_DC_OUT.max(2) {
-        chunked_out(x, out);
+        chunked_out(x, p[0][0], out);
         debug_assert!(out.len() - start <= 1 << i, "a part outgrew its power");
     } else {
         let (q, r) = div_rem(x, &p[i - 1]);
@@ -98,7 +100,7 @@ fn exact_out(x: &[Limb], i: usize, p: &[Vec<Limb>], out: &mut Vec<Limb>) {
 /// Appends the chunks of `x`, lowest first; the top split is taken even below the crossover when `force` is set.
 fn top_out(x: &[Limb], p: &[Vec<Limb>], out: &mut Vec<Limb>, force: bool) {
     if x.is_empty() || (!force && x.len() < CONV_DC_OUT.max(2)) {
-        chunked_out(x, out);
+        chunked_out(x, p[0][0], out);
         return;
     }
     let i = p.iter().rposition(|q| q.len() <= x.len()).unwrap_or(0);
@@ -107,13 +109,18 @@ fn top_out(x: &[Limb], p: &[Vec<Limb>], out: &mut Vec<Limb>, force: bool) {
     top_out(&q, p, out, false);
 }
 
-/// The base-`C` chunks of the magnitude `x`, lowest first, with no leading zero chunk (none for zero).
+/// The base-`10^CHUNK_DIGITS` chunks of the magnitude `x`, lowest first, with no leading zero chunk (none for zero).
 pub(crate) fn to_chunks(x: &[Limb], tier: ConvTier) -> Vec<Limb> {
+    to_chunks_of(x, tier, CHUNK_BASE)
+}
+
+/// The chunks of the magnitude `x` in base `base`, lowest first, with no leading zero chunk (none for zero).
+pub(crate) fn to_chunks_of(x: &[Limb], tier: ConvTier, base: Limb) -> Vec<Limb> {
     let mut out = Vec::new();
     match tier {
-        ConvTier::Chunked => chunked_out(x, &mut out),
+        ConvTier::Chunked => chunked_out(x, base, &mut out),
         ConvTier::DivideConquer => {
-            let p = powers_within(x.len().div_ceil(2) + 1);
+            let p = powers_within(x.len().div_ceil(2) + 1, base);
             top_out(x, &p, &mut out, true);
         }
     }
@@ -124,13 +131,13 @@ pub(crate) fn to_chunks(x: &[Limb], tier: ConvTier) -> Vec<Limb> {
 }
 
 /// The value of base-`C` chunks given highest first (each below `C`).
-fn chunked_in(chunks: &[Limb]) -> Vec<Limb> {
+fn chunked_in(chunks: &[Limb], base: Limb) -> Vec<Limb> {
     let mut mag: Vec<Limb> = Vec::new();
     for &c in chunks {
         let shifted = if mag.is_empty() {
             Vec::new()
         } else {
-            mul_limb(&mag, CHUNK_BASE)
+            mul_limb(&mag, base)
         };
         mag = add_limb(&shifted, c);
     }
@@ -142,7 +149,7 @@ fn chunked_in(chunks: &[Limb]) -> Vec<Limb> {
 fn split_in(chunks: &[Limb], p: &[Vec<Limb>], force: bool) -> Vec<Limb> {
     let m = chunks.len();
     if m <= 1 || (!force && m < CONV_DC_IN.max(2)) {
-        return chunked_in(chunks);
+        return chunked_in(chunks, p[0][0]);
     }
     let i = (m - 1).ilog2() as usize;
     let split = m - (1 << i);
@@ -153,13 +160,18 @@ fn split_in(chunks: &[Limb], p: &[Vec<Limb>], force: bool) -> Vec<Limb> {
     out
 }
 
-/// The magnitude whose base-`C` chunks, highest first, are `chunks`.
+/// The magnitude whose base-`10^CHUNK_DIGITS` chunks, highest first, are `chunks`.
 pub(crate) fn from_chunks(chunks: &[Limb], tier: ConvTier) -> Vec<Limb> {
+    from_chunks_of(chunks, tier, CHUNK_BASE)
+}
+
+/// The magnitude whose chunks in base `base`, highest first, are `chunks`.
+pub(crate) fn from_chunks_of(chunks: &[Limb], tier: ConvTier, base: Limb) -> Vec<Limb> {
     match tier {
-        ConvTier::Chunked => chunked_in(chunks),
-        ConvTier::DivideConquer if chunks.len() <= 1 => chunked_in(chunks),
+        ConvTier::Chunked => chunked_in(chunks, base),
+        ConvTier::DivideConquer if chunks.len() <= 1 => chunked_in(chunks, base),
         ConvTier::DivideConquer => {
-            let p = powers_upto((chunks.len() - 1).ilog2() as usize);
+            let p = powers_upto((chunks.len() - 1).ilog2() as usize, base);
             split_in(chunks, &p, true)
         }
     }
@@ -201,6 +213,32 @@ mod tests {
                 let high_first: Vec<Limb> = want.iter().rev().copied().collect();
                 for tier in [ConvTier::Chunked, ConvTier::DivideConquer] {
                     assert_eq!(from_chunks(&high_first, tier), x, "in {tier:?} {n} style {style}");
+                }
+            }
+        }
+    }
+
+    /// Both tiers in the bases of other radices too.
+    #[test]
+    fn both_tiers_agree_in_other_bases() {
+        let mut s = 5;
+        let n = 3 * CONV_DC_OUT.max(CONV_DC_IN);
+        for radix in [3, 7, 11, 36] {
+            let mut base: Limb = radix;
+            while let Some(next) = base.checked_mul(radix) {
+                base = next;
+            }
+            for style in 0..5 {
+                let x = trimmed(&digits(&mut s, n, style)).to_vec();
+                let want = to_chunks_of(&x, ConvTier::Chunked, base);
+                assert_eq!(
+                    to_chunks_of(&x, ConvTier::DivideConquer, base),
+                    want,
+                    "out, radix {radix}"
+                );
+                let high_first: Vec<Limb> = want.iter().rev().copied().collect();
+                for tier in [ConvTier::Chunked, ConvTier::DivideConquer] {
+                    assert_eq!(from_chunks_of(&high_first, tier, base), x, "in {tier:?}, radix {radix}");
                 }
             }
         }
