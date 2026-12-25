@@ -280,14 +280,16 @@ noncomputable def roundedSumOfFee (t : ℕ → Term) (pairs p : ℕ) : Fee :=
   callFee t pairs p 0 (roundFee (t 0).a p) (roundedMulFee (t 1).a (t 1).b p)
 
 /-- All partial sums: from two products on, one more rounding for each of the pairs + 1 numbers. -/
+def partsPrice (t : ℕ → Term) (pairs p : ℕ) (q : Price) : Price :=
+  if (counted t pairs).card < 2 then q
+  else
+    let w := windowWords p (counted t pairs).card
+    ⟨q.work + (pairs + 1) * (16 + w), q.words + (pairs + 1) * w⟩
+
 noncomputable def partsFee (t : ℕ → Term) (pairs p : ℕ) : Fee :=
   match roundedSumOfFee t pairs p with
   | .refuse s => .refuse s
-  | .pay q =>
-    if (counted t pairs).card < 2 then .pay q
-    else
-      let w := windowWords p (counted t pairs).card
-      .pay ⟨q.work + (pairs + 1) * (16 + w), q.words + (pairs + 1) * w⟩
+  | .pay q => .pay (partsPrice t pairs p q)
 
 /-- **The sum with balls.** -/
 noncomputable def ballSum (t : ℕ → Term) (pairs p : ℕ) : Disc :=
@@ -296,14 +298,38 @@ noncomputable def ballSum (t : ℕ → Term) (pairs p : ℕ) : Disc :=
     if firstOf t = 0 then around p (t 0).a.value (t 0).r.value else mulDisc p (disc1 (t 1).a (t 1).r) (disc1 (t 1).b (t 1).s)
   else sumDisc (counted t pairs) t p
 
-/-- **The partial sum up to product j**, cut in the window of the whole sum and rounded once. -/
-noncomputable def roundedPart (t : ℕ → Term) (pairs p j : ℕ) : ℚ :=
-  if (counted t pairs).card < 2 then
-    if firstOf t = 0 then rnd .near p (t 0).a.value else if j = 0 then 0 else rnd .near p ((t 1).a.value * (t 1).b.value)
-  else rnd .near p (cutSum (Finset.Ico (firstOf t) (j + 1)) t (lowOf (counted t pairs) t p) * 2^(lowOf (counted t pairs) t p))
+/-- The partial sum up to product j before its last rounding: exact for at most one product in the whole sum, else cut in the
+window of the whole sum. -/
+noncomputable def partBefore (t : ℕ → Term) (pairs p j : ℕ) : ℚ :=
+  if (counted t pairs).card < 2 then ∑ i ∈ counted t j, (t i).a.value * (t i).b.value
+  else cutSum (counted t j) t (lowOf (counted t pairs) t p) * 2^(lowOf (counted t pairs) t p)
+
+/-- **The partial sum up to product j**, rounded once. -/
+noncomputable def roundedPart (t : ℕ → Term) (pairs p j : ℕ) : ℚ := rnd .near p (partBefore t pairs p j)
 
 /-- The sum is the last partial sum. -/
 noncomputable def roundedSumOf (t : ℕ → Term) (pairs p : ℕ) : ℚ := roundedPart t pairs p pairs
+
+theorem counted_mono (t : ℕ → Term) {j k : ℕ} (h : j ≤ k) : counted t j ⊆ counted t k :=
+  Finset.Ico_subset_Ico_right (by omega)
+
+/-- **How near a partial sum is to the exact one:** at most 2^(E − p − 2) for the highest top E of all products, and the last
+rounding; with at most one product, the last rounding alone. -/
+theorem part_near (t : ℕ → Term) {pairs j : ℕ} (hj : j ≤ pairs) (p : ℕ) :
+    |∑ i ∈ counted t j, (t i).a.value * (t i).b.value - roundedPart t pairs p j| ≤
+      sumBound (if (counted t pairs).card < 2 then ⊥ else (counted t pairs).sup fun i => (t i).top) p (partBefore t pairs p j) := by
+  unfold roundedPart
+  by_cases h : (counted t pairs).card < 2
+  · have e : partBefore t pairs p j = ∑ i ∈ counted t j, (t i).a.value * (t i).b.value := by unfold partBefore; rw [ite_eq_left h]
+    rw [ite_eq_left h, ← e]
+    unfold sumBound
+    show _ ≤ 0 + _
+    rw [zero_add]; exact lost_ge _ _
+  · rw [ite_eq_right h]
+    have e : partBefore t pairs p j = cutSum (counted t j) t (lowOf (counted t pairs) t p) * 2^(lowOf (counted t pairs) t p) := by
+      unfold partBefore; rw [ite_eq_right h]
+    rw [e]
+    exact sum_near (counted_mono t hj) t p
 
 theorem start_zero {t : ℕ → Term} (h : firstOf t = 1) : (t 0).a.m = 0 ∧ (t 0).r.m = 0 := by
   unfold firstOf at h; split at h
