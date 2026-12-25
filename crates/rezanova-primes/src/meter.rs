@@ -3,13 +3,15 @@
 
 //! The work meter callers pass in, in `rezanova-bigint`'s cost units.
 //!
-//! One 64-bit modular multiplication is 1 work unit and one 128-bit modular multiplication is 4. Work is charged
-//! before the step it pays for runs, so a refused step never starts.
+//! One 64-bit modular multiplication is 1 work unit and one 128-bit modular multiplication is 4. Big-number steps are
+//! built from `rezanova-bigint`'s own figures, which depend only on bit lengths, so they are the same at both digit
+//! sizes. Work is charged before the step it pays for runs, so a refused step never starts.
 
-use rezanova_bigint::cost::Cost;
+use rezanova_bigint::BigInt;
+use rezanova_bigint::cost::{self, Cost};
 
 /// The version of this crate's table of word-operation costs; any change to it raises the version.
-pub const COST_MODEL_VERSION: u32 = 1;
+pub const COST_MODEL_VERSION: u32 = 2;
 
 /// Why a meter refused a charge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -117,6 +119,26 @@ pub fn mulmod128_cost(count: u64) -> Cost {
     }
 }
 
+/// The cost of one modular multiplication modulo `n`: two of bigint's `mul` figures, for the product and the
+/// Montgomery reduction, saturating.
+pub fn modmul_cost(n: &BigInt) -> Cost {
+    let product = cost::mul(n, n);
+    Cost {
+        work: product.work.saturating_mul(2),
+        words: product.words.saturating_mul(2),
+    }
+}
+
+/// The cost of `base^e mod n`.
+pub fn modpow_cost(e: &BigInt, n: &BigInt) -> Cost {
+    cost::mod_pow(e, n)
+}
+
+/// The cost of `gcd(a, b)`.
+pub fn gcd_cost(a: &BigInt, b: &BigInt) -> Cost {
+    cost::gcd(a, b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,5 +187,44 @@ mod tests {
         assert_eq!(mulmod64_cost(7), Cost { work: 7, words: 1 });
         assert_eq!(mulmod128_cost(7), Cost { work: 28, words: 2 });
         assert_eq!(mulmod128_cost(u64::MAX).work, u64::MAX);
+    }
+
+    #[test]
+    fn big_costs_follow_bigint() {
+        // N = 10^299 + 153 has 994 bits, so 16 words of 64 bits, whatever the digit size.
+        let n = &BigInt::from(10u64).pow(299) + &BigInt::from(153u64);
+        let e = &n - &BigInt::from(1u64);
+        assert_eq!(n.bit_len(), 994);
+
+        let product = cost::mul(&n, &n);
+        let twice = Cost {
+            work: 2 * product.work,
+            words: 2 * product.words,
+        };
+        assert_eq!(modmul_cost(&n), twice);
+        assert_eq!(modpow_cost(&e, &n), cost::mod_pow(&e, &n));
+        assert_eq!(gcd_cost(&e, &n), cost::gcd(&e, &n));
+
+        // The same literal figures on 32- and 64-bit digits.
+        assert_eq!(modmul_cost(&n), Cost { work: 512, words: 64 });
+        assert_eq!(
+            modpow_cost(&e, &n),
+            Cost {
+                work: 509_184,
+                words: 64
+            }
+        );
+        assert_eq!(gcd_cost(&e, &n), Cost { work: 256, words: 16 });
+
+        // Sizes, never values: another number of the same bit length costs the same.
+        let other = &n + &BigInt::from(2u64);
+        assert_eq!(modmul_cost(&other), modmul_cost(&n));
+        assert_eq!(modpow_cost(&e, &other), modpow_cost(&e, &n));
+        assert_eq!(gcd_cost(&e, &other), gcd_cost(&e, &n));
+    }
+
+    #[test]
+    fn cost_model_version_is_2() {
+        assert_eq!(COST_MODEL_VERSION, 2);
     }
 }

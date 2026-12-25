@@ -30,7 +30,10 @@ mod word;
 pub use cert::{Certificate, Node};
 pub use check::check;
 pub use factored::{Factor, FactorStatus, Factorization};
-pub use meter::{Budget, COST_MODEL_VERSION, Counting, Meter, Stop, Unmetered, mulmod64_cost, mulmod128_cost};
+pub use meter::{
+    Budget, COST_MODEL_VERSION, Counting, Meter, Stop, Unmetered, gcd_cost, modmul_cost, modpow_cost, mulmod64_cost,
+    mulmod128_cost,
+};
 pub use outcome::{Attempt, Effort, Method, Primality, ProbableTest, Witness};
 pub use rng::Stream;
 pub use sieve::{PrimesIn, next_prime_u64, prev_prime_u64, primes_in};

@@ -93,4 +93,6 @@ pub enum Method {
     Hart,
     /// The elliptic curve method.
     Ecm,
+    /// The partial factorization of N − 1 and N + 1 behind a proof. Its `params` are the bits of F₁, of F₂ and of N.
+    PartialFactor,
 }
