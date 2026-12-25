@@ -4,6 +4,7 @@
 //! The big-number layer (PRIMES2): integers of any size, on `rezanova-bigint`'s public operations.
 
 mod lucas;
+mod partial;
 mod prime;
 mod symbols;
 
