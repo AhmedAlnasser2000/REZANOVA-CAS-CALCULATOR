@@ -29,6 +29,27 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 
 **BIGINT6 is not used.** The loops and half-GCD had this name for a few hours on 2026-12-24, until they were folded into BIGINT5.
 
+### Which sizes of numbers matter (owner, 2026-12-25)
+
+REZANOVA is a workstation for engineering, industry and academia, not a calculator (`.memory/decisions.md`). The open gates are weighed against that. Sizes are decimal digits of the numbers inside a calculation, not of what is shown. The uses are the bigint session's assessment; how often each size occurs was not measured, except that most numbers in Equation's and Integration's problems are small.
+
+| Size | Real use | Weight |
+|---|---|---|
+| Small, up to about 20 digits | Most steps of every calculation | The bulk of the work: must be fastest |
+| Mid, hundreds to a few thousand | Extra precision for badly conditioned problems, exact geometry, cryptography, primes, growing coefficients in exact algebra | The core of the workstation: worth tuning further |
+| Large, up to about 100,000 | Academia: hard Gröbner bases, exact determinants, constants to many digits, computational number theory. Rare in engineering and industry | **Raised:** needs good speed, not only right answers |
+| Gigantic, millions and more | Records and research on huge primes | Must work; not tuned for |
+
+What this changes:
+
+- **BIGINT10 weighs more than before,** because it serves the large sizes.
+- **BIGINT12 serves exact algebra too,** not only the numerics crate.
+- **The native transform with 62-bit primes** fits a workstation, which is likely to get a native desktop build.
+- **The comparison with GMP matters more,** because academic users will make it themselves.
+- **Unchanged:** no code for particular processors, and no work aimed at gigantic numbers.
+
+This is a weighting, not an order: the owner still chooses the next gate.
+
 ## 2. Why the order changed
 
 Every change was decided by the owner on 2026-12-24, for the reason given:

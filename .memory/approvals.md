@@ -337,3 +337,13 @@
   source: chat-2026-12-25-bigint-session
   canonical_targets: docs/architecture/bigint/bigint-roadmap.md
   notes: Given while the session is paused after BIGINT11; recorded on the branch without a pull request, by the owner's word.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: The bigint roadmap is weighed for a workstation. Large numbers (up to about 100,000 digits) are worth good speed; BIGINT10, BIGINT12, the native 62-bit transform and the comparison with GMP weigh more. Gigantic numbers are not tuned for.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: docs/architecture/bigint/bigint-roadmap.md
+  notes: A weighting, not an order; the owner chooses the next gate when the session resumes. Recorded on the branch without a pull request.
