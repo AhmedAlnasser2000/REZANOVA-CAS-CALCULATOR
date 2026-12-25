@@ -51,3 +51,9 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
 
 - The other crates' suites were not run here: this branch does not change them. The pull request's CI runs what it selects.
 - On `main`, `e2e-linux` fails since #169 in Equation's `new-equation-large.spec.ts`. Nothing of this branch is in it.
+
+## After part 1's pull request: `top_bits` (2026-12-25, `claude/numerics-n2-division`)
+
+- `node tools/proofs-check.mjs --update`: passed in 239 s, 162 theorems, all 87 public functions. bigint's own `top_bits` is proved at both digit sizes and replaces `to_i64` among the facts; no new assumption.
+- Six mistakes planted in `size`, one at a time: all caught by the tests, and all caught by the proof (control without a mistake passes both). The first run of the proof trial was worthless, because its control failed too; the script lacked a line, and the run was repeated.
+- Tests of both crates pass natively with 64-bit digits. **Not run yet for this change:** the other three builds and `--faults`; both before the second pull request.

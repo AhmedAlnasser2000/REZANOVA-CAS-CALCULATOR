@@ -120,6 +120,6 @@ W and P are N1's words and products. `span` is the length of the aligned sum and
 - one product in a long sum: at 64 and 128 bits at most the time of a bare `BigInt` product with its addition, at 256 and 512 bits at most 1.5 times (part 2);
 - one product of two balls from 1,000 bits: at most 1.5 times the bare product. Below that the time is only reported.
 
-**Measured for part 1 on 2026-12-25** (`speed-chrome.md` in the N2 dossier): 1.04 to 1.11 from 8,000 bits, 1.3 at 2,000, 1.4 to 1.5 at 1,500, and **1.55 to 1.61 at 1,000 bits, so the target is missed there by 3 to 7%.** Below: 2.6 at 512 bits, 6.9 at 64. The time goes into reading the top 30 bits of a middle. bigint's `top_bits` (BIGINT9 part B, #175) gives 1.46 to 1.47 at 1,000 bits in a trial, and 4.8 at 64. It is on `main` since 2026-12-25. **It is the next step after part 1's pull request; then the speed is measured again.**
+**Measured on 2026-12-25** (`speed-chrome.md` in the N2 dossier): 1.03 to 1.08 from 8,000 bits, 1.23 at 2,000, 1.30 at 1,500 and **1.40 to 1.47 at 1,000 bits: the target is met.** Below: 2.0 at 512 bits, 4.3 at 64. Part 1's pull request (#176) still missed it at 1,000 bits with 1.55 to 1.61; since then the top 30 bits of a number are read with bigint's `top_bits` (BIGINT9 part B, #175).
 
 From the first trials: a long sum in the window at 64 and 128 bits takes about half the time of the same sum of bare products, and at 512 bits about the same.

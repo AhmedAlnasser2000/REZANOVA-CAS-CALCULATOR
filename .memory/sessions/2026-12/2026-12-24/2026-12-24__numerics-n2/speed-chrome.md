@@ -49,3 +49,24 @@
 | Sum of two balls | 1,000 | 3.19 |
 
 Short single products stay several times as slow as bare ones. The long sums of part 2 are made for them: there one rounding serves the whole sum.
+
+## Again with `top_bits`, 2026-12-25: the target is met
+
+`size` reads the top bits with bigint's `top_bits` (`main` at `a2a8d1b8`, our branch `claude/numerics-n2-division`). Same machine, same method. One product of two balls against the bare product:
+
+| Bits | Target | SIMD | Plain | |
+|---|---|---|---|---|
+| 32,000 | at most 1.5 | 1.03 | | met |
+| 8,000 | at most 1.5 | 1.07 | 1.08 | met |
+| 2,000 | at most 1.5 | 1.23 | 1.23 | met |
+| 1,500 | at most 1.5 | 1.30 | 1.30 | met |
+| 1,200 | at most 1.5 | 1.37, 1.45 | 1.36 | met |
+| **1,000** | at most 1.5 | 1.40, 1.42, 1.45, 1.45, 1.46, 1.47 | 1.45 (seven times), 1.46, and once 2.00 | **met** |
+| 512 | no target | 1.98 | | |
+| 256 | no target | 3.04 | | |
+| 128 | no target | 3.90 | | |
+| 64 | no target | 4.32 | | |
+
+- **The single 2.00** was the first cell of its run, with rounds between 1.33 and 2.00 and a bare time of 781 ns instead of about 950. Six repetitions, each first in a fresh browser, gave 1.45 every time. A disturbance during the calibration is likely, not proved.
+- An earlier form of the same change gave 1.48 twice while the machine was less quiet.
+- **Others (SIMD):** quotient of two balls 4.13 at 64 bits, 1.38 at 1,000, 1.06 at 8,000 (before: 6.50, 1.66, 1.06). Rounded product 1.38 at 1,000. Sum of two balls 2.74 at 1,000 (before: 3.19).
