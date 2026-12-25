@@ -194,9 +194,13 @@ pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
         (55, [U64(words), Int(a)]) => return fixed::run_abs(*words, a),
         // Residues modulo an odd m (BIGINT11 part A): every operation, then out of the form.
         (56, [Int(m), Int(a), Int(b), Int(k), Int(e)]) => return residues(m, a, b, k, e),
+        (57, [Int(a), Int(b)]) => {
+            let (q, order) = a.checked_div_trunc_cmp(b).ok_or_else(none)?;
+            ints(vec![q, BigInt::from(order as i8)])
+        }
         // The standard functions (BIGINT9 part B).
         (43..=54, _) => return standard::run(op, args),
-        (1..=42 | 55 | 56, _) => return Err(Status::BadInput),
+        (1..=42 | 55..=57, _) => return Err(Status::BadInput),
         _ => return Err(Status::UnknownOp),
     })
 }

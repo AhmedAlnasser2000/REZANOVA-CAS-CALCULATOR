@@ -40,6 +40,55 @@ impl BigInt {
         Some((BigInt::from_parts(an != bn, q), BigInt::from_parts(an, r)))
     }
 
+    /// The truncated quotient and how the exact quotient compares with it, or `None` for a zero divisor: q is a/b
+    /// rounded toward zero, and the `Ordering` is that of the exact a/b compared with q. `Equal` means that b divides
+    /// a; otherwise the exact a/b lies beyond q, away from zero: `Greater` when a and b have the same sign, `Less` when
+    /// not. The quotient is that of [`checked_div_rem_trunc`](Self::checked_div_rem_trunc), whose cost
+    /// ([`cost::div_rem`](crate::cost::div_rem)) it has; the remainder is not built where that can be saved.
+    ///
+    /// ```
+    /// use core::cmp::Ordering;
+    /// use rezanova_bigint::BigInt;
+    ///
+    /// let (seven, two) = (BigInt::from(7), BigInt::from(2));
+    /// // 7/2 = 3.5: the quotient is 3, and 3.5 is greater.
+    /// assert_eq!(seven.checked_div_trunc_cmp(&two), Some((BigInt::from(3), Ordering::Greater)));
+    /// // −7/2 = −3.5: the quotient is −3, and −3.5 is less.
+    /// assert_eq!((-&seven).checked_div_trunc_cmp(&two), Some((BigInt::from(-3), Ordering::Less)));
+    /// assert_eq!(BigInt::from(6).checked_div_trunc_cmp(&two), Some((BigInt::from(3), Ordering::Equal)));
+    /// assert_eq!(seven.checked_div_trunc_cmp(&BigInt::ZERO), None);
+    /// ```
+    pub fn checked_div_trunc_cmp(&self, b: &BigInt) -> Option<(BigInt, core::cmp::Ordering)> {
+        if b.is_zero() {
+            return None;
+        }
+        // Where something is left, the exact a/b lies beyond q, away from zero.
+        let beyond = if self.is_negative() != b.is_negative() {
+            core::cmp::Ordering::Less
+        } else {
+            core::cmp::Ordering::Greater
+        };
+        if let (Some(x), Some(y)) = (self.small(), b.small()) {
+            // i64::MIN / −1 overflows; everything else is exact in i64.
+            if let Some(q) = x.checked_div(y) {
+                let order = if x - q * y == 0 {
+                    core::cmp::Ordering::Equal
+                } else {
+                    beyond
+                };
+                return Some((BigInt::from(q), order));
+            }
+        }
+        if b.is_one() {
+            return Some((self.clone(), core::cmp::Ordering::Equal));
+        }
+        let (an, am) = self.parts();
+        let (bn, bm) = b.parts();
+        let (q, left) = nat::div::div_left(am.slice(), bm.slice());
+        let order = if left { beyond } else { core::cmp::Ordering::Equal };
+        Some((BigInt::from_parts(an != bn, q), order))
+    }
+
     /// Floor `(quotient, remainder)`, or `None` for a zero divisor.
     pub fn checked_div_rem_floor(&self, b: &BigInt) -> Option<(BigInt, BigInt)> {
         let (q, r) = self.checked_div_rem_trunc(b)?;

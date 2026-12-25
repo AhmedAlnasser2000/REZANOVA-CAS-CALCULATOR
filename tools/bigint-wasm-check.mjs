@@ -171,9 +171,12 @@ function binaryCase(a, b) {
   expect('cmp', [a, b], r(call(21, I(a), I(b))), [a < b ? 0n : a === b ? 1n : 2n]);
   if (b === 0n) {
     expect('div-zero', [a], r(call(4, I(a), I(b))), 'status 1');
+    expect('div_trunc_cmp-zero', [a], r(call(57, I(a), I(b))), 'status 1');
     return;
   }
   expect('div_rem_trunc', [a, b], r(call(4, I(a), I(b))), [a / b, a % b]);
+  // The exact a/b against a/b rounded toward zero: the sign of (a mod b)/b.
+  expect('div_trunc_cmp', [a, b], r(call(57, I(a), I(b))), [a / b, a % b === 0n ? 0n : (a % b > 0n) === (b > 0n) ? 1n : -1n]);
   expect('div_rem_floor', [a, b], r(call(5, I(a), I(b))), floorDivRem(a, b));
   expect('div_rem_euclid', [a, b], r(call(6, I(a), I(b))), euclidDivRem(a, b));
   expect('div_exact', [a * b, b], r(call(24, I(a * b), I(b))), [a]);
