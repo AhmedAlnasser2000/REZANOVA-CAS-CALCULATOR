@@ -33,3 +33,9 @@ Nothing is approved for building yet.
 - new form of knuth first, on slices; one digit in a function of its own; `while j > 0 { j -= 1; … }`; counters behind cfg(test); add-back stays a loop until proved
 - (a) quotient plus one bit "is anything left"; (b) speed at 64–2,000 bits; (c) no exact division
 - before its N4 (cost figures final there)
+
+## The owner's decisions so far (2026-12-25)
+
+- **Both parts in this gate,** the modular products first; two pull requests, like BIGINT9.
+- **The plan is written after he has brought the sources** that cannot be reached from here: the write-up on Montgomery multiplication in WebAssembly (Bain Capital Crypto), IACR papers 2017/1057, 2025/2083, 2026/2340, 2022/1400, 2026/588 and 2026/1869, the Wasmati write-up (zkSecurity) and a HackMD note on number sizes in WebAssembly.
+- Fable 5.2 may review the plan, and research agents may be used.
