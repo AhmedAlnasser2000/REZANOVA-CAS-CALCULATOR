@@ -25,7 +25,8 @@
 | * Sim and others, "Optimizing Montgomery Arithmetic for RSA on Cortex-M0+ and Cortex-M3" (IACR 2026/2340) | abstract, §1, §2 | Small processors with 15-bit digits; the general idea for squares gains 2 to 3%. Not for us. |
 | * drouyang.eth, "30-bit Limbs of Multi-Precision Integers" (HackMD, 2023) | yes | How many products fit in 64 bits before a carry: 1 with 32-bit digits, 16 with 30, 64 with 29, 256 with 28. No measurement; it refers to the README of Mitschabaude's `montgomery`. |
 | Didier and others (arXiv 2410.18129) | abstract | AVX-512 only. Not for us. |
-| Koh, "Optimizing Montgomery Multiplication in WebAssembly" (Bain Capital Crypto) | **no** | not reachable; asked from the owner |
+| * Koh and Derei, "clientside: Optimising Client-Side ZK in WASM" (2026 print) | yes, all | **Measured** (Node, i7-13700HX, C through Emscripten, one fixed prime field, 2^20 products one after the other): 32-bit digits 73 to 76 ms, the same with SIMD 110 ms, floats with relaxed SIMD 20 ms, **29- or 30-bit digits 14 ms**. The reason given: 32-bit digits need a carry after every product. The length of the field is not stated. |
+| Koh, "Optimizing Montgomery Multiplication in WebAssembly" (Bain Capital Crypto) | no | not reachable; the text above covers it |
 | Mitschabaude, `montgomery`, README, "13 x 30 bit multiplication" | **no** | not reachable; a search result says 30-bit digits took a product from about 140 to 87 ns |
 | "Wasmati" (zkSecurity) | **no** | not reachable |
 
