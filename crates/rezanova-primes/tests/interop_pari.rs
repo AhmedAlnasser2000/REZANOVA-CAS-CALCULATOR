@@ -204,7 +204,7 @@ fn pari_import_is_metered() {
     let mut meter = Counting::default();
     let c = Certificate::from_pari(line, &mut meter).expect("imports");
     // The same figure on 32- and 64-bit digits.
-    assert_eq!(meter.work, 317_298);
+    assert_eq!(meter.work, 319_884);
     let budget = |work_left| {
         let mut budget = Budget {
             work_left,
@@ -279,12 +279,13 @@ fn pari_export_frozen() {
     assert_eq!(EXPORTS.lines().count(), SPECIALS.len());
     for (row, line) in SPECIALS.iter().zip(EXPORTS.lines()) {
         let c = special(row);
-        let [n, text, verdict] = line.split('\t').collect::<Vec<_>>()[..] else {
+        let [n, text, verdict, isprime] = line.split('\t').collect::<Vec<_>>()[..] else {
             panic!("{line}")
         };
         assert_eq!(c.prime().map(ToString::to_string).as_deref(), Some(n));
         assert_eq!(c.to_pari().as_deref(), Some(text), "line {}", row.0);
-        assert_eq!(verdict, "1", "line {}", row.0);
+        // `primecertisvalid`'s 1 says little here (`data/README.md`): `isprime` is PARI's word on N.
+        assert_eq!((verdict, isprime), ("1", "1"), "line {}", row.0);
         imported(text);
     }
 }
@@ -299,7 +300,7 @@ fn pari_export_pratt() {
     };
     assert!(c.to_text().starts_with("rezanova-primes certificate v1\n"));
     let text = c.to_pari().expect("export");
-    // `primecertisvalid` gives 1 on it (`data/README.md`).
+    // `primecertisvalid` and `isprime` give 1 on it (`data/README.md`).
     assert_eq!(
         text,
         "[811656739243220271677, [2, 11, [18446744073709551629, 2, \
@@ -307,6 +308,19 @@ fn pari_export_pratt() {
     );
     let again = imported(&text);
     assert_eq!(again.to_pari(), Some(text));
+}
+
+#[test]
+fn pari_export_word_prime() {
+    // Below 2^64 PARI's certificate is N itself, whatever steps ours has: `primecert` prints 65537, not a list.
+    for n in [65_537_u64, 16_832_323_814_788_171_061] {
+        let text = n.to_string();
+        let c = imported(&text);
+        assert!(matches!(c.nodes.last(), Some(Node::Pratt { .. })), "{n}");
+        assert_eq!(c.to_pari(), Some(text));
+    }
+    // A listed certificate of a prime below 2^64 comes out bare too.
+    assert_eq!(imported("[23, [2, 11]]").to_pari().as_deref(), Some("23"));
 }
 
 #[test]
@@ -353,19 +367,23 @@ fn pari_export_refuses() {
         None
     );
     assert_eq!(one(Node::Small { p: big(41) }).to_pari().as_deref(), Some("41"));
-    // Corollary 3 with F₁ = 2^4 below the cube root of N = 2^4·271 + 1 = 4337: our checker accepts, but PARI's
-    // format needs F₁ > N^(1/3) and has nowhere to put the bound.
-    let c = one(Node::Pocklington {
-        p: big(4_337),
+    // Corollary 3 with F₁ = 2^20 below the cube root of N = 2^20·35184372089731 + 1 > 2^64: our checker accepts, but
+    // PARI's format needs F₁ > N^(1/3) and has nowhere to put the bound. The cofactor is a prime above B₁ = 2^16.
+    let r = 35_184_372_089_731;
+    let rezanova_primes::Primality::Prime(mut c) = prove_u64(r, &mut Unmetered) else {
+        panic!("{r}")
+    };
+    c.nodes = vec![Node::Pocklington {
+        p: &(&big(r) * &BigInt::ONE.shl(20)) + &BigInt::ONE,
         minus: NMinus1 {
-            factors: vec![(big(2), 4)],
+            factors: vec![(big(2), 20)],
             witnesses: vec![big(3)],
             bound: Some(Bound1 {
-                b: 271,
+                b: 1 << 16,
                 r_witness: big(2),
             }),
         },
-    });
+    }];
     assert!(check(&c));
     assert_eq!(c.to_pari(), None);
 }

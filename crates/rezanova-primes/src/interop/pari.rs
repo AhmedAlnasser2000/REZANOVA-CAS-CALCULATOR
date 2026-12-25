@@ -11,8 +11,11 @@
 //! **Import** ([`Certificate::from_pari`]). The text gives no witness for a bare prime, so one is searched; each bare
 //! prime from 2^16 up is proved by a Pratt tree (the checker proves those below by trial division). The step for N is
 //! `pocklington` (BLS Theorem 4, Corollary 1) when F² > N, and otherwise `bls-cube` with m = 1 (Theorem 5), which is
-//! PARI's own cube-root criterion. No `strong-bases` step is ever made. PARI's verdict is not trusted:
-//! `primecertisvalid` 2.15.4 accepts some composites (`tests/data/big/pari-forgeries.txt`).
+//! PARI's own cube-root criterion. No `strong-bases` step is ever made.
+//!
+//! **PARI's verdict is not trusted.** For a bare prime of the list, `primecertisvalid` 2.15.4 appears to check no
+//! pseudoprime condition: it applies the size bound and the square test, and checks the witness inside a triple, and
+//! otherwise accepts essentially any composite of this shape (`tests/data/README.md`).
 //!
 //! **Export** ([`Certificate::to_pari`]) writes the text as PARI prints it.
 
@@ -59,7 +62,8 @@ impl Certificate {
     /// - its steps are nested more than 128 deep, which [`Certificate::from_pari`] does not read;
     /// - [`check`](fn@crate::check) does not accept it.
     ///
-    /// A bound and an m are not written: PARI's criterion does not use them.
+    /// For N < 2^64 the text is N alone, which is PARI's certificate of such a prime. A bound and an m are not written:
+    /// PARI's criterion does not use them.
     pub fn to_pari(&self) -> Option<String> {
         // Every kind is named, so that a new one has to be decided here.
         for node in &self.nodes {
@@ -76,11 +80,13 @@ impl Certificate {
         if !check(self) {
             return None;
         }
-        if let [Node::Small { p }] = self.nodes.as_slice() {
+        let last = self.nodes.len().checked_sub(1)?;
+        let p = self.nodes[last].prime();
+        if p.bit_len() <= BARE_BITS {
             return Some(p.to_string());
         }
         let mut text = String::new();
-        write_step(&self.nodes, self.nodes.len().checked_sub(1)?, 1, &mut text)?;
+        write_step(&self.nodes, last, 1, &mut text)?;
         Some(text)
     }
 
@@ -312,7 +318,9 @@ fn build(n: &BigInt, entries: &[Entry], nodes: &mut BTreeMap<BigInt, Node>, m: &
 /// dividing N − 1; N odd. `None` if there is none in that range, if N is shown composite, or if a charge is refused.
 fn witness(n: &BigInt, q: &BigInt, m: &mut dyn Meter) -> Option<BigInt> {
     let n_minus_1 = n - &BigInt::ONE;
+    m.charge(cost::div_rem(&n_minus_1, q)).ok()?;
     let e = n_minus_1.div_exact(q)?;
+    m.charge(montgomery_cost(n)).ok()?;
     let ctx = MontgomeryCtx::new(n)?;
     // At most LAST_WITNESS − 1 candidates.
     for a in (2..=LAST_WITNESS).map(BigInt::from).take_while(|a| *a < n_minus_1) {
@@ -333,29 +341,77 @@ fn witness(n: &BigInt, q: &BigInt, m: &mut dyn Meter) -> Option<BigInt> {
     None
 }
 
-/// Charges for [`check`](fn@crate::check), which is unmetered, before it runs: per factor its trial division or its
-/// condition's powers and gcd, at the sizes the checker works with.
+/// The cost of [`MontgomeryCtx::new`] modulo `n`, of w words: its two divisions, of at most 2w + 1 words by w.
+fn montgomery_cost(n: &BigInt) -> Cost {
+    let w = cost::words(n);
+    Cost {
+        work: w.saturating_add(2).saturating_mul(w).saturating_mul(2),
+        words: w.saturating_mul(2).saturating_add(3),
+    }
+}
+
+/// Charges for [`check`](fn@crate::check), which is unmetered, before it runs: an upper bound, in bigint's figures, on
+/// the work it does on a certificate that import builds.
+///
+/// It mirrors the checker's `pratt_node`, `minus_step` (with `cube_theorem`), `factored_part` and `psp_coprime`
+/// (`check.rs`), and **they must change together**. Additions, shifts and comparisons are left out: each is linear in
+/// p's size, beside products that are quadratic. `None`, as for a refused charge, for a step import does not make.
 fn charge_check(c: &Certificate, m: &mut dyn Meter) -> Option<()> {
     for node in &c.nodes {
-        let (p, factors, theorem) = match node {
-            Node::Pratt { p, factors, .. } => (p, factors, Cost { work: 0, words: 0 }),
-            Node::Pocklington { p, minus } => (p, &minus.factors, cost::mul(p, p)),
-            Node::BlsCube { p, minus, .. } => (p, &minus.factors, isqrt_cost(p)),
+        // `contexts`: the Montgomery setups; `theorem`: what the step does once, beside its factors.
+        let (p, factors, contexts, theorem) = match node {
+            // `BigInt::mod_pow` sets one up for a^(p−1) and for each factor.
+            Node::Pratt { p, factors, .. } => (p, factors, factors.len() as u64 + 1, [None, None]),
+            // Import makes no bound, whose trial division of R₁ is not counted here.
+            Node::Pocklington { p, minus } if minus.bound.is_none() => {
+                // F₁² > N.
+                (p, &minus.factors, 1, [Some(cost::mul(p, p)), None])
+            }
+            Node::BlsCube { p, minus, m: 1 } if minus.bound.is_none() => {
+                // Theorem 5: a division, five products and the square root of r² − 8s < 4N. m = 1 has no λ test.
+                let product = cost::mul(p, p);
+                let products = Cost {
+                    work: product.work.saturating_mul(6),
+                    words: product.words,
+                };
+                (p, &minus.factors, 1, [Some(products), Some(isqrt_cost(&p.shl(2)))])
+            }
             // Its trial division is a few hundred word operations.
             Node::Small { .. } => continue,
-            // Import makes none of these.
-            Node::Morrison { .. } | Node::BlsCubePlus { .. } | Node::BlsCombined { .. } | Node::StrongBases { .. } => {
-                return None;
-            }
+            Node::Pocklington { .. }
+            | Node::BlsCube { .. }
+            | Node::Morrison { .. }
+            | Node::BlsCubePlus { .. }
+            | Node::BlsCombined { .. }
+            | Node::StrongBases { .. } => return None,
         };
-        m.charge(theorem).ok()?;
+        // A product of numbers of at most p's size, and so a bound on any division of one of them by another, whose
+        // figure is (quotient words)·(divisor words).
+        let product = cost::mul(p, p);
+        // (F₁, R₁) = 1 and F₁R₁ = N − 1.
+        m.charge(gcd_cost(p, p)).ok()?;
+        m.charge(product).ok()?;
+        for _ in 0..contexts {
+            m.charge(montgomery_cost(p)).ok()?;
+        }
+        for cost in theorem.into_iter().flatten() {
+            m.charge(cost).ok()?;
+        }
         // Pratt's a^(p−1) ≡ 1.
         m.charge(modpow_cost(p, p)).ok()?;
-        for (q, _) in factors {
+        for (q, e) in factors {
+            // `factored_part`: q's trial division, q^e and the running product.
             if q.bit_len() <= LEAF_BITS {
                 m.charge(trial_cost(q, LEAF_DIVISIONS)).ok()?;
             }
-            m.charge(modpow_cost(p, p)).ok()?;
+            m.charge(cost::pow(q, u64::from(*e))).ok()?;
+            m.charge(product).ok()?;
+            // `psp_coprime` (or `pratt_node`'s power): (p − 1)/q, the two powers and the gcd.
+            m.charge(cost::div_rem(p, q)).ok()?;
+            // (p − 1)/q has at most bits(p) − bits(q) + 1 bits: p >> (bits(q) − 1) is that long.
+            m.charge(modpow_cost(&p.shr_floor(q.bit_len().saturating_sub(1)), p))
+                .ok()?;
+            m.charge(modpow_cost(q, p)).ok()?;
             m.charge(gcd_cost(p, p)).ok()?;
         }
     }

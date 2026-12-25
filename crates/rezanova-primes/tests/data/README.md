@@ -55,12 +55,15 @@ Cross-checks:
 
 ### PARI exports (`pari-exports.tsv`, PRIMES2 Task 11)
 
-Our own export, frozen: `Certificate::to_pari` of hand-built certificates of `special.tsv`'s eleven k·2^n+1 rows (lines 1–9 with all of N−1 factored; lines 10 and 11 with PARI's part of it, as `bls-cube` with m = 1), and PARI **2.15.4**'s verdict on each. Rows: `n<TAB>our text<TAB>primecertisvalid`; every verdict is 1.
+Our own export, frozen: `Certificate::to_pari` of hand-built certificates of `special.tsv`'s eleven k·2^n+1 rows (lines 1–9 with all of N−1 factored; lines 10 and 11 with PARI's part of it, as `bls-cube` with m = 1), and PARI **2.15.4**'s verdicts on each. Rows: `n<TAB>our text<TAB>primecertisvalid<TAB>isprime`; every verdict is 1.
+
+**What `primecertisvalid`'s 1 is worth.** For a bare prime of the list, PARI 2.15.4's `primecertisvalid` appears to check no pseudoprime condition: it accepts essentially any composite of this shape. It accepted 2,719 of 2,719 random composites (2k+1)·2^20+1 given as `[N,[2]]`, and 964 of 964 composites k·2^60+1 with all of N−1 listed (the Task 11 review; a smaller rerun gave 200 of 200 and 100 of 100). It does apply the bound F > N^(1/3) and the square test, and it checks the witness inside a triple. All eleven exports list bare primes only, so their `primecertisvalid` = 1 confirms format, divisibility, size and the square test, not the witnesses or primality. The `isprime` column is PARI's own proof that each N is prime; that our witnesses are right is `check`'s verdict alone.
 
 Generated once by `pari-exports.sh` (in `.task_tmp/primes2-frozen/gen/`, not in git), run from the repository root: it appends a printing test (`pari-exports.rs.snippet`) to `tests/interop_pari.rs` for one run, restores the file, and asks each text of gp:
 
 ```sh
 echo "v = alarm(110, primecertisvalid($text)); print(if(type(v) == \"t_INT\", v, \"timeout\")); quit" | gp -q -f --default parisizemax=1000000000
+echo "v = alarm(110, isprime($n)); print(if(type(v) == \"t_INT\", v, \"timeout\")); quit" | gp -q -f --default parisizemax=1000000000
 ```
 
 The nested-triple text pinned in `interop_pari.rs` (`pari_export_pratt`, N = 811656739243220271677) was checked the same way, with `primecertisvalid` = 1 and `isprime` = 1.
