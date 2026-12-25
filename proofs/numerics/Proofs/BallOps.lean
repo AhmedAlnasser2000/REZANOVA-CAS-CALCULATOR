@@ -272,11 +272,10 @@ theorem other_part_spec {y : dyadic.Dyadic} (hy : Good H y) {s r : radius.Radius
       · exact h' rfl
     · have := kb b0; omega
 
-/-- **`Ball::mul`** gives the ball of the product (`mul_inside`). -/
-theorem mul_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64) :
-    Charged I m (ballMulFee (num H a.mid) (pair a.rad) (num H b.mid) (pair b.rad) p.val)
-      (Is H (mulDisc p.val (disc H a) (disc H b))) (ball.Ball.mul I a b p m) := by
-  refine charged I m (mul_cost_spec H ha hb p) fun hf => ?_
+/-- The work of `mul`, which a long sum of one product shares. -/
+theorem product_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64)
+    (hf : ∀ t, ballMulFee (num H a.mid) (pair a.rad) (num H b.mid) (pair b.rad) p.val ≠ .refuse t) :
+    ball.Ball.product a b p ⦃ r => Is H (mulDisc p.val (disc H a) (disc H b)) r ⦄ := by
   obtain ⟨f1, f2, f3, hf⟩ := mul_fee hf
   obtain ⟨hp, hs, hr⟩ := mul_range hf
   obtain ⟨x, hx, hr⟩ := of_spec (product_ready H ha.1 hb.1 hs hr p.val)
@@ -285,11 +284,20 @@ theorem mul_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64) :
   obtain ⟨u, hu, u1, u2, u3⟩ := of_spec (Radii.add_up_spec s1 t1 (fun h0 => by have := s3 h0; omega) (fun h0 => by have := t3 h0; omega)
     (fun a0 b0 => by have := s3 a0; have := t3 b0; rw [abs_lt]; omega))
   obtain ⟨r, hr, r1, r2⟩ := of_spec (around_spec H hp hr u1 (fun h0 => by have := u3 _ _ s3 t3 h0; omega))
-  refine ⟨r, ⟨r1, by rw [r2, rnd_eq u2, s2, t2]; rfl⟩, fun m' => ?_⟩
-  simp only [hx, bind_ok]
-  rw [radius_zero, bind_ok] at hs ht ⊢
-  rw [hs, bind_ok, radius_zero, bind_ok, ht]
-  simp only [bind_ok, hu, hr]
+  unfold ball.Ball.product
+  rw [radius_zero, bind_ok] at hs ht
+  simp only [hx, bind_ok, radius_zero]
+  rw [hs, bind_ok, ht]
+  simp only [bind_ok, hu, hr, WP.spec_ok]
+  exact ⟨r1, by rw [r2, rnd_eq u2, s2, t2]; rfl⟩
+
+/-- **`Ball::mul`** gives the ball of the product (`mul_inside`). -/
+theorem mul_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64) :
+    Charged I m (ballMulFee (num H a.mid) (pair a.rad) (num H b.mid) (pair b.rad) p.val)
+      (Is H (mulDisc p.val (disc H a) (disc H b))) (ball.Ball.mul I a b p m) := by
+  refine charged I m (mul_cost_spec H ha hb p) fun hf => ?_
+  obtain ⟨r, hr, h⟩ := of_spec (product_spec H ha hb p hf)
+  exact ⟨r, h, fun m' => by rw [hr, bind_ok]⟩
 
 /-! ### Rounding, and fractions of integers -/
 
