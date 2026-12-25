@@ -18,6 +18,13 @@ use crate::repr::{BigInt, Repr, magnitude, u64_digits};
 impl BigInt {
     /// Adds `other · 2^bits` in place, without making the shifted number.
     ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// let mut x = BigInt::from(100);
+    /// x.add_shl(&BigInt::from(-3), 4);
+    /// assert_eq!(x, BigInt::from(52));
+    /// ```
+    ///
     /// # Panics
     /// When the result is too long for memory to hold. Where the allocator itself refuses, the program aborts instead.
     pub fn add_shl(&mut self, other: &BigInt, bits: u64) {
@@ -89,13 +96,6 @@ impl BigInt {
         {
             return self.sum_into(&BigInt::from(v << bits), flip);
         }
-        let (neg, mut mag) = match self.0 {
-            Repr::Small(v) => {
-                let (digits, len) = u64_digits(magnitude(v));
-                (v < 0, digits[..len].to_vec())
-            }
-            Repr::Large { neg, mag } => (neg, mag),
-        };
         let (other_neg, other_mag) = other.parts();
         let (other_neg, b) = (other_neg != flip, other_mag.slice());
         let digits = bits / u64::from(LIMB_BITS);
@@ -106,8 +106,18 @@ impl BigInt {
         );
         let (digits, part) = (digits as usize, (bits % u64::from(LIMB_BITS)) as u32);
         // Room for the digits of the term and for what its shift moves over the top.
-        if mag.len() < digits + b.len() + 1 {
-            mag.resize(digits + b.len() + 1, 0);
+        let room = digits + b.len() + 1;
+        let (neg, mut mag) = match self.0 {
+            Repr::Small(v) => {
+                let (own, len) = u64_digits(magnitude(v));
+                let mut mag = Vec::with_capacity(room.max(len));
+                mag.extend_from_slice(&own[..len]);
+                (v < 0, mag)
+            }
+            Repr::Large { neg, mag } => (neg, mag),
+        };
+        if mag.len() < room {
+            mag.resize(room, 0);
         }
         let over = nat::add::add_shifted_in_place(&mut mag, b, digits, part, neg != other_neg);
         if over == 0 {

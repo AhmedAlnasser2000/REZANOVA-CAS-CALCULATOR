@@ -10,11 +10,19 @@ computer algebra system, published on its own.
 
 - **Arithmetic:** `+`, `-`, `*`, `/` and `%` on `BigInt`, with truncating, floor and Euclidean division, exact
   division, powers and shifts. Values that fit an `i64` are stored inline, without allocating.
-- **Number theory:** GCD, extended GCD, modular inverse and an extended GCD that stops at a bound (for rational
+- **In place:** `+=` and its relatives, and `add_shl` and `sub_shl` for `x += y · 2^k`, use the memory a number
+  already has, and so do `+` and `-` on operands given by value. `Sum`, and `Product` in a balanced tree.
+- **Bits:** `&`, `|`, `^` and `!` as on endless two's complement, like JavaScript's BigInt; single bits, the lowest
+  `k` bits, and the 64 highest bits.
+- **Conversions:** from and to every integer type, and bytes in both orders, plain or in two's complement.
+- **Random numbers** from the caller's own source of 64-bit words. The same words give the same number in every
+  version of the crate, and the `Hash` of a number never changes either.
+- **Number theory:** GCD, LCM, extended GCD, modular inverse and an extended GCD that stops at a bound (for rational
   reconstruction).
 - **Roots:** integer square and `k`-th roots, and perfect-power detection.
 - **Modular exponentiation:** by Montgomery multiplication, with a reusable `MontgomeryCtx` for a fixed modulus.
-- **Text:** decimal parsing and printing, by divide and conquer for long numbers.
+- **Text:** parsing and printing in every base from 2 to 36, by divide and conquer for long numbers, and
+  `{:x}`, `{:X}`, `{:o}` and `{:b}`.
 - **Floating point:** conversion to `f64`, rounded to nearest or in a chosen direction, using integer operations
   only; integral `f64` values convert back exactly.
 - **Small numbers without allocation:** `fixed::Fixed` holds 1 to 25 64-bit words in place and adds up shifted
@@ -24,7 +32,7 @@ computer algebra system, published on its own.
   step it pays for.
 
 Multiplication moves from schoolbook to Karatsuba, Toom-Cook and number-theoretic transforms as numbers grow, and
-division, GCD and decimal conversion switch to their fast methods in the same way.
+division, GCD and the conversion from and to text switch to their fast methods in the same way.
 
 ## Example
 

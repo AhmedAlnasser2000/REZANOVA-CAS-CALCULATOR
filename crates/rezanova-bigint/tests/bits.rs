@@ -26,15 +26,16 @@ fn plain_bits(a: &BigInt, n: u64) -> Vec<bool> {
 
 /// The value of bits, lowest first, whose last one goes on for ever.
 fn value(bits: &[bool]) -> BigInt {
-    let mut v = if bits[bits.len() - 1] {
-        BigInt::from(-1)
+    let bytes: Vec<u8> = bits
+        .chunks(8)
+        .map(|c| c.iter().enumerate().map(|(i, &b)| u8::from(b) << i).sum())
+        .collect();
+    let v = BigInt::from_le_bytes(false, &bytes);
+    if bits[bits.len() - 1] {
+        &v - &BigInt::ONE.shl(bits.len() as u64)
     } else {
-        BigInt::ZERO
-    };
-    for &b in bits.iter().rev() {
-        v = &(&v + &v) + &BigInt::from(b);
+        v
     }
-    v
 }
 
 #[test]
@@ -82,10 +83,13 @@ fn single_bits_and_low_bits() {
             for on in [false, true] {
                 let mut x = a.clone();
                 x.set_bit(k, on);
-                let mut want = bits.clone();
-                want[k as usize] = on;
-                want.push(a.is_negative());
-                assert_eq!(x, value(&want), "bit {k} of {a} set to {on}");
+                let bit = BigInt::ONE.shl(k);
+                let want = match (bits[k as usize], on) {
+                    (false, true) => a + &bit,
+                    (true, false) => a - &bit,
+                    _ => a.clone(),
+                };
+                assert_eq!(x, want, "bit {k} of {a} set to {on}");
             }
         }
         assert_eq!(a.bit(u64::MAX), a.is_negative());
