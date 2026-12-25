@@ -56,4 +56,4 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
 
 - `node tools/proofs-check.mjs --update`: passed in 239 s, 162 theorems, all 87 public functions. bigint's own `top_bits` is proved at both digit sizes and replaces `to_i64` among the facts; no new assumption.
 - Six mistakes planted in `size`, one at a time: all caught by the tests, and all caught by the proof (control without a mistake passes both). The first run of the proof trial was worthless, because its control failed too; the script lacked a line, and the run was repeated.
-- Tests of both crates pass natively with 64-bit digits. **Not run yet for this change:** the other three builds and `--faults`; both before the second pull request.
+- `node tools/run-rust-core.mjs`: all 16 steps pass, 6,998 golden cases on all four builds. **Not run yet for this change:** `--faults`; it comes before the second pull request.
