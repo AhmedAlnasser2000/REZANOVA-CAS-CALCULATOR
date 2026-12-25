@@ -1,42 +1,92 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! The certificate checker (PRIMES1 §3, `check.rs`): the trust anchor, to be machine-checked before the first
-//! release. It trusts nothing the search code computed. It uses only `rezanova-bigint` arithmetic (modular powers,
-//! products, exact quotients, comparisons) and its own trial division, holds no tables, and calls nothing in
-//! `word/`.
+//! The certificate checker (PRIMES1 §3, PRIMES2 §5, `check.rs`): the trust anchor, to be machine-checked before the
+//! first release. It trusts nothing the search code computed, and nothing the text parser checked: a certificate built
+//! in code meets the same rules. It uses only `rezanova-bigint` arithmetic (modular powers, products, quotients, gcds,
+//! integer square roots, comparisons) and its own trial division, holds no tables, calls nothing in `word/`, `big/` or
+//! `interop/`, and is unmetered.
 //!
-//! Version 1 checks word certificates, every prime below 2^128; P2 extends it to Pocklington, BLS and big primes. A
-//! certificate is valid when it is either:
-//! - a single `small` node with 2 ≤ p < 2^16 and p prime by trial division; or
-//! - one or more `pratt` nodes, in strictly ascending order of p, each of which has:
-//!   - 2^16 < p < 2^128 and 1 < a < p;
-//!   - factors in strictly ascending order, each exponent at least 1 and below bits(p), whose product q₁^e₁·q₂^e₂·…
-//!     equals p − 1;
-//!   - every qᵢ prime: below 2^16 by trial division here, or else the p of an earlier node;
-//!   - a^(p−1) ≡ 1 (mod p), and a^((p−1)/qᵢ) ≢ 1 (mod p) for every i;
+//! A certificate is valid when it is either a single `small` node with 2 ≤ p < 2^16 and p prime by trial division, or
+//! one or more of the other steps, in strictly ascending order of p, each valid as below, and every one but the last
+//! cited as a factor by a later step. Every step's factors keep these rules: strictly ascending, each exponent at
+//! least 1 and below bits(p) (checked as (bits(q) − 1)·e < bits(p), before q^e is formed), and each q prime: below
+//! 2^16 by trial division here, or else the p of an earlier step.
 //!
-//!   and every node but the last is cited as a factor by a later node.
+//! **`pratt`** (version 1): 2^16 < p < 2^128 and 1 < a < p; the factors' product q₁^e₁·q₂^e₂·… equals p − 1; and
+//! a^(p−1) ≡ 1 (mod p), and a^((p−1)/qᵢ) ≢ 1 (mod p) for every i. By Lucas's theorem the step proves p prime, given
+//! its factors are prime.
 //!
-//! By Lucas's theorem each node proves its p prime, given its factors are prime, and by induction over the nodes in
-//! order every p is prime; the last node's p is the certified prime. The other rules make the form canonical: a
-//! certificate the prover writes passes them, and a hand-built one that breaks them is refused even where it would
-//! still prove its prime. The witness a need not be the smallest; the prover's is, which the tests check.
+//! **`pocklington` and `bls-cube`** (version 2) are the N − 1 theorems of Brillhart, Lehmer and Selfridge, "New
+//! primality criteria and factorizations of 2^m ± 1", *Math. Comp.* 29 (1975), 620–647 ("BLS"), with N the step's p,
+//! F₁ the product of its factors and R₁ = (N − 1)/F₁. Their statements, verbatim (pp. 621–626):
 //!
-//! The work is bounded by the certificate's size: every value is below 2^128, so each node takes at most one
-//! modular power per factor plus one, on numbers below 2^128, and the trial division at most 254 divisions per leaf.
+//! > The expression "N is a psp base a" will be used for a number N which satisfies the congruence
+//! > a^(N−1) ≡ 1 (mod N), 1 < a < N − 1, i.e., N is a "pseudoprime" base a. (p. 621–622)
+//!
+//! > Throughout the rest of this paper the notation N − 1 = F₁R₁ will be used, where F₁ is the even factored portion
+//! > of N − 1, R₁ is > 1, and (F₁, R₁) = 1. (p. 623)
+//!
+//! > THEOREM 4 (POCKLINGTON). If for each prime pᵢ dividing F₁ there exists an aᵢ such that N is a psp base aᵢ and
+//! > (aᵢ^((N−1)/pᵢ) − 1, N) = 1, then each prime divisor of N is ≡ 1 (mod F₁).
+//!
+//! > (I) For each prime pᵢ dividing F₁ there exists an aᵢ such that N is a psp base aᵢ and
+//! > (aᵢ^((N−1)/pᵢ) − 1, N) = 1.
+//!
+//! > COROLLARY 1. Assume (I). If F₁ > √N, then N is prime.
+//!
+//! > THEOREM 5. Assume (I) and let m be ≥ 1. When m > 1, assume further that λF₁ + 1 ∤ N for 1 ≤ λ < m. If
+//! > (4) N < (mF₁ + 1)[2F₁² + (r − m)F₁ + 1],
+//! > where r and s are defined by R₁ = (N − 1)/F₁ = 2F₁s + r, 1 ≤ r < 2F₁, then N is prime if and only if s = 0 or
+//! > r² − 8s ≠ □. (r ≠ 0 since R₁ is odd.)
+//!
+//! > (II) For some a, N is a psp base a and (a^((N−1)/R₁) − 1, N) = 1. (p. 625)
+//!
+//! > COROLLARY 3. Assume (I) and (II). If all the prime factors of R₁ are ≥ B₁ and B₁F₁ > √N, then N is prime.
+//! > (p. 626)
+//!
+//! > THEOREM 7. Assume (I) and (II), and also that the prime factors of R₁ are ≥ B₁. If
+//! > (10) N < (B₁F₁ + 1)[2F₁² + (r − B₁)F₁ + 1],
+//! > where r and s are defined by R₁ = 2F₁s + r, 1 ≤ r < 2F₁, then N is prime if and only if s = 0 or r² − 8s ≠ □.
+//!
+//! The step's `witnesses[i]` is aᵢ for pᵢ = `factors[i]`'s prime, and a bound (B₁, a) gives B₁ and (II)'s a. The four
+//! forms are `pocklington` without a bound (Theorem 4 with Corollary 1), `pocklington` with one (Corollary 3),
+//! `bls-cube` without one (Theorem 5 with its m) and `bls-cube` with one (Theorem 7). Each is accepted exactly when
+//! the hypotheses hold, and for Theorems 5 and 7 the outcome is "N is prime"; checked as stated, together with:
+//! - the explicit checks of the outside review (spec §15): N odd and N > 1; F₁R₁ = N − 1 exactly; 2 ≤ a < N (inside
+//!   the psp range 1 < a < N − 1, which is what is checked); s ≥ 0 and 1 ≤ r < 2F₁; r² − 8s in signed arithmetic,
+//!   with a negative value not a square; the inequalities strict, as printed. F₁ > √N is tested as F₁² > N, and
+//!   B₁F₁ > √N as (B₁F₁)² > N;
+//! - R₁ = 1 allowed only with Corollary 1, whose proof does not use R₁ > 1 (then F₁ = N − 1); every other form needs
+//!   R₁ > 1;
+//! - "the prime factors of R₁ are ≥ B₁" checked by trial division of R₁ by every d with 2 ≤ d < B₁, so
+//!   2 ≤ B₁ ≤ 2^16; for Theorem 5, 1 ≤ m ≤ 2^16, refused before the λ test, and with Theorem 7, which has no m,
+//!   the canonical m = 1;
+//! - N at most [`MAX_PROOF_BITS`] bits.
+//!
+//! By the theorems each step proves its p prime, given its factors are prime, and by induction over the steps in order
+//! every p is prime; the last step's p is the certified prime. The canonical-form rules (ascending order, citations,
+//! the witness count, m = 1 with Theorem 7) refuse a hand-built certificate that breaks them even where it would still
+//! prove its prime. A witness need not be the smallest; the prover's are.
+//!
+//! The work is bounded by the certificate's size: every number is below 2^`MAX_PROOF_BITS`, a step takes one modular
+//! power of N's size per witness, at most 2^16 trial divisions by a single word, at most 2^16 − 1 divisions for the λ
+//! test, and 254 divisions per trial-divided factor; every exponent and parameter is bounded before it is used.
 
 use alloc::vec;
 
-use rezanova_bigint::BigInt;
+use rezanova_bigint::{BigInt, MontgomeryCtx};
 
-use crate::cert::{Certificate, Node};
+use crate::cert::{Bound1, Certificate, MAX_PROOF_BITS, NMinus1, Node};
 
-/// Leaves and `small` nodes are below 2^`LEAF_BITS`, and `pratt` nodes above.
+/// Factors below 2^`LEAF_BITS` are proved by trial division; `small` nodes are below it, and `pratt` nodes above.
 const LEAF_BITS: u64 = 16;
 
-/// Version 1 checks word certificates: every p below 2^`WORD_BITS`.
+/// `pratt` steps prove primes below 2^`WORD_BITS`.
 const WORD_BITS: u64 = 128;
+
+/// The largest B₁ and m: B₁ is confirmed by trial division, and m sets the length of Theorem 5's λ test.
+const MAX_PARAMETER: u32 = 1 << 16;
 
 /// Whether the certificate proves its prime (see the module documentation for the rules). Unmetered; never panics.
 pub fn check(c: &Certificate) -> bool {
@@ -49,13 +99,18 @@ pub fn check(c: &Certificate) -> bool {
     let mut cited = vec![false; c.nodes.len()];
     // One pass per node.
     for (i, node) in c.nodes.iter().enumerate() {
-        let Node::Pratt { p, a, factors } = node else {
-            return false;
-        };
-        if i > 0 && prime_of(&c.nodes[i - 1]) >= p {
+        if i > 0 && prime_of(&c.nodes[i - 1]) >= prime_of(node) {
             return false;
         }
-        if !pratt_node(p, a, factors, &c.nodes[..i], &mut cited[..i]) {
+        let (earlier, marks) = (&c.nodes[..i], &mut cited[..i]);
+        let valid = match node {
+            Node::Pratt { p, a, factors } => pratt_node(p, a, factors, earlier, marks),
+            Node::Pocklington { p, minus } => minus_step(p, minus, None, earlier, marks),
+            Node::BlsCube { p, minus, m } => minus_step(p, minus, Some(*m), earlier, marks),
+            // A `small` node beside others, and the N + 1 steps, which this version does not check yet.
+            _ => false,
+        };
+        if !valid {
             return false;
         }
     }
@@ -76,6 +131,39 @@ fn prime_of(node: &Node) -> &BigInt {
     }
 }
 
+/// The product q₁^e₁·q₂^e₂·… of a step's factors, if they keep the rules every step shares (module documentation) and
+/// the product is at most p − 1; `None` otherwise. Each cited earlier step is marked. `earlier` holds the steps before
+/// this one, already checked and in ascending order.
+fn factored_part(p: &BigInt, factors: &[(BigInt, u32)], earlier: &[Node], cited: &mut [bool]) -> Option<BigInt> {
+    let leaf_bound = BigInt::ONE.shl(LEAF_BITS);
+    let p_minus_1 = p - &BigInt::ONE;
+    let bits = p.bit_len();
+    let mut previous: Option<&BigInt> = None;
+    // One pass per factor; the product only grows, and a product past p − 1 ends the pass.
+    factors.iter().try_fold(BigInt::ONE, |product, (q, e)| {
+        let e = u64::from(*e);
+        if previous.replace(q).is_some_and(|r| r >= q) || e == 0 {
+            return None;
+        }
+        if *q < leaf_bound {
+            if !small_prime(q) {
+                return None;
+            }
+        } else {
+            let j = earlier.binary_search_by(|node| prime_of(node).cmp(q)).ok()?;
+            cited[j] = true;
+        }
+        // The exponent bound, before q^e is formed: q ≥ 2 here, so q^e ≥ 2^((bits(q) − 1)·e), and
+        // q^e ≤ p − 1 < 2^bits(p) needs (bits(q) − 1)·e < bits(p). It implies e < bits(p), and keeps q^e below
+        // 2^(2·bits(p)).
+        if (q.bit_len() - 1).saturating_mul(e) >= bits {
+            return None;
+        }
+        let product = &product * &q.pow(e);
+        (product <= p_minus_1).then_some(product)
+    })
+}
+
 /// One `pratt` node, given the nodes before it, already checked and in ascending order, and their citation marks.
 fn pratt_node(p: &BigInt, a: &BigInt, factors: &[(BigInt, u32)], earlier: &[Node], cited: &mut [bool]) -> bool {
     let leaf_bound = BigInt::ONE.shl(LEAF_BITS);
@@ -83,38 +171,128 @@ fn pratt_node(p: &BigInt, a: &BigInt, factors: &[(BigInt, u32)], earlier: &[Node
         return false;
     }
     let p_minus_1 = p - &BigInt::ONE;
-    let mut product = BigInt::ONE;
-    let mut previous: Option<&BigInt> = None;
-    // One pass per factor; the product only grows, and a product past p − 1 ends the loop.
-    for (q, e) in factors {
-        // q ≥ 2 and q^e ≤ p − 1 < 2^bits(p) give e < bits(p).
-        if previous.is_some_and(|r| r >= q) || *e == 0 || u64::from(*e) >= p.bit_len() {
-            return false;
-        }
-        if *q < leaf_bound {
-            if !small_prime(q) {
-                return false;
-            }
-        } else {
-            match earlier.binary_search_by(|node| prime_of(node).cmp(q)) {
-                Ok(j) => cited[j] = true,
-                Err(_) => return false,
-            }
-        }
-        // Here q < p (below 2^16 < p, or an earlier node's p), so the power has fewer than 2^14 bits.
-        product = &product * &q.pow(u64::from(*e));
-        if product > p_minus_1 {
-            return false;
-        }
-        previous = Some(q);
+    if factored_part(p, factors, earlier, cited).as_ref() != Some(&p_minus_1) {
+        return false;
     }
-    if product != p_minus_1 || a.mod_pow(&p_minus_1, p) != Some(BigInt::ONE) {
+    if a.mod_pow(&p_minus_1, p) != Some(BigInt::ONE) {
         return false;
     }
     factors.iter().all(|(q, _)| {
         let power = p_minus_1.div_exact(q).and_then(|e| a.mod_pow(&e, p));
         power.is_some_and(|x| !x.is_one())
     })
+}
+
+/// One `pocklington` step (`m` is `None`) or `bls-cube` step on N = `n`, given the nodes before it, already checked and
+/// in ascending order, and their citation marks. Every cheap condition is checked before the first modular power.
+fn minus_step(n: &BigInt, minus: &NMinus1, m: Option<u32>, earlier: &[Node], cited: &mut [bool]) -> bool {
+    let NMinus1 {
+        factors,
+        witnesses,
+        bound,
+    } = minus;
+    // N odd, N > 1, at most MAX_PROOF_BITS bits; at least one factor, and one witness for each.
+    if !n.is_odd() || *n <= BigInt::ONE || n.bit_len() > u64::from(MAX_PROOF_BITS) {
+        return false;
+    }
+    if factors.is_empty() || witnesses.len() != factors.len() {
+        return false;
+    }
+    let Some(f1) = factored_part(n, factors, earlier, cited) else {
+        return false;
+    };
+    let n_minus_1 = n - &BigInt::ONE;
+    // F₁R₁ = N − 1 exactly, F₁ even and (F₁, R₁) = 1: the standing notation.
+    let Some(r1) = n_minus_1.div_exact(&f1) else {
+        return false;
+    };
+    if !f1.is_even() || !f1.gcd(&r1).is_one() {
+        return false;
+    }
+    // R₁ ≥ 1 here; R₁ > 1 in every form but Corollary 1.
+    if (m.is_some() || bound.is_some()) && r1.is_one() {
+        return false;
+    }
+    // Every witness in the psp range 1 < a < N − 1.
+    let in_range = |a: &BigInt| *a > BigInt::ONE && *a < n_minus_1;
+    if !witnesses
+        .iter()
+        .chain(bound.as_ref().map(|b| &b.r_witness))
+        .all(in_range)
+    {
+        return false;
+    }
+    if let Some(Bound1 { b, .. }) = bound
+        && !((2..=MAX_PARAMETER).contains(b) && no_factor_below(&r1, *b))
+    {
+        return false;
+    }
+    let theorem = match (m, bound) {
+        // Corollary 1: F₁ > √N.
+        (None, None) => f1.square() > *n,
+        // Corollary 3: B₁F₁ > √N.
+        (None, Some(Bound1 { b, .. })) => (&BigInt::from(*b) * &f1).square() > *n,
+        // Theorem 5: 1 ≤ m ≤ 2^16, (4) and the prime outcome, then λF₁ + 1 ∤ N for 1 ≤ λ < m.
+        (Some(m), None) => {
+            (1..=MAX_PARAMETER).contains(&m) && cube_theorem(n, &f1, &r1, m) && no_lambda_divisor(n, &f1, m)
+        }
+        // Theorem 7: (10) and the prime outcome, with the canonical m = 1.
+        (Some(m), Some(Bound1 { b, .. })) => m == 1 && cube_theorem(n, &f1, &r1, *b),
+    };
+    if !theorem {
+        return false;
+    }
+    // (I) for every factor, and (II) when there is a bound: one modular power of N's size each.
+    let Some(ctx) = MontgomeryCtx::new(n) else {
+        return false;
+    };
+    let condition_1 = |((q, _), a): (&(BigInt, u32), &BigInt)| psp_coprime(&ctx, &n_minus_1, a, q);
+    let condition_2 = |b: &Bound1| psp_coprime(&ctx, &n_minus_1, &b.r_witness, &r1);
+    factors.iter().zip(witnesses).all(condition_1) && bound.as_ref().is_none_or(condition_2)
+}
+
+/// Whether N, `ctx`'s modulus, is a psp base a and (a^((N−1)/d) − 1, N) = 1: condition (I) for d = pᵢ, and (II) for
+/// d = R₁. With x = a^((N−1)/d) mod N, a^(N−1) ≡ x^d (mod N), so one power of N's size serves both (BLS, Remark 2 to
+/// Theorem 1). The gcd of x − 1 with N is that of a^((N−1)/d) − 1, as the two are congruent modulo N.
+fn psp_coprime(ctx: &MontgomeryCtx, n_minus_1: &BigInt, a: &BigInt, d: &BigInt) -> bool {
+    let Some(x) = n_minus_1.div_exact(d).and_then(|e| ctx.mod_pow(a, &e)) else {
+        return false;
+    };
+    let psp = ctx.mod_pow(&x, d).is_some_and(|y| y.is_one());
+    psp && (&x - &BigInt::ONE).gcd(ctx.modulus()).is_one()
+}
+
+/// Whether R₁ has no prime factor below B₁, by trial division by every d with 2 ≤ d < B₁ ≤ 2^16.
+fn no_factor_below(r1: &BigInt, b1: u32) -> bool {
+    (2..b1).all(|d| r1.rem_euclid_u64(u64::from(d)) != Some(0))
+}
+
+/// λF₁ + 1 ∤ N for 1 ≤ λ < m (Theorem 5, when m > 1): at most 2^16 − 1 divisions.
+fn no_lambda_divisor(n: &BigInt, f1: &BigInt, m: u32) -> bool {
+    (1..m).all(|lambda| n.div_exact(&(&(&BigInt::from(lambda) * f1) + &BigInt::ONE)).is_none())
+}
+
+/// Theorem 5's inequality (4) with k = m, or Theorem 7's (10) with k = B₁, and their outcome "N is prime": with
+/// R₁ = 2F₁s + r, 1 ≤ r < 2F₁ and s ≥ 0, N < (kF₁ + 1)[2F₁² + (r − k)F₁ + 1], and s = 0 or r² − 8s is not a square.
+fn cube_theorem(n: &BigInt, f1: &BigInt, r1: &BigInt, k: u32) -> bool {
+    let two_f1 = f1.shl(1);
+    let Some((s, r)) = r1.checked_div_rem_euclid(&two_f1) else {
+        return false;
+    };
+    // As printed; R₁ odd and positive makes both hold.
+    if s.is_negative() || r < BigInt::ONE || r >= two_f1 {
+        return false;
+    }
+    let k = BigInt::from(k);
+    // Signed: r − k, and with it the bracket, may be negative.
+    let bracket = &(&f1.square().shl(1) + &(&(&r - &k) * f1)) + &BigInt::ONE;
+    let right = &(&(&k * f1) + &BigInt::ONE) * &bracket;
+    if *n >= right {
+        return false;
+    }
+    // r² − 8s, signed; `isqrt` has no root for a negative value, which is not a square.
+    let t = &r.square() - &s.shl(3);
+    s.is_zero() || t.isqrt().is_none_or(|root| root.square() != t)
 }
 
 /// Whether q is a prime below 2^16, by trial division by every d ≥ 2 with d² ≤ q.
