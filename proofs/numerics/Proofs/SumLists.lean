@@ -165,4 +165,7 @@ theorem at_spec {s : sum.Strided T} {n : ℕ} (h : Holds s n) (i : Usize) (hi : 
   unfold pick
   rw [← hk, Int.toNat_natCast, List.getElem?_eq_getElem hkl, hx]
 
+/-- A copy of a list read in place is the same list. -/
+theorem strided_clone (s : sum.Strided T) : sum.Strided.Insts.CoreCloneClone.clone s = ok s := rfl
+
 end Sums

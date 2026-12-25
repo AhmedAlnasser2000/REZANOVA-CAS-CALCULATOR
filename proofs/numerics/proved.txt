@@ -97,6 +97,19 @@ numerics.ball.Ball.size_below | Balls.size_below_spec | Bigint.Facts, Classical.
 numerics.ball.Ball.size_above | Balls.size_above_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
 numerics.ball.Ball.Insts.CoreCloneClone.clone | Balls.ball_clone | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
 numerics.ball.Ball.Insts.CoreCmpPartialEqBall.eq | Balls.ball_eq_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.rounded.Rounded.ONE | Sums.rounded_one_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.sum.MAX_PRODUCTS | Sums.max_products | Classical.choice, Quot.sound, propext | always
+numerics.sum.Strided.Insts.CoreCloneClone.clone | Sums.strided_clone | Quot.sound, propext | always
+numerics.sum.Ball.sum_of_products_cost | Sums.ball_sum_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine, ∀ x ∈ ↑xs.items, Balls.Fine H x, ∀ y ∈ ↑ys.items, Balls.Fine H y
+numerics.sum.Ball.sum_of_products | Sums.ball_sum_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine, ∀ x ∈ ↑xs.items, Balls.Fine H x, ∀ y ∈ ↑ys.items, Balls.Fine H y
+numerics.sum.Rounded.sum_of_products_cost | Sums.rounded_sum_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, ∀ x ∈ ↑xs.items, Dyadics.Good H x.value, ∀ y ∈ ↑ys.items, Dyadics.Good H y.value
+numerics.sum.Rounded.sum_of_products | Sums.rounded_sum_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, ∀ x ∈ ↑xs.items, Dyadics.Good H x.value, ∀ y ∈ ↑ys.items, Dyadics.Good H y.value
+numerics.sum.Rounded.partial_sums_of_products_cost | Sums.partial_sums_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, ∀ x ∈ ↑xs.items, Dyadics.Good H x.value, ∀ y ∈ ↑ys.items, Dyadics.Good H y.value
+numerics.sum.Rounded.partial_sums_of_products | Sums.partial_sums_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, ∀ x ∈ ↑xs.items, Dyadics.Good H x.value, ∀ y ∈ ↑ys.items, Dyadics.Good H y.value
+numerics.log2.Ball.log2_cost | Logs.log2_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.log2.Ball.log2_low | Logs.log2_low_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.log2.Ball.log2_high | Logs.log2_high_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.sum.filled | Sums.filled_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Sums.Kind.Ready, Exact.Precise, Sums.Places, Eq
 Exact.addDisc | Exact.add_inside | Classical.choice, Quot.sound, propext | Exact.Disc.Has
 Exact.subDisc | Exact.sub_inside | Classical.choice, Quot.sound, propext | Exact.Disc.Has
 Exact.mulDisc | Exact.mul_inside | Classical.choice, Quot.sound, propext | Exact.Disc.Has
@@ -112,11 +125,16 @@ Exact.mulDisc | Exact.mul_width | Classical.choice, Quot.sound, propext | LE.le
 Exact.divDisc | Exact.div_width | Classical.choice, Quot.sound, propext | LE.le, LT.lt
 Exact.rnd | Exact.near_accurate | Classical.choice, Quot.sound, propext | always
 Balls.disc | Balls.one_ball | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine, Eq
+Exact.ballSum | Sums.ball_sum_inside | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Exact.Disc.Has, ∀ i < pairs,
+Exact.roundedPart | Exact.part_near | Classical.choice, Quot.sound, propext | LE.le
+Exact.counted | Exact.counted_sum | Classical.choice, Quot.sound, propext | Exact.firstOf t = 1 → f 0 = 0
+Exact.LogLow | Exact.LogLow.below | Classical.choice, Quot.sound, propext | Exact.LogLow, LT.lt, Exact.Disc.Has
+Exact.LogHigh | Exact.LogHigh.above | Classical.choice, Quot.sound, propext | Exact.LogHigh, Ne, Exact.Disc.Has
 Dyadics.chargeFirst | Dyadics.refused_before_work | Classical.choice, Quot.sound, propext | Eq
 Dyadics.value | Dyadics.one_answer | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, Eq
 Costs.Is | Dyadics.one_charge | nothing | Costs.Is
 Bigint.Facts | Bigint.facts_consistent | Classical.choice, Quot.sound, propext | always
-Dyadics.ops | Dyadics.ops | Quot.sound, numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg, numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add, numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul, numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub, numerics.rezanova_bigint.arith.BigInt.top_bits, numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc, numerics.rezanova_bigint.ops.BigInt.shl, numerics.rezanova_bigint.ops.BigInt.shr_floor, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq, numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from, numerics.rezanova_bigint.repr.BigInt.ONE, numerics.rezanova_bigint.repr.BigInt.ZERO, numerics.rezanova_bigint.repr.BigInt.bit_len, numerics.rezanova_bigint.repr.BigInt.is_odd, numerics.rezanova_bigint.repr.BigInt.is_zero, numerics.rezanova_bigint.repr.BigInt.signum, numerics.rezanova_bigint.repr.BigInt.trailing_zeros, propext | names
+Dyadics.ops | Dyadics.ops | Quot.sound, numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg, numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add, numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul, numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub, numerics.rezanova_bigint.arith.BigInt.top_bits, numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc, numerics.rezanova_bigint.fixed.Fixed, numerics.rezanova_bigint.fixed.Fixed.ZERO, numerics.rezanova_bigint.fixed.Fixed.add_shl, numerics.rezanova_bigint.fixed.Fixed.from_abs, numerics.rezanova_bigint.fixed.Fixed.set_mul, numerics.rezanova_bigint.fixed.Fixed.shr, numerics.rezanova_bigint.fixed.Fixed.sub_shl, numerics.rezanova_bigint.fixed.Fixed.to_bigint_signed, numerics.rezanova_bigint.ops.BigInt.shl, numerics.rezanova_bigint.ops.BigInt.shr_floor, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq, numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from, numerics.rezanova_bigint.repr.BigInt.ONE, numerics.rezanova_bigint.repr.BigInt.ZERO, numerics.rezanova_bigint.repr.BigInt.bit_len, numerics.rezanova_bigint.repr.BigInt.is_odd, numerics.rezanova_bigint.repr.BigInt.is_zero, numerics.rezanova_bigint.repr.BigInt.signum, numerics.rezanova_bigint.repr.BigInt.trailing_zeros, propext | names
 meters.rezanova_bigint.cost.Unmetered.Insts.Rezanova_bigintCostMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext | always
 meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext | always
 meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext | always
@@ -152,6 +170,13 @@ BigInt32.ops | BigInt32.step_b1 | Classical.choice, Quot.sound, propext | always
 BigInt32.val | BigInt32.stored_once | Classical.choice, Quot.sound, propext | BigInt32.Fine, Eq
 integer32.rezanova_bigint.nat.add.add | Nat32.add_spec | Classical.choice, Quot.sound, propext | LE.le
 integer32.rezanova_bigint.nat.add.sub | Nat32.sub_spec | Classical.choice, Quot.sound, propext | Digits.Clean, LE.le
+integer32.windows.zero | Fixed32.zero_spec | Classical.choice, Quot.sound, propext | Bigint.Size
+integer32.windows.from_abs | Load32.from_abs_spec | Classical.choice, Quot.sound, propext | Bigint.Size, BigInt32.Fine
+integer32.windows.set_mul | FixedMul32.set_mul_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
+integer32.windows.shr | Load32.shr_spec | Classical.choice, Quot.sound, propext | LE.le
+integer32.windows.add_shl | Fixed32.add_shl_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt
+integer32.windows.sub_shl | Fixed32.sub_shl_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt
+integer32.windows.to_bigint_signed | Load32.to_bigint_signed_spec | Classical.choice, Quot.sound, propext | Bigint.Size
 integer64.integers.zero | BigInt64.zero_fact | Classical.choice, Quot.sound, propext | always
 integer64.integers.one | BigInt64.one_fact | Classical.choice, Quot.sound, propext | always
 integer64.integers.from_i64 | BigInt64.from_i64_fact | Quot.sound, propext | always
@@ -170,3 +195,10 @@ BigInt64.ops | BigInt64.step_b1 | Classical.choice, Quot.sound, propext | always
 BigInt64.val | BigInt64.stored_once | Classical.choice, Quot.sound, propext | BigInt64.Fine, Eq
 integer64.rezanova_bigint.nat.add.add | Nat64.add_spec | Classical.choice, Quot.sound, propext | LE.le
 integer64.rezanova_bigint.nat.add.sub | Nat64.sub_spec | Classical.choice, Quot.sound, propext | Digits.Clean, LE.le
+integer64.windows.zero | Fixed64.zero_spec | Classical.choice, Quot.sound, propext | Bigint.Size
+integer64.windows.from_abs | Load64.from_abs_spec | Classical.choice, Quot.sound, propext | Bigint.Size, BigInt64.Fine
+integer64.windows.set_mul | FixedMul64.set_mul_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
+integer64.windows.shr | Load64.shr_spec | Classical.choice, Quot.sound, propext | LE.le
+integer64.windows.add_shl | Fixed64.add_shl_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt
+integer64.windows.sub_shl | Fixed64.sub_shl_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt
+integer64.windows.to_bigint_signed | Load64.to_bigint_signed_spec | Classical.choice, Quot.sound, propext | Bigint.Size

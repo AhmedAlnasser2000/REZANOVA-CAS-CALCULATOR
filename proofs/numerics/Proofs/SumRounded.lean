@@ -21,6 +21,12 @@ theorem one_rounded : ∃ x, rounded.Rounded.ONE = ok x ∧ Good H x.value ∧ n
   obtain ⟨d, hd, h1, h2⟩ := of_spec (one_spec H)
   exact ⟨⟨d⟩, by unfold rounded.Rounded.ONE; rw [hd, bind_ok], h1, h2⟩
 
+/-- **`Rounded::ONE`.** -/
+theorem rounded_one_spec : rounded.Rounded.ONE ⦃ r => Good H r.value ∧ value H r.value = 1 ⦄ := by
+  obtain ⟨x, hx, h1, h2⟩ := one_rounded H
+  rw [hx, WP.spec_ok]
+  exact ⟨h1, by unfold value; rw [h2]; simp [Num.value]⟩
+
 theorem zero_pair : pair radius.Radius.ZERO = ⟨0, 0⟩ := by unfold radius.Radius.ZERO; rfl
 
 theorem factor_rounding_cost (x : rounded.Rounded) (p : U64) :

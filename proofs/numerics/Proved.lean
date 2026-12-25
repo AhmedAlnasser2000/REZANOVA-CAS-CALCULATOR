@@ -17,6 +17,8 @@ import Proofs.BallOps
 import Proofs.BallDiv
 import Proofs.BallBasics
 import Proofs.BallWidth
+import Proofs.SumRounded
+import Proofs.Log
 import Proofs.ReferenceExamples
 
 -- The crate `rezanova-numerics`: every public function.
@@ -129,6 +131,23 @@ import Proofs.ReferenceExamples
 #proved numerics.ball.Ball.Insts.CoreCloneClone.clone by Balls.ball_clone
 #proved numerics.ball.Ball.Insts.CoreCmpPartialEqBall.eq by Balls.ball_eq_spec
 
+-- Long sums and the binary logarithm.
+#proved numerics.rounded.Rounded.ONE by Sums.rounded_one_spec
+#proved numerics.sum.MAX_PRODUCTS by Sums.max_products
+#proved numerics.sum.Strided.Insts.CoreCloneClone.clone by Sums.strided_clone
+#proved numerics.sum.Terms.Insts.CoreCloneClone.clone by Sums.terms_clone
+#proved numerics.sum.Ball.sum_of_products_cost by Sums.ball_sum_cost_spec
+#proved numerics.sum.Ball.sum_of_products by Sums.ball_sum_spec
+#proved numerics.sum.Rounded.sum_of_products_cost by Sums.rounded_sum_cost_spec
+#proved numerics.sum.Rounded.sum_of_products by Sums.rounded_sum_spec
+#proved numerics.sum.Rounded.partial_sums_of_products_cost by Sums.partial_sums_cost_spec
+#proved numerics.sum.Rounded.partial_sums_of_products by Sums.partial_sums_spec
+#proved numerics.log2.Ball.log2_cost by Logs.log2_cost_spec
+#proved numerics.log2.Ball.log2_low by Logs.log2_low_spec
+#proved numerics.log2.Ball.log2_high by Logs.log2_high_spec
+-- Every window gives the same sum, so the choice between them changes no answer.
+#proved numerics.sum.filled by Sums.filled_spec
+
 -- What the references promise, for all real numbers in the balls: the exact value is always inside, the answers are right,
 -- the sign is decided whenever it can be, and the radius is at most 1 + 2^−20 times what it must be.
 #proved Exact.addDisc by Exact.add_inside
@@ -146,6 +165,13 @@ import Proofs.ReferenceExamples
 #proved Exact.divDisc by Exact.div_width
 #proved Exact.rnd by Exact.near_accurate
 #proved Balls.disc by Balls.one_ball
+-- The same for long sums and logarithms: every sum of numbers in the balls is inside, every partial sum is near the exact one,
+-- and the bounds are on the right side of every logarithm in the ball.
+#proved Exact.ballSum by Sums.ball_sum_inside
+#proved Exact.roundedPart by Exact.part_near
+#proved Exact.counted by Exact.counted_sum
+#proved Exact.LogLow by Exact.LogLow.below
+#proved Exact.LogHigh by Exact.LogHigh.above
 
 -- About all operations together: the charge comes before the work, whatever the work is; one value is one answer and
 -- one charge; and the facts assumed about bigint do not contradict each other.

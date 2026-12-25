@@ -10,15 +10,15 @@ Our theorems hold if everything on this page holds. `node tools/proofs-check.mjs
 
 ## `rezanova-bigint`
 
-Our exact numbers, rounded numbers and balls call 19 things of `rezanova-bigint`. Lean knows them by name and type only; together they are `Dyadics.ops`. What our proofs use about them is one structure, `Bigint.Facts`, in `proofs/numerics/Proofs/Bigint.lean`. Every theorem that needs it takes it as a condition, so it is never a hidden axiom. `Bigint.facts_consistent` proves that the facts can all hold at once.
+Our exact numbers, rounded numbers and balls call 27 things of `rezanova-bigint`. Lean knows them by name and type only; together they are `Dyadics.ops`. What our proofs use about them is one structure, `Bigint.Facts`, in `proofs/numerics/Proofs/Bigint.lean`. Every theorem that needs it takes it as a condition, so it is never a hidden axiom. `Bigint.facts_consistent` proves that the facts can all hold at once.
 
 The steps B1 to B5, with deadlines, are in `docs/architecture/numerics/numerics-roadmap.md`. Until a part is proved, it stands here, and `crates/rezanova-numerics/tests/bigint_contract.rs` tests it on all four builds. A test is not a proof.
 
 **The numbers.** `numerics.rezanova_bigint.repr.BigInt` stands for a whole number below 2^50 bits. A shift to the left, a sum, a product or a division promises its result up to 2^30 bits, four times our own limit. **We also assume that memory does not run out:** an operation within its limit returns.
 
-### Proved by step B1
+### Proved
 
-A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit digits, from `BigInt` down to its digits (`BigInt64.known` and `BigInt32.known`; `proved.txt` lists each function). `Bigint.Known` holds them.
+A1 to A4 (step B1) and A7 are proved about bigint's own Rust code, with 64-bit and with 32-bit digits, from `BigInt` down to its digits (`BigInt64.known` and `BigInt32.known`; `proved.txt` lists each function). `Bigint.Known` holds them.
 
 | | The fact | Functions |
 |---|---|---|
@@ -26,6 +26,7 @@ A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit di
 | A2 | Zero or not, odd or not, and the sign are right. The highest 64 bits are those of the absolute value, the highest set bit on top, and it is said rightly whether anything is left below them. The length is the number of bits of the absolute value, 0 for zero. The trailing zeros are how often 2 divides the number, and none for zero. | `numerics.rezanova_bigint.repr.BigInt.is_zero` `numerics.rezanova_bigint.repr.BigInt.is_odd` `numerics.rezanova_bigint.repr.BigInt.signum` `numerics.rezanova_bigint.arith.BigInt.top_bits` `numerics.rezanova_bigint.repr.BigInt.bit_len` `numerics.rezanova_bigint.repr.BigInt.trailing_zeros` |
 | A3 | Equality and order are those of the numbers. | `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp` |
 | A4 | A shift to the left multiplies by 2^k. A shift to the right divides by 2^k and rounds down. | `numerics.rezanova_bigint.ops.BigInt.shl` `numerics.rezanova_bigint.ops.BigInt.shr_floor` |
+| A7 | A `Fixed` with D digits of 32 bits is a number below 2^(32·D), for an even D up to 64. The constant is 0. The absolute value of a `BigInt` is taken over if it fits, and only then. The product of two factors of up to 16 digits, with exactly the room it needs, is exact. A shift to the right divides and rounds down. Adding or subtracting a number that is shifted by less than 32·D bits is right modulo 2^(32·D). Read as a number with a sign, a `Fixed` becomes the same `BigInt`. | `numerics.rezanova_bigint.fixed.Fixed` `numerics.rezanova_bigint.fixed.Fixed.ZERO` `numerics.rezanova_bigint.fixed.Fixed.from_abs` `numerics.rezanova_bigint.fixed.Fixed.set_mul` `numerics.rezanova_bigint.fixed.Fixed.shr` `numerics.rezanova_bigint.fixed.Fixed.add_shl` `numerics.rezanova_bigint.fixed.Fixed.sub_shl` `numerics.rezanova_bigint.fixed.Fixed.to_bigint_signed` |
 
 **What is left to trust here:**
 - **The same functions.** Our crate's proofs and these proofs read two separate translations. That both mean the same Rust functions is not a theorem; we read it off their names.

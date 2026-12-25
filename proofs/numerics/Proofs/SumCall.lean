@@ -44,6 +44,9 @@ noncomputable def Kind.products (K : Kind H F) (start : T) (xs ys : sum.Strided 
 def record (start one : T) (xs ys : sum.Strided T) (first last : Usize) : sum.Terms T :=
   { start := start, one := one, xs := xs, ys := ys, first := first, «end» := last }
 
+/-- A copy of the record is the same record. -/
+theorem terms_clone (tm : sum.Terms T) : sum.Terms.Insts.CoreCloneClone.clone tm = ok tm := rfl
+
 theorem products_succ (K : Kind H F) (start : T) (xs ys : sum.Strided T) (i : ℕ) : K.products start xs ys (i + 1) =
     match pick xs i, pick ys i with
     | some x, some y => K.term x y

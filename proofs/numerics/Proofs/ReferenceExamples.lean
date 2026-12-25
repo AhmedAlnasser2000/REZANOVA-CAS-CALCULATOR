@@ -1,10 +1,12 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Copyright (c) 2026 Ahmed Faisal Alnasser
 
-/- Tests of the references of gate N2 (`Rounding.lean`, `Reference.lean`, `BallReference.lean`), written by hand from the
-specification: cases a right statement must accept, and cases it must reject. -/
+/- Tests of the references of gate N2 (`Rounding.lean`, `Reference.lean`, `BallReference.lean`, `SumReference.lean`,
+`LogReference.lean`), written by hand from the specification: cases a right statement must accept, and cases it must reject. -/
 import Mathlib.Tactic
 import Proofs.BallReference
+import Proofs.SumReference
+import Proofs.LogReference
 open Bigint Exact Rounding
 
 namespace ReferenceExamples
@@ -88,5 +90,57 @@ example : (⟨3, 1⟩ : Disc).Has 2 ∧ (⟨3, 1⟩ : Disc).Has 4 ∧ (⟨3, 1�
 -- Signs: decided, 0, and not decided; 1 ± 1 touches 0, so it is not decided.
 example : signOf ⟨3, 1⟩ = some 1 ∧ signOf ⟨-3, 1⟩ = some (-1) ∧ signOf ⟨0, 0⟩ = some 0 ∧ signOf ⟨1, 1⟩ = none ∧ signOf ⟨0, 1⟩ = none := by
   unfold signOf; norm_num
+
+/-! ### Long sums -/
+
+-- Cut toward zero, on both sides; a number that ends above the window's end stays whole.
+example : cutTo 7 0 1 = 3 ∧ cutTo (-7) 0 1 = -3 ∧ cutTo 5 3 1 = 20 ∧ cutTo 1 0 5 = 0 ∧ cutTo (-1) 0 5 = 0 := by decide
+-- Units are rounded up: 15/4 is 4, 16/4 is 4, and any part that is not 0 counts at least 1.
+example : units 3 5 2 = 4 ∧ units 4 4 2 = 4 ∧ units 1 1 20 = 1 ∧ units 0 5 2 = 0 := by unfold units; norm_num [Int.ceil_eq_iff]
+
+/-- 3·5 with radii 0 and 1·2^−4. -/
+private def term : Term := ⟨⟨3, 0⟩, ⟨0, 0⟩, ⟨5, 1⟩, ⟨2^29, -33⟩⟩
+-- The top of 3 is 2 and that of 5·2 is 4, so the product's is 6; the radius of 5·2 has the top −3, and times 3 it is −1.
+example : term.top = ((6 : ℤ) : WithBot ℤ) ∧ term.spread = ((-1 : ℤ) : WithBot ℤ) ∧ term.length = 5 := by decide
+-- 15·2 loses something from 2^2 on, and nothing at 2^1.
+example : term.Loses 2 ∧ ¬ term.Loses 1 ∧ term.cut 1 = 15 ∧ term.cut 2 = 7 := by decide
+
+/-- A start and products 1·1. -/
+private def ones (start : ℤ) : ℕ → Term := fun i => if i = 0 then ⟨⟨start, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩⟩ else ⟨⟨1, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩⟩
+-- A start that is 0 does not count. Two products of top 2 at 53 bits: the window ends at 2 − (53 + 2 + 2).
+example : firstOf (ones 0) = 1 ∧ firstOf (ones 7) = 0 ∧ (counted (ones 0) 2).card = 2 ∧ (counted (ones 7) 2).card = 3 := by decide
+example : lowOf (counted (ones 0) 2) (ones 0) 53 = -55 ∧ unitOf (counted (ones 0) 2) (ones 0) = 0 := by decide
+-- The prices of the fixed cases: 57 and 7 for the rounded sum, 89 and 7 for balls, 108 and 10 for its three partial sums.
+example : windowWords 53 2 = 1 ∧ windowWords 60 2 = 2 := by decide
+example : 16 + 1 + 2 * ((ones 0 1).price 0 1).work = 57 ∧ 1 + 2 * ((ones 0 1).price 0 1).words = 7 ∧ 16 + 1 + 2 * ((ones 0 1).price 16 1).work = 89 := by decide
+example : partsPrice (ones 0) 2 53 ⟨57, 7⟩ = ⟨108, 10⟩ ∧ partsPrice (ones 0) 1 53 ⟨20, 3⟩ = ⟨20, 3⟩ := by decide
+-- No product costs 16 and is 0; a precision of 1 is refused, and so are more than 2^26 products.
+example : roundedSumOfFee (ones 0) 0 53 = .pay ⟨16, 0⟩ ∧ roundedSumOfFee (ones 0) 0 1 = .refuse .range := by
+  constructor
+  · unfold roundedSumOfFee callFee; rw [ite_eq_right (by decide), ite_eq_left (by decide)]
+  · unfold roundedSumOfFee callFee; rw [ite_eq_left (by decide)]
+example : roundedSumOfFee (ones 0) (2^26 + 1) 53 = .refuse .range := by
+  unfold roundedSumOfFee callFee counted
+  rw [ite_eq_left (Or.inr (by rw [Nat.card_Ico, show firstOf (ones 0) = 1 by decide]; norm_num))]
+-- Two factors at the limit are refused, whatever stands beside them (the mistake found on 2026-12-25).
+example : ¬ TopInside ((2^63 : ℤ) : WithBot ℤ) ∧ TopInside ((0 : ℤ) : WithBot ℤ) ∧ TopInside ⊥ := by
+  refine ⟨fun h => ?_, fun e h => ?_, fun e h => absurd h WithBot.bot_ne_coe⟩
+  · have := h _ rfl; unfold Inside at this; norm_num at this
+  · rw [← WithBot.coe_inj.mp h]; decide
+
+/-! ### The logarithm -/
+
+-- The prices of the fixed cases, and 1 to 1,024 places.
+example : logFee ⟨1, 0⟩ ⟨0, 0⟩ 1 = .pay ⟨79, 19⟩ ∧ logFee ⟨3, 0⟩ ⟨0, 0⟩ 8 = .pay ⟨233, 75⟩ := by decide
+example : logFee ⟨1, 0⟩ ⟨0, 0⟩ 0 = .refuse .range ∧ logFee ⟨1, 0⟩ ⟨0, 0⟩ 1025 = .refuse .range := by decide
+-- log₂ 8 = 3 to 1 place: 3 and 2.5 are lower bounds, 3.5 and 2.25 are not.
+example : LogLow ⟨8, 0⟩ 1 3 ∧ LogLow ⟨8, 0⟩ 1 (5/2) ∧ ¬ LogLow ⟨8, 0⟩ 1 (7/2) ∧ ¬ LogLow ⟨8, 0⟩ 1 (9/4) := by
+  have h : Real.logb 2 (|((8 : ℚ) : ℝ)| - ((0 : ℚ) : ℝ)) = 3 := by
+    rw [show |((8 : ℚ) : ℝ)| - ((0 : ℚ) : ℝ) = (2:ℝ)^(3:ℝ) by norm_num, Real.logb_rpow (by norm_num) (by norm_num)]
+  unfold LogLow
+  simp only [h]
+  refine ⟨⟨⟨12, by norm_num⟩, by norm_num, by norm_num⟩, ⟨⟨10, by norm_num⟩, by norm_num, by norm_num⟩, fun h' => ?_, fun h' => ?_⟩
+  · have := h'.2.1; norm_num at this
+  · have := h'.2.2; norm_num at this
 
 end ReferenceExamples
