@@ -220,10 +220,13 @@ theorem from_word_spec (m : U64) {e : I64} (he : -2^62 - 2^32 < e.val ∧ e.val 
         · show e.val - 30 ≤ e2.val ∧ e2.val ≤ e.val + 35
           omega
 
-/-- Where two exponents can be subtracted. -/
-def Room (r : radius.Radius) : Prop := r.mant.val ≠ 0 → -2^62 < r.exp.val ∧ r.exp.val < 2^62
+/-- The exponent of a radius lies between L and U; that of 0 does not matter. -/
+def Between (L U : ℤ) (r : radius.Radius) : Prop := r.mant.val ≠ 0 → L ≤ r.exp.val ∧ r.exp.val ≤ U
 
-theorem Stored.room {r : radius.Radius} (h : Stored r) : Room r := fun h0 => by have := h.2 h0; omega
+/-- An exponent at most a little beyond the limits. -/
+abbrev Near (r : radius.Radius) : Prop := Between (-2^62 - 2^30) (2^62 + 2^30) r
+
+theorem Stored.near {r : radius.Radius} (h : Stored r) : Near r := fun h0 => by have := h.2 h0; omega
 
 /-- **`mul_up`:** the product, rounded up. -/
 theorem mul_up_spec {a b : radius.Radius} (ha : Fine a) (hb : Fine b)
@@ -262,7 +265,7 @@ theorem ceil_shift {m g : ℕ} (hm : 0 < m) : (((m - 1) / 2^g + 1 : ℕ) : ℚ) 
 
 /-- The two radii of a sum, the one with the higher exponent first. -/
 private theorem add_ordered {hm lm : U32} {he le : I64} (h1 : 2^29 ≤ hm.val ∧ hm.val < 2^30) (h2 : 2^29 ≤ lm.val ∧ lm.val < 2^30)
-    (hr : -2^62 < he.val ∧ he.val < 2^62) (hl : -2^62 < le.val) (hle : le.val ≤ he.val) :
+    (hr : -2^62 - 2^31 < he.val ∧ he.val < 2^62 + 2^31) (hl : he.val - le.val < 2^63) (hle : le.val ≤ he.val) :
     (do
       let gap ← he - le
       let i4 ← lift (UScalar.hcast .I64 radius.BITS)
@@ -354,40 +357,41 @@ theorem up_self {a : radius.Radius} (ha : Fine a) : IsRnd .up 30 (val a) (val a)
     unfold val; rw [this]; push_cast; congr 2; ring
 
 /-- **`add_up`:** the sum, rounded up. -/
-theorem add_up_spec {a b : radius.Radius} (ha : Fine a) (hb : Fine b) (ra : Room a) (rb : Room b) :
+theorem add_up_spec {a b : radius.Radius} (ha : Fine a) (hb : Fine b) (ra : Near a) (rb : Near b)
+    (hd : a.mant.val ≠ 0 → b.mant.val ≠ 0 → |a.exp.val - b.exp.val| < 2^63) :
     radius.Radius.add_up a b ⦃ r => Fine r ∧ IsRnd .up 30 (val a + val b) (val r) ∧
-      (r.mant.val = 0 ∨ (min a.exp.val b.exp.val - 30 ≤ r.exp.val ∧ r.exp.val ≤ max a.exp.val b.exp.val + 35)) ⦄ := by
+      ∀ L U, Between L U a → Between L U b → Between (L - 30) (U + 35) r ⦄ := by
   unfold radius.Radius.add_up
   split
   · next h =>
     have h0 : a.mant.val = 0 := by rw [h]; rfl
     rw [WP.spec_ok, val_zero_iff.mpr h0, zero_add]
-    exact ⟨hb, up_self hb, Or.inr (by omega)⟩
+    exact ⟨hb, up_self hb, fun L U _ h h0 => by have := h h0; omega⟩
   · next h =>
     have a0 : a.mant.val ≠ 0 := fun h' => h (UScalar.eq_of_val_eq h')
     split
     · next h' =>
       have h0 : b.mant.val = 0 := by rw [h']; rfl
       rw [WP.spec_ok, val_zero_iff.mpr h0, add_zero]
-      exact ⟨ha, up_self ha, Or.inr (by omega)⟩
+      exact ⟨ha, up_self ha, fun L U h _ h0 => by have := h h0; omega⟩
     · next h' =>
       have b0 : b.mant.val ≠ 0 := fun h'' => h' (UScalar.eq_of_val_eq h'')
-      have r1 := ra a0; have r2 := rb b0
+      have r1 := ra a0; have r2 := rb b0; have r3 := abs_lt.mp (hd a0 b0)
       obtain ⟨a1, a2⟩ := ha.resolve_left (fun h => a0 h.1)
       obtain ⟨b1, b2⟩ := hb.resolve_left (fun h => b0 h.1)
       split
       · next hge =>
         have hge : b.exp.val ≤ a.exp.val := (IScalar.le_equiv _ _).mp hge
         rw [bind_ok]
-        apply WP.spec_mono (add_ordered (hm := a.mant) (lm := b.mant) (he := a.exp) (le := b.exp) ⟨a1, a2⟩ ⟨b1, b2⟩ r1 r2.1 hge)
+        apply WP.spec_mono (add_ordered (hm := a.mant) (lm := b.mant) (he := a.exp) (le := b.exp) ⟨a1, a2⟩ ⟨b1, b2⟩ (by omega) (by omega) hge)
         rintro r ⟨h1, h2, h3⟩
-        exact ⟨h1, h2, by omega⟩
+        exact ⟨h1, h2, fun L U ka kb h0 => by have := ka a0; have := kb b0; have := h3.resolve_left h0; omega⟩
       · next hge =>
         have hge : ¬ b.exp.val ≤ a.exp.val := fun h => hge ((IScalar.le_equiv _ _).mpr h)
         rw [bind_ok]
-        apply WP.spec_mono (add_ordered (hm := b.mant) (lm := a.mant) (he := b.exp) (le := a.exp) ⟨b1, b2⟩ ⟨a1, a2⟩ r2 r1.1 (by omega))
+        apply WP.spec_mono (add_ordered (hm := b.mant) (lm := a.mant) (he := b.exp) (le := a.exp) ⟨b1, b2⟩ ⟨a1, a2⟩ (by omega) (by omega) (by omega))
         rintro r ⟨h1, h2, h3⟩
-        exact ⟨h1, by rw [add_comm]; exact h2, by omega⟩
+        exact ⟨h1, by rw [add_comm]; exact h2, fun L U ka kb h0 => by have := ka a0; have := kb b0; have := h3.resolve_left h0; omega⟩
 
 /-- **`div_up`:** the quotient, rounded up. -/
 theorem div_up_spec {a b : radius.Radius} (ha : Fine a) (hb : Fine b) (b0 : b.mant.val ≠ 0)

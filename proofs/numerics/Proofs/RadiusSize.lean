@@ -203,6 +203,19 @@ theorem above_spec {x : dyadic.Dyadic} (hx : Good H x) : radius.above x ⦃ r =>
   step with (size_spec H hx.fine (by omega) (e := x.exp) (fun _ => by omega) .Up) as ⟨r, ex, h⟩
   exact ⟨h.1, h.2.1⟩
 
+/-- The exponent of a radius is 30 places below the top of what it was rounded from, or one place higher. -/
+theorem between_of_top {w : Way} {q : ℚ} {r : radius.Radius} (hf : Fine r) (hr : IsRnd w 30 q (val r)) {L U : ℤ}
+    (ht : q ≠ 0 → L + 30 ≤ top q ∧ top q ≤ U + 29) : Between L U r := by
+  intro h0
+  have q0 : q ≠ 0 := by
+    rintro rfl
+    rcases hr with ⟨_, h⟩ | ⟨h, _⟩
+    · exact h0 (val_zero_iff.mp h)
+    · exact h rfl
+  have h1 := ht q0
+  have h2 := hr.top_le (by norm_num) q0
+  rw [val_top hf h0] at h2; omega
+
 /-- A radius rounded from a number whose top is far from the limits is in range. -/
 theorem stored_of_top {w : Way} {q : ℚ} {r : radius.Radius} (hf : Fine r) (hr : IsRnd w 30 q (val r))
     (ht : q ≠ 0 → Inside (top q)) : Stored r := by
@@ -251,13 +264,16 @@ theorem not_below_spec {x : dyadic.Dyadic} (hx : Good H x) : radius.Radius.not_b
       simp only [ite_eq_right hc, WP.spec_ok]
 
 /-- **`error`:** 0 if nothing was lost, otherwise half a unit of the last kept place. -/
-theorem error_spec {t : I64} (ht : Inside t.val) {p : U64} (hp : Precise p.val) (ex : Bool) :
-    radius.error t p ex ⦃ r => Stored r ∧ val r = if ex then 0 else 2^(t.val - p.val - 1) ⦄ := by
+theorem error_spec {t : I64} {p : U64} (hp : Precise p.val) (ex : Bool) (ht : ex = false → -2^62 + 2^29 < t.val ∧ t.val < 2^62 - 2^29) :
+    radius.error t p ex ⦃ r => Stored r ∧ val r = (if ex then 0 else 2^(t.val - p.val - 1)) ∧
+      (r.mant.val ≠ 0 → -2^62 + 2^28 < r.exp.val ∧ r.exp.val < 2^62 - 2^28) ⦄ := by
   unfold radius.error
-  unfold Precise at hp; unfold Inside at ht
+  unfold Precise at hp
   split
-  · next h => rw [WP.spec_ok]; exact ⟨⟨zero_fine.1, fun h0 => absurd (by unfold radius.Radius.ZERO; rfl) h0⟩, by rw [zero_fine.2]⟩
+  · next h => rw [WP.spec_ok]; exact ⟨⟨zero_fine.1, fun h0 => absurd (by unfold radius.Radius.ZERO; rfl) h0⟩, by rw [zero_fine.2],
+      fun h0 => absurd (by unfold radius.Radius.ZERO; rfl) h0⟩
   · next h =>
+    have ht := ht (by simpa using h)
     have hB2 : radius.BITS = 30#u32 := by unfold radius.BITS; rfl
     rw [hB2]
     have hc := cast_up (k := p) (by omega)
@@ -271,10 +287,11 @@ theorem error_spec {t : I64} (ht : Inside t.val) {p : U64} (hp : Precise p.val) 
     step as ⟨i5, hi5⟩
     step as ⟨i6, hi6, _⟩
     have hi6 : i6.val = 2^29 := by rw [hi6, hi3, size32]; norm_num [Nat.shiftLeft_eq]
-    refine ⟨⟨Or.inr ?_, fun _ => ?_⟩, ?_⟩
+    refine ⟨⟨Or.inr ?_, fun _ => ?_⟩, ?_, fun _ => ?_⟩
     · show 2^29 ≤ i6.val ∧ i6.val < 2^30; rw [hi6]; norm_num
     · show -2^62 < i5.val ∧ i5.val + 30 < 2^62; omega
     · show (i6.val : ℚ) * 2^i5.val = _
       rw [hi6, show t.val - p.val - 1 = 29 + i5.val by omega, zpow_add₀ (by norm_num : (2:ℚ) ≠ 0)]; norm_num
+    · show -2^62 + 2^28 < i5.val ∧ i5.val < 2^62 - 2^28; omega
 
 end Radii

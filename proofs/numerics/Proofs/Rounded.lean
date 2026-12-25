@@ -102,8 +102,9 @@ theorem rounded_new_spec {x : dyadic.Dyadic} (hx : Good H x) (p : U64) :
     refine ⟨hx.fine, by show bits (H.val x.mant) ≤ _; omega, fun h0 => ?_, Or.inl rfl⟩
     have h1 := hc h0; unfold Inside at h1
     have h1 : -2^62 + 2^30 < x.exp.val + bits (H.val x.mant) ∧ x.exp.val + bits (H.val x.mant) < 2^62 - 2^30 := h1
-    show -2^62 < x.exp.val ∧ x.exp.val + bits (H.val x.mant) + 1 < 2^62
-    exact ⟨hx.exp_lt.1, by omega⟩
+    have h2 := hx.exp_lt
+    show Roomy x.exp.val (bits (H.val x.mant))
+    unfold Roomy; omega
   obtain ⟨⟨d, e⟩, hd, h1, h2, _⟩ := of_spec (ready_round H hp hready .Near)
   exact ⟨{ value := d }, ⟨h1, rnd_eq h2⟩, fun m' => by
     simp only [dyadic.Dyadic.mantissa, dyadic.Dyadic.exponent, bind_ok, show round.round x.mant x.exp p round.Way.Near = ok (d, e) from hd]; rfl⟩

@@ -98,4 +98,35 @@ def roundedRatioFee (n d : ℤ) (p : ℕ) : Fee :=
 def nearestIntegerFee (x : Num) : Fee :=
   if 0 < x.e ∧ B < bits x.m + x.e then .refuse .range else .pay (sumPrice (bits x.m + x.e.toNat))
 
+/-! ### Balls: a middle x with a radius r, and a middle y with a radius s. A radius is k·2^f with k = 0 or 30 bits. -/
+
+/-- One fixed part more. -/
+def Fee.fixed : Fee → Fee
+  | .refuse s => .refuse s
+  | .pay p => .pay ⟨p.work + 16, p.words⟩
+
+/-- A radius that is 0, or stays far enough from the limits when its exponent moves by `shift`. -/
+def Fits (r : Num) (shift : ℤ) : Prop := r.m ≠ 0 → Inside (r.e + shift)
+instance (r : Num) (k : ℤ) : Decidable (Fits r k) := inferInstanceAs (Decidable (_ → _))
+
+/-- A product with a radius that is 0, or stays far enough from the limits. -/
+def PartFits (x r : Num) : Prop := x.m ≠ 0 → Fits r x.e
+instance (x r : Num) : Decidable (PartFits x r) := inferInstanceAs (Decidable (_ → _))
+
+def ballRatioFee (n d : ℤ) (p : ℕ) : Fee := (roundedRatioFee n d p).fixed
+
+def ballRoundFee (x r : Num) (p : ℕ) : Fee := if ¬ Fits r 0 then .refuse .range else (roundFee x p).fixed
+
+/-- A sum or a difference of two balls. -/
+def ballSumFee (x r y s : Num) (p : ℕ) : Fee :=
+  if ¬ Fits r 0 ∨ ¬ Fits s 0 then .refuse .range else (roundedSumFee x y p).fixed
+
+def ballMulFee (x r y s : Num) (p : ℕ) : Fee :=
+  if ¬ PartFits x s ∨ ¬ PartFits y r ∨ ¬ PartFits r s then .refuse .range else (roundedMulFee x y p).fixed
+
+/-- x·2^k: the radius keeps its exponent and its top in range. -/
+def ballMulPow2Fee (x r : Num) (k : ℤ) : Fee :=
+  if (r.m ≠ 0 ∧ ¬ (-X < r.e + k ∧ r.e + k + 30 < X)) ∨ (x.m ≠ 0 ∧ X ≤ |x.e + k|) then .refuse .range
+  else .pay (onePass (bits x.m))
+
 end Exact
