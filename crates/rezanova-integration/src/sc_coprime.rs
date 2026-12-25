@@ -118,7 +118,7 @@ fn level(ctx: &mut Ctx, field: &K<'_>, place: &Place<'_>, i: usize) -> Res<Optio
 }
 
 /// Preconditions 4 and 5 for two images: both keep their degrees and their GCD is one.
-fn coprime_images(zp: Zp, a: &[u64], b: &[u64]) -> bool {
+pub(crate) fn coprime_images(zp: Zp, a: &[u64], b: &[u64]) -> bool {
     a.last().is_some_and(|&c| c != 0) && b.last().is_some_and(|&c| c != 0) && pgcd(zp, a, b) == [1]
 }
 
@@ -138,7 +138,7 @@ fn power_mod(zp: Zp, base: &[u64], mut e: u64, f: &[u64]) -> Vec<u64> {
 
 /// A root in F_p of a monic polynomial, by Cantor and Zassenhaus (gcd with x^p − x, then random splitting); `None`
 /// when it has none.
-fn root(ctx: &mut Ctx, zp: Zp, f: &[u64], seeds: &mut Seeds) -> Res<Option<u64>> {
+pub(crate) fn root(ctx: &mut Ctx, zp: Zp, f: &[u64], seeds: &mut Seeds) -> Res<Option<u64>> {
     let f = ptrim(f.to_vec());
     if f.len() < 2 {
         return Ok(None);

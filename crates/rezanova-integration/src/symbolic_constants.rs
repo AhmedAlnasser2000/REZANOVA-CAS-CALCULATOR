@@ -203,6 +203,29 @@ fn single(f: &TowerFactorization, monic: &Poly<Element>) -> bool {
 
 impl AlgebraicBase for SymbolicConstants {
     type Evidence = TowerFactorization;
+    /// `e` with every constant replaced by its value modulo p at `point` ([`SymbolicConstants::point`]).
+    fn residue(&self, ctx: &mut Ctx, e: &Element, fp: &crate::finite::PrimeField, point: u64) -> Res<Option<u64>> {
+        self.owns(e)?;
+        let zp = &Zp::new(fp.prime())?;
+        let values = self.point(zp, point);
+        let k = self.symbols;
+        let at = |ctx: &mut Ctx, p: &ZPoly| -> Res<u64> {
+            let mut out = 0;
+            for t in p.terms() {
+                ctx.tick(k as u64)?;
+                let mut term = zp.integer(ctx, &t.coefficient)?;
+                for (j, &exponent) in t.powers.iter().enumerate() {
+                    term = zp.mul(term, zp.pow(values[k - 1 - j], exponent));
+                }
+                out = zp.add(out, term);
+            }
+            Ok(out)
+        };
+        let Some(inverse) = zp.inv(at(ctx, &e.den)?) else {
+            return Ok(None);
+        };
+        Ok(Some(zp.mul(at(ctx, &e.num)?, inverse)))
+    }
     fn prove_irreducible(
         &self,
         ctx: &mut Ctx,
@@ -301,28 +324,6 @@ impl TragerBase for SymbolicConstants {
 impl PresentBase for SymbolicConstants {
     const VARIABLE: &'static str = "theta";
     const FIRST_SEED: u64 = 0;
-    /// `e` with every constant replaced by its value modulo p at `point` ([`SymbolicConstants::point`]).
-    fn residue(&self, ctx: &mut Ctx, e: &Element, zp: &Zp, point: u64) -> Res<Option<u64>> {
-        self.owns(e)?;
-        let values = self.point(zp, point);
-        let k = self.symbols;
-        let at = |ctx: &mut Ctx, p: &ZPoly| -> Res<u64> {
-            let mut out = 0;
-            for t in p.terms() {
-                ctx.tick(k as u64)?;
-                let mut term = zp.integer(ctx, &t.coefficient)?;
-                for (j, &exponent) in t.powers.iter().enumerate() {
-                    term = zp.mul(term, zp.pow(values[k - 1 - j], exponent));
-                }
-                out = zp.add(out, term);
-            }
-            Ok(out)
-        };
-        let Some(inverse) = zp.inv(at(ctx, &e.den)?) else {
-            return Ok(None);
-        };
-        Ok(Some(zp.mul(at(ctx, &e.num)?, inverse)))
-    }
 }
 
 impl ConditionBase for SymbolicConstants {

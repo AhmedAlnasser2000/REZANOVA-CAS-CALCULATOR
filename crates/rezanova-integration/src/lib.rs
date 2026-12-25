@@ -211,6 +211,7 @@
 //!   3 and 4.
 //! - L4 [`nf_proof`] (PORT4 G2b): the number-field routines' proof records as plain data (remainder sequences,
 //!   proven points, norms, Trager's factorization evidence);
+//! - L5 [`alg_separable`] (9A G2c, decision 29): a level's separability by one place with coprime images;
 //! - L5 [`algebraic`] (PORT4 G2a): algebraic extensions of Q and Q(x) and towers of them, one height seen as a field;
 //! - L6 [`nf_prime`] (PORT4 G2a): a tower of number fields modulo a word-size prime as one simple extension
 //!   (Ansari–Monagan's primitive element), with deterministic primes and tensor coordinates over Q;
@@ -255,6 +256,12 @@
 //!   integral presentation Z[θ], exact bounds with no numerics, degree-one places and degree patterns, the lifted
 //!   levels and reconstruction lattice, the knapsack fed gradually with its one-matrix stage certificate, and the
 //!   route with Trager's norms as the fallback.
+//! - L12 [`ef_point`], [`ef_series`], [`ef_recombine`], [`ef_lift`], [`ef_patterns`], [`ef_factor`], [`ef_route`]
+//!   (9A G2c): efactor over fields with algebraic levels over the symbolic constants (decisions 19 and 25–31): the
+//!   presentation over Q(c), good points and degree patterns at places of K, truncated series over L in the constants'
+//!   offsets, Hensel lifting one constant at a time with the earlier ones interpolated, recombination (subsets, then
+//!   Systems A and B), the certificate by the good-point theorem, and the engine's entry (Yun, then efactor per part,
+//!   Trager's norms for the rest).
 //! - L2 [`coprime_base`] (9A G1): natural coprime bases of positive integers by factor refinement (no integer
 //!   factoring), each input's exponents multiplied back as the certificate;
 //! - L4 [`integer_hnf`] (9A G1): the Hermite normal form over Z with both transformations, checked by two products
@@ -337,6 +344,7 @@ pub mod alg_route_c;
 pub mod alg_route_d;
 pub mod alg_rr;
 pub mod alg_rupture;
+pub mod alg_separable;
 pub mod alg_space;
 pub mod alg_specialize;
 pub mod alg_subspace;
@@ -358,6 +366,13 @@ pub mod contract;
 pub mod coprime_base;
 pub mod decision;
 pub mod differential;
+pub mod ef_factor;
+pub mod ef_lift;
+pub mod ef_patterns;
+pub mod ef_point;
+pub mod ef_recombine;
+pub mod ef_route;
+pub mod ef_series;
 pub mod execution;
 pub mod execution_input;
 pub mod exp_certificate;

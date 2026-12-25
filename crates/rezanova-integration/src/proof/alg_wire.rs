@@ -192,7 +192,7 @@ fn gcd_witness<B: Wire>(w: &GcdWitness<Alg<B::E>>) -> N {
 }
 
 /// A coprimality witness: the prime, then the constants', the roots' and the other variables' values.
-fn coprime_witness(w: &CoprimeWitness) -> N {
+pub(crate) fn coprime_witness(w: &CoprimeWitness) -> N {
     let values = |v: &[u64]| list(v.iter().map(|&x| num(x)).collect());
     list(alloc::vec![
         num(w.prime),
@@ -202,7 +202,7 @@ fn coprime_witness(w: &CoprimeWitness) -> N {
     ])
 }
 
-fn read_coprime_witness(n: &N) -> Res<CoprimeWitness> {
+pub(crate) fn read_coprime_witness(n: &N) -> Res<CoprimeWitness> {
     const WHAT: &str = "a coprimality witness";
     let x = items(n, 4, WHAT)?;
     Ok(CoprimeWitness {

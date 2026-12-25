@@ -5115,3 +5115,12 @@
   - **Today xⁿ − c is unfinished at n = 11;** a prototype does n = 16 in 1.8 s.
   - **The review's bug in P3 was repaired** (max(B₁′, 0)); one primitive element over Q(c) is required, since per-level discriminants miss joint denominators.
   - **Papers:** five brought by the owner and read in full; Abbott's 1989 thesis is not available online and is replaced by the repaired P3.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2c, during the build: decisions 27, 28 and 29 (spec §2).
+  - **Decision 27** (owner: "Lift one at a time", then "Option 1"): one constant at a time, the earlier constants evaluated at points and recovered by interpolation. All at once took x² − c₁c₂c₃ 44 s, and exact symbolic stages did not finish in 600 s; as built it takes 5.9 s (Trager 15.8 s).
+  - **Decision 28** (owner: "Both, exact B"): above 8 local factors, System A step by step, then the exact System B once at σ_B if A has not stopped. A prototype on 45 exact fixtures found B exact at σ_B every time and A cheap; the third outside review agreed.
+  - **Decision 29** (owner: "One-image witness"): every tower level proves separability by one coprimality image instead of a symbolic Bézout (0.78 s + 2.0 s, and 2.0 s again in replay, for three constants).
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2c: decisions 30 and 31 (spec §2).
+  - **Decision 30** (owner: "Build it in G2c", then "Keep"): certificate (b), degree patterns at degree-one places of K′ and good points, built and kept. No gain on the families; 88 ms → 9 ms on one fixture; at most ~5 ms of cost when it does not conclude.
+  - **Decision 31** (owner: "New entry in G2c", asked twice): efactor reaches the engine through a new entry for towers over Q(c) (Yun with G2a's certificate, efactor per part, Trager's norms for the rest), with its own certificate and wire; alg_factor and its frozen wire untouched.

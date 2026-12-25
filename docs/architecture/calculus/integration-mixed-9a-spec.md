@@ -133,6 +133,52 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 25. **efactor serves fields with algebraic levels over the symbolic constants; Q(c) itself keeps its existing route** (owner: "Keep it there"). That route took 0.5–1 ms on every case measured; the slowness is only with algebraic levels (xⁿ − c over Q(c)(c^{1/n}) unfinished at n = 11).
 26. **G2c recombines by subsets up to 8 local factors and by linear algebra above** (owner: "Linear algebra above 8"). The linear algebra works on D·f·g′/g, whose θ-coordinates are polynomials in c of degree at most d_max by P1 and the repaired P3. It is a producer behind the same certificate (the exact product and a good point); Trager's norms stay the last fallback.
 
+2026-12-25 (during G2c's build):
+27. **The lift takes one symbolic constant at a time; each stage after the first evaluates the earlier constants at points and recovers them by interpolation** (owner: "Lift one at a time", then "Option 1", evaluate and interpolate, after the exact version proved slow).
+    - Lifting all constants at once in one multivariate series took x² − c₁c₂c₃ 44 s; Trager's norms take 15.8 s.
+    - One constant at a time with exact rational functions in the earlier constants did not finish in 600 s. The run was stopped by its watchdog.
+    - So stage s ≥ 1 works over number fields only, in the style of Javadi–Monagan:
+      - fix values b for c₀, …, c_{s−1} on a grid that grows;
+      - lift the previous stage's factors, evaluated at b, in c_s over L_b = Q[T]/χ(b, a_s, …, T);
+      - interpolate every coordinate coefficient over the grid;
+      - check the interpolant at one more point;
+      - rebuild the factors over the next field;
+      - accept them only by the exact product.
+    - The producer changes; the certificate (the exact product and a good point) does not.
+    - **As built (2026-12-25):**
+      - Each stage hands on a table of its factors' coordinates (M·g's θ-coordinates as rational polynomials).
+      - The next stage evaluates the table at points over number fields, so only the last stage computes in Q(c), with
+        one inverse of M for all factors.
+      - The interpolation is recursive, each row with its own good values, and is checked at a fresh point.
+      - The groups are the join of the points' partitions: a point's partition only refines the true one. The
+        `literature-notes-3.md` counterexample is a test.
+      - The precision stops at a proven cap on M·g's coordinate degrees (Euler's dual basis, ultrametric root bounds;
+        PO-8 there).
+      - x² − c₁c₂c₃ now takes 5.9 s (Trager 15.8 s); 2.8 s of it is the presentation over Q(c).
+28. **More than 8 local factors: both linear-algebra systems, with the exact System B** (owner: "Both, exact B", after the third outside review and a prototype on 45 exact fixtures; refines decision 26).
+    - System A (Belabas–van Hoeij–Klüners–Steel 2009, §4.3) runs step by step inside the precision doubling. It stops when its kernel has dimension 1 (irreducible) or its 0/1 partition passes the exact product.
+    - If A has not stopped by σ_B, the exact System B (Lecerf 2010, transferred: one exact pseudo-remainder in the stage field's E[x]) runs once. The lift never goes past σ_B.
+    - B's kernel ⊆ W ⊆ A's kernel at every precision, so equal kernels prove W over the stage field. The certificate is unchanged.
+    - A faster System B by evaluation at points mod a prime is added later only if the Rust timings show B is too slow.
+29. **Every tower level proves its relation separable by one coprimality image** (owner: "One-image witness"; replaces the symbolic Bézout s·m + t·m′ = 1).
+    - The witness is G2a's: a point of the constants and a prime at which m and m′ keep their degrees and their images are coprime. So the resultant is nonzero, checked in under a millisecond.
+    - The Bézout cost 0.78 s to build and 2.0 s to check, twice, for K's presented level over Q(c₁, c₂, c₃).
+    - The level's Bézout is never written into a certificate, and no code uses its cofactors (checked; the outside review agrees).
+    - Characteristic 0 makes a certified irreducible relation separable anyway; the explicit witness also covers a relation that is only square-free.
+30. **Certificate (b), degree patterns at places of K, is built and kept** (owner: "Build it in G2c", then "Keep" after the measurement).
+    - Places are degree-one places of K′ = Q(c)[T]/χ. A place qualifies when the Jacobian condition holds (χ_T(c₀, r) ≢ 0), ℓ(c₀, r) ≢ 0, the denominators survive, and the image is square-free. These conditions keep every factor's specialization defined with its degree.
+    - Places are combined with good points' G2b factorizations.
+    - Used before sampling, after sampling, and per factor after lifting. It also replaces the one-point-per-factor proof (a point with an irreducible image is the special case).
+    - Measured:
+      - no gain on the families;
+      - 88 ms → 9 ms on x² − (u − 2)²v over Q(u, v)(√2);
+      - at most ~5 ms of cost when it does not conclude.
+    - Only degree-one places are used, so the rule for non-square-free norms at higher-degree places is not needed.
+31. **efactor reaches the engine through a new entry at its own level, not a hook inside alg_factor** (owner: "New entry in G2c", asked twice).
+    - The entry, for towers over Q(c), runs Yun's square-free decomposition with G2a's certificate, then efactor on each part, with Trager's norms for any part it cannot settle.
+    - It has its own certificate and wire format.
+    - alg_factor, its frozen wire, and the levels' Trager evidence are untouched: a factorization stored as a level's evidence cannot hold an efactor certificate.
+
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
 - **The structure theorem with algebraic levels.** Bronstein's book, Theorem 9.3.1 (Risch 1979) and Corollary 9.3.1
@@ -768,6 +814,103 @@ Each point was checked: the review's counterexample and nine fixtures factor exa
 **Decided (decision 26):** recombination by linear algebra on D·f·g′/g, whose θ-coordinates are polynomials in c of degree ≤ d_max by P1 and P3. It is polynomial instead of exponential, a producer behind the same certificate, with subsets kept for r ≤ 8.
 
 **Not adopted:** normal integral bases (overkill for G2c; for G11 if it builds them); Voloch 2024 and Weimann's work (leads only).
+
+### G2c as built (2026-12-25)
+
+About 3,050 production code lines and 1,000 test lines, in crates/rezanova-integration/src/:
+- `ef_point` 171, `ef_series` 235, `ef_recombine` 520, `ef_lift` 861, `ef_patterns` 166, `ef_factor` 381, `ef_route` 140;
+- `alg_separable` 197 and `proof/ef_wire` 378.
+
+The plan estimated 1,300–1,450. The difference is what was decided during the build: Systems A and B (decision 28), the separability witness (29), certificate (b) (30), the entry (31), and the wire for G2b's and G2c's certificates.
+
+Small changes elsewhere:
+- `algebraic` takes the witness;
+- `AlgebraicBase::residue` moves down from `nf_present`;
+- `PrimeField::proven`;
+- some helpers become crate-visible.
+- **The entry** (`ef_route`, decision 31): `factor_over_constants` for towers over Q(c).
+  - It runs Yun's square-free decomposition with G2a's certificate, then efactor on each part, with Trager's norms for any part efactor cannot settle.
+  - The checker replays Yun's certificate and each part's.
+  - alg_factor, its frozen wire and the levels' Trager evidence are untouched.
+- **The presentation and good points** (`ef_point`):
+  - K presented once over Q(c), as one primitive element and its χ;
+  - up to three good points of 24 tries, the one with the fewest image factors kept;
+  - G2b factors each image over L.
+- **Lifting** (`ef_series`, `ef_lift`, decision 27): one constant at a time.
+  - **Stage 0:** Hensel lifting over L[[c₀ − a₀]], with M = χ′(θ)·e·ℓ (Euler's multiplier).
+  - **Stage s ≥ 1:**
+    - the previous stage's coordinate table is evaluated at points b of the earlier constants and divided by M(b) over L_b; a point is used only if L_b is a field and f′'s image there is square-free;
+    - the lift is in c_s;
+    - each coordinate is interpolated recursively, each row with its own good values, and checked at a fresh point;
+    - the groups are the join of the points' partitions.
+  - **The last stage** maps each M·g into K and divides by M in K's own levels.
+  - **The exact product** ℓ·Π g = f over K decides.
+- **The precision cap:**
+  - deg_{c_s} coord_t(M·g) ≤ max_u(deg χ_{u+1} + u·A) + max_k ‖e·a_k‖, by the Gauss norm's multiplicativity at the places over c_s = ∞ and Euler's dual basis (the third outside review's bound, checked; it replaces PO-8);
+  - single seeds may be accepted at any σ, groups of several seeds only at the cap;
+  - never exceeded on any test, at most 2 above the true degree;
+  - on xⁿ − c the cap is 1, so σ = 4.
+- **Recombination** (`ef_recombine`, decision 28):
+  - subsets up to 8 seeds;
+  - above that, System A (BvHKS §4.3) at each σ, and the exact System B (Lecerf 2010, transferred) once at σ_B;
+  - Ψᵢ = M·(Π_{j≠i} fⱼ)·fᵢ′ in θ(z)-coordinates, with windows from the upper concave envelope;
+  - System B works in A_E = Q[c_s][θ]/χ through δ = χ′·∂ and a pseudo-remainder by f″.
+- **Irreducibility:**
+  - **count:** one point whose image has as many G2b-certified factors as were found;
+  - **patterns** (`ef_patterns`, decision 30): degree-one places of K′ (the Jacobian condition, ℓ ≠ 0, a square-free image) and good points, per factor; one point with an irreducible image is the special case.
+- **Separability of every level** (`alg_separable`, decision 29): one place where the relation's and its derivative's images are coprime, replacing the symbolic Bézout identity. `AlgebraicBase::residue` moved down from `PresentBase`, on L1's prime field, by the layer rule.
+- **The wire** (`proof/ef_wire`):
+  - G2b's five routes, the lattice in full;
+  - presented levels, whose source is the reader's own tower, re-checked on reading;
+  - efactor's certificate with its points and places;
+  - the entry's certificate.
+- **Measured** (optimized; factoring plus replay with producers refused):
+  - **x² − c₁c₂c₃: 1.2 s** (Trager 15.8 s). On the way:
+    - 44 s, all constants lifted at once;
+    - over 600 s, exact symbolic stages;
+    - 17.7 s, a tensor grid;
+    - 5.9 s, coordinate tables;
+    - 3.2 s, the separability witness, the replay from 2.0 s to 0.05 s;
+    - 1.2 s, M divided in K.
+  - **xⁿ − c over Q(c)(c^{1/n}), n = 4–16:** 5 ms to 1.29 s, every factor count matching Trager's (Trager 20.7 s at n = 9, unfinished at 11).
+  - **xⁿ − (c + 1):** 0–254 ms, irreducible; two of the thirteen by places alone.
+  - **Two constants:** 57 ms. **Twelve local factors by linear algebra:** 0.36 s.
+  - **Certificate (b):** no gain on the families; 88 ms → 9 ms on one fixture.
+- **Tests:** 20 G2c tests plus G2b's wire test.
+  - Fixtures from both reviews and the study:
+    - the denominators c and c⁶;
+    - P3's counterexample;
+    - F6, F7, F12;
+    - the V₄ case;
+    - the Pythagorean thin set;
+    - the unlucky quartic;
+    - the two-level collapse;
+    - the bivariate defect c₁ + c₂;
+    - the three-constant cross-level denominator;
+    - the Jacobian trap at p = 2;
+    - the join of partitions;
+    - images that meet at a grid point;
+    - the cap's non-monic case.
+  - Systems A and B on x⁶ − c, and twelve local factors.
+  - The entry on both paths.
+  - Wire round trips for every route.
+  - Tampered counts, points, inputs, places, pattern claims, separability witnesses, Yun witnesses and presented levels refused.
+- **Checks:**
+  - the whole crate (657 tests, every frozen vector) on 64- and 32-bit digits;
+  - clippy (64-bit, 32-bit digits, WebAssembly), fmt, file sizes, licence headers, the memory check;
+  - ten planted faults, one per check of the new certificates, all caught:
+    - seven at first;
+    - one was replanted after formatting moved its line;
+    - two (the presented input E(f′) = f, and the point field's relation) were caught once a consistent-forgery test was added: another polynomial's valid point certificate, and a point field Q(ζ₈) on which the image has the claimed number of factors.
+  - The fault runs also showed the tests' switches leaking between parallel tests; they are now per thread.
+- **Found and fixed during the build:**
+  - a mixed numbering of the constants (`symbol(i)` counts from the other end);
+  - a grouping fault: a multi-seed group accepted below the proven cap, too coarse but passing the exact product; efactor then refused to conclude, claiming nothing false. Fixed by the α² = c¹³ fixture's rule: groups of several seeds only at the cap.
+- **Not built, recorded:**
+  - places of degree above one (their non-square-free norm rule) are not needed with degree-one places;
+  - System B by evaluation modulo a prime, until the Rust timings call for it;
+  - word-prime lifts with CRT, and sparse interpolation in the constants, as speed devices;
+  - the shared primes crate's Pratt certificates, at its P2 (big numbers), with the owner's approval for the wire.
 
 ## Attribution
 

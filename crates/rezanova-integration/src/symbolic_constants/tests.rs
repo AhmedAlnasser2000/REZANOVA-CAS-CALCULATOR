@@ -493,29 +493,30 @@ fn residues_at_several_primes_are_homomorphic_images() {
     let mut seen = Vec::new();
     for _ in 0..3 {
         let zp = Zp::new(primes.next_prime(c).unwrap()).unwrap();
+        let fp = crate::finite::PrimeField::proven(zp.prime());
         for point in 0..3 {
             let values = f.point(&zp, point);
             seen.push(values.clone());
             for (s, v) in symbols.iter().zip(&values) {
-                assert_eq!(f.residue(c, s, &zp, point).unwrap(), Some(*v));
+                assert_eq!(f.residue(c, s, &fp, point).unwrap(), Some(*v));
             }
             for a in &elements {
                 for b in &elements {
                     let (Some(ra), Some(rb)) = (
-                        f.residue(c, a, &zp, point).unwrap(),
-                        f.residue(c, b, &zp, point).unwrap(),
+                        f.residue(c, a, &fp, point).unwrap(),
+                        f.residue(c, b, &fp, point).unwrap(),
                     ) else {
                         continue;
                     };
                     let (sum, product) = (f.add(c, a, b).unwrap(), f.mul(c, a, b).unwrap());
-                    assert_eq!(f.residue(c, &sum, &zp, point).unwrap(), Some(zp.add(ra, rb)));
-                    assert_eq!(f.residue(c, &product, &zp, point).unwrap(), Some(zp.mul(ra, rb)));
+                    assert_eq!(f.residue(c, &sum, &fp, point).unwrap(), Some(zp.add(ra, rb)));
+                    assert_eq!(f.residue(c, &product, &fp, point).unwrap(), Some(zp.mul(ra, rb)));
                 }
             }
             // 1/p has no residue modulo p.
             let p = f.of_integer(c, &BigInt::from(zp.prime())).unwrap();
             let inverse = f.inverse(c, &p).unwrap();
-            assert_eq!(f.residue(c, &inverse, &zp, point).unwrap(), None);
+            assert_eq!(f.residue(c, &inverse, &fp, point).unwrap(), None);
         }
     }
     // Every prime and point gives its own values.

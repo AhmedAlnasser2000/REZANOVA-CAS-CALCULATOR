@@ -515,3 +515,52 @@ fn tampered_steps_cuts_and_lattices_are_refused() {
         "Gram-Schmidt cut"
     );
 }
+
+/// G2b's certificate on the proof wire (9A G2c): read back, re-encoded the same, and replayed without producers.
+fn round_trip(
+    c: &mut Ctx,
+    t: &AlgebraicTower<RationalField>,
+    f: &Poly<Alg<Rational>>,
+    result: &NumberFieldFactorization,
+) {
+    use crate::proof::ef_wire::{number_field_factorization, read_number_field_factorization};
+    let node = number_field_factorization(result).unwrap();
+    let back = read_number_field_factorization(c, t, t.height(), &node).unwrap();
+    assert_eq!(number_field_factorization(&back).unwrap(), node);
+    let mut replay = ctx();
+    replay.forbid_producers();
+    verify_over_number_field(&mut replay, &t.top(), f, &back).unwrap();
+}
+
+#[test]
+fn every_route_survives_the_proof_wire() {
+    let c = &mut ctx();
+    // The lattice: X⁴ + 1 over Q(√3).
+    let t = field(c, &[-3, 0, 1]);
+    let f = poly(c, &t.top(), &[&[1], &[0], &[0], &[0], &[1]]);
+    let result = run(c, &t.top(), &f);
+    assert!(is_lattice(&result));
+    round_trip(c, &t, &f, &result);
+    // Degree patterns: X³ + X + γ + 1 over Y³ − 3Y − 4.
+    let t = field(c, &[-4, -3, 0, 1]);
+    let f = poly(c, &t.top(), &[&[1, 1], &[1], &[0], &[1]]);
+    let result = run(c, &t.top(), &f);
+    round_trip(c, &t, &f, &result);
+    // Trager's norms (3n < d): X² − 2 over Q(2^{1/8}).
+    let t = field(c, &[-2, 0, 0, 0, 0, 0, 0, 0, 1]);
+    let f = poly(c, &t.top(), &[&[-2], &[0], &[1]]);
+    let result = run(c, &t.top(), &f);
+    assert!(matches!(result.route, Route::Trager(_)));
+    round_trip(c, &t, &f, &result);
+    // A tower through its presentation: X⁴ − 10X² + 1 over Q(√2)(√3).
+    let t = quadratic_tower(c, &[2, 3]);
+    let f = rational_poly(c, &t.top(), &[1, 0, -10, 0, 1].map(BigInt::from));
+    let result = run(c, &t.top(), &f);
+    assert!(matches!(result.route, Route::Presented(_)));
+    round_trip(c, &t, &f, &result);
+    // Linear: X + 1.
+    let t = field(c, &[-2, 0, 1]);
+    let f = poly(c, &t.top(), &[&[1], &[1]]);
+    let result = run(c, &t.top(), &f);
+    round_trip(c, &t, &f, &result);
+}
