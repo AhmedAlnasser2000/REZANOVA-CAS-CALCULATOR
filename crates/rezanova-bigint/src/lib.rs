@@ -16,6 +16,7 @@ mod division;
 pub mod fixed;
 mod float;
 mod gcd;
+mod in_place;
 mod limb;
 mod montgomery;
 mod nat;

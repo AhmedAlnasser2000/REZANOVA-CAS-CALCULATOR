@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+//! Calculating in the memory of a number that is owned (BIGINT9 part B): compound assignment, owned operands of `+`, `-`
+//! and the sign, sums shifted by any number of bits, and sums and products of many numbers.
+//!
+//! A number that grows in place keeps the room its vector has got, so that a long sum seldom asks for memory. It never
+//! gives room back by itself.
+
+use alloc::vec::Vec;
+use core::iter::{Product, Sum};
+use core::ops::{Add, AddAssign, DivAssign, MulAssign, Neg, RemAssign, Sub, SubAssign};
+
+use crate::limb::LIMB_BITS;
+use crate::nat;
+use crate::repr::{BigInt, Repr, magnitude, u64_digits};
+
+impl BigInt {
+    /// Adds `other · 2^bits` in place, without making the shifted number.
+    ///
+    /// # Panics
+    /// When the result is too long for memory to hold. Where the allocator itself refuses, the program aborts instead.
+    pub fn add_shl(&mut self, other: &BigInt, bits: u64) {
+        *self = core::mem::take(self).shifted_sum_into(other, bits, false);
+    }
+
+    /// Subtracts `other · 2^bits` in place, without making the shifted number.
+    ///
+    /// # Panics
+    /// As [`add_shl`](Self::add_shl).
+    pub fn sub_shl(&mut self, other: &BigInt, bits: u64) {
+        *self = core::mem::take(self).shifted_sum_into(other, bits, true);
+    }
+
+    /// How many digits the number could hold without new memory.
+    fn room(&self) -> usize {
+        match &self.0 {
+            Repr::Small(_) => 0,
+            Repr::Large { mag, .. } => mag.capacity(),
+        }
+    }
+
+    /// `−self`, without copying.
+    fn negated(self) -> BigInt {
+        match self.0 {
+            // −2^63 is the one long number whose negative is short.
+            Repr::Large { neg, mag } if nat::bit_len(&mag) > 64 => BigInt(Repr::Large { neg: !neg, mag }),
+            _ => -&self,
+        }
+    }
+
+    /// `self + other`, or `self − other` with `flip`, in the memory of `self`.
+    fn sum_into(self, other: &BigInt, flip: bool) -> BigInt {
+        if other.is_zero() {
+            return self;
+        }
+        let Repr::Large { neg, mut mag } = self.0 else {
+            return if flip { &self - other } else { &self + other };
+        };
+        let (other_neg, other_mag) = other.parts();
+        let (other_neg, b) = (other_neg != flip, other_mag.slice());
+        if mag.len() < b.len() {
+            mag.resize(b.len(), 0);
+        }
+        if neg == other_neg {
+            let carry = nat::add::add_in_place(&mut mag, b);
+            if carry != 0 {
+                mag.push(carry);
+            }
+            // Longer than before, so it stays long and has no zero on top.
+            return BigInt(Repr::Large { neg, mag });
+        }
+        if nat::cmp(nat::trimmed(&mag), b).is_ge() {
+            nat::add::sub_in_place(&mut mag, b);
+            BigInt::from_parts(neg, mag)
+        } else {
+            nat::add::rsub_in_place(&mut mag, b);
+            BigInt::from_parts(other_neg, mag)
+        }
+    }
+
+    /// `self ± other · 2^bits` in the memory of `self`.
+    fn shifted_sum_into(self, other: &BigInt, bits: u64, flip: bool) -> BigInt {
+        if other.is_zero() || bits == 0 {
+            return self.sum_into(other, flip);
+        }
+        if let Some(v) = other.to_i64()
+            && bits < u64::from(magnitude(v).leading_zeros())
+        {
+            return self.sum_into(&BigInt::from(v << bits), flip);
+        }
+        let (neg, mut mag) = match self.0 {
+            Repr::Small(v) => {
+                let (digits, len) = u64_digits(magnitude(v));
+                (v < 0, digits[..len].to_vec())
+            }
+            Repr::Large { neg, mag } => (neg, mag),
+        };
+        let (other_neg, other_mag) = other.parts();
+        let (other_neg, b) = (other_neg != flip, other_mag.slice());
+        let digits = bits / u64::from(LIMB_BITS);
+        // In WebAssembly a `usize` has 32 bits, so the number of digits must be checked before it is one.
+        assert!(
+            digits < usize::MAX as u64 - b.len() as u64,
+            "the result of a shifted sum does not fit in memory"
+        );
+        let (digits, part) = (digits as usize, (bits % u64::from(LIMB_BITS)) as u32);
+        // Room for the digits of the term and for what its shift moves over the top.
+        if mag.len() < digits + b.len() + 1 {
+            mag.resize(digits + b.len() + 1, 0);
+        }
+        let over = nat::add::add_shifted_in_place(&mut mag, b, digits, part, neg != other_neg);
+        if over == 0 {
+            BigInt::from_parts(neg, mag)
+        } else if neg == other_neg {
+            mag.push(over);
+            BigInt::from_parts(neg, mag)
+        } else {
+            // The term was the larger one.
+            nat::add::negate_in_place(&mut mag);
+            BigInt::from_parts(other_neg, mag)
+        }
+    }
+}
+
+impl Neg for BigInt {
+    type Output = BigInt;
+    fn neg(self) -> BigInt {
+        self.negated()
+    }
+}
+
+impl Add<&BigInt> for BigInt {
+    type Output = BigInt;
+    fn add(self, rhs: &BigInt) -> BigInt {
+        self.sum_into(rhs, false)
+    }
+}
+
+impl Add<BigInt> for &BigInt {
+    type Output = BigInt;
+    fn add(self, rhs: BigInt) -> BigInt {
+        rhs.sum_into(self, false)
+    }
+}
+
+/// In the memory of the operand with more room.
+impl Add<BigInt> for BigInt {
+    type Output = BigInt;
+    fn add(self, rhs: BigInt) -> BigInt {
+        if rhs.room() > self.room() {
+            rhs.sum_into(&self, false)
+        } else {
+            self.sum_into(&rhs, false)
+        }
+    }
+}
+
+impl Sub<&BigInt> for BigInt {
+    type Output = BigInt;
+    fn sub(self, rhs: &BigInt) -> BigInt {
+        self.sum_into(rhs, true)
+    }
+}
+
+impl Sub<BigInt> for &BigInt {
+    type Output = BigInt;
+    fn sub(self, rhs: BigInt) -> BigInt {
+        rhs.sum_into(self, true).negated()
+    }
+}
+
+/// In the memory of the operand with more room.
+impl Sub<BigInt> for BigInt {
+    type Output = BigInt;
+    fn sub(self, rhs: BigInt) -> BigInt {
+        if rhs.room() > self.room() {
+            rhs.sum_into(&self, true).negated()
+        } else {
+            self.sum_into(&rhs, true)
+        }
+    }
+}
+
+macro_rules! assign {
+    ($($trait:ident $method:ident $op:tt)*) => { $(
+        impl $trait<&BigInt> for BigInt {
+            fn $method(&mut self, rhs: &BigInt) {
+                *self = core::mem::take(self) $op rhs;
+            }
+        }
+        impl $trait<BigInt> for BigInt {
+            fn $method(&mut self, rhs: BigInt) {
+                *self = core::mem::take(self) $op rhs;
+            }
+        }
+    )* };
+}
+
+assign! {
+    AddAssign add_assign +
+    SubAssign sub_assign -
+    MulAssign mul_assign *
+    DivAssign div_assign /
+    RemAssign rem_assign %
+}
+
+impl Sum<BigInt> for BigInt {
+    fn sum<I: Iterator<Item = BigInt>>(iter: I) -> BigInt {
+        iter.fold(BigInt::ZERO, |sum, x| sum + x)
+    }
+}
+
+impl<'a> Sum<&'a BigInt> for BigInt {
+    fn sum<I: Iterator<Item = &'a BigInt>>(iter: I) -> BigInt {
+        iter.fold(BigInt::ZERO, |sum, x| sum + x)
+    }
+}
+
+/// Products of 1, 2, 4, 8, … factors, each made from two of half as many. Numbers of similar length meet in every
+/// product, which is far cheaper than one long number times many short ones.
+#[derive(Default)]
+struct Tree(Vec<Option<BigInt>>);
+
+impl Tree {
+    fn push(&mut self, mut factor: BigInt) {
+        for place in &mut self.0 {
+            match place.take() {
+                Some(other) => factor = other * factor,
+                None => {
+                    *place = Some(factor);
+                    return;
+                }
+            }
+        }
+        self.0.push(Some(factor));
+    }
+
+    fn product(self) -> BigInt {
+        self.0.into_iter().flatten().fold(BigInt::ONE, |p, x| x * p)
+    }
+}
+
+/// Multiplies in a balanced tree, and stops at the first 0.
+impl Product<BigInt> for BigInt {
+    fn product<I: Iterator<Item = BigInt>>(iter: I) -> BigInt {
+        let mut tree = Tree::default();
+        for x in iter {
+            if x.is_zero() {
+                return x;
+            }
+            tree.push(x);
+        }
+        tree.product()
+    }
+}
+
+/// Multiplies in a balanced tree, and stops at the first 0.
+impl<'a> Product<&'a BigInt> for BigInt {
+    fn product<I: Iterator<Item = &'a BigInt>>(iter: I) -> BigInt {
+        iter.cloned().product()
+    }
+}

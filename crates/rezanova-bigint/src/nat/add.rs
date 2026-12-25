@@ -132,6 +132,44 @@ pub fn rsub_in_place(x: &mut [Limb], y: &[Limb]) {
     debug_assert_eq!(borrow, 0);
 }
 
+/// `acc ± b · 2^(LIMB_BITS·digits + part)` in place, minus when `subtract` is set, with `part < LIMB_BITS` and
+/// `acc.len() > digits + b.len()`. Returns the carry or borrow out of the top digit.
+pub fn add_shifted_in_place(acc: &mut [Limb], b: &[Limb], digits: usize, part: u32, subtract: bool) -> Limb {
+    // `spill`: the bits of the digit before that the shift moved into this one.
+    let (mut spill, mut carry) = (0, 0);
+    let mut i = digits;
+    while i < acc.len() {
+        let j = i - digits;
+        if j >= b.len() && spill == 0 && carry == 0 {
+            break;
+        }
+        let d = if j < b.len() { b[j] } else { 0 };
+        let v = (d << part) | spill;
+        spill = if part == 0 { 0 } else { d >> (LIMB_BITS - part) };
+        let (r, c) = if subtract {
+            sub_borrow(acc[i], v, carry)
+        } else {
+            add_carry(acc[i], v, carry)
+        };
+        acc[i] = r;
+        carry = c;
+        i += 1;
+    }
+    carry
+}
+
+/// `B^n − x` in place for the `n` digits of `x`, so the number whose two's complement `x` is.
+pub fn negate_in_place(x: &mut [Limb]) {
+    let mut carry = 1;
+    let mut i = 0;
+    while i < x.len() {
+        let (r, c) = add_carry(!x[i], 0, carry);
+        x[i] = r;
+        carry = c;
+        i += 1;
+    }
+}
+
 /// `a + d` for a single digit.
 pub fn add_limb(a: &[Limb], d: Limb) -> Vec<Limb> {
     if d == 0 { add(a, &[]) } else { add(a, &[d]) }
