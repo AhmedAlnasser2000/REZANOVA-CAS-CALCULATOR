@@ -31,15 +31,20 @@ const aeneasFolder = path.join(cache, `aeneas-${tools.aeneas.version}`);
 
 /** bigint's methods, read through the helper crate proofs/numerics/door. */
 const THROUGH_THE_DOOR = ['--include=rezanova_bigint::_', '--opaque=rezanova_bigint::nat::mul::mul', '--opaque=rezanova_bigint::nat::mul::square'];
-const PRODUCTS = ['mul_basecase_into', 'square_basecase_into'].map((f) => `--start-from=crate::nat::mul::${f}`);
+/** bigint's functions on digits: the basic product, the basic squaring, and the parts of the basic division. */
+const ON_DIGITS = [
+  ...['mul_basecase_into', 'square_basecase_into'].map((f) => `nat::mul::${f}`),
+  ...['reciprocal_word', 'div_2by1', 'reciprocal_3by2', 'div_3by2'].map((f) => `limb::${f}`),
+  'nat::div::submul',
+].map((f) => `--start-from=crate::${f}`);
 /** What is translated: a file of proofs/numerics/Generated/, the crate, the Lean namespace, and Charon's arguments. */
 const UNITS = [
   { file: 'Numerics.lean', crate: 'rezanova-numerics', namespace: 'numerics', args: [] },
   { file: 'Integer64.lean', crate: 'door', namespace: 'integer64', args: ['--start-from=crate::integers', ...THROUGH_THE_DOOR] },
   { file: 'Integer32.lean', crate: 'door', namespace: 'integer32', args: ['--start-from=crate::integers', ...THROUGH_THE_DOOR, '--', '--features', 'limb32'] },
   { file: 'Meters.lean', crate: 'door', namespace: 'meters', args: ['--start-from=crate::meters', ...THROUGH_THE_DOOR] },
-  { file: 'Bigint64.lean', crate: 'rezanova-bigint', namespace: 'bigint64', args: PRODUCTS },
-  { file: 'Bigint32.lean', crate: 'rezanova-bigint', namespace: 'bigint32', args: [...PRODUCTS, '--', '--features', 'limb32'] },
+  { file: 'Bigint64.lean', crate: 'rezanova-bigint', namespace: 'bigint64', args: ON_DIGITS },
+  { file: 'Bigint32.lean', crate: 'rezanova-bigint', namespace: 'bigint32', args: [...ON_DIGITS, '--', '--features', 'limb32'] },
 ];
 /** The lists of what is proved: one for each translation that Lean cannot load beside another. */
 const LISTS = ['Proved.lean', 'ProvedBigint.lean', 'ProvedInteger64.lean'];

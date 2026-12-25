@@ -238,4 +238,148 @@ theorem rest_congr {B d1 d0 u2 u1 u0 q r1 x y : ℤ} (h1 : r1 ≡ u1 - d1 * q [Z
   apply Int.modEq_iff_dvd.mpr
   exact ⟨u2 + c + e + f, by linear_combination B * hc + he + hf⟩
 
+
+/-! ### The reciprocal of two digits
+
+`reciprocal_3by2` starts with the reciprocal of the high digit and corrects it for the low digit, at most twice in each of
+two stages. -/
+
+/-- After the first stage: v is the largest number with (B + v)·d₁ + d₀ < B², and p is what it leaves, modulo B. -/
+def Middle (B d1 d0 v p : ℕ) : Prop := v < B ∧ p < B ∧ B ≤ p + d1 ∧ (B + v) * d1 + d0 + B = B * B + p
+
+/-- The first stage, as the program takes it. -/
+theorem middle_stage {B d1 d0 v : ℕ} (h2 : B ≤ 2 * d1) (hd1 : d1 < B) (hd0 : d0 < B) (hv : v + B = (B * B - 1) / d1) :
+    let p := (d1 * v % B + d0) % B
+    (¬ p < d0 → Middle B d1 d0 v p) ∧
+    (p < d0 → ¬ d1 ≤ p → 1 ≤ v ∧ Middle B d1 d0 (v - 1) ((p + (B - d1)) % B)) ∧
+    (p < d0 → d1 ≤ p → 2 ≤ v ∧ Middle B d1 d0 (v - 2) ((p - d1 + (B - d1)) % B)) := by
+  have hB : 0 < B := by omega
+  have hd : 0 < d1 := by omega
+  have hBB : B ≤ B * B := Nat.le_mul_of_pos_left _ hB
+  -- k = B² − (B + v)·d₁ lies between 1 and d₁.
+  have h3 : (v + B) * d1 ≤ B * B - 1 := by rw [hv]; exact Nat.div_mul_le_self _ _
+  have h4 : B * B - 1 < (v + B) * d1 + d1 := by
+    have := Nat.lt_div_mul_add (a := B * B - 1) hd
+    rwa [← hv] at this
+  obtain ⟨k, hk⟩ : ∃ k, (v + B) * d1 + k = B * B := ⟨B * B - (v + B) * d1, by omega⟩
+  have k1 : 1 ≤ k := by omega
+  have k2 : k ≤ d1 := by omega
+  have e1 : (v + B) * d1 = d1 * v + B * d1 := by ring
+  obtain ⟨c, hc⟩ : ∃ c, B = c + d1 + 1 := ⟨B - d1 - 1, by omega⟩
+  have e2 : B * B = B * c + B * d1 + B := by nth_rewrite 2 [hc]; ring
+  have hmod : d1 * v % B = B - k := by
+    rw [show d1 * v = B * c + (B - k) by omega, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+  have vB : v < B := by
+    by_contra hc'
+    have : B * d1 ≤ v * d1 := Nat.mul_le_mul_right _ (not_lt.mp hc')
+    have : B * B ≤ B * (2 * d1) := Nat.mul_le_mul_left _ h2
+    have : B * (2 * d1) = B * d1 + B * d1 := by ring
+    have : d1 * v = v * d1 := Nat.mul_comm _ _
+    omega
+  intro p
+  have hp : p = (B - k + d0) % B := by show (d1 * v % B + d0) % B = _; rw [hmod]
+  by_cases h : d0 < k
+  · -- Nothing to correct.
+    have hp : p = B - k + d0 := by rw [hp, Nat.mod_eq_of_lt (by omega)]
+    refine ⟨fun _ => ⟨vB, by omega, by omega, ?_⟩, fun h' => by omega, fun h' => by omega⟩
+    rw [Nat.add_comm B v, hp]; omega
+  · have hp : p = d0 - k := by
+      rw [hp, show B - k + d0 = d0 - k + B by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+    have v1 : 1 ≤ v := by
+      by_contra hc'
+      have : d1 * v = 0 := by rw [show v = 0 by omega, Nat.mul_zero]
+      omega
+    obtain ⟨w, rfl⟩ : ∃ w, v = w + 1 := ⟨v - 1, by omega⟩
+    have e3 : d1 * (w + 1) = d1 * w + d1 := by ring
+    refine ⟨fun h' => by omega, fun _ h' => ⟨v1, by omega, Nat.mod_lt _ hB, ?_, ?_⟩, fun _ h' => ?_⟩
+    · rw [Nat.mod_eq_of_lt (by omega)]; omega
+    · rw [Nat.mod_eq_of_lt (by omega), hp, show (B + (w + 1 - 1)) * d1 = B * d1 + d1 * w by rw [Nat.add_sub_cancel]; ring]; omega
+    · have w1 : 1 ≤ w := by
+        by_contra hc'
+        have : d1 * w = 0 := by rw [show w = 0 by omega, Nat.mul_zero]
+        omega
+      obtain ⟨u, rfl⟩ : ∃ u, w = u + 1 := ⟨w - 1, by omega⟩
+      have e4 : d1 * (u + 1) = d1 * u + d1 := by ring
+      refine ⟨by omega, by omega, Nat.mod_lt _ hB, ?_, ?_⟩
+      · rw [Nat.mod_eq_of_lt (by omega)]; omega
+      · rw [Nat.mod_eq_of_lt (by omega), hp, show (B + (u + 1 + 1 - 2)) * d1 = B * d1 + d1 * u by rw [show u + 1 + 1 - 2 = u by omega]; ring]; omega
+
+/-- What makes v the reciprocal. -/
+theorem reciprocal_of {B d v : ℕ} (hd : 0 < d) (h1 : (B + v) * d < B * B * B) (h2 : B * B * B ≤ (B + v) * d + d) :
+    v + B = (B * B * B - 1) / d := by
+  symm; rw [Nat.div_eq_iff hd, Nat.add_comm v B]
+  constructor
+  · omega
+  · omega
+
+/-- The second stage, as the program takes it. -/
+theorem low_stage {B d1 d0 v p t1 t0 : ℕ} (h2 : B ≤ 2 * d1) (hd1 : d1 < B) (hd0 : d0 < B) (hm : Middle B d1 d0 v p)
+    (ht : v * d0 = t1 * B + t0) (h0 : t0 < B) :
+    let d := d1 * B + d0
+    let p' := (p + t1) % B
+    (¬ p' < t1 → v + B = (B * B * B - 1) / d) ∧
+    (p' < t1 → ¬ d ≤ p' * B + t0 → 1 ≤ v ∧ v - 1 + B = (B * B * B - 1) / d) ∧
+    (p' < t1 → d ≤ p' * B + t0 → 2 ≤ v ∧ v - 2 + B = (B * B * B - 1) / d) := by
+  intro d p'
+  obtain ⟨vB, pB, hp1, hm⟩ := hm
+  have hB : 0 < B := by omega
+  have hd : 0 < d := by show 0 < d1 * B + d0; have := Nat.mul_pos (show 0 < d1 by omega) hB; omega
+  have d2 : B * B ≤ 2 * d := by
+    calc B * B ≤ 2 * d1 * B := Nat.mul_le_mul_right _ h2
+      _ ≤ 2 * d := by show _ ≤ 2 * (d1 * B + d0); rw [Nat.mul_assoc]; omega
+  have hdB : d + 1 ≤ B * B := by
+    calc d + 1 ≤ d1 * B + B := by show d1 * B + d0 + 1 ≤ _; omega
+      _ = (d1 + 1) * B := by ring
+      _ ≤ B * B := Nat.mul_le_mul_right _ hd1
+  -- (B + v)·d in terms of p: S = B³ − (B + v)·d = B·(B − p) − (t₁·B + t₀).
+  have key : (B + v) * d + B * B = B * B * B + (p * B + t1 * B + t0) := by
+    have : (B + v) * d + B * B = ((B + v) * d1 + d0 + B) * B + v * d0 := by show (B + v) * (d1 * B + d0) + B * B = _; ring
+    rw [this, hm, ht]; ring
+  have hBp : B * B ≤ p * B + d1 * B := by rw [← Nat.add_mul]; exact Nat.mul_le_mul_right _ hp1
+  have hdd : d = d1 * B + d0 := rfl
+  have t1B : t1 < B := by
+    by_contra hc
+    have h3 : B * B ≤ t1 * B := Nat.mul_le_mul_right _ (not_lt.mp hc)
+    have h4 : v * d0 ≤ B * d0 := Nat.mul_le_mul_right _ vB.le
+    have h5 : B * d0 < B * B := Nat.mul_lt_mul_of_pos_left hd0 hB
+    omega
+  -- One step down.
+  have down : ∀ {w : ℕ}, 1 ≤ w → (B + (w - 1)) * d + d = (B + w) * d := by
+    intro w hw
+    obtain ⟨u, rfl⟩ : ∃ u, w = u + 1 := ⟨w - 1, by omega⟩
+    rw [Nat.add_sub_cancel]; ring
+  -- A number that is too big is not 0.
+  have pos : ∀ {w : ℕ}, B * B * B ≤ (B + w) * d → 1 ≤ w := by
+    intro w hw
+    by_contra hc
+    rw [show w = 0 by omega, Nat.add_zero] at hw
+    have : B * (d + 1) ≤ B * (B * B) := Nat.mul_le_mul_left _ hdB
+    have e1 : B * (B * B) = B * B * B := by ring
+    have e2 : B * (d + 1) = B * d + B := by ring
+    omega
+  by_cases h : p + t1 < B
+  · -- No carry.
+    have hp' : p' = p + t1 := Nat.mod_eq_of_lt h
+    refine ⟨fun _ => reciprocal_of hd ?_ (by omega), fun h' => by omega, fun h' => by omega⟩
+    have : (p + t1 + 1) * B ≤ B * B := Nat.mul_le_mul_right _ h
+    have e1 : (p + t1 + 1) * B = p * B + t1 * B + B := by ring
+    omega
+  · have hp' : p' = p + t1 - B := by
+      show (p + t1) % B = _
+      rw [show p + t1 = p + t1 - B + B by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
+    have key' : (B + v) * d = B * B * B + (p' * B + t0) := by
+      have : p * B + t1 * B = p' * B + B * B := by rw [← Nat.add_mul, ← Nat.add_mul, hp']; congr 1; omega
+      omega
+    have v1 := pos (w := v) (by omega)
+    have s1 := down v1
+    have hp2 : p' * B + t0 < B * B := by
+      calc p' * B + t0 < p' * B + B := by omega
+        _ = (p' + 1) * B := by ring
+        _ ≤ B * B := Nat.mul_le_mul_right _ (Nat.mod_lt _ hB)
+    refine ⟨fun h' => by omega, fun _ h' => ⟨v1, reciprocal_of hd (by omega) (by omega)⟩, fun _ h' => ?_⟩
+    have v2 := pos (w := v - 1) (by omega)
+    have s2 := down v2
+    rw [show v - 1 - 1 = v - 2 by omega] at s2
+    exact ⟨by omega, reciprocal_of hd (by omega) (by omega)⟩
+
 end DivDigit

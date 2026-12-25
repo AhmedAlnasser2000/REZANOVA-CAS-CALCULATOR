@@ -37,14 +37,17 @@ export const twinName = (file) => (/64\.lean$/u.test(file) ? file.replace(/64\.l
 /** A proof file for 32-bit digits, from the one for 64-bit digits: other names everywhere, other digits between the marks. */
 export const twinText = (text) =>
   text
-    .replace(/\b(Integer|Nat|Shift|Sub|BigInt|Square|Mul|Words|integer|bigint)64\b/gu, '$132')
+    .replace(/\b(Integer|Nat|Shift|Sub|Div|BigInt|Bigint|Square|Mul|Words|integer|bigint)64\b/gu, '$132')
     .replace(/with 64-bit(\s)digits/gu, 'with 32-bit$1digits')
     .replace(DIGIT_SIZE, (part) =>
       part
         .replace(/(?<=#)u64\b/gu, 'u32')
         .replace(/\b(Clone|PartialEq|)U64\b/gu, '$1U32')
         .replace(/FromU64Bool/gu, 'FromU32Bool')
-        .replace(/=> 64\b/gu, '=> 32'),
+        .replace(/=> 64\b/gu, '=> 32')
+        // A double digit.
+        .replace(/\bU128\b/gu, 'U64')
+        .replace(/FromU128U64/gu, 'FromU64U32'),
     );
 
 /** The lines `function | theorem | assumptions | conditions` that the lists `Proved*.lean` printed, in the lists' order. */
