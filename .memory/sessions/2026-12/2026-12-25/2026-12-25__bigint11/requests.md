@@ -41,7 +41,8 @@ Nothing is approved for building yet.
   - To keep in mind: that prototype saved memory blocks. Exact division from the low end was never measured.
 - **Integration** (2026-12-25, from the owner's screenshot): fine with both parts. It uses `mod_pow` in four places in `irreducible.rs` and never `mod_mul`; the same results and no slowdown are all that it needs. It does not need the new quotient function.
   - **Exact division: "yes, often".** `iexact` at 47 places in 18 files, on its hottest paths: bringing fractions to lowest terms, removing the content of polynomials and dividing them exactly (`zmv.rs`), and the lattice step (`knapsack.rs`). A faster one is welcome only if it still reports a division that is not exact. Not needed in BIGINT11; "a later gate could measure the gain first".
-- **Graphing:** open.
+- **Graphing** (2026-12-25, from the owner's screenshot): fine, with two points, both taken: the new function needs a name in the plan, and the "not slower" check needs short divisors, because its most common exact division has a 31-bit prime below and up to about 2,000 bits above. `Fixed::from_abs`: fine. It does not use `MontgomeryCtx`. It may use the quotient function later, in `to_f64`.
+  - **Exact division: no faster one needed.** It timed every call natively on `main`: 0.1 to 2% of resultants, square-free splits and gcds; 3 to 11% of the prime tables for CRT; 4 to 9% of dividing polynomials; 24 to 41% of taking out a common factor, which takes 0.003 to 0.08 ms in all. Not measured: the browser, and X2, which is not built.
 
 ## The owner's decisions so far (2026-12-25)
 
