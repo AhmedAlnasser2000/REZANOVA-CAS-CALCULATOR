@@ -29,7 +29,7 @@ pub mod rng;
 mod sieve;
 mod word;
 
-pub use big::{is_prime, jacobi, kronecker};
+pub use big::{is_prime, jacobi, kronecker, prove};
 pub use cert::{Bound1, Bound2, Certificate, MAX_PROOF_BITS, NMinus1, NPlus1, Node};
 pub use check::check;
 pub use factored::{Factor, FactorStatus, Factorization};

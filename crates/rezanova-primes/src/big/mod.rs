@@ -6,7 +6,9 @@
 mod lucas;
 mod partial;
 mod prime;
+mod prove;
 mod symbols;
 
 pub use prime::is_prime;
+pub use prove::prove;
 pub use symbols::{jacobi, kronecker};

@@ -69,3 +69,7 @@ echo "v = alarm(110, isprime($n)); print(if(type(v) == \"t_INT\", v, \"timeout\"
 ```
 
 The nested-triple text pinned in `interop_pari.rs` (`pari_export_pratt`, N = 811656739243220271677) was checked the same way, with `primecertisvalid` = 1 and `isprime` = 1.
+
+**Hand-built primes in `big_prove.rs`** (Task 10, found with PARI/GP 2.15.4 and kept as constants; each test checks the number's shape, and `check` proves it prime):
+- `RECURSIVE` = 2·234·q + 1, q = 2^128 + 51: with `sm(x)` the part of x below 2^16 (repeated gcds with the product of the primes below 2^16), the first k in `for(k=1,5000, N=2*k*q+1; if(isprime(N) && (N+1)/sm(N+1) > q, ...))`, so that N − 1 is split first and needs q's own certificate.
+- `FEASIBLE` = 5444517870735015415419091642112415269341: N ≡ 1 (mod F₁ = 4·3·5·7·11·13·17), N ≡ −1 (mod F₂ = 2·19·23·29·31·37), (N − 1)/F₁ and (N + 1)/F₂ coprime to every prime below 2^16, lcm(F₁, F₂)³ < N, and Theorem 20 holding with B₁ = B₂ = 2^16 at the smallest m (5755): the first such prime in that progression from j₀ = ⌊(2^132 − N₀)/lcm⌋ + `random(10^6)` after `setrand(202612250010)`, N₀ the progression's least element.
