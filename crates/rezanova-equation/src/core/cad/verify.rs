@@ -162,9 +162,14 @@ pub fn rows_hold(store: &mut ExpressionStore, problem: &RelationProblem, point: 
         let v = value_expression(store, &point[i])?;
         env.insert(t.clone(), v);
     }
+    rows_hold_at(store, problem, &env)
+}
+
+/// Whether the problem's rows hold where every letter and unknown has its value in `env`.
+pub fn rows_hold_at(store: &mut ExpressionStore, problem: &RelationProblem, env: &Env) -> Res<bool> {
     // Every row must be defined at the point (its natural domain), then hold.
     for r in &problem.relations {
-        if !relation_holds(store, r, &env)? {
+        if !relation_holds(store, r, env)? {
             return Ok(false);
         }
     }
@@ -173,7 +178,7 @@ pub fn rows_hold(store: &mut ExpressionStore, problem: &RelationProblem, point: 
             continue;
         }
         let e = condition_expr(store, c)?;
-        let Some(s) = sign_at(store, e, &env)? else {
+        let Some(s) = sign_at(store, e, env)? else {
             return Ok(false);
         };
         let ok = match c.kind {
@@ -187,7 +192,7 @@ pub fn rows_hold(store: &mut ExpressionStore, problem: &RelationProblem, point: 
         }
     }
     for f in &problem.formulas {
-        if !formula_holds(store, f, &env)? {
+        if !formula_holds(store, f, env)? {
             return Ok(false);
         }
     }

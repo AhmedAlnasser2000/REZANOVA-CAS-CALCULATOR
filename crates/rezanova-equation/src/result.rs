@@ -170,14 +170,30 @@ impl Projector {
         Ok(symbol)
     }
 
-    fn indexed(&mut self, store: &mut ExpressionStore, v: &RootValue) -> Res<String> {
+    /// The k-th real root of a polynomial with letters as a binder. The coordinates of a point share one binder per
+    /// root, whichever unknown takes it: Vieta's system in three unknowns has three roots, not nine. A region's ends
+    /// keep one per unknown, since each is described in its own cell's unknown.
+    fn indexed(&mut self, store: &mut ExpressionStore, v: &RootValue, shared: bool) -> Res<String> {
         let bound = |r: &Option<crate::core::algebra::rational::Rational>| {
             r.as_ref().map(|q| format!("{}/{}", q.num, q.den)).unwrap_or_default()
         };
+        let (poly, variable) = if shared {
+            let mut any = "r_0".to_string();
+            while self.taken.contains(&any) {
+                any.push('0');
+            }
+            let own = store.symbol(&any)?;
+            (
+                store.substitute(v.poly, &BTreeMap::from([(v.variable.clone(), own)]))?,
+                any,
+            )
+        } else {
+            (v.poly, v.variable.clone())
+        };
         let key = format!(
             "i:{}:{}:{}:{}:{}",
-            store.digest(v.poly),
-            v.variable,
+            store.digest(poly),
+            variable,
             v.index,
             bound(&v.lo),
             bound(&v.hi)
@@ -309,10 +325,15 @@ impl Projector {
     }
 
     fn value(&mut self, store: &mut ExpressionStore, v: &PointValue) -> Res<Json> {
+        self.coordinate(store, v, false)
+    }
+
+    /// A value; `shared` for a coordinate of a point in two or more unknowns.
+    fn coordinate(&mut self, store: &mut ExpressionStore, v: &PointValue, shared: bool) -> Res<Json> {
         Ok(math(match v {
             PointValue::Rational(q) => rational_json(q),
             PointValue::Algebraic { root, form } => Json::str(self.algebraic(store, root, *form)?),
-            PointValue::Root(r) => Json::str(self.indexed(store, r)?),
+            PointValue::Root(r) => Json::str(self.indexed(store, r, shared)?),
             PointValue::Expression(id) => self.expr(store, *id)?,
         }))
     }
@@ -387,7 +408,7 @@ impl Projector {
         for p in points {
             let mut values = Vec::with_capacity(p.len());
             for v in p {
-                values.push(self.value(store, v)?);
+                values.push(self.coordinate(store, v, p.len() > 1)?);
             }
             out.push(Json::Array(values));
         }

@@ -33,7 +33,7 @@ use crate::core::cad::fiber::sign_exact;
 use crate::core::cad::letter_order::{letter_order, letter_order_with};
 use crate::core::cad::recursive::{RPoly, coefficient, degree, is_zero, raise};
 use crate::core::cad::verify::{
-    Env, compare_end, conditions_hold, end_at, exact_end, permutations, rows_hold, value_expression,
+    Env, compare_end, conditions_hold, end_at, exact_end, permutations, rows_hold_at, value_expression,
 };
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::parameters::prover::written;
@@ -218,23 +218,34 @@ impl<'a> Answer<'a> {
         };
         let mut cases = Vec::with_capacity(list.len());
         for (conditions, set) in list {
-            let Some(given) = read_given(store, &mut polys, names, conditions, 0)? else {
+            // A case that fixes every letter and has one solution is one point too (x³ − ax² + bx − 1 at a = b = 3).
+            let values = match set {
+                SolutionSet::Finite { variables, points } if outer > 0 && split == outer && points.len() == 1 => {
+                    let value = |name: &String| variables.iter().position(|v| v == name).map(|i| points[0][i].clone());
+                    point_of(store, names, split, &conditions, &value)?
+                }
+                _ => None,
+            };
+            let before = polys.all.len();
+            let Some(mut given) = read_given(store, &mut polys, names, conditions, 0)? else {
                 return Ok(None);
             };
             if given.iter().any(|g| g.depth > outer) {
                 return Ok(None);
             }
             let claim = if let Some((cells, all_but)) = cells_of(set).filter(|_| split == outer) {
-                let Some(parts) = parts_of(store, &mut polys, cells, outer)? else {
+                let Some(mut parts) = parts_of(store, &mut polys, cells, outer)? else {
                     return Ok(None);
                 };
+                let point = values.map(|values| {
+                    given.iter_mut().for_each(|g| g.function.clear());
+                    forget(&mut parts);
+                    let polys = polys.all.split_off(before);
+                    Single { values, polys }
+                });
                 let given = Vec::new();
                 Claim {
-                    pieces: vec![Piece {
-                        given,
-                        parts,
-                        point: None,
-                    }],
+                    pieces: vec![Piece { given, parts, point }],
                     all_but,
                 }
             } else {
@@ -783,7 +794,12 @@ impl<'a> Walk<'a> {
     /// rows are false is a failure.
     fn apart(&self, store: &mut ExpressionStore, problem: &RelationProblem, root: &CadCell) -> Res<Vec<&'a Single>> {
         let mut out = Vec::new();
-        for piece in self.answer.cases.iter().flat_map(|c| &c.claim.pieces) {
+        let pieces = self
+            .answer
+            .cases
+            .iter()
+            .flat_map(|c| c.claim.pieces.iter().map(move |p| (c, p)));
+        for (case, piece) in pieces {
             let Some(single) = &piece.point else { continue };
             let (mut cell, mut at) = (Some(root), Vec::with_capacity(single.values.len()));
             for e in &single.values {
@@ -812,13 +828,9 @@ impl<'a> Walk<'a> {
             out.push(single);
             if at.len() == single.values.len() {
                 let env = self.values(store, &at, at.len())?;
-                let own: Vec<Condition> = piece.given.iter().map(|g| g.condition).collect();
-                if conditions_hold(store, &own, &env)? {
-                    let place = |t: &String| self.answer.names.iter().position(|n| n == t).expect("an unknown");
-                    let values: Vec<ExactValue> = problem.targets.iter().map(|t| at[place(t)].clone()).collect();
-                    if !rows_hold(store, problem, &values)? {
-                        return self.refute(store, &at, "the answer holds a point where the rows are false");
-                    }
+                let own: Vec<Condition> = case.given.iter().chain(&piece.given).map(|g| g.condition).collect();
+                if conditions_hold(store, &own, &env)? && !rows_hold_at(store, problem, &env)? {
+                    return self.refute(store, &at, "the answer holds a point where the rows are false");
                 }
             }
         }

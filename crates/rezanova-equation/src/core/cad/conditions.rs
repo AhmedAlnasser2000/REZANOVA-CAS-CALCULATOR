@@ -19,13 +19,14 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::rational;
 use crate::core::algebra::recursive::RPoly;
+use crate::core::algebraic::root_of::real_roots;
 use crate::core::cad::decompose::{CadCell, CadProblem, Decomposition};
 use crate::core::cad::fiber::sign_at;
 use crate::core::cad::recursive::to_expression;
 use crate::core::cad::region::{Desc, piece_holding, tower_below};
 use crate::core::execution::{Ctx, Res};
 use crate::core::parameters::cells::ParamCase;
-use crate::core::parameters::mpoly::{coefficients_in, constant_value, degree_in, exps, fraction_of};
+use crate::core::parameters::mpoly::{MPoly, coefficients_in, constant_value, degree_in, exps, fraction_of, negate};
 use crate::core::representation::evaluate::ExactValue;
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain};
@@ -477,10 +478,10 @@ pub fn boundary_values(
             continue;
         }
         if roots.len() == 1
-            && let Some(beta) = perfect_power_root(store, &case, letters, x, roots[0].poly)?
+            && let Some((beta, conditions)) = perfect_power_root(store, &case, letters, x, roots[0].poly)?
         {
             out.push(ParamCase {
-                conditions: case.conditions.clone(),
+                conditions,
                 set: SolutionSet::Finite {
                     variables: variables.clone(),
                     points: vec![vec![PointValue::Expression(beta)]],
@@ -575,41 +576,50 @@ fn on_discriminant(
     ))
 }
 
-/// One root of multiplicity n (Caravantes, Diaz-Toca and González-Vega, arXiv:2303.02780, Theorem 9): in a case whose
-/// equations, each linear in a letter with a numeric coefficient, turn f into aₙ(x − β)ⁿ exactly, the root is
-/// β = −aₙ₋₁/(n·aₙ) (Vieta's triple point b = a²/3, c = a³/27: T = a/3). The test is exact algebra after the
-/// substitution, so β holds on the whole case; `None` when the equations cannot be solved so or f is not such a power.
-fn perfect_power_root(
+/// The letters the conditions of `case` fix, each as an expression in the letters left free: from its equations, and from
+/// p ≥ 0 where p is nowhere positive (a cubic's discriminant with b = a²/3 is −27(c − a³/27)²). One letter's value can
+/// make another solvable (27ac² + 4b³ = 0 with c = 0 is 4b³ = 0): again until nothing new is solved. The second value
+/// is the case's conditions: where a power fixed a letter, the fixed letters as equations beside the conditions that
+/// they do not already meet, so that the checker can put them in (b = a²/3 and c = a³/27, not (27c − a³)² ≤ 0).
+fn solved_letters(
     store: &mut ExpressionStore,
     case: &ParamCase,
     letters: &[String],
-    x: &str,
-    f: ExprId,
-) -> Res<Option<ExprId>> {
+) -> Res<(std::collections::BTreeMap<String, ExprId>, Vec<Condition>)> {
+    let mut by_power = false;
     let mut env: std::collections::BTreeMap<String, ExprId> = std::collections::BTreeMap::new();
-    let equations: Vec<ExprId> = case
-        .conditions
-        .iter()
-        .filter(|c| c.kind == ConditionKind::Equal)
-        .map(|c| match c.other {
-            Some(o) => store.sub(c.expr, o),
-            None => Ok(c.expr),
-        })
-        .collect::<Res<_>>()?;
-    // An equation solved for one letter can make another solvable (27ac² + 4b³ = 0 with c = 0 is 4b³ = 0): again
-    // until nothing new is solved.
+    let mut fixing = Vec::new();
+    for c in &case.conditions {
+        match c.kind {
+            ConditionKind::Equal => {
+                let e = match c.other {
+                    Some(o) => store.sub(c.expr, o)?,
+                    None => c.expr,
+                };
+                fixing.push((e, false));
+            }
+            ConditionKind::Nonnegative => fixing.push((c.expr, true)),
+            _ => {}
+        }
+    }
     loop {
         let before = env.len();
-        for &eq in &equations {
+        for &(e, at_least_zero) in &fixing {
             store.ctx.tick(1)?;
-            let e = store.substitute(eq, &env)?;
+            let e = store.substitute(e, &env)?;
             let Some(fr) = fraction_of(store, e, letters)? else {
                 continue;
             };
-            if fr.den.terms.keys().any(|k| exps(k).iter().any(|&d| d != 0)) {
+            if !is_number(&fr.den) {
                 continue;
             }
-            if let Some((i, value)) = solved_letter(store, &fr.num, letters, &env)? {
+            let p = if at_least_zero && constant_value(&mut store.ctx, &fr.den)?.num.is_negative() {
+                negate(&mut store.ctx, &fr.num)?
+            } else {
+                fr.num
+            };
+            if let Some((i, value, power)) = solved_letter(store, &p, letters, &env, at_least_zero)? {
+                by_power |= power;
                 // Earlier values may name this letter: put it in them too.
                 let one: std::collections::BTreeMap<String, ExprId> =
                     [(letters[i].clone(), value)].into_iter().collect();
@@ -623,58 +633,107 @@ fn perfect_power_root(
             break;
         }
     }
-    if env.is_empty() {
-        return Ok(None);
+    if !by_power {
+        return Ok((env, case.conditions.clone()));
     }
-    let g = store.substitute(f, &env)?;
-    let mut vars = letters.to_vec();
-    vars.push(x.to_string());
-    let k = vars.len() - 1;
-    let Some(fr) = fraction_of(store, g, &vars)? else {
-        return Ok(None);
-    };
-    let n = degree_in(&fr.num, k);
+    let mut conditions = Vec::new();
+    for l in letters {
+        if let Some(&value) = env.get(l) {
+            let own = store.symbol(l)?;
+            // ℓ = 3, or ℓ − a²/3 = 0 like every condition with letters on both sides.
+            conditions.push(if store.number_value(value).is_some() {
+                Condition::binary(ConditionKind::Equal, own, value)
+            } else {
+                let zero = store.integer(0)?;
+                Condition::binary(ConditionKind::Equal, store.sub(own, value)?, zero)
+            });
+        }
+    }
+    for c in &case.conditions {
+        let met = if matches!(c.kind, ConditionKind::Equal | ConditionKind::Nonnegative) {
+            let e = match c.other {
+                Some(o) => store.sub(c.expr, o)?,
+                None => c.expr,
+            };
+            let at = store.substitute(e, &env)?;
+            fraction_of(store, at, letters)?.is_some_and(|f| f.num.terms.is_empty())
+        } else {
+            false
+        };
+        if !met {
+            conditions.push(*c);
+        }
+    }
+    Ok((env, conditions))
+}
+
+/// β = −aₙ₋₁/(n·aₙ) where p, of degree n ≥ 2 in `vars[k]`, is aₙ(v − β)ⁿ identically; `None` where it is not.
+fn one_repeated_root(store: &mut ExpressionStore, p: &MPoly, vars: &[String], k: usize) -> Res<Option<ExprId>> {
+    let n = degree_in(p, k);
     if n < 2 {
         return Ok(None);
     }
-    let cs = coefficients_in(&fr.num, k);
+    let cs = coefficients_in(p, k);
     let lead = crate::core::parameters::mpoly::to_expression(store, &cs[n as usize])?;
     let next = crate::core::parameters::mpoly::to_expression(store, &cs[n as usize - 1])?;
     let times = store.integer(n)?;
     let scaled = store.mul(&[times, lead])?;
     let ratio = store.div(next, scaled)?;
     let beta = store.neg(ratio)?;
-    // f − aₙ(x − β)ⁿ must vanish identically.
-    let xs = store.symbol(x)?;
-    let shifted = store.sub(xs, beta)?;
+    let v = store.symbol(&vars[k])?;
+    let shifted = store.sub(v, beta)?;
     let power = store.integer(n)?;
     let pow = store.pow(shifted, power)?;
     let model = store.mul(&[lead, pow])?;
-    let num = crate::core::parameters::mpoly::to_expression(store, &fr.num)?;
+    let num = crate::core::parameters::mpoly::to_expression(store, p)?;
     let diff = store.sub(num, model)?;
-    let Some(d) = fraction_of(store, diff, &vars)? else {
-        return Ok(None);
-    };
-    if !d.num.terms.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(beta))
+    let same = fraction_of(store, diff, vars)?.is_some_and(|d| d.num.terms.is_empty());
+    Ok(same.then_some(beta))
 }
 
-/// A letter an equation p = 0 fixes: the last one not yet solved in which p is linear with a numeric coefficient
-/// (ℓ = −r/c), or the one letter of a monomial (c·ℓᵏ = 0 gives ℓ = 0).
+/// One root of multiplicity n (Caravantes, Diaz-Toca and González-Vega, arXiv:2303.02780, Theorem 9): in a case whose
+/// conditions fix letters ([`solved_letters`]) and so turn f into aₙ(x − β)ⁿ exactly, the root is β = −aₙ₋₁/(n·aₙ)
+/// (Vieta's triple point b = a²/3, c = a³/27: T = a/3). The test is exact algebra after the substitution, so β holds
+/// on the whole case; `None` when no letter is fixed so or f is not such a power.
+fn perfect_power_root(
+    store: &mut ExpressionStore,
+    case: &ParamCase,
+    letters: &[String],
+    x: &str,
+    f: ExprId,
+) -> Res<Option<(ExprId, Vec<Condition>)>> {
+    let (env, conditions) = solved_letters(store, case, letters)?;
+    if env.is_empty() {
+        return Ok(None);
+    }
+    let g = store.substitute(f, &env)?;
+    let mut vars = letters.to_vec();
+    vars.push(x.to_string());
+    let Some(fr) = fraction_of(store, g, &vars)? else {
+        return Ok(None);
+    };
+    Ok(one_repeated_root(store, &fr.num, &vars, vars.len() - 1)?.map(|beta| (beta, conditions)))
+}
+
+/// A letter an equation p = 0 fixes, over the real numbers: the one letter of a monomial (c·ℓᵏ = 0 gives ℓ = 0); the
+/// last one not yet solved in which p is linear with a numeric coefficient (ℓ = −r/c) or a power of such a polynomial
+/// ((27c − a³)² = 0 gives c = a³/27: a discriminant is a square where its polynomial's roots all meet); or the only
+/// letter, where p has one real root and it is rational ((a³ − 27)² = 0 gives a = 3). For p ≥ 0 (`at_least_zero`), only
+/// a power or a root of even order with a negative leading coefficient: p is negative everywhere else. The last value
+/// tells whether it was read from a power or a root.
 fn solved_letter(
     store: &mut ExpressionStore,
-    p: &crate::core::parameters::mpoly::MPoly,
+    p: &MPoly,
     letters: &[String],
     env: &std::collections::BTreeMap<String, ExprId>,
-) -> Res<Option<(usize, ExprId)>> {
+    at_least_zero: bool,
+) -> Res<Option<(usize, ExprId, bool)>> {
     let used: Vec<usize> = (0..letters.len()).filter(|&i| degree_in(p, i) > 0).collect();
-    if p.terms.len() == 1 && used.len() == 1 && !env.contains_key(&letters[used[0]]) {
-        return Ok(Some((used[0], store.integer(0)?)));
+    if !at_least_zero && p.terms.len() == 1 && used.len() == 1 && !env.contains_key(&letters[used[0]]) {
+        return Ok(Some((used[0], store.integer(0)?, false)));
     }
     for i in (0..letters.len()).rev() {
-        if env.contains_key(&letters[i]) || degree_in(p, i) != 1 {
+        if at_least_zero || env.contains_key(&letters[i]) || degree_in(p, i) != 1 {
             continue;
         }
         let cs = coefficients_in(p, i);
@@ -685,9 +744,43 @@ fn solved_letter(
         let rest = crate::core::parameters::mpoly::to_expression(store, &cs[0])?;
         let minus = store.neg(rest)?;
         let w = store.number(c1)?;
-        return Ok(Some((i, store.div(minus, w)?)));
+        return Ok(Some((i, store.div(minus, w)?, false)));
+    }
+    for i in (0..letters.len()).rev() {
+        let n = degree_in(p, i);
+        if env.contains_key(&letters[i]) || n < 2 {
+            continue;
+        }
+        let cs = coefficients_in(p, i);
+        if !is_number(&cs[n as usize]) {
+            continue;
+        }
+        let nowhere_positive = n % 2 == 0 && constant_value(&mut store.ctx, &cs[n as usize])?.num.is_negative();
+        if at_least_zero && !nowhere_positive {
+            continue;
+        }
+        if let Some(value) = one_repeated_root(store, p, letters, i)? {
+            return Ok(Some((i, value, true)));
+        }
+        if used.len() == 1 {
+            let numbers = cs
+                .iter()
+                .map(|c| constant_value(&mut store.ctx, c))
+                .collect::<Res<Vec<_>>>()?;
+            if let [(only, times)] = real_roots(&mut store.ctx, &numbers)?.as_slice()
+                && only.poly.len() == 2
+                && (!at_least_zero || times % 2 == 0)
+            {
+                let q = rational(&mut store.ctx, -only.poly[0].clone(), only.poly[1].clone())?;
+                return Ok(Some((i, store.number(q)?, true)));
+            }
+        }
     }
     Ok(None)
+}
+
+fn is_number(p: &MPoly) -> bool {
+    p.terms.keys().all(|k| exps(k).iter().all(|&d| d == 0))
 }
 
 /// A case whose equations fix every letter at a number: its numbered roots evaluated there, kept when rational.
@@ -697,44 +790,14 @@ fn at_fixed_letters(
     letters: &[String],
     roots: &[Box<crate::core::representation::solution_set::RootValue>],
 ) -> Res<Option<ParamCase>> {
-    use crate::core::algebra::rational::rational;
     use crate::core::representation::solution_set::PointValue;
-    use std::collections::BTreeMap;
     let SolutionSet::Finite { variables, points } = &case.set else {
         return Ok(None);
     };
     if roots.is_empty() || roots.len() != points.len() {
         return Ok(None);
     }
-    let mut env = BTreeMap::new();
-    for c in &case.conditions {
-        if c.kind != ConditionKind::Equal {
-            continue;
-        }
-        let e = match c.other {
-            Some(o) => store.sub(c.expr, o)?,
-            None => c.expr,
-        };
-        let Some(f) = fraction_of(store, e, letters)? else {
-            continue;
-        };
-        let used: Vec<usize> = (0..letters.len()).filter(|&i| degree_in(&f.num, i) > 0).collect();
-        if used.len() == 1 && degree_in(&f.num, used[0]) == 1 {
-            let cs = coefficients_in(&f.num, used[0]);
-            if cs
-                .iter()
-                .all(|c| c.terms.keys().all(|k| exps(k).iter().all(|&x| x == 0)))
-            {
-                let c1 = constant_value(&mut store.ctx, &cs[1])?;
-                let c0 = constant_value(&mut store.ctx, &cs[0])?;
-                let v = store.number(c0)?;
-                let w = store.number(c1)?;
-                let q = store.div(v, w)?;
-                let value = store.neg(q)?;
-                env.insert(letters[used[0]].clone(), value);
-            }
-        }
-    }
+    let (env, conditions) = solved_letters(store, case, letters)?;
     if env.len() != letters.len() {
         return Ok(None);
     }
@@ -751,7 +814,7 @@ fn at_fixed_letters(
         out.push(vec![PointValue::Rational(q)]);
     }
     Ok(Some(ParamCase {
-        conditions: case.conditions.clone(),
+        conditions,
         set: SolutionSet::Finite {
             variables: variables.clone(),
             points: out,

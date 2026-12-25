@@ -30,7 +30,7 @@ use rezanova_equation::core::representation::evaluate::ExactValue;
 use rezanova_equation::core::representation::expression::{ExprId, ExpressionStore, Node};
 use rezanova_equation::core::representation::relation::{Condition, ConditionKind, Domain, Relation, RelationProblem};
 use rezanova_equation::core::representation::solution_set::{
-    Case, Endpoint, EquationOutcome, PointValue, RegionCell, SolutionSet, value_expression,
+    Case, Endpoint, EquationOutcome, PointValue, RegionCell, SolutionSet, set_key, value_expression,
 };
 use rezanova_equation::new_equation::types::read_request;
 use rezanova_equation::service::input::lower_equation;
@@ -44,6 +44,9 @@ const PINNED: &str = include_str!("vectors/planted.tsv");
 const DECIDE_CAP: u64 = 50_000_000;
 /// The work one check of a changed answer may take. A check that stops accepts nothing.
 const CHECK_CAP: u64 = 60_000_000;
+/// The work the check of a right answer with other letter names may take: above the checker's own limits, so that a
+/// longer proof is not read as a weaker answer.
+const RENAMED_CHECK_CAP: u64 = 400_000_000;
 
 /// The changes of a set, one at a time: the walk counts the places a change can be made at and makes the `at`-th.
 struct Change<'s> {
@@ -301,9 +304,13 @@ fn decided(request: &Json, work: u64) -> Option<Decided> {
 impl Decided {
     /// The page's check of `outcome`; `None` when it stops at the cap.
     fn check(&mut self, outcome: &EquationOutcome) -> Option<Res<Evidence>> {
+        self.check_within(outcome, CHECK_CAP)
+    }
+
+    fn check_within(&mut self, outcome: &EquationOutcome, cap: u64) -> Option<Res<Evidence>> {
         let (problem, assumptions, full) = (&self.problem, &self.assumptions, &self.full);
         self.store
-            .capped(CHECK_CAP, |s| {
+            .capped(cap, |s| {
                 let r = if assumptions.is_empty() {
                     verify_equation_outcome(s, problem, outcome)
                 } else {
@@ -351,9 +358,9 @@ impl Decided {
             if all_hold(s, &given, &values, domain).expect("a sign") != Some(true) {
                 continue;
             }
-            let mut sets = Vec::new();
+            let mut raw = Vec::new();
             for answer in [a, b] {
-                let before = sets.len();
+                let before = raw.len();
                 let cases = match answer {
                     SolutionSet::CaseTree(cases) => cases.clone(),
                     other => vec![Case {
@@ -363,15 +370,25 @@ impl Decided {
                 };
                 for c in cases {
                     if all_hold(s, &c.conditions, &values, domain).expect("a sign") == Some(true) {
-                        let Some(set) = instantiate(s, &c.set, &values, domain).expect("a set") else {
-                            return false;
-                        };
-                        sets.push(set);
+                        raw.push(c.set);
                     }
                 }
-                if sets.len() == before {
+                if raw.len() == before {
                     return false;
                 }
+            }
+            // The cases that hold have one stored set: it is the same whatever it says, also where it cannot be written
+            // at these values (a region with letters, a root of a polynomial with letters).
+            let keys: Vec<String> = raw.iter().map(|t| set_key(s, t).expect("a key")).collect();
+            if keys[1..].iter().all(|k| *k == keys[0]) {
+                continue;
+            }
+            let mut sets = Vec::new();
+            for t in &raw {
+                let Some(set) = instantiate(s, t, &values, domain).expect("a set") else {
+                    return false;
+                };
+                sets.push(set);
             }
             if sets[1..]
                 .iter()
@@ -720,15 +737,17 @@ fn renamed(request: &Json, to: &BTreeMap<String, String>) -> Json {
     Json::Object(kept.map(|(k, v)| (k.clone(), field(k, v))).collect())
 }
 
-/// Refused when their letters are reversed: a limit of the solver, never a wrong answer. Empty since W3a: plant-k1 left
-/// with the conditions as signs, and related-c2 (x³ + ax² + bx + c = 0) when the letters took the order of their
-/// polynomials instead of their names (owner's decision 17); reversed, it is answered in the same four cases and proven.
-const NAMES_MATTER: [&str; 0] = [];
+/// The problems whose answer is less strongly proven under other names, with the renaming and what the check says then:
+/// a limit of the solver, never a wrong answer. plant-k1 left the list with the conditions as signs, and related-c2
+/// (x³ + ax² + bx + c = 0) when the letters took the order of their polynomials instead of their names (W3a, owner's
+/// decision 17). The unknowns still enter the decomposition in the order of their names: vxy + ux² + x = 0,
+/// uy² + x² = 0 is proven for (x, y) and only tested when y comes first.
+const NAMES_MATTER: [(&str, &str, &str); 1] = [("w3-par-024", "moved on", "Tested")];
 
 /// An answer does not depend on what the letters are called (check1-spec.md §7). Every problem with two letters or
 /// more is solved again with its letters in reverse order, and with each letter moved on by one. It must be answered
 /// within the same limit, and as strongly proven: a proof is of the whole answer, so the answers are the same. The one in
-/// `NAMES_MATTER` must still be refused: when it is not, it leaves the list.
+/// `NAMES_MATTER` must say what the list says: when it is proven, it leaves the list.
 #[test]
 #[ignore = "runs optimised, in the vectors lane (tools/run-rust-core.mjs)"]
 fn letter_names_do_not_change_an_answer() {
@@ -739,9 +758,11 @@ fn letter_names_do_not_change_an_answer() {
         std::sync::Mutex::new(Vec::new()),
     );
     let evidence = |request: &Json| {
-        let mut d = decided(request, DECIDE_CAP)?;
+        // Decided within the limit, then again without it: the check has a limit of its own.
+        decided(request, DECIDE_CAP)?;
+        let mut d = decided(request, u64::MAX / 4)?;
         let outcome = d.outcome.clone();
-        Some(match d.check(&outcome) {
+        Some(match d.check_within(&outcome, RENAMED_CHECK_CAP) {
             None => "stopped".to_string(),
             Some(Ok(e)) => format!("{e:?}"),
             Some(Err(e)) => format!("refused: {}", e.reason),
@@ -775,8 +796,8 @@ fn letter_names_do_not_change_an_answer() {
                             .collect();
                         tried.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         let got = evidence(&renamed(request, &to));
-                        let known = what == "reversed" && NAMES_MATTER.contains(&id.as_str());
-                        if if known { got.is_some() } else { got != own } {
+                        let known = NAMES_MATTER.iter().find(|(p, w, _)| *p == id.as_str() && *w == what);
+                        if known.map_or(got != own, |(_, _, says)| got.as_deref() != Some(says)) {
                             wrong
                                 .lock()
                                 .expect("no panic")

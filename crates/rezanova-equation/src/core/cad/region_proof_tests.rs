@@ -14,8 +14,8 @@ use crate::core::decide::{decide_equation, verify_equation_outcome};
 use crate::core::evidence::Evidence;
 use crate::core::execution::Code;
 use crate::core::representation::expression::ExpressionStore;
-use crate::core::representation::relation::{Domain, RelationProblem};
-use crate::core::representation::solution_set::{Endpoint, EquationOutcome, PointValue, RootValue, SolutionSet};
+use crate::core::representation::relation::{Condition, ConditionKind, Domain, RelationProblem};
+use crate::core::representation::solution_set::{Case, Endpoint, EquationOutcome, PointValue, RootValue, SolutionSet};
 use crate::core::test_support::{problem_in, read, store};
 
 fn solved(json: &str, targets: &[&str]) -> (ExpressionStore, RelationProblem, EquationOutcome) {
@@ -263,5 +263,58 @@ fn a_single_point_beside_curves_needs_no_polynomials() {
         let e = prove(&mut s, &problem, &SolutionSet::Union(more)).unwrap_err();
         assert_eq!(e.code, Code::VerificationFailed, "{text}: {}", e.reason);
         assert_eq!(s.ctx.refutation(), Some(text));
+    }
+}
+
+/// x³ − ax² + bx − 1 = 0 has the triple root 1 at a = b = 3: a case that fixes every letter and has one solution is one
+/// point, and is tested at its cell without its polynomials. With them the proof took over 3 billion units of work. The
+/// value 2 there, the same case at other letters, and one more case at a point where another answer holds are refused.
+#[test]
+fn a_case_that_fixes_every_letter_needs_no_polynomials() {
+    let json = r#"["Equal",["Add",["Power","x",3],["Multiply",-1,"a",["Power","x",2]],["Multiply","b","x"],-1],0]"#;
+    let (mut s, problem, outcome) = solved(json, &["x"]);
+    let EquationOutcome::Solved { set, .. } = &outcome else {
+        panic!("{json} has solutions");
+    };
+    let SolutionSet::CaseTree(cases) = set else {
+        panic!("cases on the letters");
+    };
+    let before = s.ctx.usage().0;
+    assert!(prove(&mut s, &problem, set).unwrap());
+    assert!(s.ctx.usage().0 - before < 150_000_000);
+    let one = |c: &Case| matches!(&c.set, SolutionSet::Finite { points, .. } if matches!(points[..], [ref p] if matches!(p[0], PointValue::Rational(_))));
+    let at = cases.iter().position(one).expect("the case a = b = 3");
+    let value = |s: &mut ExpressionStore, n: i64| SolutionSet::Finite {
+        variables: vec!["x".to_string()],
+        points: vec![vec![PointValue::Rational(
+            rational(&mut s.ctx, BigInt::from(n), BigInt::ONE).unwrap(),
+        )]],
+    };
+    let fixed = |s: &mut ExpressionStore, a: i64, b: i64| -> Vec<Condition> {
+        [("a", a), ("b", b)]
+            .into_iter()
+            .map(|(l, n)| {
+                let (l, n) = (s.symbol(l).unwrap(), s.integer(n).unwrap());
+                Condition::binary(ConditionKind::Equal, l, n)
+            })
+            .collect()
+    };
+    let mut wrong = Vec::new();
+    let mut other_value = cases.clone();
+    other_value[at].set = value(&mut s, 2);
+    wrong.push(other_value);
+    let mut other_letters = cases.clone();
+    other_letters[at].conditions = fixed(&mut s, 4, 3);
+    wrong.push(other_letters);
+    // a = 0, b = 1 has one root, and it is not 1.
+    let mut one_more = cases.clone();
+    one_more.push(Case {
+        conditions: fixed(&mut s, 0, 1),
+        set: value(&mut s, 1),
+    });
+    wrong.push(one_more);
+    for cases in wrong {
+        let e = prove(&mut s, &problem, &SolutionSet::CaseTree(cases)).unwrap_err();
+        assert_eq!(e.code, Code::VerificationFailed, "{}", e.reason);
     }
 }

@@ -1069,6 +1069,39 @@ fn vieta_system_by_the_roots_of_one_cubic() {
     assert_eq!(at(0, 1, 0), "{}", "{text}");
 }
 
+/// A case whose equations are powers still gives its values: where every root meets, the discriminant is a square in
+/// the letters. x³ − ax² + bx − c = 0 has the root a/3 where b = a²/3 and (27c − a³)² = 0, and x³ − ax² + bx − 1 = 0
+/// the root 1 where b = a²/3 and (a³ − 27)² = 0; both were shown as "the smallest real root of …" (found while the
+/// benchmark was written).
+#[test]
+fn a_triple_root_is_a_value_in_one_unknown_too() {
+    for (last, at, want) in [
+        (r#""c""#, [("a", 3), ("b", 3), ("c", 1)], "{1}"),
+        ("1", [("a", 3), ("b", 3), ("c", 0)], "{1}"),
+    ] {
+        let json = format!(
+            r#"["Equal",["Add",["Power","x",3],["Negate",["Multiply","a",["Power","x",2]]],["Multiply","b","x"],["Negate",{last}]],0]"#
+        );
+        let mut r = setup_with(store(), &json, &["x"], Domain::Real);
+        let o = r.outcome.clone();
+        assert_eq!(r.verify(&o).unwrap(), Evidence::Proven);
+        let text = r.text();
+        let EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            ..
+        } = &r.outcome
+        else {
+            panic!("not a case tree: {text}");
+        };
+        let values = cases.iter().filter(|c| {
+            matches!(&c.set, SolutionSet::Finite { points, .. }
+                if points.len() == 1 && !matches!(points[0][0], PointValue::Root(_)))
+        });
+        assert_eq!(values.count(), 1, "{text}");
+        assert_eq!(r.at(&at), want, "{text}");
+    }
+}
+
 /// The names of the letters do not decide (W3a, owner's decision 17). x³ + ax² + bx + c = 0, and the same problem with
 /// its letters reversed (a³ + xa² + ca + b = 0 for a), were answered and refused, then answered and only tested: the
 /// decomposition took the letters alphabetically, and in the order b, c, x the leading coefficient −4b split at b = 0.

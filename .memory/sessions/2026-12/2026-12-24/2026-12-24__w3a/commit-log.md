@@ -27,4 +27,5 @@ Branch `claude/w3a`, from `claude/w3-planning` at `30a998fc` (which holds `main`
 - W3a task 3, fourth part: the letter order from the polynomials (decision 17), answers without clutter (`a4bb2d0f`)
 - W3a task 3, fifth part: the multiplicity guard as a Vieta proof, hidden linear equations (decision 13), numbered roots deferred (decision 23); a save at the owner's request, before this part's replay (`908ab3d4`)
 - W3a task 3, sixth part: Brown's derivatives where no letter order's signs tell two answers apart (decision 24), long answers kept (25), the outer power and five problems without letters to W3b (26–27), the owner's two papers on constants read (`30ed5b45`)
-- W3a task 4: constants beside letters (this commit; claude-opus-5-5, claude-fable-5-2 and claude-opus-5-6 served, times in `task1.md`)
+- W3a task 4: constants beside letters (`0c26aac6`; claude-opus-5-5, claude-fable-5-2 and claude-opus-5-6 served, times in `task1.md`)
+- W3a task 5, first part: 26 benchmark problems worked out by hand, triple roots as values and one name per root, single points of a case in the checker, the Guide, and the list for the owner's approval (this commit; claude-opus-5-6 served)

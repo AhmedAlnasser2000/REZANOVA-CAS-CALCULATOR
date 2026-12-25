@@ -9,6 +9,8 @@
 - recorded_by_agent_family: opus-5.5
 - attribution_basis: live
 
+**The list for the owner's approval is `approval-list.md` (task 5), measured on the finished code. This file is the working record behind it.**
+
 State after task 3's second part (2026-12-25), measured with `REZANOVA_RESPONSE_REPORT` on the vectors lane. Nothing is re-recorded until the owner approves this list (it grows with tasks 4 and 5).
 
 - **Responses:** 5,695 recorded; 5,651 exact, 2 by meaning (L1257 and its page copy, as before), 42 differ: 21 entries below and their page copies.

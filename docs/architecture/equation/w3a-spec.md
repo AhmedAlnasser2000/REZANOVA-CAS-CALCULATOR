@@ -86,6 +86,13 @@ Of 32 systems with letters, 5 are answered. Of 16 problems with π or √2 besid
 27. **Five refused problems without letters go to W3b** ("W3b (Recommended)"): |x| + |y| = 1; |x| + |y| ≤ 1; x³ + y³ = 3xy; eˣ + eʸ = 3 with eˣ − eʸ = 1; log₂x + log₂(x − 2) = 3. Four need the functions W3b works on; x³ + y³ = 3xy is measured there.
 28. **Nothing deferred comes forward into W3a** ("None (Recommended)"): the checker by cases stays in W3d (decision 18), "or" inside a case and the per-case tidy in W5 (decisions 20 and 22).
 
+Decided after task 4 (2026-12-25, in plan mode; the plan of task 5 is approved with them):
+
+29. **Formulas with the unknown under a root go to W3b** ("W3b (Recommended)"): T = 2π√(L/g) for g, f = 1/(2π√(LC)) for C, and A = πr√(r² + h²) for h. They are refused with letters alone too, and W3b must answer them by name. Not chosen: the simplest shape, one root around a fraction or polynomial, before task 5.
+30. **Constants in systems without letters go to W3b** ("W3b"): x² + y² = π² with x + y = 1, and x² + y² ≤ π. They join the five problems of decision 27. Not chosen: letting task 4's route take them now.
+31. **A slow problem keeps its answer** ("Keep the answer (Recommended)"): (z + a)/(z + b) + (z + c)/(z + d) = e, with e as Euler's number, is shown as not checked, with the reason. Not chosen: withdrawing such an answer.
+32. **The pull request is opened once the owner has approved the list of changed answers and all checks pass** ("Open it after I approve (Recommended)"). The owner merges it.
+
 ## 3. What you will see
 
 | Problem | Today | After |
@@ -158,6 +165,9 @@ One pull request, pushed after each task. **Every new method below runs only whe
 **Values** (handoff A4, with Gemini's corrections):
 - **On a boundary,** where roots meet, subresultants of f and f′ give their multiplicities (Yun's decomposition). A class with one root gets a rational value (x = −3b/(2a)); a class of degree 2 gets the quadratic formula.
   - As built: where the first nonzero principal subresultant coefficient is that of S₁, the double root is −c₀/c₁ of S₁ = c₁x + c₀; one root of multiplicity n is −aₙ₋₁/(n·aₙ) when the case's equations, put into f, make it aₙ(x − β)ⁿ exactly (Vieta's triple point: T = a/3); a case whose equations fix every letter at a number gets its roots evaluated there (Caravantes, Diaz-Toca and González-Vega, arXiv:2303.02780, §2–3; `literature/root-classification.md`). The double root from S₁ is used only where the case's conditions imply that f's discriminant is 0 and c₁ ≠ 0 (fault found 2026-12-25: x³ − 3x + a = 0 ∧ x > b in the order (b, a) has the boundary b³ − 3b + a = 0, where the roots stay distinct; the formula put there was refuted by the checker).
+  - As built with Task 5 (2026-12-25, `solved_letters` in `cad/conditions.rs`): the equations of a case are also solved where one is a power, and where a condition p ≥ 0 can only be p = 0. At a triple point the discriminant is a square in the letters (with b = a²/3 it is −27(c − a³/27)²), so x³ − ax² + bx − c = 0 showed "the smallest real root" at b = a²/3, c = a³/27 instead of a/3, and x³ − ax² + bx − 1 = 0 at a = b = 3 instead of 1. The case then states the letters it fixes. Found while the benchmark's answers were written by hand.
+  - With it (`cad/prove_region.rs`): a case that fixes every letter and has one solution is one point, and its proof needs no polynomials of its own, as for the single points of a system. With them the proof for x³ − ax² + bx − 1 took over 3 billion units of work; without them the whole answer takes under 150 million. A wrong value, wrong letters and an extra point are refused (`a_case_that_fixes_every_letter_needs_no_polynomials`).
+- **Names of roots** (as built with Task 5, `result.rs`): the coordinates of a point share one name per root, whichever unknown takes it. Vieta's system shows its six orders of r₁, r₂, r₃; it had nine names for the three roots.
 - **Away from boundaries,** a value is taken from the equation whose leading coefficient vanishes on the fewest cells. If 1 lies in the ideal of the leading coefficients, the value needs no denominator.
 - **Two neighbouring cases are joined** only when both directions hold (§4, rule 3).
 
