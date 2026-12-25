@@ -45,8 +45,9 @@ use crate::core::representation::solution_set::{
     Endpoint, PointValue, RegionCell, SolutionSet, set_key, value_expression as point_expression,
 };
 
-/// The work one proof may take, before the answer is tested instead. x³ + ax² + bx + c = 0 takes 3 million.
-const PROOF_CAP: u64 = 40_000_000;
+/// The work one proof may take, before the answer is tested instead. x³ + ax² + bx + c = 0 takes 3 million; the four
+/// cases of x³ − ax² + bx − 1 take between 80 and 150 million (owner's choice, 2026-12-25).
+const PROOF_CAP: u64 = 150_000_000;
 
 /// One end of a claimed cell.
 struct End {

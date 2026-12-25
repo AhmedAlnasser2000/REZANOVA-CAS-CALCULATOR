@@ -56,6 +56,14 @@ Of 32 systems with letters, 5 are answered. Of 16 problems with π or √2 besid
 13. **Hidden linear equations from a certified Gröbner basis are built now** ("Build it now"), on the refusal path only.
 14. **The outer-power step keeps today's bounds** ("Keep refusal (Recommended)"): u(x)ⁿ = b pairs the cases of u = w with those of u = −w without removing pairs that contradict each other, so with sign conditions on two letters ((z⁴ + z + 1)/(z − m))² = b took 54 s and its check stopped at the work limit. Its inner problems keep today's bounds, and that problem keeps its typed refusal; pairing with pruning is left for a later gate.
 15. **Stored forms without clutter** (owner, 2026-12-25): every condition W3a writes is multiplied out, with no −(…) around a sum and no extra parentheses; the shared tidy step that put a case's own equations into its other conditions is fixed the same way ("Take the fix (Recommended)"), which flips how 7 answered problems store one equation (0 = X → X = 0) with their text unchanged.
+16. **A proof may take 150 million units of work** (was 40 million; "Raise to 150M (Recommended)"). The four cases of x³ − ax² + bx − 1, answered by the root-counting polynomials where today's bounds refuse, are then proven (they take between 80 and 150 million); z⁴ + z + 1 = b⁴ and Vieta's system stay tested. A check that fails runs up to about 4× longer before it stops. Not chosen: 400 million (also proves z⁴ + z + 1 = b⁴, a recorded answer, with a failed check up to 10× longer: Vieta's took about 25 s) and keeping 40 million.
+
+**Added on 2026-12-25, after Gemini's review of the progress handoff** (`w3a-progress-handoff.md`; evaluation in the dossier's `review-evaluation.md`):
+
+17. **The order of the letters comes from the polynomials, not the names** ("2. Checker + new problems (Recommended)"): the checker always, and the solver on the problems W3a newly answers (refused before). Answers given before W3a keep their recorded form (decision 10). Not chosen: the checker only (the reversed x³ + ax² + bx + c would keep 5 cases instead of 4), and every route (many recorded answers would change shape). Whatever rule ranks the orders, a tie must not be broken by the names: an equal exponent signature does not make two letters interchangeable (a²b + c²).
+18. **The checker rebuilt by cases waits for W3d** ("Later, in W3d (Recommended)"): a partition check in the letters, each case proved on its own with its equations substituted, and the reduction certificates for Vieta's system and the four tested two-unknown systems.
+19. **The letter-name test stays strict** ("Keep strict (Recommended)"): the same checker result when the letters are renamed. If the letter order of decision 17 leaves a problem tested where the original is proven, the measurement comes back to the owner before anything changes.
+20. **One case per answer, with "or" inside its condition, waits for W5** ("Later, with W5 (Recommended)"); the answer document stays unchanged in W3a.
 
 ## 3. What you will see
 
@@ -122,6 +130,7 @@ One pull request, pushed after each task. **Every new method below runs only whe
    - root-counting polynomials: the signs that give the number of real roots, from the subresultants of a polynomial and its derivative (Yang and Xia 2005);
    - a numbered root as a bound ("b > the largest root of … in b"), which always works.
 5. **Every candidate outside the decomposition is added to it** (§4, rule 4).
+   - As built (2026-12-25): the root-counting polynomials are the leading coefficients of the subresultants S_{d−2}, …, S₁ of f and f′, for each atom f of degree d ≥ 3 in the unknown. They join the candidates only where the decomposition's own polynomials cannot tell two answers apart and today's bounds refuse (decision 10); the decomposition is then rebuilt with them beside its own, every cell lifted. x³ − ax² + bx − 1 needs a² − 3b, which its decomposition does not hold: it is answered in four cases and proven (decision 16).
 6. **Display:** a sign condition linear in one letter is written as a bound on that letter (b < a²/4, as today).
 
 **Values** (handoff A4, with Gemini's corrections):

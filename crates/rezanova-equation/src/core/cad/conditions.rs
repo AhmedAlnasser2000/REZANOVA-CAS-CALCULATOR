@@ -19,11 +19,11 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::rational;
 use crate::core::algebra::recursive::RPoly;
-use crate::core::cad::decompose::{CadCell, Decomposition};
+use crate::core::cad::decompose::{CadCell, CadProblem, Decomposition};
 use crate::core::cad::fiber::sign_at;
 use crate::core::cad::recursive::to_expression;
 use crate::core::cad::region::{Desc, piece_holding, tower_below};
-use crate::core::execution::Res;
+use crate::core::execution::{Ctx, Res};
 use crate::core::parameters::cells::ParamCase;
 use crate::core::parameters::mpoly::{coefficients_in, constant_value, degree_in, exps, fraction_of};
 use crate::core::representation::evaluate::ExactValue;
@@ -260,6 +260,36 @@ pub fn sign_cases(
         }
     }
     Ok(Some(cases))
+}
+
+/// The root-counting polynomials of the problem's atoms in the last variable (design §5, Task 3 candidates): for an
+/// atom f of degree d ≥ 3 there, the leading coefficients of the subresultants S_{d−2}, …, S₁ of f and f′, whose signs
+/// with the discriminant's give the number of distinct real roots and where they meet (Yang, Hou and Zeng's
+/// discriminant sequence; González-Vega et al.'s Sturm–Habicht sequence; `literature/root-classification.md`). Each is
+/// returned at level n, free of the last variable, for
+/// [`decompose_beside_in_full`](crate::core::cad::decompose::decompose_beside_in_full).
+pub fn root_counting(ctx: &mut Ctx, problem: &CadProblem) -> Res<Vec<RPoly>> {
+    use crate::core::algebra::recursive::{degree, derivative, lc, subresultant_prs};
+    let n = problem.n;
+    let mut out: Vec<RPoly> = Vec::new();
+    for atom in &problem.atoms {
+        let f = &atom.poly;
+        let d = degree(f);
+        if d < 3 {
+            continue;
+        }
+        let df = derivative(ctx, f, n)?;
+        for s in subresultant_prs(ctx, f, &df, n)? {
+            let k = degree(&s);
+            if (1..=d - 2).contains(&k) {
+                let c = RPoly::List(vec![lc(&s)]);
+                if !out.contains(&c) {
+                    out.push(c);
+                }
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// Whether the signs of the kept candidates tell every two cells of different groups apart.

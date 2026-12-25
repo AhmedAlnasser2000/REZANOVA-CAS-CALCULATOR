@@ -10,13 +10,14 @@
 use rezanova_bigint::BigInt;
 
 use crate::core::cad::atoms::cad_problem;
-use crate::core::cad::conditions::{LetterWalk, boundary_values, letter_cells, sign_cases};
-use crate::core::cad::decompose::decompose;
+use crate::core::cad::conditions::{LetterWalk, boundary_values, letter_cells, root_counting, sign_cases};
+use crate::core::cad::decompose::{Beside, CadProblem, decompose, decompose_beside_in_full};
 use crate::core::cad::region::{Bound, Desc, Piece, cells, describe_decomposition};
 use crate::core::execution::Res;
 use crate::core::parameters::cells::ParamCase;
 use crate::core::parameters::solve::case_outcome;
 use crate::core::parameters::tree::SEMIALGEBRAIC;
+use crate::core::representation::evaluate::ExactValue;
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain, RelationProblem, condition_key};
 use crate::core::representation::solution_set::{
@@ -257,6 +258,54 @@ impl Walk<'_> {
     }
 }
 
+/// Cases with sign conditions: values where roots meet, opposite cases joined, the outcome.
+fn signed_outcome(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    cases: Vec<ParamCase>,
+) -> Res<EquationOutcome> {
+    let cases = if problem.targets.len() == 1 {
+        boundary_values(store, cases, &problem.parameters, &problem.targets[0])?
+    } else {
+        cases
+    };
+    let joined = join_opposites(store, cases)?;
+    case_outcome(store, problem, &joined)
+}
+
+/// Sign conditions with the root-counting polynomials of the problem's atoms beside the decomposition's own, on the
+/// decomposition refined by them; `None` when there are none or the signs still cannot tell two answers apart.
+fn by_root_counting(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    p: &CadProblem,
+    names: &[String],
+) -> Res<Option<EquationOutcome>> {
+    let params = &problem.parameters;
+    let extra = root_counting(&mut store.ctx, p)?;
+    if extra.is_empty() {
+        return Ok(None);
+    }
+    let settled = |_: &mut ExpressionStore, _: &[ExactValue]| -> Res<bool> { Ok(true) };
+    let beside = Beside {
+        polys: &extra,
+        settled: &settled,
+    };
+    let g = decompose_beside_in_full(store, p, &beside)?;
+    let g_desc = describe_decomposition(store, &g, names, params.len())?;
+    let walk = LetterWalk { names, p: params.len() };
+    let targets = &problem.targets;
+    let mut answer = |desc: &Desc| target_set(desc, targets);
+    let mut cells = Vec::new();
+    if letter_cells(store, &walk, (&g.root, &[]), &g_desc, &mut answer, &mut cells)?.is_none() {
+        return Ok(None);
+    }
+    match sign_cases(store, &g, params, cells)? {
+        Some(cases) => Ok(Some(signed_outcome(store, problem, cases)?)),
+        None => Ok(None),
+    }
+}
+
 /// Parameters through the decomposition (`decideParametersByCad`).
 pub fn decide_parameters_by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
     by_cad(store, problem).or_else(resource_outcome)
@@ -295,13 +344,7 @@ fn by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
             full = Some(f);
         }
         if lined && let Some(cases) = sign_cases(store, full.as_ref().unwrap_or(&d), params, cells)? {
-            let cases = if targets.len() == 1 {
-                boundary_values(store, cases, params, &targets[0])?
-            } else {
-                cases
-            };
-            let joined = join_opposites(store, cases)?;
-            return case_outcome(store, problem, &joined);
+            return signed_outcome(store, problem, cases);
         }
     }
     let mut w = Walk {
@@ -310,6 +353,14 @@ fn by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
         cases: Vec::new(),
     };
     if w.walk(store, &desc, 0, &[])?.is_err() {
+        // Where today's bounds refuse, the root-counting polynomials join the candidates of the conditions, and the
+        // decomposition is refined with them (design §5, Task 3, candidates and closure; decision 10: only here).
+        if params.len() >= 2
+            && store.bounds_only == 0
+            && let Some(outcome) = by_root_counting(store, problem, &p, &names)?
+        {
+            return Ok(outcome);
+        }
         return Ok(EquationOutcome::IncompleteImplementation(format!(
             "{SEMIALGEBRAIC}: a parameter case bounded by a root of degree ≥ 3 in the other parameters"
         )));

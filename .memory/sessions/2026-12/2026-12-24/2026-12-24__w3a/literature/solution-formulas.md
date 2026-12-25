@@ -1,5 +1,7 @@
 # Solution formulas from a CAD in the letters: when do signs suffice, when is a root bound needed?
 
+> **Correction (2026-12-25, after Gemini's review; checked by claude / claude-opus-5-5 / opus-5.5):** this note says ∀x (x⁴ − x² + ax + b ≥ 0) needs a numbered root with two letters. That holds only without root-counting polynomials. With L = 2 − 8b − 9a² (lc(S₁) = −4L) and Lazard's trailing coefficient b among the candidates, the answer is b ≥ 0 ∧ Δ ≥ 0 ∧ L ≤ 0: it follows from Hong's published answer for x⁴ + px² + qx + r at p = −1, and agrees with the exact answer at 549 points. A problem that truly needs a numbered root (or derivatives) is x³ − 3x + a = 0 ∧ x > b: (−27/16, −3/8) and (−3/4, −5/2) agree in the signs of 4 − a², b³ − 3b + a, a and b, and have 1 and 3 solutions. See `../review-evaluation.md`.
+
 Researcher's notes, 2026-12-25. Research only; no repository file was changed.
 
 ## Status tags used below

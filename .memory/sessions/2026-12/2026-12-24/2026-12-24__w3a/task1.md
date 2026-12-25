@@ -101,3 +101,19 @@ Recorded by claude / claude-opus-5-5 / opus-5.5 (live), 2026-12-25.
 - **Recorded answers after this part:** 5,651 exact, 2 by meaning, 42 differ (21 entries and their page copies); routes all as recorded. The list with every before and now: `recorded-changes.md`. Every changed answer is proven; none carries a wrapped minus.
 - **Checks:** unit tests 561 passed; group A unchanged from the first part (24 proven, 4 tested, 3 refused); H1–H4 proven; x³ − ax² + bx − 1, ((z⁴ + z + 1)/(z − m))² = b and ((z³ + z + 1)/(z − m))³ = b keep their refusals.
 - **Open, for the next parts:** root-counting candidates with closure (x³ − ax² + bx − 1 needs a² − 3b, outside the decomposition), the numbered-root condition (design decisions 12, §6), the hidden linear equations (decision 13), Vieta's proof cap.
+
+## Task 3, third part: root-counting polynomials where today's bounds refuse, and the proof's limit
+
+Recorded by claude / claude-opus-5-5 / opus-5.5 (live), 2026-12-25.
+
+- **Root-counting polynomials** (design §5, Task 3, candidates and closure; `cad/conditions.rs`, `root_counting`; `cad/cases.rs`, `by_root_counting`):
+  - for each atom f of degree d ≥ 3 in the unknown, they are the leading coefficients of the subresultants S_{d−2}, …, S₁ of f and f′;
+  - they are added beside the decomposition's own polynomials, and the decomposition is rebuilt with every cell lifted (`decompose_beside_in_full`);
+  - used only where the decomposition's own polynomials cannot tell two answers apart **and** today's bounds refuse (decision 10).
+  - x³ − ax² + bx − 1, refused before, is answered in four cases (needs a² − 3b). Values checked at six points, and kept as a test (`a_triple_point_inside_a_merged_region_is_a_cell_of_its_own`).
+- **The proof's work cap: 40 → 150 million** (owner's decision 16, "Raise to 150M (Recommended)"). The cubic above is proven (it takes between 80 and 150 million); z⁴ + z + 1 = b⁴ and Vieta's system stay tested.
+- **Recorded answers:** replay identical to the second part (5,651 exact, 2 by meaning, the same 42 differing entries); routes all as recorded. The pinned work total of `response_outputs_are_the_same_everywhere` is now 91,525,396,013 units and 1,391,472,730 words (pinned 90,866,907,188 and 1,275,316,529); it is re-pinned with the owner's list. Benchmark grades and planted counts: the same as the second part.
+- **The letter-name test fails on one problem,** awaiting decision 17's build. related-c2 (x³ + ax² + bx + c = 0) with its letters reversed was refused, and so was on the list of known exceptions; root counting now answers it correctly (5 cases), but only as tested, at 150 and at 400 million. The original is proven in about 3 million. The cause is the alphabetical order of the letters (Gemini's review, checked: in the order b, c, x the leading coefficient −4b adds the split b = 0, and disc_b(D′) = 16(x² − 3c)³). The test's harness also stops with a panic instead of a stop when a check runs past its shared budget of 50 million; left as it is until decision 17 is built.
+- **Gemini's review** of the progress handoff: kept word for word (`gemini-review.md`), its claims checked by running the solver and by exact algebra (`review-evaluation.md`), its citations checked by a researcher (`literature/gemini-citations.md`). Of its four "critical bugs", none reproduces on our solver; one (multiplicities read at a point in the symmetric step) is valid in principle and gets a guard. Its correction to our solution-formulas note is right. New finding from its problem 2: cluttered values on W3a's new system route.
+- **Checks:** unit tests 561 passed; Clippy and fmt clean; tidy and unfold suites pass; vectors as above.
+- **Next:** decision 17 (letter order from the polynomials), the guard for multiplicities, tidy values of problem 2, then the numbered-root condition (decision 12) with x³ − 3x + a = 0 ∧ x > b, and the hidden linear equations in a block order.

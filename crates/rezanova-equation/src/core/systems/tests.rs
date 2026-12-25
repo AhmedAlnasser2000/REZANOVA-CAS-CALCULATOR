@@ -1005,16 +1005,33 @@ fn conditions_on_two_letters_are_signs_and_letter_names_do_not_decide() {
 
 /// A cell of the letters inside a merged region is a cell of its own (W3a task 3). For x³ − ax² + bx − 1 the region
 /// with one real root covers a = b = 3, where the cubic is (x − 1)³ and the discriminant vanishes; the walk once read
-/// the cells of a neighbouring stack there and missed it, and the answer's boundary case failed its check. Whatever
-/// the route answers, the checker proves it.
+/// the cells of a neighbouring stack there and missed it, and the answer's boundary case failed its check. Today's
+/// bounds refuse this cubic; the root-counting polynomials (the subresultants of f and f′) answer it in four cases, and
+/// the checker proves them within its work cap of 150 million (owner's choice, 2026-12-25).
 #[test]
 fn a_triple_point_inside_a_merged_region_is_a_cell_of_its_own() {
     let json =
         r#"["Equal",["Add",["Power","x",3],["Negate",["Multiply","a",["Power","x",2]]],["Multiply","b","x"],-1],0]"#;
     let mut r = setup_with(store(), json, &["x"], Domain::Real);
-    let evidence = verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap();
-    let text = describe(&mut r.s, &r.outcome);
+    let o = r.outcome.clone();
+    let evidence = r.verify(&o).unwrap();
+    let text = r.text();
     assert_eq!(evidence, Evidence::Proven, "{text}");
+    let EquationOutcome::Solved {
+        set: SolutionSet::CaseTree(cases),
+        ..
+    } = &r.outcome
+    else {
+        panic!("not a case tree: {text}");
+    };
+    assert_eq!(cases.len(), 4, "{text}");
+    let mut at = |a: i64, b: i64| r.at(&[("a", a), ("b", b)]);
+    assert_eq!(at(3, 3), "{1}", "{text}");
+    assert_eq!(at(0, 0), "{1}", "{text}");
+    assert_eq!(at(1, 1), "{1}", "{text}");
+    assert_eq!(at(-1, -1), "{-1, 1}", "{text}");
+    assert_eq!(at(5, 5), "{≈0.267949, 1, ≈3.732051}", "{text}");
+    assert_eq!(at(0, -3), "{≈-1.532089, ≈-0.347296, ≈1.879385}", "{text}");
 }
 
 /// W3a tasks 2 and 3: Vieta's system x + y + z = a, xy + yz + zx = b, xyz = c. Its unknowns are the roots of
