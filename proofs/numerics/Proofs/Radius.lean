@@ -21,9 +21,12 @@ namespace Radii
 /-- The number a radius stands for. -/
 def val (r : radius.Radius) : ℚ := (r.mant.val : ℚ) * 2^r.exp.val
 
-/-- A radius our crate can make: 0·2^0, or 30 bits, with an exponent in range. -/
+/-- The one form of a radius: 0·2^0, or 30 bits. Inside an operation its exponent may pass ±2^62 for a moment. -/
 def Fine (r : radius.Radius) : Prop :=
-  (r.mant.val = 0 ∧ r.exp.val = 0) ∨ (2^29 ≤ r.mant.val ∧ r.mant.val < 2^30 ∧ -2^62 < r.exp.val ∧ r.exp.val < 2^62)
+  (r.mant.val = 0 ∧ r.exp.val = 0) ∨ (2^29 ≤ r.mant.val ∧ r.mant.val < 2^30)
+
+/-- A radius in a ball: its exponent and its top are in range, so it is an exact number of our crate too. -/
+def Stored (r : radius.Radius) : Prop := Fine r ∧ (r.mant.val ≠ 0 → -2^62 < r.exp.val ∧ r.exp.val + 30 < 2^62)
 
 theorem size64 : U64.size = 2^64 := by simp [U64.size, U64.numBits]
 
@@ -83,7 +86,7 @@ theorem drop_up {m d : ℕ} (hb : bits (m : ℤ) = 30 + d) (h0 : m ≠ 0) (e : �
       rw [ite_eq_right h]; push_cast at this ⊢; exact this
 
 /-- **`from_word`:** a word times a power of two, rounded up to 30 bits. -/
-theorem from_word_spec (m : U64) {e : I64} (he : -2^62 + 2^6 < e.val ∧ e.val < 2^62 - 2^6) :
+theorem from_word_spec (m : U64) {e : I64} (he : -2^62 - 2^32 < e.val ∧ e.val < 2^62 + 2^32) :
     radius.from_word m e ⦃ r => Up ((m.val : ℚ) * 2^e.val) e.val r ⦄ := by
   unfold radius.from_word
   have hB := bits_val
@@ -132,8 +135,8 @@ theorem from_word_spec (m : U64) {e : I64} (he : -2^62 + 2^6 < e.val ∧ e.val <
         show ((UScalar.cast .U32 w).val : ℚ) * 2^e2.val = _
         rw [hcw, hw, show e.val = s.val + e2.val by omega, zpow_add₀ two, zpow_natCast]; push_cast; ring
       refine ⟨Or.inr ?_, ?_, Or.inr ?_⟩
-      · show 2^29 ≤ (UScalar.cast .U32 w).val ∧ (UScalar.cast .U32 w).val < 2^30 ∧ -2^62 < e2.val ∧ e2.val < 2^62
-        rw [hcw, hw]; exact ⟨m2, m1, by omega, by omega⟩
+      · show 2^29 ≤ (UScalar.cast .U32 w).val ∧ (UScalar.cast .U32 w).val < 2^30
+        rw [hcw, hw]; exact ⟨m2, m1⟩
       · rw [hv]
         refine IsRnd.exact .up (n := ((m.val * 2^s.val : ℕ) : ℤ)) ?_
         rw [htop]
@@ -187,8 +190,8 @@ theorem from_word_spec (m : U64) {e : I64} (he : -2^62 + 2^6 < e.val ∧ e.val <
             show (t.val : ℚ) * 2^e3.val = _
             rw [ht, show m.val / 2^d.val + 1 = 2^30 by omega, he3, he2, zpow_add_one₀ two]; push_cast; ring
           refine ⟨Or.inr ?_, by rw [hv]; exact hr, Or.inr ?_⟩
-          · show 2^29 ≤ t.val ∧ t.val < 2^30 ∧ -2^62 < e3.val ∧ e3.val < 2^62
-            rw [ht]; exact ⟨by norm_num, by norm_num, by omega, by omega⟩
+          · show 2^29 ≤ t.val ∧ t.val < 2^30
+            rw [ht]; exact ⟨by norm_num, by norm_num⟩
           · show e.val - 30 ≤ e3.val ∧ e3.val ≤ e.val + 35
             omega
         · next heq =>
@@ -199,8 +202,8 @@ theorem from_word_spec (m : U64) {e : I64} (he : -2^62 + 2^6 < e.val ∧ e.val <
             rw [hn, he2, show k3.val = m.val / 2^d.val + 1 by omega]
           rw [WP.spec_ok]
           refine ⟨Or.inr ?_, by rw [hv]; exact hr, Or.inr ?_⟩
-          · show 2^29 ≤ (UScalar.cast .U32 k3).val ∧ (UScalar.cast .U32 k3).val < 2^30 ∧ -2^62 < e2.val ∧ e2.val < 2^62
-            rw [hn]; exact ⟨by omega, by omega, by omega, by omega⟩
+          · show 2^29 ≤ (UScalar.cast .U32 k3).val ∧ (UScalar.cast .U32 k3).val < 2^30
+            rw [hn]; exact ⟨by omega, by omega⟩
           · show e.val - 30 ≤ e2.val ∧ e2.val ≤ e.val + 35
             omega
       · next hne =>
@@ -212,17 +215,19 @@ theorem from_word_spec (m : U64) {e : I64} (he : -2^62 + 2^6 < e.val ∧ e.val <
           rw [hn, he2, hk]
         rw [WP.spec_ok]
         refine ⟨Or.inr ?_, by rw [hv]; exact hr, Or.inr ?_⟩
-        · show 2^29 ≤ (UScalar.cast .U32 k).val ∧ (UScalar.cast .U32 k).val < 2^30 ∧ -2^62 < e2.val ∧ e2.val < 2^62
-          rw [hn]; exact ⟨by omega, by omega, by omega, by omega⟩
+        · show 2^29 ≤ (UScalar.cast .U32 k).val ∧ (UScalar.cast .U32 k).val < 2^30
+          rw [hn]; exact ⟨by omega, by omega⟩
         · show e.val - 30 ≤ e2.val ∧ e2.val ≤ e.val + 35
           omega
 
-/-- Where an exponent has room for one more operation. -/
-def Room (r : radius.Radius) : Prop := r.mant.val ≠ 0 → -2^62 + 2^7 < r.exp.val ∧ r.exp.val < 2^62 - 2^7
+/-- Where two exponents can be subtracted. -/
+def Room (r : radius.Radius) : Prop := r.mant.val ≠ 0 → -2^62 < r.exp.val ∧ r.exp.val < 2^62
+
+theorem Stored.room {r : radius.Radius} (h : Stored r) : Room r := fun h0 => by have := h.2 h0; omega
 
 /-- **`mul_up`:** the product, rounded up. -/
 theorem mul_up_spec {a b : radius.Radius} (ha : Fine a) (hb : Fine b)
-    (hr : -2^62 + 2^6 < a.exp.val + b.exp.val ∧ a.exp.val + b.exp.val < 2^62 - 2^6) :
+    (hr : -2^62 - 2^32 < a.exp.val + b.exp.val ∧ a.exp.val + b.exp.val < 2^62 + 2^32) :
     radius.Radius.mul_up a b ⦃ r => Up (val a * val b) (a.exp.val + b.exp.val) r ⦄ := by
   unfold radius.Radius.mul_up
   have h1 : a.mant.val < 2^30 := by rcases ha with h | h <;> omega
@@ -257,7 +262,7 @@ theorem ceil_shift {m g : ℕ} (hm : 0 < m) : (((m - 1) / 2^g + 1 : ℕ) : ℚ) 
 
 /-- The two radii of a sum, the one with the higher exponent first. -/
 private theorem add_ordered {hm lm : U32} {he le : I64} (h1 : 2^29 ≤ hm.val ∧ hm.val < 2^30) (h2 : 2^29 ≤ lm.val ∧ lm.val < 2^30)
-    (hr : -2^62 + 2^6 < he.val ∧ he.val < 2^62 - 2^6) (hl : -2^62 < le.val) (hle : le.val ≤ he.val) :
+    (hr : -2^62 < he.val ∧ he.val < 2^62) (hl : -2^62 < le.val) (hle : le.val ≤ he.val) :
     (do
       let gap ← he - le
       let i4 ← lift (UScalar.hcast .I64 radius.BITS)
@@ -321,7 +326,7 @@ private theorem add_ordered {hm lm : U32} {he le : I64} (h1 : 2^29 ≤ hm.val �
       rw [hp]; exact ⟨by omega, by omega, hcs.1, hcs.2⟩
   step with hpart as ⟨p, hp1, hp2, hp3⟩
   step as ⟨w, hw⟩
-  apply WP.spec_mono (from_word_spec w (e := he) hr)
+  apply WP.spec_mono (from_word_spec w (e := he) (by omega))
   rintro r ⟨r1, r2, r3⟩
   refine ⟨r1, up_twice (by norm_num) (M := (w.val : ℤ)) (e := he.val) (by push_cast; omega) ?_ ?_ (by push_cast; exact r2), r3⟩
   · rw [low, ← add_mul]; push_cast
@@ -335,7 +340,7 @@ private theorem add_ordered {hm lm : U32} {he le : I64} (h1 : 2^29 ≤ hm.val �
 
 /-- A radius is its own rounding. -/
 theorem up_self {a : radius.Radius} (ha : Fine a) : IsRnd .up 30 (val a) (val a) := by
-  rcases ha with ⟨h0, _⟩ | ⟨h1, h2, _, _⟩
+  rcases ha with ⟨h0, _⟩ | ⟨h1, h2⟩
   · have : val a = 0 := val_zero_iff.mpr h0
     exact Or.inl ⟨this, this⟩
   · have m0 : (a.mant.val : ℤ) ≠ 0 := by omega
@@ -368,28 +373,28 @@ theorem add_up_spec {a b : radius.Radius} (ha : Fine a) (hb : Fine b) (ra : Room
     · next h' =>
       have b0 : b.mant.val ≠ 0 := fun h'' => h' (UScalar.eq_of_val_eq h'')
       have r1 := ra a0; have r2 := rb b0
-      obtain ⟨a1, a2, a3, a4⟩ := ha.resolve_left (fun h => a0 h.1)
-      obtain ⟨b1, b2, b3, b4⟩ := hb.resolve_left (fun h => b0 h.1)
+      obtain ⟨a1, a2⟩ := ha.resolve_left (fun h => a0 h.1)
+      obtain ⟨b1, b2⟩ := hb.resolve_left (fun h => b0 h.1)
       split
       · next hge =>
         have hge : b.exp.val ≤ a.exp.val := (IScalar.le_equiv _ _).mp hge
         rw [bind_ok]
-        apply WP.spec_mono (add_ordered (hm := a.mant) (lm := b.mant) (he := a.exp) (le := b.exp) ⟨a1, a2⟩ ⟨b1, b2⟩ (by omega) b3 hge)
+        apply WP.spec_mono (add_ordered (hm := a.mant) (lm := b.mant) (he := a.exp) (le := b.exp) ⟨a1, a2⟩ ⟨b1, b2⟩ r1 r2.1 hge)
         rintro r ⟨h1, h2, h3⟩
         exact ⟨h1, h2, by omega⟩
       · next hge =>
         have hge : ¬ b.exp.val ≤ a.exp.val := fun h => hge ((IScalar.le_equiv _ _).mpr h)
         rw [bind_ok]
-        apply WP.spec_mono (add_ordered (hm := b.mant) (lm := a.mant) (he := b.exp) (le := a.exp) ⟨b1, b2⟩ ⟨a1, a2⟩ (by omega) a3 (by omega))
+        apply WP.spec_mono (add_ordered (hm := b.mant) (lm := a.mant) (he := b.exp) (le := a.exp) ⟨b1, b2⟩ ⟨a1, a2⟩ r2 r1.1 (by omega))
         rintro r ⟨h1, h2, h3⟩
         exact ⟨h1, by rw [add_comm]; exact h2, by omega⟩
 
 /-- **`div_up`:** the quotient, rounded up. -/
 theorem div_up_spec {a b : radius.Radius} (ha : Fine a) (hb : Fine b) (b0 : b.mant.val ≠ 0)
-    (hr : a.mant.val ≠ 0 → -2^62 + 2^7 < a.exp.val - b.exp.val ∧ a.exp.val - b.exp.val < 2^62 - 2^7) :
+    (hr : a.mant.val ≠ 0 → -2^62 - 2^31 < a.exp.val - b.exp.val ∧ a.exp.val - b.exp.val < 2^62 + 2^31) :
     radius.Radius.div_up a b ⦃ r => Up (val a / val b) (a.exp.val - b.exp.val - 33) r ⦄ := by
   unfold radius.Radius.div_up
-  obtain ⟨b1, b2, b3, b4⟩ := hb.resolve_left (fun h => b0 h.1)
+  obtain ⟨b1, b2⟩ := hb.resolve_left (fun h => b0 h.1)
   split
   · next h =>
     have h0 : a.mant.val = 0 := by rw [h]; rfl
@@ -397,7 +402,7 @@ theorem div_up_spec {a b : radius.Radius} (ha : Fine a) (hb : Fine b) (b0 : b.ma
     exact ⟨zero_fine.1, Or.inl ⟨rfl, zero_fine.2⟩, Or.inl (by unfold radius.Radius.ZERO; rfl)⟩
   · next h =>
     have a0 : a.mant.val ≠ 0 := fun h' => h (UScalar.eq_of_val_eq h')
-    obtain ⟨a1, a2, a3, a4⟩ := ha.resolve_left (fun h => a0 h.1)
+    obtain ⟨a1, a2⟩ := ha.resolve_left (fun h => a0 h.1)
     have hr := hr a0
     split
     · next h' => exact absurd (by rw [h']; rfl) b0
