@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareProved, gapsIn, hasTwin, mathlibImports, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
+import { chooseFaults, compareProved, gapsIn, hasTwin, mathlibImports, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
 
 const TRANSLATION = `/-- [rezanova_numerics::cost::words_of_bits]:
     Source: 'rezanova-numerics/src/cost.rs', lines 2:0-4:1
@@ -129,4 +129,14 @@ test('finds gaps and ways around the checker, but not the words inside a comment
     assert.equal(gapsIn('A.lean', `theorem a : True := by\n${text}\n`).length, 1, text);
   }
   assert.deepEqual(gapsIn('A.lean', '-- no sorry here\n/- nor an axiom\n   sorry -/\ntheorem sorry_free : True := trivial\n#print axioms sorry_free\n'), []);
+});
+
+test('the parts of the planted mistakes cover each one exactly once', () => {
+  const faults = ['a', 'b', 'c', 'd', 'e'].map((name) => [`fault ${name}`]);
+  assert.deepEqual(chooseFaults(faults, ''), faults);
+  assert.deepEqual(chooseFaults(faults, 'ult c'), [faults[2]]);
+  assert.deepEqual(chooseFaults(faults, '1/2'), [faults[0], faults[2], faults[4]]);
+  assert.deepEqual([...chooseFaults(faults, '1/2'), ...chooseFaults(faults, '2/2')].sort(), faults);
+  assert.throws(() => chooseFaults(faults, 'x'), /no fault has "x"/u);
+  for (const part of ['0/2', '3/2']) assert.throws(() => chooseFaults(faults, part), /there is no part/u);
 });

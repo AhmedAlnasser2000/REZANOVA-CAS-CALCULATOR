@@ -94,3 +94,14 @@ export function gapsIn(file, text) {
   const code = text.replace(/\/-[\s\S]*?-\//gu, (c) => c.replace(/[^\n]/gu, ' ')).replace(/--[^\n]*/gu, '');
   return code.split('\n').flatMap((line, i) => (GAPS.some((g) => g.test(line)) ? [`${file}:${i + 1}: ${line.trim()}`] : []));
 }
+
+/** The planted mistakes to run: all, those whose name has a word, or part k of n ("1/2": the first, the third, and so on). */
+export function chooseFaults(faults, choice) {
+  const part = /^(\d+)\/(\d+)$/u.exec(choice);
+  if (part && (Number(part[1]) < 1 || Number(part[1]) > Number(part[2]))) throw new Error(`there is no part ${choice}`);
+  const chosen = part
+    ? faults.filter((_, i) => i % Number(part[2]) === Number(part[1]) - 1)
+    : faults.filter(([name]) => name.includes(choice));
+  if (chosen.length === 0) throw new Error(`no fault has "${choice}" in its name`);
+  return chosen;
+}

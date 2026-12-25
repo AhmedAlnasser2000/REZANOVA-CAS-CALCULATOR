@@ -6,7 +6,8 @@
 //   node tools/proofs-check.mjs            the whole check, from a clean start
 //   node tools/proofs-check.mjs --update   writes the translation and proved.txt again; read the difference afterwards
 //   node tools/proofs-check.mjs --faults   plants one mistake for each thing the check promises; each must be caught
-//                                          (with a word after it: only the faults whose name has that word)
+//                                          (with a word after it: only the faults whose name has that word;
+//                                          with 1/2 or 2/2 after it: every second one, for jobs side by side)
 // The outside tools (proofs/numerics/tools.json) go into a cache folder outside the repository, about 7 GB:
 // REZANOVA_PROOFS_CACHE, or ~/.cache/rezanova-proofs. They only check proofs; nothing of them enters our code or ships.
 import { spawn, spawnSync } from 'node:child_process';
@@ -19,7 +20,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { createGunzip, createZstdDecompress } from 'node:zlib';
-import { compareProved, gapsIn, mathlibImports, hasTwin, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
+import { chooseFaults, compareProved, gapsIn, mathlibImports, hasTwin, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const project = path.join(root, 'proofs/numerics');
@@ -263,8 +264,7 @@ const started = Date.now();
 await setUp();
 if (mode === '--faults') {
   let missed = 0;
-  const chosen = FAULTS.filter(([name]) => name.includes(process.argv[3] ?? ''));
-  if (chosen.length === 0) throw new Error(`no fault has "${process.argv[3]}" in its name`);
+  const chosen = chooseFaults(FAULTS, process.argv[3] ?? '');
   for (const [name, plant, expected] of chosen) {
     const { errors } = await check({ ...plant(), clean: false });
     const caught = errors.find((e) => expected.test(e));
