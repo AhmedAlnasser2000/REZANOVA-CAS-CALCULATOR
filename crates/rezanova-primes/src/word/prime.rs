@@ -69,7 +69,7 @@ const ODD_BASES: [u64; 12] = [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41];
 /// ψ13, the smallest composite that is a strong probable prime to each of the first thirteen prime bases, 2 to 41:
 /// about 3.317·10^24, between 2^81 and 2^82 (J. Sorenson and J. Webster, "Strong pseudoprimes to twelve prime
 /// bases", Math. Comp. 86, 2017, Theorem 1.1). An n below it that passes all thirteen strong tests is prime.
-const PSI_13: u128 = 3_317_044_064_679_887_385_961_981;
+pub(super) const PSI_13: u128 = 3_317_044_064_679_887_385_961_981;
 
 // Every n below 2^64 is below ψ13, which `exact_u64` relies on; a smaller constant fails the build.
 const _: () = assert!(PSI_13 > u64::MAX as u128);
@@ -279,7 +279,7 @@ fn is_prime_u64_within(n: u64, m: &mut dyn Meter, d_bits: u32) -> Primality {
 }
 
 /// [`is_prime_u128`] with Selfridge's search bounded by 2^`d_bits`.
-fn is_prime_u128_within(n: u128, m: &mut dyn Meter, d_bits: u32) -> Primality {
+pub(super) fn is_prime_u128_within(n: u128, m: &mut dyn Meter, d_bits: u32) -> Primality {
     let Ok(small) = u64::try_from(n) else {
         return match search(n, m, d_bits) {
             Search::Exhausted(ring, work) if n < PSI_13 => answer(strong_bases(&ring, n, work, m)),
@@ -383,6 +383,7 @@ fn exact_u64(n: u64, meter: &mut dyn Meter, d_bits: u32) -> Exact {
 
 /// Decides an n that Selfridge's search gave no D for, without the Lucas part: strong tests to the prime bases 3 to
 /// 41, charged before they run at 2·bits(n) products a base, as the base-2 test is.
+/// [`thirteen_bases`] runs it too.
 ///
 /// n is odd with no prime factor below 2^10 (so it is coprime to every base) and has passed the base-2 strong test.
 /// A failing base shows n composite, whatever its size. Passing all of them shows n prime **only for n below
@@ -398,6 +399,26 @@ fn strong_bases<W: Word>(ring: &W::Ring, n: W, work: u64, meter: &mut dyn Meter)
         }
     }
     Ok(None)
+}
+
+/// Trial division up to 1021 alone proves every prime below this, 1021²: [`search`] runs no strong test on one.
+pub(super) const TRIAL_PROVED: u64 = 1021 * 1021;
+
+/// All thirteen strong tests, to the prime bases 2 to 41, for an odd n > 41 that trial division has proved prime, so
+/// that none has run yet: base 2, then [`strong_bases`], each charged before it runs. A prime passes them all.
+pub(super) fn thirteen_bases(n: u64, meter: &mut dyn Meter) -> Primality {
+    // `ring` is `None` only for 0, 1 and even n.
+    let Some(ring) = n.ring() else {
+        return Primality::Composite(Witness::Small);
+    };
+    let first = <u64 as Word>::cost(2 * u64::from(n.bits()));
+    if let Err(stop) = meter.charge(first) {
+        return undecided(Some(stop), 0);
+    }
+    if !strong_probable_prime(&ring, n, ring.add(ring.one(), ring.one())) {
+        return Primality::Composite(Witness::Base(2));
+    }
+    answer(strong_bases(&ring, n, first.work, meter))
 }
 
 /// Strengthened BPSW at one width (see the module documentation), with Selfridge's search bounded by 2^`d_bits`.

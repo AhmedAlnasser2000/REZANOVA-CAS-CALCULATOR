@@ -4,6 +4,7 @@
 //! The machine-word layer (PRIMES1 §3): numbers below 2^64 and 2^128, in `u64` and `u128` arithmetic.
 
 pub(crate) mod arith;
+pub(crate) mod bases;
 #[cfg(feature = "bench")]
 pub mod bench;
 pub(crate) mod ecm;

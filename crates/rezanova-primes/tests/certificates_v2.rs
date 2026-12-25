@@ -14,8 +14,8 @@ const GOLDEN: &str = include_str!("../../rezanova-primes-check/golden/expected.t
 const V1: &str = "rezanova-primes certificate v1";
 const V2: &str = "rezanova-primes certificate v2";
 
-/// The variants `step` builds, 0 to 4.
-const VARIANTS: u32 = 5;
+/// The variants `step` builds, 0 to 5.
+const VARIANTS: u32 = 6;
 const STEPS: u64 = 200;
 
 fn big(x: i64) -> BigInt {
@@ -108,12 +108,13 @@ fn step(s: &mut Stream, variant: u32, p: BigInt) -> Node {
             plus: plus(s, bounded),
             m: word(s),
         },
-        _ => Node::BlsCombined {
+        4 => Node::BlsCombined {
             p,
             minus: minus(s, true),
             plus: plus(s, true),
             m: word(s),
         },
+        _ => Node::StrongBases { p },
     }
 }
 
@@ -209,6 +210,7 @@ fn v2_text_is_exactly_the_grammar() {
             plus: plus(b2()),
             m: 2,
         },
+        Node::StrongBases { p: big(127) },
     ];
     let text = [
         V2,
@@ -217,12 +219,13 @@ fn v2_text_is_exactly_the_grammar() {
         "morrison 107 f 2^1 d -7 l -1,2",
         "bls-cube-plus 109 m 0 f 2^1 d -7 l -1,2 b 200 3,-4",
         "bls-combined 113 m 2 f 2^3 5^1 w 3 7 b 100 11 f 2^1 d -7 l -1,2 b 200 3,-4",
+        "strong-bases 127",
     ]
     .join("\n");
     let c = Certificate { nodes };
     assert_eq!(c.to_text(), text);
     assert_eq!(Certificate::from_text(&text), Some(c.clone()));
-    assert_eq!(c.prime(), Some(&big(113)));
+    assert_eq!(c.prime(), Some(&big(127)));
 }
 
 #[test]
@@ -241,7 +244,7 @@ fn v1_still_reads() {
 }
 
 /// One good line of each v2 step, without and with its optional bound.
-const GOOD: [&str; 9] = [
+const GOOD: [&str; 10] = [
     "pocklington 101 f 2^2 5^2 w 2 3",
     "pocklington 101 f 2^2 5^2 w 2 3 b 7 2",
     "bls-cube 101 m 1 f 2^2 5^2 w 2 3",
@@ -251,6 +254,7 @@ const GOOD: [&str; 9] = [
     "bls-cube-plus 101 m 1 f 2^1 17^1 d 5 l 1,-1 3,1",
     "bls-cube-plus 101 m 1 f 2^1 17^1 d 5 l 1,-1 3,1 b 7 1,-1",
     "bls-combined 101 m 1 f 2^2 5^2 w 2 3 b 7 2 f 2^1 17^1 d 5 l 1,-1 3,1 b 7 1,-1",
+    "strong-bases 101",
 ];
 
 fn refused(text: &str) {
@@ -361,6 +365,15 @@ fn v2_malformed() {
         "bls-combined 101 m 1 f 2^2 w 2 b 7 2 f 2^1 d 5 l 1,1",
         "bls-combined 101 m 1 f 2^2 w 2 f 2^1 d 5 l 1,1",
         "Pocklington 101 f 2^2 w 2",
+        // `strong-bases` has p alone.
+        "strong-bases -101",
+        "strong-bases +101",
+        "strong-bases 0101",
+        "strong-bases 101 2",
+        "strong-bases 101 f 2^2",
+        "strong-bases 101^1",
+        "strong_bases 101",
+        "Strong-bases 101",
     ];
     for line in bad {
         refused(&format!("{V2}\n{line}"));
@@ -380,6 +393,7 @@ fn v2_malformed_past_the_size_limit() {
         assert_eq!(c.to_text(), text);
     };
     parses(format!("pocklington {largest} f 2^1 w 2"));
+    parses(format!("strong-bases {largest}"));
     parses(format!(
         "morrison 101 f {largest}^1 d -{largest} l -{largest},{largest}"
     ));

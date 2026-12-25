@@ -39,6 +39,7 @@ pub use meter::{
 pub use outcome::{Attempt, Effort, Method, Primality, ProbableTest, Witness};
 pub use rng::Stream;
 pub use sieve::{PrimesIn, next_prime_u64, prev_prime_u64, primes_in};
+pub use word::bases::{prove_bases_u64, prove_bases_u128};
 pub use word::factor::{factor_u64, factor_u128};
 pub use word::pratt::{prove_u64, prove_u128};
 pub use word::prime::{is_prime_u64, is_prime_u128};

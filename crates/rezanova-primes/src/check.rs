@@ -4,8 +4,8 @@
 //! The certificate checker (PRIMES1 §3, PRIMES2 §5, `check.rs`): the trust anchor, to be machine-checked before the
 //! first release. It trusts nothing the search code computed, and nothing the text parser checked: a certificate built
 //! in code meets the same rules. It uses only `rezanova-bigint` arithmetic (modular powers, products, quotients, gcds,
-//! integer square roots, comparisons) and its own trial division, holds no tables, calls nothing in `word/`, `big/` or
-//! `interop/`, and is unmetered.
+//! integer square roots, comparisons) and its own trial division, holds no tables (ψ13 is its one constant from the
+//! literature), calls nothing in `word/`, `big/` or `interop/`, and is unmetered.
 //!
 //! A certificate is valid when it is either a single `small` node with 2 ≤ p < 2^16 and p prime by trial division, or
 //! one or more of the other steps, in strictly ascending order of p, each valid as below, and every one but the last
@@ -69,9 +69,17 @@
 //! the witness count, m = 1 with Theorem 7) refuse a hand-built certificate that breaks them even where it would still
 //! prove its prime. A witness need not be the smallest; the prover's are.
 //!
+//! **`strong-bases`** (version 2): p odd with 41 < p < ψ13 = 3,317,044,064,679,887,385,961,981, and p a strong
+//! probable prime to every prime base b ≤ 41: with p − 1 = 2^s·d and d odd, b^d ≡ 1, or b^(d·2^r) ≡ −1 for some
+//! 0 ≤ r < s (mod p). ψ13 is the smallest composite that passes all thirteen (J. Sorenson and J. Webster, "Strong
+//! pseudoprimes to twelve prime bases", *Math. Comp.* 86 (2017), Theorem 1.1), so such a p is prime. The theorem
+//! rests on their published exhaustive computation, which the checker does not repeat. The step cites no factor; the
+//! checker makes the bases itself, by trial division of 2 to 41. Primes up to 41 take a `small` step.
+//!
 //! The work is bounded by the certificate's size: every number is below 2^`MAX_PROOF_BITS`, a step takes one modular
 //! power of N's size per witness, at most 2^16 trial divisions by a single word, at most 2^16 − 1 divisions for the λ
-//! test, and 254 divisions per trial-divided factor; every exponent and parameter is bounded before it is used.
+//! test, and 254 divisions per trial-divided factor (a `strong-bases` step takes thirteen powers below ψ13 and at most
+//! 81 squarings after each); every exponent and parameter is bounded before it is used.
 
 use alloc::vec;
 
@@ -87,6 +95,13 @@ const WORD_BITS: u64 = 128;
 
 /// The largest B₁ and m: B₁ is confirmed by trial division, and m sets the length of Theorem 5's λ test.
 const MAX_PARAMETER: u32 = 1 << 16;
+
+/// ψ13, the smallest composite that is a strong probable prime to each of the prime bases 2 to 41 (Sorenson and
+/// Webster, Math. Comp. 86, 2017, Theorem 1.1). The checker's own copy: it takes nothing from the search code.
+const PSI_13: u128 = 3_317_044_064_679_887_385_961_981;
+
+/// The largest base of a `strong-bases` step; the step proves primes above it only.
+const LAST_BASE: u64 = 41;
 
 /// Whether the certificate proves its prime (see the module documentation for the rules). Unmetered; never panics.
 pub fn check(c: &Certificate) -> bool {
@@ -107,6 +122,7 @@ pub fn check(c: &Certificate) -> bool {
             Node::Pratt { p, a, factors } => pratt_node(p, a, factors, earlier, marks),
             Node::Pocklington { p, minus } => minus_step(p, minus, None, earlier, marks),
             Node::BlsCube { p, minus, m } => minus_step(p, minus, Some(*m), earlier, marks),
+            Node::StrongBases { p } => strong_bases_step(p),
             // A `small` node beside others, and the N + 1 steps, which this version does not check yet.
             _ => false,
         };
@@ -127,7 +143,8 @@ fn prime_of(node: &Node) -> &BigInt {
         | Node::BlsCube { p, .. }
         | Node::Morrison { p, .. }
         | Node::BlsCubePlus { p, .. }
-        | Node::BlsCombined { p, .. } => p,
+        | Node::BlsCombined { p, .. }
+        | Node::StrongBases { p } => p,
     }
 }
 
@@ -295,6 +312,46 @@ fn cube_theorem(n: &BigInt, f1: &BigInt, r1: &BigInt, k: u32) -> bool {
     // r² − 8s, signed; `isqrt` has no root for a negative value, which is not a square.
     let t = &r.square() - &s.shl(3);
     s.is_zero() || t.isqrt().is_none_or(|root| root.square() != t)
+}
+
+/// One `strong-bases` step: p odd, 41 < p < ψ13, and a strong probable prime to every prime base up to 41.
+fn strong_bases_step(p: &BigInt) -> bool {
+    if !p.is_odd() || *p <= BigInt::from(LAST_BASE) || *p >= BigInt::from(PSI_13) {
+        return false;
+    }
+    let Some(ctx) = MontgomeryCtx::new(p) else {
+        return false;
+    };
+    // p − 1 = 2^s·d with d odd; p − 1 ≥ 42 is not zero.
+    let p_minus_1 = p - &BigInt::ONE;
+    let Some(s) = p_minus_1.trailing_zeros() else {
+        return false;
+    };
+    let d = p_minus_1.shr_floor(s);
+    // The thirteen primes up to 41.
+    (2..=LAST_BASE)
+        .map(BigInt::from)
+        .filter(small_prime)
+        .all(|b| strong_probable_prime(&ctx, &p_minus_1, &d, s, &b))
+}
+
+/// Whether p, `ctx`'s modulus, is a strong probable prime to base b, with p − 1 = 2^s·d and d odd: b^d ≡ 1, or
+/// b^(d·2^r) ≡ −1 for some 0 ≤ r < s.
+fn strong_probable_prime(ctx: &MontgomeryCtx, p_minus_1: &BigInt, d: &BigInt, s: u64, b: &BigInt) -> bool {
+    let Some(mut x) = ctx.mod_pow(b, d) else {
+        return false;
+    };
+    if x.is_one() || x == *p_minus_1 {
+        return true;
+    }
+    // At most s − 1 < 82 squarings, p being below ψ13 < 2^82.
+    for _ in 1..s {
+        x = ctx.mod_mul(&x, &x);
+        if x == *p_minus_1 {
+            return true;
+        }
+    }
+    false
 }
 
 /// Whether q is a prime below 2^16, by trial division by every d ≥ 2 with d² ≤ q.

@@ -16,6 +16,7 @@
 //!   morrison <p> f <q>^<e> … d <D> l <P>,<Q> … [b <B2> <P>,<Q>]
 //!   bls-cube-plus <p> m <m> f <q>^<e> … d <D> l <P>,<Q> … [b <B2> <P>,<Q>]
 //!   bls-combined <p> m <m> f <q>^<e> … w <a> … b <B1> <aR> f <q>^<e> … d <D> l <P>,<Q> … b <B2> <P>,<Q>
+//!   strong-bases <p>
 //!   ```
 //!
 //!   where `[…]` is optional, and each `w` and `l` section has one entry per factor of the `f` section before it;
@@ -165,6 +166,17 @@ pub enum Node {
         /// The theorem's parameter m.
         m: u32,
     },
+    /// Thirteen strong tests, to the prime bases 2 to 41: an odd p with 41 < p < ψ13 =
+    /// 3,317,044,064,679,887,385,961,981 that is a strong probable prime to each of them is prime (J. Sorenson and
+    /// J. Webster, "Strong pseudoprimes to twelve prime bases", Math. Comp. 86, 2017, Theorem 1.1). That theorem rests
+    /// on a published exhaustive computation, not on an argument the checker can repeat.
+    ///
+    /// Neither PARI's nor Primo's certificate format can express this step, so the conversions to them give `None`
+    /// for a certificate that holds one.
+    StrongBases {
+        /// The prime the step proves.
+        p: BigInt,
+    },
 }
 
 impl Node {
@@ -177,7 +189,8 @@ impl Node {
             | Node::BlsCube { p, .. }
             | Node::Morrison { p, .. }
             | Node::BlsCubePlus { p, .. }
-            | Node::BlsCombined { p, .. } => p,
+            | Node::BlsCombined { p, .. }
+            | Node::StrongBases { p } => p,
         }
     }
 
@@ -229,6 +242,9 @@ impl Certificate {
                     let _ = write!(text, "\nbls-combined {p} m {m}");
                     write_minus(&mut text, minus);
                     write_plus(&mut text, plus);
+                }
+                Node::StrongBases { p } => {
+                    let _ = write!(text, "\nstrong-bases {p}");
                 }
             }
         }
@@ -347,6 +363,9 @@ fn parse_node(line: &str) -> Option<Node> {
             }
             Node::BlsCombined { p, minus, plus, m }
         }
+        "strong-bases" => Node::StrongBases {
+            p: prime(words.next()?)?,
+        },
         _ => return None,
     };
     words.next().is_none().then_some(node)
