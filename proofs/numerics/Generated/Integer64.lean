@@ -23,6 +23,16 @@ noncomputable section
 
 namespace integer64
 
+/-- [core::convert::num::{impl core::convert::TryFrom<u64, core::num::error::TryFromIntError> for i64}::try_from]:
+    Name pattern: [core::convert::num::{core::convert::TryFrom<i64, u64, core::num::error::TryFromIntError>}::try_from]
+    Visibility: public -/
+@[rust_fun
+  "core::convert::num::{core::convert::TryFrom<i64, u64, core::num::error::TryFromIntError>}::try_from"]
+axiom I64.Insts.CoreConvertTryFromU64TryFromIntError.try_from
+  :
+  Std.U64 → Result (core.result.Result Std.I64
+    core.num.error.TryFromIntError)
+
 /-- [core::num::{i64}::checked_neg]:
     Name pattern: [core::num::{i64}::checked_neg]
     Visibility: public -/
@@ -943,13 +953,17 @@ def rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone
   "rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, u64>}::from"]
 def rezanova_bigint.repr.BigInt.Insts.CoreConvertFromU64.from
   (v : Std.U64) : Result rezanova_bigint.repr.BigInt := do
-  let (d, len) ← rezanova_bigint.repr.u64_digits v
-  let s ←
-    core.array.Array.index (core.ops.index.IndexSlice
-      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U64)) d
-      { «end» := len }
-  let v1 ← alloc.slice.Slice.to_vec core.clone.CloneU64 s
-  rezanova_bigint.repr.BigInt.from_parts false v1
+  let r ← I64.Insts.CoreConvertTryFromU64TryFromIntError.try_from v
+  match r with
+  | core.result.Result.Ok short => ok (rezanova_bigint.repr.Repr.Small short)
+  | core.result.Result.Err _ =>
+    let (d, len) ← rezanova_bigint.repr.u64_digits v
+    let s ←
+      core.array.Array.index (core.ops.index.IndexSlice
+        (core.slice.index.SliceIndexRangeToUsizeSlice Std.U64)) d
+        { «end» := len }
+    let v1 ← alloc.slice.Slice.to_vec core.clone.CloneU64 s
+    rezanova_bigint.repr.BigInt.from_parts false v1
 
 /-- [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::neg_ref]:
     Name pattern: [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::neg_ref] -/

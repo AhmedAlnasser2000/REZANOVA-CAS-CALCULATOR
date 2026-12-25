@@ -54,7 +54,7 @@ Time in Chromium with the prototypes; every answer identical. The reason: 64 to 
 
 | Group | Functions |
 |---|---|
-| Arithmetic | `lcm` (never negative; 0 when either is 0); `+= -= *= /= %=`; `add_shl`, `sub_shl` (± b·2ᵏ in place); an owned sum reuses the operand with more room; `Sum`; `Product`, multiplied in a balanced tree; `is_multiple_of`, `div_ceil`, `abs_diff`; `top_bits`, the 64 highest bits and whether any bit below them is set, without new memory (asked for by the numerics session, 2026-12-24; **the owner sees part B's list before it is built**) |
+| Arithmetic | `lcm` (never negative; 0 when either is 0); `+= -= *= /= %=`; `add_shl`, `sub_shl` (± b·2ᵏ in place); an owned sum reuses the operand with more room; `Sum`; `Product`, multiplied in a balanced tree; `is_multiple_of`, `div_ceil`, `abs_diff`; `top_bits`, the 64 highest bits and whether any bit below them is set, without new memory (asked for by the numerics session, 2026-12-24; added by the owner the same day) |
 | Conversions | `From` for the missing integer types and `bool`; `TryFrom` back to every integer type; big-endian bytes, and signed bytes in two's complement in both orders |
 | Bits | `& \| ^ !` and their `=` forms as on endless two's complement, like JavaScript's BigInt; `<< >> <<= >>=`; `bit(k)`, `set_bit(k, on)`; `low_bits(k)`, the value modulo 2ᵏ; `count_ones` (`None` for a negative number); `is_power_of_two` |
 | Bases | Text in every base from 2 to 36, both ways: powers of two digit by digit, the others by divide and conquer, so that no base becomes slow for long numbers. `{:x} {:X} {:o} {:b}` with a minus sign, and Rust's own padding |
@@ -88,7 +88,7 @@ Time in Chromium with the prototypes; every answer identical. The reason: 64 to 
 
 **Part B**
 6. Group by group, tests first: against plain references natively on both digit sizes, against JavaScript's BigInt in both WebAssembly builds. Hashes and random numbers against recorded values that never change.
-7. An example in the documentation of every function; README and changelog; a decision with the owner about the published version.
+7. An example in the documentation of every function; README and changelog; the published version: the owner updates it on crates.io after part B is merged, and wants to be told when (2026-12-25).
 8. An independent review; the numerics, primes, Equation, Graphing and Integration sessions review the interface. Pull request on the owner's word.
 
 ## 6. It passes when

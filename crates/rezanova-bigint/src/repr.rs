@@ -312,6 +312,9 @@ impl From<u32> for BigInt {
 
 impl From<u64> for BigInt {
     fn from(v: u64) -> Self {
+        if let Ok(short) = i64::try_from(v) {
+            return BigInt(Repr::Small(short));
+        }
         let (d, len) = u64_digits(v);
         BigInt::from_parts(false, d[..len].to_vec())
     }
