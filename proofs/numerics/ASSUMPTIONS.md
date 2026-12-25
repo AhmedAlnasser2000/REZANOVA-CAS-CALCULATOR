@@ -37,7 +37,7 @@ A1 to A4 (step B1), A7 and A8 are proved about bigint's own Rust code, with 64-b
 
 | | We assume | Functions | Proved in step |
 |---|---|---|---|
-| A5 | The negative and the difference are exact. (Everything they use is proved except one function of Rust's own, `i64::checked_neg`, which the tool does not know. The bigint session is asked to write that line differently.) | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` | B2 |
+| A5 | The negative and the difference are exact. (They use three things of Rust's own that the tool does not know. bigint writes these three lines differently on its branch for BIGINT11, and there both are proved; the proof joins this folder once that code is on `main`.) | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` | B2 |
 | A6 | The product is exact. Division by a number that is not zero gives the quotient rounded toward zero, and its remainder. | `numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul` `numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc` | B2; large products B3 to B5 |
 
 **Also proved,** with 64-bit and with 32-bit digits: the basic product `mul_basecase_into` and the basic squaring `square_basecase_into`. If the output has as many digits as the factors together, its number is exactly the product, or the square. And from step B2 the sum and the difference of two digit lists, `nat::add::add` and `nat::add::sub`; the difference for a ≥ b without zero digits on top, as `BigInt` calls it.
