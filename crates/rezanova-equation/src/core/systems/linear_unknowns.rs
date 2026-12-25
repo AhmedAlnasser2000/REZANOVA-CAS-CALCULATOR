@@ -17,6 +17,7 @@ use crate::core::decide::decide_equation;
 use crate::core::execution::Res;
 use crate::core::parameters::cells::ParamCase;
 use crate::core::parameters::mpoly::{MPoly, coefficients_in, degree_in, fraction_of, to_expression};
+use crate::core::parameters::prover::{Implied, implies};
 use crate::core::parameters::solve::case_outcome;
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
 use crate::core::representation::relation::{
@@ -60,6 +61,8 @@ fn choose(store: &mut ExpressionStore, problem: &RelationProblem, vars: &[String
             _ => None,
         });
     }
+    // In a branch g = 0, a row with the same coefficient g would make a branch g ≠ 0 with no points.
+    let equalities = problem.conditions.iter().any(|k| k.kind == ConditionKind::Equal);
     let mut best: Option<(Rank, Choice)> = None;
     for (row, poly) in polys.iter().enumerate() {
         let Some(poly) = poly else { continue };
@@ -88,6 +91,17 @@ fn choose(store: &mut ExpressionStore, problem: &RelationProblem, vars: &[String
             } else {
                 (1, degree_in_unknowns(&g, vars.len()), g.terms.len(), later)
             };
+            if equalities && !is_constant(&g) && best.as_ref().is_none_or(|(b, _)| rank < *b) {
+                let expression = to_expression(store, &g)?;
+                let zero = store.integer(0)?;
+                let vanishes = Condition::binary(ConditionKind::Equal, expression, zero);
+                if matches!(
+                    implies(store, &problem.conditions, &vanishes, problem.domain)?,
+                    Implied::Yes
+                ) {
+                    continue;
+                }
+            }
             if best.as_ref().is_none_or(|(b, _)| rank < *b) {
                 best = Some((rank, Choice { row, target, g, h }));
             }
@@ -107,8 +121,21 @@ pub fn decide_by_linear_unknowns(
     }
     let mut vars = problem.targets.clone();
     vars.extend(problem.parameters.iter().cloned());
-    let Some(c) = choose(store, problem, &vars)? else {
-        return Ok(None);
+    // Where no row is linear in an unknown, the hidden linear equations join the rows (decision 13).
+    let original = problem;
+    let augmented;
+    let (problem, c) = match choose(store, problem, &vars)? {
+        Some(c) => (problem, c),
+        None => {
+            let Some(with) = with_hidden_linear(store, problem, &vars)? else {
+                return Ok(None);
+            };
+            augmented = with;
+            let Some(c) = choose(store, &augmented, &vars)? else {
+                return Ok(None);
+            };
+            (&augmented, c)
+        }
     };
     let x = problem.targets[c.target].clone();
     let g = to_expression(store, &c.g)?;
@@ -183,11 +210,115 @@ pub fn decide_by_linear_unknowns(
             kept.push(case);
         }
     }
-    let mut outcome = case_outcome(store, problem, &kept)?;
+    let mut outcome = case_outcome(store, original, &kept)?;
     if let EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } = &mut outcome {
         proof.by_cad = true;
     }
     Ok(Some(outcome))
+}
+
+/// The work the certified basis of the hidden linear equations may take; past it the problem goes on without them.
+const HIDDEN_CAP: u64 = 200_000_000;
+
+/// The rows with the hidden linear equations beside them (decision 13): the elements of the certified reduced Gröbner
+/// basis of the polynomial equations, in a block order with the unknowns before the letters, that are linear in an
+/// unknown whose coefficient holds letters only. Each lies in the ideal of the rows, so it holds wherever they do and
+/// the solutions stay the same; the block order keeps the letters out of the leading terms, so an element linear in an
+/// unknown is found where a degree order would hide it. `None` when there is none, or past [`HIDDEN_CAP`].
+fn with_hidden_linear(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    vars: &[String],
+) -> Res<Option<RelationProblem>> {
+    use crate::core::systems::cover::certified_basis_in;
+    use crate::core::systems::groebner::Order;
+    use crate::core::systems::monomial::TermOrder;
+    use crate::core::systems::polynomial::{poly_expression, to_poly};
+    let n = problem.targets.len();
+    let width = vars.len();
+    if width == n {
+        return Ok(None);
+    }
+    let mut inputs = Vec::new();
+    for r in &problem.relations {
+        if r.op != Op::Eq {
+            continue;
+        }
+        let e = store.sub(r.lhs, r.rhs)?;
+        // A row with a denominator is left out: the basis of the others still holds at every solution.
+        if let Some(f) = fraction_of(store, e, vars)?
+            && is_constant(&f.den)
+        {
+            inputs.push(to_poly(&f.num, width, width, Order::Grevlex, None));
+        }
+    }
+    if inputs.len() < 2 {
+        return Ok(None);
+    }
+    let rows_only = inputs.len();
+    // The problem's own equations in the letters go in too: in a branch g = 0, g·x + h is then no longer a basis
+    // element, and the branch does not find the same equation again (`literature/hidden-linear-block.md`).
+    for k in &problem.conditions {
+        if k.kind != ConditionKind::Equal {
+            continue;
+        }
+        let e = match k.other {
+            Some(o) => store.sub(k.expr, o)?,
+            None => k.expr,
+        };
+        if let Some(f) = fraction_of(store, e, vars)?
+            && is_constant(&f.den)
+        {
+            inputs.push(to_poly(&f.num, width, width, Order::Grevlex, None));
+        }
+    }
+    let found = store.capped(HIDDEN_CAP, |s| {
+        certified_basis_in(&mut s.ctx, &inputs, width, TermOrder::Block(n))
+    })?;
+    let Some(Some((basis, _))) = found else {
+        return Ok(None);
+    };
+    let mut rows = Vec::new();
+    for element in &basis {
+        let e = poly_expression(store, element, vars)?;
+        let Some(f) = fraction_of(store, e, vars)? else {
+            continue;
+        };
+        // Linear in an unknown with a coefficient of letters only, which the problem's conditions do not make zero.
+        let mut linear = false;
+        for t in 0..n {
+            if degree_in(&f.num, t) != 1 {
+                continue;
+            }
+            let g = coefficients_in(&f.num, t)[1].clone();
+            if degree_in_unknowns(&g, n) != 0 {
+                continue;
+            }
+            let g = to_expression(store, &g)?;
+            let zero = store.integer(0)?;
+            let vanishes = Condition::binary(ConditionKind::Equal, g, zero);
+            let known = matches!(
+                implies(store, &problem.conditions, &vanishes, problem.domain)?,
+                Implied::Yes
+            );
+            linear = linear || !known;
+        }
+        let known = inputs[..rows_only].iter().any(|i| i == element);
+        if linear && !known {
+            let zero = store.integer(0)?;
+            rows.push(Relation {
+                op: Op::Eq,
+                lhs: e,
+                rhs: zero,
+            });
+        }
+    }
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(with_changes(store, problem, |input| {
+        input.relations.extend(rows)
+    })?))
 }
 
 /// An answer's set (∅ for an empty one); `None` for a refusal or a stop, which the whole problem then meets itself.

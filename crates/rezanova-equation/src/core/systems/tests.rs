@@ -1163,3 +1163,37 @@ fn a_boundary_that_is_not_the_discriminant_keeps_numbered_roots() {
     assert_eq!(r.at(&[("a", -2), ("b", -3)]), "{-1, 2}", "{text}");
     assert_eq!(r.at(&[("a", -2), ("b", 2)]), "{}", "{text}");
 }
+
+/// Hidden linear equations (decision 13): no row is linear in an unknown, but the certified basis in a block order,
+/// unknowns before letters, holds a⁴x − b⁴ for x² = a⁴, x³ = b⁴ (and the polar line ax + by = 1 for the circle with
+/// x² + y² = ax + by). The branch a = 0 keeps every row (`literature/hidden-linear-block.md`), and a family of
+/// solutions inside it stays (E5).
+#[test]
+fn hidden_linear_equations_come_from_a_block_order_basis() {
+    let json = r#"["And",["Equal",["Power","x",2],["Power","a",4]],["Equal",["Power","x",3],["Power","b",4]]]"#;
+    let (mut r, text) = run_in(json, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 4), ("b", 8)]), "{16}", "{text}");
+    assert_eq!(r.at(&[("a", 2), ("b", 3)]), "{}", "{text}");
+    assert_eq!(r.at(&[("a", 0), ("b", 0)]), "{0}", "{text}");
+    assert_eq!(r.at(&[("a", 0), ("b", 1)]), "{}", "{text}");
+    // x² = a⁴, ax³ = ab⁴: the basis holds a⁵x − ab⁴, and the line a = 0, x = 0 lies inside its branch a = 0. Dividing
+    // the element by a would lose it.
+    let family = r#"["And",["Equal",["Power","x",2],["Power","a",4]],["Equal",["Multiply","a",["Power","x",3]],["Multiply","a",["Power","b",4]]]]"#;
+    let (mut r, text) = run_in(family, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 0), ("b", 1)]), "{0}", "{text}");
+    assert_eq!(r.at(&[("a", 1), ("b", 1)]), "{1}", "{text}");
+    assert_eq!(r.at(&[("a", 1), ("b", 2)]), "{}", "{text}");
+    let circle = r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],1],["Equal",["Add",["Power","x",2],["Power","y",2]],["Add",["Multiply","a","x"],["Multiply","b","y"]]]]"#;
+    let (mut r, text) = run_in(circle, &["x", "y"], Domain::Real);
+    let o = r.outcome.clone();
+    assert!(
+        matches!(r.verify(&o).unwrap(), Evidence::Proven | Evidence::Tested),
+        "{text}"
+    );
+    assert_eq!(r.at(&[("a", 1), ("b", 0)]), "{(1, 0)}", "{text}");
+    assert_eq!(r.at(&[("a", 0), ("b", 0)]), "{}", "{text}");
+}

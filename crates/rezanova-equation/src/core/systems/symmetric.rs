@@ -279,19 +279,17 @@ fn root_cases(
         return Ok(None);
     };
     let mut out = Vec::new();
-    for (more, roots) in root_list {
+    for (more, mut roots) in root_list {
         let mut all = conditions.to_vec();
         all.extend(more);
         // n root formulas of a polynomial of degree n are its n roots, where two of them meet as well: every order.
         // Fewer: their multiplicities, read at a point of the case.
         let counts = if roots.len() == n {
             vec![1; n]
-        } else if roots.iter().any(|r| matches!(r, PointValue::Root(_))) && roots.len() > 1 {
-            // Which numbered root is the multiple one can change within a case (Vieta's system with a double root:
-            // the smaller in one part, the larger in another), and one point cannot tell: refuse. A root written by a
-            // formula is that root everywhere in the case.
-            return Ok(None);
         } else {
+            // Which numbered root is the multiple one can change within a case (Vieta's system with a double root:
+            // the smaller in one part, the larger in another), and one point cannot tell: `pattern_holds` takes a
+            // multiple root only as a formula, which is that root everywhere in the case.
             let sample = match rational_feasible_point(store, &all)? {
                 None => return Ok(None),
                 Some(None) => continue,
@@ -301,14 +299,38 @@ fn root_cases(
             for (name, v) in &sample {
                 env.insert(name.clone(), value_expression(store, v)?);
             }
-            match multiplicities(store, p, &roots, &env)? {
+            let counts = match multiplicities(store, p, &roots, &env)? {
                 Some(counts) => counts,
                 // Irrational coordinates at the point: formulas' multiplicities by exact derivative values.
                 None => match by_derivatives(store, values, n, &roots, &env)? {
                     Some(counts) => counts,
                     None => return Ok(None),
                 },
+            };
+            // Where every root is real, one numbered root among formulas is e₁ less the others, over its count: the
+            // mean e₁/n for a root of full multiplicity, a − 2d beside a double root d. `pattern_holds` then proves it.
+            if counts.iter().sum::<usize>() == n {
+                let numbered: Vec<usize> = (0..roots.len())
+                    .filter(|&i| matches!(roots[i], PointValue::Root(_)))
+                    .collect();
+                if let [i] = numbered[..] {
+                    let mut rest = vec![values[0]];
+                    for (j, (r, &m)) in roots.iter().zip(&counts).enumerate() {
+                        if let (true, Some(r)) = (j != i, formula(store, r)?) {
+                            let times = store.integer(-(m as i64))?;
+                            rest.push(store.mul(&[times, r])?);
+                        }
+                    }
+                    let sum = store.add(&rest)?;
+                    let count = store.integer(counts[i] as i64)?;
+                    roots[i] = PointValue::Expression(store.div(sum, count)?);
+                }
             }
+            // What one point says must hold on the whole case, which may be merged from cells of other patterns.
+            if !pattern_holds(store, p, values, n, &roots, &counts, &all, &one.parameters)? {
+                return Ok(None);
+            }
+            counts
         };
         let points = if counts.iter().sum::<usize>() == n {
             let mut multiset = Vec::new();
@@ -495,33 +517,12 @@ fn by_derivatives(
 ) -> Res<Option<Vec<usize>>> {
     let mut out = Vec::new();
     for r in roots {
-        let r = match r {
-            PointValue::Rational(q) => store.number(q.clone())?,
-            PointValue::Algebraic { root, .. } => store.algebraic(root)?,
-            PointValue::Expression(e) => *e,
-            PointValue::Root(_) => return Ok(None),
+        let Some(r) = formula(store, r)? else {
+            return Ok(None);
         };
         let mut m = 0;
         while m < n {
-            // The m-th derivative at T = r: Σ_k (±e_k)·(n−k)!/(n−k−m)!·r^(n−k−m), e₀ = 1.
-            let mut terms = Vec::new();
-            for k in 0..=n {
-                let power = n - k;
-                if power < m {
-                    continue;
-                }
-                let falling: i64 = ((power - m + 1)..=power).map(|i| i as i64).product();
-                let mut factors = vec![store.integer(if k % 2 == 0 { falling } else { -falling })?];
-                if k > 0 {
-                    factors.push(values[k - 1]);
-                }
-                if power > m {
-                    let degree = store.integer((power - m) as i64)?;
-                    factors.push(store.pow(r, degree)?);
-                }
-                terms.push(store.mul(&factors)?);
-            }
-            let sum = store.add(&terms)?;
+            let sum = derivative_at(store, values, n, r, m)?;
             let at = store.substitute(sum, env)?;
             let zero = match evaluate_exact(store, at, EvaluationDomain::Real)? {
                 Evaluation::Exact(v) => {
@@ -538,4 +539,283 @@ fn by_derivatives(
         out.push(m);
     }
     Ok(Some(out))
+}
+
+/// A root of T's answer as an expression in the letters; `None` for a numbered root.
+fn formula(store: &mut ExpressionStore, r: &PointValue) -> Res<Option<ExprId>> {
+    Ok(Some(match r {
+        PointValue::Rational(q) => store.number(q.clone())?,
+        PointValue::Algebraic { root, .. } => store.algebraic(root)?,
+        PointValue::Expression(e) => *e,
+        PointValue::Root(_) => return Ok(None),
+    }))
+}
+
+/// The m-th derivative of T^n − e₁T^(n−1) + … ± e_n at T = r: Σ_k (±e_k)·(n−k)!/(n−k−m)!·r^(n−k−m), e₀ = 1.
+fn derivative_at(store: &mut ExpressionStore, values: &[ExprId], n: usize, r: ExprId, m: usize) -> Res<ExprId> {
+    let mut terms = Vec::new();
+    for k in 0..=n {
+        let power = n - k;
+        if power < m {
+            continue;
+        }
+        let falling: i64 = ((power - m + 1)..=power).map(|i| i as i64).product();
+        let mut factors = vec![store.integer(if k % 2 == 0 { falling } else { -falling })?];
+        if k > 0 {
+            factors.push(values[k - 1]);
+        }
+        if power > m {
+            let degree = store.integer((power - m) as i64)?;
+            factors.push(store.pow(r, degree)?);
+        }
+        terms.push(store.mul(&factors)?);
+    }
+    store.add(&terms)
+}
+
+/// Whether the multiplicities `counts` of `roots`, read at one point, hold on the whole case `conditions` (Gemini's
+/// review of the progress handoff, bug 1; `review-evaluation.md`; `literature/multiplicity-patterns.md`): a case merged
+/// from cells can hold a cell where a complex pair meets a real root, or two real roots meet, so its pattern changes.
+/// - Counts adding up to more than n: two formulas met at the point, and each took the full count; nothing is read.
+/// - Counts adding up to n (every root real): the written roots, each defined on the case, multiply out to p there,
+///   Π (T − r)^m = p coefficient by coefficient (Vieta). Then they are p's roots with their counts at every point of
+///   the case, where two formulas meet as well. A numbered root cannot be multiplied out (`literature/task3-review.md`:
+///   where formulas meet inside a case, derivative tests alone pass a wrong pattern of degree 4).
+/// - Counts adding up to less (no solution): the roots are never all real on the case. With k distinct real roots,
+///   they are all real exactly where the principal subresultant coefficients psc₀ … psc_{n−k−1} of p and p′ all
+///   vanish, so one of them nonzero on the case suffices; numbered roots are allowed.
+///
+/// Anything not shown refuses.
+#[allow(clippy::too_many_arguments)]
+fn pattern_holds(
+    store: &mut ExpressionStore,
+    p: ExprId,
+    values: &[ExprId],
+    n: usize,
+    roots: &[PointValue],
+    counts: &[usize],
+    conditions: &[Condition],
+    letters: &[String],
+) -> Res<bool> {
+    use crate::core::parameters::surd::Under;
+    if roots.is_empty() {
+        return Ok(true);
+    }
+    let total: usize = counts.iter().sum();
+    if total > n {
+        return Ok(false);
+    }
+    let case = Under::new(conditions, Domain::Real, letters);
+    if total < n {
+        for psc in principal_coefficients(store, p, letters, n - roots.len())? {
+            if case.nonzero(store, psc)? {
+                return Ok(true);
+            }
+        }
+        return Ok(false);
+    }
+    // Π (T − r)^m, lowest power first.
+    let mut product = vec![store.integer(1)?];
+    for (r, &m) in roots.iter().zip(counts) {
+        let Some(r) = formula(store, r)? else {
+            return Ok(false);
+        };
+        if case.defined(store, r)? != Some(true) {
+            return Ok(false);
+        }
+        let minus = store.neg(r)?;
+        for _ in 0..m {
+            let mut next = Vec::with_capacity(product.len() + 1);
+            for i in 0..=product.len() {
+                let mut terms = Vec::new();
+                if i > 0 {
+                    terms.push(product[i - 1]);
+                }
+                if i < product.len() {
+                    terms.push(store.mul(&[minus, product[i]])?);
+                }
+                next.push(store.add(&terms)?);
+            }
+            product = next;
+        }
+    }
+    // The coefficient of T^(n−k) is (−1)^k e_k.
+    for k in 1..=n {
+        let sign = store.integer(if k % 2 == 0 { 1 } else { -1 })?;
+        let e = store.mul(&[sign, values[k - 1]])?;
+        let difference = store.sub(product[n - k], e)?;
+        if !case.zero(store, difference)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// For j below `below`, the leading coefficient L_j of the member of degree j in the subresultant chain of p and
+/// ∂p/∂T, a polynomial in the letters; fewer where a member is missing. L_j is the principal subresultant coefficient
+/// psc_j except after a gap in the degrees, where L_j^δ = ± psc_j · psc_d^(δ−1) (the structure theorem of
+/// subresultants: Basu, Pollack and Roy, ch. 8; Brown 1978): so L_j ≠ 0 still shows psc_j ≠ 0, which is all
+/// `pattern_holds` asks.
+fn principal_coefficients(
+    store: &mut ExpressionStore,
+    p: ExprId,
+    letters: &[String],
+    below: usize,
+) -> Res<Vec<ExprId>> {
+    use crate::core::algebra::recursive::{degree, derivative, lc, subresultant_prs};
+    use crate::core::cad::recursive::from_mpoly;
+    let mut vars = letters.to_vec();
+    vars.push(T_NAME.to_string());
+    let n = vars.len();
+    let Some(f) = fraction_of(store, p, &vars)? else {
+        return Ok(Vec::new());
+    };
+    let levels: Vec<usize> = (1..=n).collect();
+    let fr = from_mpoly(&mut store.ctx, &f.num, &levels, n)?;
+    let dfr = derivative(&mut store.ctx, &fr, n)?;
+    if degree(&dfr) < 1 {
+        return Ok(Vec::new());
+    }
+    let prs = subresultant_prs(&mut store.ctx, &fr, &dfr, n)?;
+    let mut out = Vec::new();
+    for j in 0..below {
+        if let Some(member) = prs.iter().skip(2).find(|m| degree(m) == j as isize) {
+            out.push(crate::core::cad::recursive::to_expression(
+                store,
+                &lc(member),
+                n - 1,
+                letters,
+            )?);
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::test_support::{read, store};
+
+    /// T³ − aT² + bT − c and its discriminant a²b² − 4b³ − 4a³c + 18abc − 27c².
+    fn cubic(s: &mut ExpressionStore) -> (ExprId, Vec<ExprId>, ExprId) {
+        let values: Vec<ExprId> = ["a", "b", "c"].iter().map(|v| read(s, &format!("\"{v}\""))).collect();
+        let p = read(
+            s,
+            r#"["Add",["Power","τ",3],["Multiply",-1,"a",["Power","τ",2]],["Multiply","b","τ"],["Multiply",-1,"c"]]"#,
+        );
+        let d = read(
+            s,
+            r#"["Add",["Multiply",["Power","a",2],["Power","b",2]],["Multiply",-4,["Power","b",3]],["Multiply",-4,["Power","a",3],"c"],["Multiply",18,"a","b","c"],["Multiply",-27,["Power","c",2]]]"#,
+        );
+        (p, values, d)
+    }
+
+    fn letters() -> Vec<String> {
+        vec!["a".into(), "b".into(), "c".into()]
+    }
+
+    /// One simple real root holds on a case only where no two roots meet in it: a case that may hold a triple point
+    /// (no conditions) refuses; one where the discriminant is negative passes.
+    #[test]
+    fn a_simple_root_holds_only_where_no_roots_meet() {
+        let mut s = store();
+        let (p, values, d) = cubic(&mut s);
+        let a = values[0];
+        let roots = [PointValue::Expression(a)];
+        assert!(!pattern_holds(&mut s, p, &values, 3, &roots, &[1], &[], &letters()).unwrap());
+        let minus = s.neg(d).unwrap();
+        let negative = [Condition::unary(ConditionKind::Positive, minus)];
+        assert!(pattern_holds(&mut s, p, &values, 3, &roots, &[1], &negative, &letters()).unwrap());
+    }
+
+    /// A triple root a/3 holds where b = a²/3 and c = a³/27, and nowhere it is not shown.
+    #[test]
+    fn a_triple_root_holds_only_on_its_curve() {
+        let mut s = store();
+        let (p, values, _) = cubic(&mut s);
+        let third = read(&mut s, r#"["Multiply",["Rational",1,3],"a"]"#);
+        let roots = [PointValue::Expression(third)];
+        assert!(!pattern_holds(&mut s, p, &values, 3, &roots, &[3], &[], &letters()).unwrap());
+        let zero = s.integer(0).unwrap();
+        let b = read(&mut s, r#"["Add","b",["Multiply",["Rational",-1,3],["Power","a",2]]]"#);
+        let c = read(&mut s, r#"["Add","c",["Multiply",["Rational",-1,27],["Power","a",3]]]"#);
+        let on_curve = [
+            Condition::binary(ConditionKind::Equal, b, zero),
+            Condition::binary(ConditionKind::Equal, c, zero),
+        ];
+        assert!(pattern_holds(&mut s, p, &values, 3, &roots, &[3], &on_curve, &letters()).unwrap());
+        // A count above 1 for a numbered root is never shown.
+        let root = PointValue::Root(Box::new(RootValue {
+            poly: p,
+            variable: T_NAME.into(),
+            index: 1,
+            lo: None,
+            hi: None,
+        }));
+        assert!(!pattern_holds(&mut s, p, &values, 3, &[root], &[3], &on_curve, &letters()).unwrap());
+    }
+
+    /// Two formulas equal at the point each take the full count there, so the counts add up to more than n: the
+    /// pattern is not read, and the case refuses (review of `multiplicity-patterns.md`, gap 1). (T − a)⁴ with the root
+    /// a listed twice would otherwise read as no solution, where x = y = z = t = a.
+    #[test]
+    fn counts_above_the_degree_refuse() {
+        let mut s = store();
+        let values: Vec<ExprId> = [
+            r#"["Multiply",4,"a"]"#,
+            r#"["Multiply",6,["Power","a",2]]"#,
+            r#"["Multiply",4,["Power","a",3]]"#,
+            r#"["Power","a",4]"#,
+        ]
+        .iter()
+        .map(|v| read(&mut s, v))
+        .collect();
+        let p = read(
+            &mut s,
+            r#"["Add",["Power","τ",4],["Multiply",-4,"a",["Power","τ",3]],["Multiply",6,["Power","a",2],["Power","τ",2]],["Multiply",-4,["Power","a",3],"τ"],["Power","a",4]]"#,
+        );
+        let a = read(&mut s, r#""a""#);
+        let twice = [PointValue::Expression(a), PointValue::Expression(a)];
+        let letters = vec!["a".to_string()];
+        assert!(!pattern_holds(&mut s, p, &values, 4, &twice, &[4, 4], &[], &letters).unwrap());
+        assert!(pattern_holds(&mut s, p, &values, 4, &twice[..1], &[4], &[], &letters).unwrap());
+    }
+
+    /// Two double roots u and u + w of p = (T − u)²((T − u − w)² + 1 − w²) hold where w = 1, but not on a case that
+    /// also holds w = 0, where the second factor has no real root and the formulas meet: there every derivative test
+    /// passes, and only the product of the written roots, (T − u)²(T − u − w)² ≠ p, shows it (gap 2).
+    #[test]
+    fn two_double_roots_hold_only_where_they_multiply_out_to_p() {
+        let mut s = store();
+        let values: Vec<ExprId> = [
+            r#"["Add",["Multiply",4,"u"],["Multiply",2,"w"]]"#,
+            r#"["Add",["Multiply",6,["Power","u",2]],["Multiply",6,"u","w"],1]"#,
+            r#"["Add",["Multiply",4,["Power","u",3]],["Multiply",6,["Power","u",2],"w"],["Multiply",2,"u"]]"#,
+            r#"["Add",["Power","u",4],["Multiply",2,["Power","u",3],"w"],["Power","u",2]]"#,
+        ]
+        .iter()
+        .map(|v| read(&mut s, v))
+        .collect();
+        let t = read(&mut s, r#""τ""#);
+        let four = s.integer(4).unwrap();
+        let mut terms = vec![s.pow(t, four).unwrap()];
+        for k in 1..=4 {
+            let sign = s.integer(if k % 2 == 0 { 1 } else { -1 }).unwrap();
+            let degree = s.integer(4 - k as i64).unwrap();
+            let power = s.pow(t, degree).unwrap();
+            terms.push(s.mul(&[sign, values[k - 1], power]).unwrap());
+        }
+        let p = s.add(&terms).unwrap();
+        let u = read(&mut s, r#""u""#);
+        let shifted = read(&mut s, r#"["Add","u","w"]"#);
+        let roots = [PointValue::Expression(u), PointValue::Expression(shifted)];
+        let letters = vec!["u".to_string(), "w".to_string()];
+        let zero = s.integer(0).unwrap();
+        let both = read(&mut s, r#"["Multiply","w",["Add","w",-1]]"#);
+        let either = [Condition::binary(ConditionKind::Equal, both, zero)];
+        assert!(!pattern_holds(&mut s, p, &values, 4, &roots, &[2, 2], &either, &letters).unwrap());
+        let one = read(&mut s, r#"["Add","w",-1]"#);
+        let at_one = [Condition::binary(ConditionKind::Equal, one, zero)];
+        assert!(pattern_holds(&mut s, p, &values, 4, &roots, &[2, 2], &at_one, &letters).unwrap());
+    }
 }

@@ -24,4 +24,5 @@ Branch `claude/w3a`, from `claude/w3-planning` at `30a998fc` (which holds `main`
 - W3a task 3, first part: conditions on two or more letters as signs (`f91b81a8`)
 - W3a task 3, second part: values where roots meet, every cell of the letters, Vieta (`4b3b2a49`)
 - W3a task 3, third part: root-counting polynomials where today's bounds refuse, the proof's limit, Gemini's review (`ddc689c9`)
-- W3a task 3, fourth part: the letter order from the polynomials (decision 17), answers without clutter (this commit)
+- W3a task 3, fourth part: the letter order from the polynomials (decision 17), answers without clutter (`a4bb2d0f`)
+- W3a task 3, fifth part: the multiplicity guard as a Vieta proof, hidden linear equations (decision 13), numbered roots deferred (decision 23); a save at the owner's request, before this part's replay (this commit)
