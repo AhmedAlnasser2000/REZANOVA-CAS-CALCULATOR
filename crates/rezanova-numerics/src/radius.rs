@@ -120,6 +120,30 @@ impl Radius {
         from_word(u64::from(self.mant) * u64::from(other.mant), self.exp + other.exp)
     }
 
+    /// The position just above the highest bit; meaningless for 0.
+    pub(crate) fn top(self) -> i64 {
+        self.exp + BITS as i64
+    }
+
+    /// `self · other` in units of 2^unit, rounded up to a whole number: at least 1 unless one of them is 0. The caller has
+    /// chosen the unit so that this has at most 35 bits.
+    pub(crate) fn units(self, other: Radius, unit: i64) -> u64 {
+        if self.mant == 0 || other.mant == 0 {
+            return 0;
+        }
+        let exp = self.exp + other.exp;
+        if exp < unit - 63 {
+            return 1;
+        }
+        let product = u64::from(self.mant) * u64::from(other.mant);
+        ((product - 1) >> (unit - exp) as u32) + 1
+    }
+
+    /// `units` · 2^unit, rounded up.
+    pub(crate) fn from_units(units: u64, unit: i64) -> Radius {
+        from_word(units, unit)
+    }
+
     /// `self / other`, rounded up; `other` is not 0.
     pub(crate) fn div_up(self, other: Radius) -> Radius {
         if self.mant == 0 || other.mant == 0 {

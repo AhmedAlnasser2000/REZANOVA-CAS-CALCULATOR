@@ -24,7 +24,6 @@ const MARGIN: i64 = 1 << 30;
 
 /// Where a number between two neighbours goes.
 #[derive(Clone, Copy)]
-#[expect(dead_code, reason = "the bounds of log2 round up and down (N2, part 2)")]
 pub(crate) enum Way {
     /// To the nearest one; in a tie to the even one.
     Near,

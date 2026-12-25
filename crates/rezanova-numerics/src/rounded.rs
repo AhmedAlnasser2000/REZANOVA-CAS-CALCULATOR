@@ -23,7 +23,7 @@ pub struct Rounded {
 }
 
 /// To the nearest number of `precision` bits.
-fn nearest(x: &Exact, precision: u64) -> Rounded {
+pub(crate) fn nearest(x: &Exact, precision: u64) -> Rounded {
     Rounded {
         value: round::round(&x.mant, x.exp, precision, Way::Near).0,
     }
@@ -57,6 +57,8 @@ pub(crate) fn ratio(num: &BigInt, den: &BigInt, precision: u64) -> Exact {
 impl Rounded {
     /// Zero.
     pub const ZERO: Rounded = Rounded { value: Dyadic::ZERO };
+    /// One.
+    pub const ONE: Rounded = Rounded { value: Dyadic::ONE };
 
     /// The exact number that this one is.
     pub fn value(&self) -> &Dyadic {

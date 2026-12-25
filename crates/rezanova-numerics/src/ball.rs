@@ -31,7 +31,7 @@ pub struct Ball {
 }
 
 /// The ball around a number, rounded to `precision` bits, with the radius `inherited` from the operands.
-fn around(x: &Exact, inherited: Radius, precision: u64) -> Ball {
+pub(crate) fn around(x: &Exact, inherited: Radius, precision: u64) -> Ball {
     let (mid, exact) = round::round(&x.mant, x.exp, precision, Way::Near);
     Ball {
         mid,
@@ -304,6 +304,11 @@ impl Ball {
     /// See [`mul_cost`](Self::mul_cost), and the meter's refusals.
     pub fn mul<M: Meter + ?Sized>(&self, other: &Ball, precision: u64, budget: &mut M) -> Result<Ball, Refusal> {
         budget.charge(self.mul_cost(other, precision)?)?;
+        Ok(self.product(other, precision))
+    }
+
+    /// [`mul`](Self::mul) after its charge.
+    pub(crate) fn product(&self, other: &Ball, precision: u64) -> Ball {
         let middle = round::product(&self.mid, &other.mid);
         // |u·v − a·b| ≤ |a|·s + (|b| + s)·r, for the middles a, b and the radii r, s.
         let first = if other.rad.is_zero() {
@@ -316,7 +321,7 @@ impl Ball {
         } else {
             radius::above(&other.mid).add_up(other.rad).mul_up(self.rad)
         };
-        Ok(around(&middle, first.add_up(second), precision))
+        around(&middle, first.add_up(second), precision)
     }
 
     /// The cost of [`div`](Self::div).

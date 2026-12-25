@@ -19,7 +19,7 @@ fn radius(text: &str) -> Result<Radius, &'static str> {
     Radius::not_below(&dyadic(text)?).map_err(|_| "radius out of range")
 }
 
-fn ball(text: &str) -> Result<Ball, &'static str> {
+pub(crate) fn ball(text: &str) -> Result<Ball, &'static str> {
     Ok(match text.split_once('+') {
         Some((mid, rad)) => Ball::new(dyadic(mid)?, radius(rad)?),
         None => Ball::exact(dyadic(text)?),
@@ -27,7 +27,7 @@ fn ball(text: &str) -> Result<Ball, &'static str> {
 }
 
 /// A number as `Rounded` holds it: at the highest precision, which loses nothing here.
-fn rounded(text: &str) -> Result<Rounded, &'static str> {
+pub(crate) fn rounded(text: &str) -> Result<Rounded, &'static str> {
     let x = dyadic(text)?;
     let bits = x.mantissa().bit_len().max(2);
     match Rounded::new(&x, bits, &mut Unmetered) {
@@ -50,7 +50,7 @@ fn size(x: Radius) -> String {
     format!("{}@{}", x.mantissa(), x.exponent())
 }
 
-fn show(x: &Ball) -> String {
+pub(crate) fn show(x: &Ball) -> String {
     let mid = shown(x.mid());
     if x.is_exact() {
         mid
@@ -59,7 +59,7 @@ fn show(x: &Ball) -> String {
     }
 }
 
-fn show_rounded(x: &Rounded) -> String {
+pub(crate) fn show_rounded(x: &Rounded) -> String {
     shown(x.value())
 }
 
