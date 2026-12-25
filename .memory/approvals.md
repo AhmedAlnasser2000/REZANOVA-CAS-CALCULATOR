@@ -307,3 +307,13 @@
   source: chat-2026-12-25-bigint-session
   canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/bigint11-plan.md
   notes: Given after the reviews by Fable 5.2 and Gemini and the answers of all five other sessions. Earlier the same day the owner chose the simple version (today's product code) and that a mix-up of two moduli is always refused.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: Open the bigint pull request with BIGINT11 part A and watch it until all checks are green (it became #180).
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-5
+  recorded_by_agent_family: opus-5.5
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/verification-summary-part-a.md
+  notes: Asked twice: the owner first asked whether the question meant this pull request or the primes session's; it meant this one.
