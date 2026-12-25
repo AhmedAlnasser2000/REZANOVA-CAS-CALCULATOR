@@ -120,7 +120,7 @@ def answer2(op, a):
     if op == 'neg': (m, e), r = read(a[0]); return shown(((-m, e), r)), 16 + W(bits(m)), W(bits(m))
     if op == 'mul2':
         ((m, e), r), k = read(a[0]), int(a[1])
-        if m and abs(e + k) >= LIMIT or r[0] and abs(r[1] + k) >= LIMIT: return RANGE
+        if m and abs(e + k) >= LIMIT or r[0] and not -LIMIT < r[1] + k < LIMIT - 30: return RANGE   # its exponent and its top
         return shown(((m, e + k) if m else (0, 0), (r[0], r[1] + k) if r[0] else (0, 0))), 16 + W(bits(m)), W(bits(m))
     if op == 'sign': x, r = read(a[0]); return ('1' if x[0] > 0 else '-1') if beyond(x, r) else 'unknown' if r[0] else '0', 0, 0
     if op == 'in':
@@ -318,6 +318,8 @@ while shown_wrong < 12:
 cases += [f'{o} 53 5@0 0@0' for o in ('bdiv', 'rdiv')] + ['bratio 53 5 0', 'rratio 53 0 0', 'rratio 53 0 7', 'bratio 2 -1 3', 'bdiv 53 0@0 3@0+1@-9'] + [f'{o} {p} 5@0 3@0' for o in ('badd', 'rmul', 'bdiv', 'rsub') for p in (0, 1, 2, 4000, MAX // 2 + 1, (1 << 64) - 1)]
 E_ = LIMIT - (1 << 30)
 for e in (E_ - 3, E_ - 2, E_ - 1, E_, LIMIT - 1): cases += [f'{o} 53 {s}3@{d}{e} {y}' for o in ('badd', 'bmul', 'bdiv', 'rsub') for s in ('', '-') for d in ('', '-') for y in ('1@0', '7@-3', '1@1')] + [f'rnew 2 5@{e}', f'bnew 53 1@0+3@{min(e, E_ - 3)}', f'bmul 53 3@{e} 1@0+1@5', f'bmul2 5@{e}+1@3 {(1 << 30) - 1}', f'bcmp 1@{e} 0@0', f'bdiv 53 3@-{e} 1@{e}', f'bmul 24 1@{e} 1@-{e}+1@-{E_ - 99}']
+# A radius as an exact number drops its zeros, so its top counts too.
+cases += [f'bmul2 {m}@-99+{r}@0 {k}' for m in (0, 1) for r in (1, 3, (1 << 30) - 1) for k in [s_ * LIMIT + d for s_, l_, h_ in ((1, -31, 2), (-1, -1, 31)) for d in range(l_, h_)]]
 OPS2 = [k + o for k, o in ((k, o) for k in 'br' for o in ('add', 'sub', 'mul', 'div', 'new', 'ratio', 'mul2', 'cmp'))] + ['bends', 'bneg', 'bsign', 'bin', 'bbelow', 'babove', 'rint']
 cases = list(dict.fromkeys(cases))
 folder = sys.argv[1]; OPS = ('new', 'add', 'sub', 'mul', 'muli', 'mul2', 'cmp', 'eq', 'ratio', 'frac', 'log', 'facts', 'mid', 'price', *OPS2)

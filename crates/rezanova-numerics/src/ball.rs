@@ -212,11 +212,12 @@ impl Ball {
     /// The cost of [`mul_pow2`](Self::mul_pow2).
     ///
     /// # Errors
-    /// `Range` when an exponent gets out of range.
+    /// `Range` when the exponent of the middle, or the exponent or the top of the radius, gets out of range.
     pub fn mul_pow2_cost(&self, k: i64) -> Result<Cost, Refusal> {
         if !self.rad.is_zero() {
+            // As an exact number the radius drops its zeros, up to 29 of its 30 bits.
             match self.rad.exponent().checked_add(k) {
-                Some(exp) if exp > -EXP_LIMIT && exp < EXP_LIMIT => {}
+                Some(exp) if exp > -EXP_LIMIT && exp < EXP_LIMIT - SHORT as i64 => {}
                 _ => return Err(Refusal::Range),
             }
         }

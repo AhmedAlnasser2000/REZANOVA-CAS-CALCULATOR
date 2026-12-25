@@ -114,8 +114,8 @@ theorem away_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits (
 /-! ### The rounding function -/
 
 /-- A number with its rounding, as the program gives it: the shortest form, and whether nothing was lost. -/
-def IsRound (w : Rounding.Way) (p : ℕ) (q : ℚ) (r : dyadic.Dyadic × Bool) : Prop :=
-  Good H r.1 ∧ IsRnd w p q (value H r.1) ∧ (r.2 = true → value H r.1 = q) ∧ (r.2 = false → value H r.1 ≠ q)
+def IsRoundIn (L : ℤ) (w : Rounding.Way) (p : ℕ) (q : ℚ) (r : dyadic.Dyadic × Bool) : Prop :=
+  Shaped H L r.1 ∧ IsRnd w p q (value H r.1) ∧ (r.2 = true → value H r.1 = q) ∧ (r.2 = false → value H r.1 ≠ q)
 
 /-- A power of two divides a number as often as the trailing zeros say. -/
 theorem dvd_iff_zeros {z : ℤ} {t : ℕ} (hd : (2:ℤ)^t ∣ z) (hn : ¬ (2:ℤ)^(t+1) ∣ z) (k : ℕ) : (2:ℤ)^k ∣ z ↔ k ≤ t := by
@@ -143,9 +143,9 @@ theorem bits_near_floor {m t : ℤ} {j n : ℕ} (hn1 : 1 ≤ n) (hb : bits m ≤
   rw [Int.abs_eq_natAbs] at this; exact_mod_cast this
 
 /-- **`round`** rounds m·2^e to p bits, and says whether nothing was lost. -/
-theorem round_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^30 - 1) {e : I64} {p : U64}
-    (hp : 2 ≤ p.val ∧ p.val ≤ 2^27) (he : H.val x ≠ 0 → -2^62 < e.val ∧ e.val + bits (H.val x) + 1 < 2^62) (w : round.Way) :
-    round.round x e p w ⦃ r => IsRound H (way w) p.val ((H.val x : ℚ) * 2^e.val) r ⦄ := by
+theorem round_in {L : ℤ} (hL : 0 < L ∧ L ≤ 2^63 - 2^32) {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^30 - 1) {e : I64} {p : U64}
+    (hp : 2 ≤ p.val ∧ p.val ≤ 2^27) (he : H.val x ≠ 0 → -L < e.val ∧ e.val + bits (H.val x) + 1 < L) (w : round.Way) :
+    round.round x e p w ⦃ r => IsRoundIn H L (way w) p.val ((H.val x : ℚ) * 2^e.val) r ⦄ := by
   unfold round.round
   step with (bit_len_spec H hf) as ⟨n, hn, _⟩
   obtain ⟨(z : Option U64), hz, hs⟩ := H.trailing_zeros hf
@@ -156,7 +156,8 @@ theorem round_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits 
     obtain ⟨d, hd, hg, hv⟩ := of_spec (zero_spec H)
     have hv' : value H d = 0 := by unfold value; rw [hv]; simp [Num.value]
     simp only [hd, bind_ok, WP.spec_ok]
-    refine ⟨hg, Or.inl ⟨by simp [h0], hv'⟩, fun _ => by rw [hv', h0]; simp, fun h => absurd h (by simp)⟩
+    have hs' : Shaped H L d := ⟨hg.1, Or.inl ⟨congrArg Num.m hv, congrArg Num.e hv⟩⟩
+    refine ⟨hs', Or.inl ⟨by simp [h0], hv'⟩, fun _ => by rw [hv', h0]; simp, fun h => absurd h (by simp)⟩
   | some z =>
     obtain ⟨h0, hd, hnd⟩ := hs
     obtain ⟨he1, he2⟩ := he h0
@@ -169,7 +170,7 @@ theorem round_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits 
       -- Nothing is lost.
       have hle : i.val ≤ p.val := (UScalar.le_equiv _ _).mp hle
       rw [clone_big H hf, bind_ok]
-      step with (shortest_fits H hf (e := e) (fun _ => ⟨he1, fun t ht => by have := zeros_lt h0 ht; omega,
+      step with (shortest_in H hL hf (e := e) (fun _ => ⟨he1, fun t ht => by have := zeros_lt h0 ht; omega,
         fun t ht hnt => by
           have a := (dvd_iff_zeros hd hnd t).mp ht
           have b : ¬ (t + 1 ≤ z.val) := fun h => hnt ((dvd_iff_zeros hd hnd _).mpr h)
@@ -209,7 +210,7 @@ theorem round_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits 
             let i2 ← lift (UScalar.hcast .I64 j)
             let i3 ← e + i2
             let d ← dyadic.shortest t i3
-            ok (d, false) : Result (dyadic.Dyadic × Bool)) ⦃ r => IsRound H (way w) p.val ((H.val x : ℚ) * 2^e.val) r ⦄ := by
+            ok (d, false) : Result (dyadic.Dyadic × Bool)) ⦃ r => IsRoundIn H L (way w) p.val ((H.val x : ℚ) * 2^e.val) r ⦄ := by
         intro t j hft hj ht c hc hw
         have hjb : j.val < 2^62 := by omega
         have hcast := cast_up hjb
@@ -218,7 +219,7 @@ theorem round_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits 
         step as ⟨i3, hi3⟩
         rw [hcast] at hi3
         have hbt : bits (H.val t) ≤ p.val + (k.val - j.val) + 1 := bits_near_floor (n := p.val + (k.val - j.val)) (by omega) (by omega) ht
-        step with (shortest_fits H hft (e := i3) (fun ht0 => ⟨by omega, fun u hu => by have := zeros_lt ht0 hu; omega,
+        step with (shortest_in H hL hft (e := i3) (fun ht0 => ⟨by omega, fun u hu => by have := zeros_lt ht0 hu; omega,
           fun u hu hnu => by
             have hku : k.val - j.val ≤ u := by
               by_contra hcon
@@ -283,5 +284,15 @@ theorem round_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits 
         apply main hft (le_refl _) (c := H.val t) _ (by simp)
         · rw [htv]; exact down_by_floor hnk
         · rw [htv]; split <;> simp
+
+/-- The rounding of q: a number our crate can make, right in the way asked for, and a true answer whether something was lost. -/
+def IsRound (w : Rounding.Way) (p : ℕ) (q : ℚ) (r : dyadic.Dyadic × Bool) : Prop :=
+  Good H r.1 ∧ IsRnd w p q (value H r.1) ∧ (r.2 = true → value H r.1 = q) ∧ (r.2 = false → value H r.1 ≠ q)
+
+/-- **`round`,** for exponents far enough from ±2^62. -/
+theorem round_spec {x : rezanova_bigint.repr.BigInt} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^30 - 1) {e : I64} {p : U64}
+    (hp : 2 ≤ p.val ∧ p.val ≤ 2^27) (he : H.val x ≠ 0 → -2^62 < e.val ∧ e.val + bits (H.val x) + 1 < 2^62) (w : round.Way) :
+    round.round x e p w ⦃ r => IsRound H (way w) p.val ((H.val x : ℚ) * 2^e.val) r ⦄ :=
+  round_in H (L := 2^62) (by norm_num) hf hb hp he w
 
 end Dyadics

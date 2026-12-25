@@ -90,7 +90,7 @@ As in N1: range from sizes, one charge, then the work. `ZeroDivisor` is known be
 | the same with balls | 16 more | the same |
 | "contains", comparison and size of a ball | that of a sum at 30 bits | the same |
 | a ball from two ends | two sums (p and 30 bits), 16 less | both |
-| −x, x·2^k | as in N1 | |
+| −x, x·2^k | as in N1; x·2^k also refuses when the exponent of the radius leaves ±2^62 or its top reaches 2^62 | |
 
 W and P are N1's words and products. `span` is the length of the aligned sum and one bit; for far-apart numbers max(bits(a), p + 2) + 2; with a zero the length of the other number.
 

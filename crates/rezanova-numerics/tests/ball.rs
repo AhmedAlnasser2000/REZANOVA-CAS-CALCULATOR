@@ -358,3 +358,27 @@ fn a_radius_is_the_smallest_one_that_is_not_below() {
         assert!(r >= size && r - unit < size, "{n}");
     }
 }
+
+/// A radius is also an exact number, and that number drops its zeros. Its exponent must stay in range too.
+#[test]
+fn a_radius_stays_in_range_as_an_exact_number() {
+    let limit = 1i64 << 62;
+    let mut free = Budget {
+        work_left: u64::MAX,
+        words_left: u64::MAX,
+    };
+    for mant in [1i64, 3, 1 << 29, (1 << 30) - 1] {
+        let x = Dyadic::new(BigInt::from(mant), 0, &mut free).unwrap();
+        let ball = Ball::new(Dyadic::ZERO, Radius::not_below(&x).unwrap());
+        let start = ball.rad().exponent();
+        for exp in (limit - 64..limit + 2).chain(-limit - 2..-limit + 64) {
+            if let Ok(moved) = ball.mul_pow2(exp - start, &mut free) {
+                let number = moved.rad().to_dyadic();
+                assert!(
+                    number.exponent() < limit && number.exponent() > -limit,
+                    "{mant} at {exp}"
+                );
+            }
+        }
+    }
+}

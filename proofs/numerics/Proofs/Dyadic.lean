@@ -177,12 +177,18 @@ theorem odd_part {z : ℤ} {t : ℕ} (hd : (2:ℤ)^t ∣ z) (hn : ¬ (2:ℤ)^(t+
 theorem aligned_value (m : ℤ) {e f : ℤ} {k : ℕ} (h : e = f + k) : ((m * 2^k : ℤ) : ℚ) * 2^f = m * 2^e := by
   rw [h, zpow_add₀ (by norm_num : (2:ℚ) ≠ 0), zpow_natCast]; push_cast; ring
 
+/-- The one form of a number, with exponents up to another limit L: inside an operation they may pass ±2^62 for a moment. -/
+def Shaped (L : ℤ) (d : dyadic.Dyadic) : Prop :=
+  H.fine d.mant ∧ ((H.val d.mant = 0 ∧ d.exp.val = 0) ∨ (H.val d.mant % 2 = 1 ∧ bits (H.val d.mant) ≤ 2^28 ∧ -L < d.exp.val ∧ d.exp.val < L))
+
+theorem good_iff {d : dyadic.Dyadic} : Good H d ↔ Shaped H (2^62) d := Iff.rfl
+
 /-- `shortest`: the one form of m·2^e, when the zeros cannot push the exponent out of range. For m ≠ 0 the form comes from
 taking t zeros off m. -/
-theorem shortest_fits {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x)
-    (h : H.val x ≠ 0 → -2^62 < e.val ∧ (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → e.val + t < 2^62) ∧
+theorem shortest_in {L : ℤ} (hL : 0 < L ∧ L ≤ 2^63 - 2^32) {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x)
+    (h : H.val x ≠ 0 → -L < e.val ∧ (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → e.val + t < L) ∧
       (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → ¬ (2:ℤ)^(t+1) ∣ H.val x → bits (H.val x) ≤ 2^28 + t)) :
-    dyadic.shortest x e ⦃ d => Good H d ∧ value H d = (⟨H.val x, e.val⟩ : Num).value ∧
+    dyadic.shortest x e ⦃ d => Shaped H L d ∧ value H d = (⟨H.val x, e.val⟩ : Num).value ∧
       (H.val x = 0 → H.val d.mant = 0) ∧
       (H.val x ≠ 0 → ∃ t : ℕ, d.exp.val = e.val + t ∧ H.val x = H.val d.mant * 2^t) ⦄ := by
   unfold dyadic.shortest
@@ -194,8 +200,9 @@ theorem shortest_fits {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
     have hz : H.val x = 0 := hs
     obtain ⟨d, hd, hg, hn⟩ := of_spec (zero_spec H)
     have hm : H.val d.mant = 0 := congrArg Num.m hn
+    have hs : Shaped H L d := ⟨hg.1, Or.inl ⟨hm, congrArg Num.e hn⟩⟩
     rw [hd]
-    simp [hg, value, hn, Num.value, hz, hm]
+    simp [hs, value, hn, Num.value, hz, hm]
   | some t =>
     obtain ⟨h0, hd, hn⟩ := hs
     obtain ⟨he, ht, hsize⟩ := h h0
@@ -213,7 +220,7 @@ theorem shortest_fits {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
       case h_2 hne => exact absurd rfl hne
       rw [WP.spec_ok]
       have hs : bits (H.val x) ≤ 2^28 := by rw [hz] at hsize; exact hsize
-      have hlim : e.val < 2^62 := by simpa [hz] using ht'
+      have hlim : e.val < L := by simpa [hz] using ht'
       exact ⟨⟨hf, Or.inr ⟨hodd, hs, he, hlim⟩⟩, rfl, fun h => h, fun _ => ⟨0, by simp, by simp⟩⟩
     · split
       · next hz => exact absurd rfl h0t
@@ -238,12 +245,20 @@ theorem shortest_fits {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
       refine ⟨⟨hfy, Or.inr ⟨by show H.val y % 2 = 1; rw [hvy]; exact hodd, ?_, ?_, ?_⟩⟩, ?_, fun h => absurd h h0,
         fun _ => ⟨t.val, hi1, by show H.val x = H.val y * 2^t.val; rw [hvy]; exact heq⟩⟩
       · show bits (H.val y) ≤ 2^28; omega
-      · show -2^62 < i1.val; omega
-      · show i1.val < 2^62; omega
+      · show -L < i1.val; omega
+      · show i1.val < L; omega
       · show ((H.val y : ℤ) : ℚ) * 2^i1.val = ((H.val x : ℤ) : ℚ) * 2^e.val
         have c : ((H.val x : ℤ) : ℚ) = ((H.val y : ℤ) : ℚ) * 2^t.val := by
           rw [hvy]; exact_mod_cast heq
         rw [hi1, zpow_add₀ (by norm_num : (2:ℚ) ≠ 0), zpow_natCast, c]; ring
+
+theorem shortest_fits {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x)
+    (h : H.val x ≠ 0 → -2^62 < e.val ∧ (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → e.val + t < 2^62) ∧
+      (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → ¬ (2:ℤ)^(t+1) ∣ H.val x → bits (H.val x) ≤ 2^28 + t)) :
+    dyadic.shortest x e ⦃ d => Good H d ∧ value H d = (⟨H.val x, e.val⟩ : Num).value ∧
+      (H.val x = 0 → H.val d.mant = 0) ∧
+      (H.val x ≠ 0 → ∃ t : ℕ, d.exp.val = e.val + t ∧ H.val x = H.val d.mant * 2^t) ⦄ :=
+  shortest_in H (L := 2^62) (by norm_num) hf h
 
 /-- The same for a number that is short enough, or one bit longer and even. -/
 theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^28 + 1)

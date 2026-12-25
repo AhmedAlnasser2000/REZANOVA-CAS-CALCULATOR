@@ -1509,7 +1509,9 @@ def ball.Ball.mul_pow2_cost
       let i2 ← -. i1
       if exp > i2
       then
-        if exp < i1
+        let i3 ← lift (UScalar.hcast .I64 ball.SHORT)
+        let i4 ← i1 - i3
+        if exp < i4
         then dyadic.Dyadic.mul_pow2_cost self.mid k
         else ok (core.result.Result.Err meter.Refusal.Range)
       else ok (core.result.Result.Err meter.Refusal.Range)
