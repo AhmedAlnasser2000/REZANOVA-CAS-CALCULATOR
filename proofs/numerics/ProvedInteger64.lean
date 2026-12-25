@@ -6,6 +6,8 @@ digits (step B2), as `Proved.lean` lists it for our own crate. -/
 import Proofs.Listing
 import Proofs.BigInt64
 import Proofs.Sub64
+import Proofs.Load64
+import Proofs.FixedMul64
 
 #proved integer64.integers.zero by BigInt64.zero_fact
 #proved integer64.integers.one by BigInt64.one_fact
@@ -25,3 +27,12 @@ import Proofs.Sub64
 #proved BigInt64.val by BigInt64.stored_once
 #proved integer64.rezanova_bigint.nat.add.add by Nat64.add_spec
 #proved integer64.rezanova_bigint.nat.add.sub by Nat64.sub_spec
+
+-- `Fixed`, the memory of a long sum (gate N2). Its own digits have 32 bits in every build.
+#proved integer64.windows.zero by Fixed64.zero_spec
+#proved integer64.windows.from_abs by Load64.from_abs_spec
+#proved integer64.windows.set_mul by FixedMul64.set_mul_spec
+#proved integer64.windows.shr by Load64.shr_spec
+#proved integer64.windows.add_shl by Fixed64.add_shl_spec
+#proved integer64.windows.sub_shl by Fixed64.sub_shl_spec
+#proved integer64.windows.to_bigint_signed by Load64.to_bigint_signed_spec
