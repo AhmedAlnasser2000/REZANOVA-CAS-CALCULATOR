@@ -11,6 +11,8 @@
 
 extern crate alloc;
 
+mod arith;
+mod convert;
 pub mod cost;
 mod division;
 pub mod fixed;
@@ -31,6 +33,7 @@ pub mod tiers;
 #[cfg(test)]
 mod trivial_tests;
 
+pub use convert::TryFromBigIntError;
 pub use gcd::EuclidStop;
 pub use montgomery::MontgomeryCtx;
 pub use radix::ParseBigIntError;
