@@ -385,12 +385,12 @@ theorem quotient_shift_spec {m n p : U64} (hn : n.val ≤ 2^28) (hp : p.val ≤ 
   simp only [saturating]
   omega
 
-theorem div_rem_spec {x y : Big} (hx : H.fine x) (hy : H.fine y) (bx : bits (H.val x) ≤ 2^30) (hb : bits (H.val y) ≤ 2^30) (y0 : H.val y ≠ 0) :
-    rezanova_bigint.division.BigInt.checked_div_rem_trunc x y ⦃ r => ∃ q s, r = some (q, s) ∧ H.fine q ∧ H.fine s ∧
-      H.val q = Int.tdiv (H.val x) (H.val y) ∧ H.val s = Int.tmod (H.val x) (H.val y) ⦄ := by
-  obtain ⟨(q : Big), (s : Big), h, h1, h2, h3, h4⟩ := H.div_rem hx hy bx hb y0
-  rw [show rezanova_bigint.division.BigInt.checked_div_rem_trunc x y = ok (some (q, s)) from h, WP.spec_ok]
-  exact ⟨q, s, rfl, h1, h2, h3, h4⟩
+theorem div_cmp_spec {x y : Big} (hx : H.fine x) (hy : H.fine y) (bx : bits (H.val x) ≤ 2^30) (y0 : H.val y ≠ 0) :
+    rezanova_bigint.division.BigInt.checked_div_trunc_cmp x y ⦃ r => ∃ q o, r = some (q, o) ∧ H.fine q ∧ H.val q = Int.tdiv (H.val x) (H.val y) ∧
+      o = if Int.tmod (H.val x) (H.val y) = 0 then .eq else if 0 < ((Int.tmod (H.val x) (H.val y) : ℤ) : ℚ) / H.val y then .gt else .lt ⦄ := by
+  obtain ⟨(q : Big), o, h, h1, h2, h3⟩ := H.div_cmp hx hy bx y0
+  rw [show rezanova_bigint.division.BigInt.checked_div_trunc_cmp x y = ok (some (q, o)) from h, WP.spec_ok]
+  exact ⟨q, o, rfl, h1, h2, by rw [h3, h2, side_of_rest _ y0]⟩
 
 /-- A quotient cut toward zero, and what is left, for a divisor of n bits and a dividend of at least n + k bits: the quotient
 has more than k − 1 bits, and at most one bit more than the difference. -/
@@ -419,35 +419,6 @@ theorem quotient_size {N D : ℤ} {k : ℕ} (hD : D ≠ 0) (h : bits D + k ≤ b
 theorem rest_lt (N : ℤ) {b : ℤ} (hb : b ≠ 0) : (Int.tmod N b).natAbs < b.natAbs := by
   rw [Int.natAbs_tmod]; exact Nat.mod_lt _ (Int.natAbs_pos.mpr hb)
 
-/-- What a division leaves, over the divisor, has the sign of the quotient. -/
-theorem rest_sign {N b : ℤ} (hb : b ≠ 0) (hq : Int.tdiv N b ≠ 0) (ht : Int.tmod N b ≠ 0) :
-    0 < ((Int.tmod N b : ℤ) : ℚ) / b ↔ 0 < Int.tdiv N b := by
-  have hdiv : b * Int.tdiv N b + Int.tmod N b = N := Int.mul_tdiv_add_tmod _ _
-  have hlt := rest_lt N hb
-  have hs1 : 0 ≤ N → 0 ≤ Int.tmod N b := fun h => Int.tmod_nonneg b h
-  have hs2 : N ≤ 0 → Int.tmod N b ≤ 0 := fun h => by
-    have := Int.tmod_nonneg b (a := -N) (by omega)
-    rw [Int.neg_tmod] at this; omega
-  generalize Int.tdiv N b = q at *
-  generalize Int.tmod N b = t at *
-  rw [div_pos_iff]
-  have c1 : ((0:ℚ) < t ↔ 0 < t) ∧ ((0:ℚ) < b ↔ 0 < b) ∧ ((t:ℚ) < 0 ↔ t < 0) ∧ ((b:ℚ) < 0 ↔ b < 0) := by
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> norm_cast
-  rw [c1.1, c1.2.1, c1.2.2.1, c1.2.2.2]
-  rcases le_total 0 N with hN | hN <;> rcases lt_or_gt_of_ne hb with hb' | hb'
-  · have := hs1 hN
-    have : ¬ 0 < q := fun h => by nlinarith [hdiv, show t < -b by omega]
-    constructor <;> intro h' <;> omega
-  · have := hs1 hN
-    have : 0 ≤ q := by by_contra h; nlinarith [hdiv, show t < b by omega, show q ≤ -1 by omega]
-    constructor <;> intro h' <;> omega
-  · have := hs2 hN
-    have : 0 ≤ q := by by_contra h; nlinarith [hdiv, show b < t by omega, show q ≤ -1 by omega]
-    constructor <;> intro h' <;> omega
-  · have := hs2 hN
-    have : ¬ 0 < q := fun h => by nlinarith [hdiv, show -b < t by omega]
-    constructor <;> intro h' <;> omega
-
 /-- **`quotient`:** a number that rounds like a / b to p bits, in every way. -/
 theorem quotient_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (b0 : H.val b.mant ≠ 0) {p : U64}
     (hp : 2 ≤ p.val ∧ p.val ≤ 2^27) (hs : max (bits (H.val a.mant)) (bits (H.val b.mant) + p.val + 2) ≤ 2^28)
@@ -475,7 +446,9 @@ theorem quotient_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (b0
     have h6 : 0 ≤ (UScalar.hcast .I64 s).val ∧ (UScalar.hcast .I64 s).val ≤ 2^29 := by omega
     step as ⟨e, he⟩
     have he : e.val = i4.val - s.val := by rw [he, hc]
-    step with (div_rem_spec H hfN hb.fine (by omega) (by omega) b0) as ⟨r, q, t, hr', hfq, hft, hvq, hvt⟩
+    step with (div_cmp_spec H hfN hb.fine (by omega) b0) as ⟨r, q, side, hr', hfq, hvq, hside⟩
+    obtain ⟨t, hvt⟩ : ∃ t, t = Int.tmod (H.val N) (H.val b.mant) := ⟨_, rfl⟩
+    rw [← hvt] at hside
     subst hr'
     simp only
     obtain ⟨size1, size2⟩ := quotient_size (N := H.val N) (D := H.val b.mant) (k := p.val + 2) b0 (by omega) (by omega)
@@ -484,7 +457,7 @@ theorem quotient_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (b0
     have two : (2:ℚ) ≠ 0 := by norm_num
     have b0q : (H.val b.mant : ℚ) ≠ 0 := by exact_mod_cast b0
     -- N = b · q + t, and the true quotient is N / b · 2^e.
-    have hdiv : (H.val b.mant) * H.val q + H.val t = H.val N := by rw [hvq, hvt]; exact Int.mul_tdiv_add_tmod _ _
+    have hdiv : (H.val b.mant) * H.val q + t = H.val N := by rw [hvq, hvt]; exact Int.mul_tdiv_add_tmod _ _
     have hval : value H a / value H b = (H.val N : ℚ) / H.val b.mant * 2^e.val := by
       show ((H.val a.mant : ℚ) * 2^a.exp.val) / ((H.val b.mant : ℚ) * 2^b.exp.val) = _
       rw [hvN, show e.val = a.exp.val - b.exp.val - s.val by omega, zpow_sub₀ two, zpow_sub₀ two, zpow_natCast]
@@ -493,48 +466,48 @@ theorem quotient_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (b0
       field_simp
     have hq0 : H.val q ≠ 0 := by
       intro h; rw [h] at size1; simp at size1
-    step with (is_zero_spec H hft) as ⟨y, hy⟩
-    split
-    · next h' =>
-      have t0 : H.val t = 0 := by rw [hy] at h'; simpa using h'
+    by_cases t0 : t = 0
+    · rw [hside, ite_eq_left t0]
+      show ok ({ mant := q, exp := e } : round.Exact) ⦃ _ ⦄
       rw [WP.spec_ok]
       refine ⟨hfq, (by omega : bits (H.val q) ≤ 2^30 - 1), ⟨(by omega : -2^62 - 3 + 2 < e.val ∧ e.val < 2^62), fun _ => (show Roomy 2 e.val (bits (H.val q)) by unfold Roomy; omega)⟩, Or.inl ?_⟩
       show (H.val q : ℚ) * 2^e.val = _
       rw [hval]; congr 1
       rw [eq_div_iff b0q, ← hdiv, t0]; push_cast; ring
-    · next h' =>
-      have t0 : H.val t ≠ 0 := by rw [hy] at h'; simpa using h'
+    · -- One more bit, on the side of the exact quotient.
+      suffices tail : ∀ minus : Bool, (minus = true ↔ ¬ 0 < (t : ℚ) / H.val b.mant) → (do
+          let bi2 ← rezanova_bigint.ops.BigInt.shl q 1#u64
+          let bi3 ← rezanova_bigint.repr.BigInt.ONE
+          let bi4 ← dyadic.signed_sum bi2 bi3 minus
+          let i6 ← e - 1#i64
+          ok ({ mant := bi4, exp := i6 } : round.Exact) : Result round.Exact) ⦃ x => Ready H p.val (value H a / value H b) x ⦄ by
+        rw [hside, ite_eq_right t0]
+        by_cases hp : 0 < (t : ℚ) / H.val b.mant
+        · rw [ite_eq_left hp]; exact tail false (by simp [hp])
+        · rw [ite_eq_right hp]; exact tail true (by simp [hp])
+      intro minus hminus
       step with (shl_spec H hfq (k := 1#u64) (by show _ + 1 ≤ _; omega)) as ⟨l, hfl, hvl⟩
       have hvl : H.val l = 2 * H.val q := by rw [hvl]; show _ * 2^1 = _; ring
       have hbl : bits (H.val l) = bits (H.val q) + 1 := by
         rw [hvl, mul_comm, show (2:ℤ) = 2^1 by norm_num, bits_shift hq0]
       obtain ⟨o, ho, hfo, hvo⟩ := one_big H
       rw [ho, bind_ok]
-      obtain ⟨(g : I32), hg, hgv⟩ := H.signum hfq
-      rw [show rezanova_bigint.repr.BigInt.signum q = ok g from hg, bind_ok]
       step with (signed_sum_spec H hfl hfo (by omega) (by rw [hvo, bits_one]; norm_num) _) as ⟨w, hfw, hvw⟩
       step as ⟨e1, he1⟩
-      -- What is left of the exact quotient: t / b, of the quotient's sign and less than 1.
-      set d : ℚ := (H.val t : ℚ) / H.val b.mant * 2^e.val with hd
-      have hgq : (g < 0#i32) ↔ H.val q < 0 := by
-        rw [show (g < 0#i32) ↔ g.val < 0 from IScalar.lt_equiv _ _, hgv]; exact Int.sign_neg_iff
-      have hsame : 0 < (H.val t : ℚ) / H.val b.mant ↔ 0 < H.val q := by
-        rw [hvt, hvq]; exact rest_sign b0 (by rw [← hvq]; exact hq0) (by rw [← hvt]; exact t0)
-      have hless : |(H.val t : ℚ) / H.val b.mant| < 1 := by
+      -- What is left of the exact quotient: t / b, less than 1.
+      set d : ℚ := (t : ℚ) / H.val b.mant * 2^e.val with hd
+      have hless : |(t : ℚ) / H.val b.mant| < 1 := by
         rw [abs_div, div_lt_one (abs_pos.mpr b0q)]
         have := rest_lt (H.val N) b0
         rw [← hvt] at this
         rw [← Int.cast_abs, ← Int.cast_abs, Int.abs_eq_natAbs, Int.abs_eq_natAbs]; exact_mod_cast this
       have he0 := Rounding.two_pos e.val
       have hvw : H.val w = 2 * H.val q + (if 0 < d then 1 else -1) := by
-        have hdq : 0 < d ↔ 0 < H.val q := by rw [hd, mul_pos_iff_of_pos_right he0]; exact hsame
+        have hdq : 0 < d ↔ 0 < (t : ℚ) / H.val b.mant := by rw [hd, mul_pos_iff_of_pos_right he0]
         rw [hvw, hvl, hvo, mul_one]; congr 1
-        by_cases hpos : 0 < H.val q
-        · rw [ite_eq_left (hdq.mpr hpos)]
-          simp [sgn, hgq, not_lt.mpr hpos.le]
-        · rw [ite_eq_right (mt hdq.mp hpos)]
-          have : H.val q < 0 := by omega
-          simp [sgn, hgq, this]
+        by_cases hpos : 0 < (t : ℚ) / H.val b.mant
+        · rw [ite_eq_left (hdq.mpr hpos), show minus = false by simpa [hpos] using hminus]; rfl
+        · rw [ite_eq_right (mt hdq.mp hpos), show minus = true from hminus.mpr hpos]; rfl
       have hbw : bits (H.val w) ≤ bits (H.val q) + 2 := by
         rw [hvw]
         refine bits_add_le (n := bits (H.val q) + 1) (by rw [← hvl]; omega) ?_
@@ -546,7 +519,7 @@ theorem quotient_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (b0
         rw [show p.val + 2 - 1 = p.val + 1 by omega] at h3
         push_cast at h3
         rcases abs_cases (H.val q) with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-      have t0q : (H.val t : ℚ) ≠ 0 := by exact_mod_cast t0
+      have t0q : (t : ℚ) ≠ 0 := by exact_mod_cast t0
       have := StandsFor.of_tail hlow (e := e.val) (d := d) ⟨abs_pos.mpr (mul_ne_zero (div_ne_zero t0q b0q) he0.ne'), by
         rw [hd, abs_mul, abs_of_pos he0]; exact mul_lt_of_lt_one_left he0 hless⟩
       rw [← hvw, show e.val - 1 = e1.val by omega] at this

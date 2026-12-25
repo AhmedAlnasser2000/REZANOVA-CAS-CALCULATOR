@@ -403,8 +403,8 @@ impl Dyadic {
         if d.mant.bit_len() > n.mant.bit_len() {
             return Ok(None);
         }
-        match n.mant.checked_div_rem_trunc(&d.mant) {
-            Some((mant, rest)) if rest.is_zero() => Ok(Some(Dyadic {
+        match n.mant.checked_div_trunc_cmp(&d.mant) {
+            Some((mant, Ordering::Equal)) => Ok(Some(Dyadic {
                 exp: n.exp - d.exp,
                 mant,
             })),

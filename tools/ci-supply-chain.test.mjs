@@ -134,12 +134,14 @@ test('a pull request checks the proofs, in a job of its own, and the check prove
   assert.throws(() => check(without('ciWorkflow', `        ${PROOFS_FAULTS_PARTS}\n`)), /CI proofs-faults job must run every part/u);
 });
 
-test('a newer commit stops the checks of a pull request, and never a run on main', () => {
+test('a newer commit stops the checks of the older one, in a pull request and on main', () => {
   const change = (from, to) => (input) => ({ ...input, ciWorkflow: input.ciWorkflow.replace(from, to) });
-  const rule = /CI workflow must stop the checks of a replaced commit in a pull request, and never a run on main/u;
+  const rule = /CI workflow must stop the checks of an older commit, in each pull request and on main/u;
   assert.throws(() => check(without('ciWorkflow', `${CI_CONCURRENCY}\n`)), rule);
-  // One group for all runs on main: a waiting run there would be dropped when the next commit arrives.
-  assert.throws(() => check(change('github.event.pull_request.number || github.run_id', 'github.ref')), rule);
+  // A group for each run: nothing would ever stop on main.
+  assert.throws(() => check(change('github.event.pull_request.number || github.ref', 'github.event.pull_request.number || github.run_id')), rule);
+  // One group for everything: a pull request would stop main's run, and other pull requests.
+  assert.throws(() => check(change('ci-${{ github.event.pull_request.number || github.ref }}', 'ci')), rule);
   assert.throws(() => check(change('cancel-in-progress: true', 'cancel-in-progress: false')), rule);
   assert.throws(() => check(change('  proofs:\n', '  proofs:\n    concurrency: one-at-a-time\n')), rule);
 });

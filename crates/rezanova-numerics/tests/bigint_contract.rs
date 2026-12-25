@@ -115,6 +115,10 @@ fn a3_a5_a6_two_numbers() {
             assert_eq!(wide(&(&x * &y)), a * b, "{n} * {m}");
             let division = x.checked_div_rem_trunc(&y).map(|(q, r)| (wide(&q), wide(&r)));
             assert_eq!(division, (m != 0).then(|| (a / b, a % b)), "{n} / {m}");
+            // The exact a/b lies beyond q on the side of what is left, divided by b.
+            let side = x.checked_div_trunc_cmp(&y).map(|(q, side)| (wide(&q), side));
+            let exact = (m != 0).then(|| (a / b, (a % b * b.signum()).cmp(&0)));
+            assert_eq!(side, exact, "{n} / {m}");
         }
     }
 }

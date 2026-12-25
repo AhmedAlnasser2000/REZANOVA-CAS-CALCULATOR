@@ -38,11 +38,10 @@ export const PROOFS_COMMAND = 'node tools/proofs-check.mjs';
 export const PROOFS_FAULTS_COMMAND = 'node tools/proofs-check.mjs --faults "$PART"';
 export const PROOFS_FAULTS_PARTS = "part: ['1/2', '2/2']";
 
-/** A newer commit of a pull request stops the checks of the older one. Each run on `main` has a group of its own, so none is
- * stopped there, and none that still waits is dropped. */
+/** A newer commit stops the checks of the older one: in each pull request, and on `main` when the next merge arrives. */
 export const CI_CONCURRENCY = [
   'concurrency:',
-  '  group: ci-${{ github.event.pull_request.number || github.run_id }}',
+  '  group: ci-${{ github.event.pull_request.number || github.ref }}',
   '  cancel-in-progress: true',
 ].join('\n');
 
@@ -169,7 +168,7 @@ export function assertSupplyChain({
 
   // --- every pull request
   if (ciWorkflow.split(/^\s*concurrency:/mu).length !== 2 || !`\n${ciWorkflow}`.includes(`\n${CI_CONCURRENCY}\n`)) {
-    throw new Error('CI workflow must stop the checks of a replaced commit in a pull request, and never a run on main (CI_CONCURRENCY)');
+    throw new Error('CI workflow must stop the checks of an older commit, in each pull request and on main (CI_CONCURRENCY)');
   }
   for (const [name, command] of [['proofs', PROOFS_COMMAND], ['proofs-faults', PROOFS_FAULTS_COMMAND]]) {
     const proofsJob = job(ciWorkflow, name);

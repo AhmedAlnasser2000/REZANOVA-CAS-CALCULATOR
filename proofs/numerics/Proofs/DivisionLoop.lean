@@ -98,4 +98,7 @@ theorem next_window {B D R x : ℕ} (hR : R < D) (hx : x < B) : R * B + x < B * 
   have e2 : D * B = B * D := Nat.mul_comm _ _
   omega
 
+/-- What stands behind the first k elements. -/
+theorem drop_front {T : Type} {a b : List T} {k : ℕ} (h : a.length = k) : (a ++ b).drop k = b := by subst h; exact List.drop_left
+
 end DivDigit
