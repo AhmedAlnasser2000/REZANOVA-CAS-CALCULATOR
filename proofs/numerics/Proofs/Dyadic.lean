@@ -40,6 +40,14 @@ noncomputable def ops : Ops where
   sub := Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub
   mul := Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul
   div_rem := rezanova_bigint.division.BigInt.checked_div_rem_trunc
+  Fix := rezanova_bigint.fixed.Fixed
+  fix_zero := rezanova_bigint.fixed.Fixed.ZERO
+  fix_from_abs := rezanova_bigint.fixed.Fixed.from_abs
+  fix_set_mul := rezanova_bigint.fixed.Fixed.set_mul
+  fix_shr := rezanova_bigint.fixed.Fixed.shr
+  fix_add_shl := rezanova_bigint.fixed.Fixed.add_shl
+  fix_sub_shl := rezanova_bigint.fixed.Fixed.sub_shl
+  fix_to_bigint_signed := rezanova_bigint.fixed.Fixed.to_bigint_signed
 
 variable (H : Facts ops)
 

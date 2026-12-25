@@ -85,9 +85,6 @@ theorem words_spec {D : Usize} (h0 : 0 < D.val) (he : D.val % 2 = 0) : rezanova_
   step as ⟨w, hw⟩
   rw [hw, hc]
 
-/-- Sizes of `Fixed` that we use: a whole number of 64-bit words, and not many. -/
-def Size (D : Usize) : Prop := 0 < D.val ∧ D.val % 2 = 0 ∧ D.val ≤ 64
-
 theorem zero_spec {D : Usize} (h : Size D) : windows.zero D ⦃ x => nat x = 0 ∧ ∀ d ∈ x.val, d.val = 0 ⦄ := by
   unfold windows.zero rezanova_bigint.fixed.Fixed.ZERO
   step with (words_spec h.1 h.2.1) as ⟨w, hw⟩

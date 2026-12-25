@@ -361,9 +361,6 @@ theorem from_abs_spec {D : Usize} (hD : Size D) {x : BigInt64.Big} (h : BigInt64
 
 /-! ### Back to a `BigInt` -/
 
-/-- The number that 32·D bits stand for in two's complement. -/
-def signed (D n : ℕ) : ℤ := if 2 * n < 2^(32 * D) then n else n - 2^(32 * D)
-
 theorem is_negative_spec {D : Usize} (x : Fix D) (hD : Size D) :
     rezanova_bigint.fixed.Fixed.is_negative x ⦃ b => b = true ↔ ¬ 2 * nat x < 2^(32 * D.val) ⦄ := by
   unfold rezanova_bigint.fixed.Fixed.is_negative

@@ -37,7 +37,7 @@ export const twinName = (file) => (/64\.lean$/u.test(file) ? file.replace(/64\.l
 /** A proof file for 32-bit digits, from the one for 64-bit digits: other names everywhere, other digits between the marks. */
 export const twinText = (text) =>
   text
-    .replace(/\b(Integer|Nat|Shift|Sub|Div|Fixed|FixedMul|Load|BigInt|Bigint|Square|Mul|Words|integer|bigint)64\b/gu, '$132')
+    .replace(/\b(Integer|Nat|Shift|Sub|Div|Fixed|FixedMul|Load|Known|BigInt|Bigint|Square|Mul|Words|integer|bigint)64\b/gu, '$132')
     .replace(/with 64-bit(\s)digits/gu, 'with 32-bit$1digits')
     .replace(DIGIT_SIZE, (part) =>
       part

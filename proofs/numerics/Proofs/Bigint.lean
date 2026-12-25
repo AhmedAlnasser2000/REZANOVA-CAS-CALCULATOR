@@ -23,7 +23,13 @@ def bits (z : ℤ) : ℕ := if z = 0 then 0 else Nat.log2 z.natAbs + 1
 def TopBits (z : ℤ) (r : U64 × Bool) : Prop :=
   r.1.val = z.natAbs * 2^64 / 2^(bits z) ∧ (r.2 = true ↔ ¬ 2^(bits z) ∣ z.natAbs * 2^64)
 
-/-- The operations of `BigInt` that our crate calls. -/
+/-- Sizes of a `Fixed` that we use, in digits of 32 bits: a whole number of 64-bit words, and not many. -/
+def Size (D : Usize) : Prop := 0 < D.val ∧ D.val % 2 = 0 ∧ D.val ≤ 64
+
+/-- The number that 32·D bits stand for in two's complement. -/
+def signed (D n : ℕ) : ℤ := if 2 * n < 2^(32 * D) then n else n - 2^(32 * D)
+
+/-- The operations of `BigInt` and `Fixed` that our crate calls. -/
 structure Ops where
   T : Type
   zero : Result T
@@ -45,8 +51,16 @@ structure Ops where
   sub : T → T → Result T
   mul : T → T → Result T
   div_rem : T → T → Result (Option (T × T))
+  Fix : Usize → Type
+  fix_zero : (D : Usize) → Result (Fix D)
+  fix_from_abs : (D : Usize) → T → Result (Option (Fix D))
+  fix_set_mul : {D A B : Usize} → Fix D → Fix A → Fix B → Result (Fix D)
+  fix_shr : {D : Usize} → Fix D → U32 → Result (Bool × Fix D)
+  fix_add_shl : {D A : Usize} → Fix D → Fix A → U32 → Result (Fix D)
+  fix_sub_shl : {D A : Usize} → Fix D → Fix A → U32 → Result (Fix D)
+  fix_to_bigint_signed : {D : Usize} → Fix D → Result T
 
-/-- The facts of step B1, A1 to A4. They are proved about bigint's own code, for both digit sizes (`BigInt64.lean`).
+/-- The facts of step B1, A1 to A4, and those about `Fixed`, A7. They are proved about bigint's own code, for both digit sizes (`BigInt64.lean`).
 `fine x` says that `x` is stored as `rezanova-bigint` stores its numbers and fits in a real memory
 (below 2^50 bits); `val x` is the integer it stands for. An operation that makes a new number promises something only
 up to 2^30 bits, which is four times our crate's own limit. -/
@@ -76,6 +90,22 @@ structure Known (O : Ops) where
   shl : ∀ {x} {k : U64}, fine x → bits (val x) + k.val ≤ 2^30 →
     ∃ y, O.shl x k = ok y ∧ fine y ∧ val y = val x * 2^k.val
   shr_floor : ∀ {x} (k : U64), fine x → ∃ y, O.shr_floor x k = ok y ∧ fine y ∧ val y = val x / 2^k.val
+  -- A7, `Fixed`: a natural number of 32·D bits in place.
+  nat : ∀ {D}, O.Fix D → ℕ
+  nat_lt : ∀ {D} (x : O.Fix D), nat x < 2^(32 * D.val)
+  fix_zero : ∀ {D}, Size D → ∃ x, O.fix_zero D = ok x ∧ nat x = 0
+  fix_from_abs : ∀ {D x}, Size D → fine x → ∃ r, O.fix_from_abs D x = ok r ∧
+    match r with
+    | none => 32 * D.val < bits (val x)
+    | some y => nat y = (val x).natAbs
+  fix_set_mul : ∀ {D A B} (x : O.Fix D) (a : O.Fix A) (b : O.Fix B), D.val = A.val + B.val → A.val ≤ 16 → B.val ≤ 16 → A.val % 2 = 0 →
+    ∃ r, O.fix_set_mul x a b = ok r ∧ nat r = nat a * nat b
+  fix_shr : ∀ {D} (x : O.Fix D) (k : U32), D.val ≤ 64 → ∃ r, O.fix_shr x k = ok r ∧ nat r.2 = nat x / 2^k.val
+  fix_add_shl : ∀ {D A} (x : O.Fix D) (a : O.Fix A) (k : U32), A.val ≤ D.val → k.val < 32 * D.val → D.val ≤ 64 →
+    ∃ r, O.fix_add_shl x a k = ok r ∧ (nat r : ℤ) ≡ nat x + nat a * 2^k.val [ZMOD 2^(32 * D.val)]
+  fix_sub_shl : ∀ {D A} (x : O.Fix D) (a : O.Fix A) (k : U32), A.val ≤ D.val → k.val < 32 * D.val → D.val ≤ 64 →
+    ∃ r, O.fix_sub_shl x a k = ok r ∧ (nat r : ℤ) ≡ nat x - nat a * 2^k.val [ZMOD 2^(32 * D.val)]
+  fix_to_bigint_signed : ∀ {D} (x : O.Fix D), Size D → ∃ r, O.fix_to_bigint_signed x = ok r ∧ fine r ∧ val r = signed D.val (nat x)
 
 /-- All facts: those of step B1, and what is still assumed about sums, products and division (A5 and A6). -/
 structure Facts (O : Ops) extends Known O where

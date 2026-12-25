@@ -6,8 +6,7 @@ digits (step B2), as `Proved.lean` lists it for our own crate. -/
 import Proofs.Listing
 import Proofs.BigInt64
 import Proofs.Sub64
-import Proofs.Load64
-import Proofs.FixedMul64
+import Proofs.Known64
 
 #proved integer64.integers.zero by BigInt64.zero_fact
 #proved integer64.integers.one by BigInt64.one_fact
