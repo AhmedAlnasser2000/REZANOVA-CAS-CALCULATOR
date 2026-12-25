@@ -23,7 +23,8 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 | **BIGINT11** | **Merged** (2026-12-25). Part A: products that stay in Montgomery form (#180, `127e1612`). Part B: division in a form the numerics session proved exact, and a quotient without its remainder (#184, `374427db`; the proof is #185). Dossier `2026-12-25__bigint11`. | part A the primes crate, now; part B numerics, before its N4 |
 | **BIGINT12** | Product and remainder trees, after measuring the fixed divisor again with Graphing. | numerics, before its N8 |
 | not named yet | High, low and middle products whose results are exact by definition. | numerics, before its N4 is tuned |
-| later | A native transform with 62-bit primes and the Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |
+| later, **decided** | **A native transform with 62-bit primes** (owner, 2026-12-25: it will be built, later in the roadmap; no date yet). Native multiplication of large numbers, portable Rust without processor-specific code. | — |
+| later | The Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |
 
 **BIGINT6 is not used.** The loops and half-GCD had this name for a few hours on 2026-12-24, until they were folded into BIGINT5.
 

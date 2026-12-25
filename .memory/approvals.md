@@ -327,3 +327,13 @@
   source: chat-2026-12-25-bigint-session
   canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/measurements-part-b.md
   notes: Given after all four interface reviews (numerics, Integration, Graphing, Equation) said fine, while the independent review and the core benchmark were still running. Earlier the owner merged part A (#180) before its checks ran and asked to be told of any error from that.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: The native transform with 62-bit primes (native multiplication of large numbers) will be built later in the bigint roadmap. It is no longer conditional on a planned desktop build; the Newton division rework still is.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-5
+  recorded_by_agent_family: opus-5.5
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: docs/architecture/bigint/bigint-roadmap.md
+  notes: Given while the session is paused after BIGINT11; recorded on the branch without a pull request, by the owner's word.
