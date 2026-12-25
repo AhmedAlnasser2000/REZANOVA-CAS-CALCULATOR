@@ -13,7 +13,7 @@
 
 ## What you decide
 
-**Your answers so far (2026-12-25):** you read the list first (1); W3b (2); W5 (3).
+**Your answers (2026-12-25):** approved, with a hold on L879 until you have read its complete answer, `l879.md` (1); W3b (2); W5 (3). The response is `approval-response.md`.
 
 **1. The list itself.** Do you approve Parts 1 to 4?
 - 10 answers change, all proven before and after (Part 1).

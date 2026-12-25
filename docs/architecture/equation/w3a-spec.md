@@ -97,6 +97,18 @@ Decided after task 4 (2026-12-25, in plan mode; the plan of task 5 is approved w
 
 33. **The order of the unknowns still follows their names until W3b** ("W3b (Recommended)"). Decision 19's strict test found one problem: vxy + ux² + x = 0, uy² + x² = 0 is proven for x and y, and only tested, with longer formulas, when the unknown standing for y comes first in the alphabet. The test names it and fails if it gets better or worse. Trying every order in the search for hidden linear equations does not change it (measured): the order in which the unknowns enter the decomposition decides. Not chosen: fixing it in W3a.
 34. **A boundary where two solutions meet becomes a case of its own in W5** ("Later, in W5 (Recommended)"), for all answers together: x + y = 1, x² + y² = a reads "If a ≥ 1/2" with two points that are one at a = 1/2, as x² = a has read since phase 1. The rule of §3 holds for cases with sign conditions. Not chosen: only W3a's new answers now, or never.
+35. **The list is approved, with a hold on L879** (the owner's response, reviewed with Gemini; the dossier's `approval-response.md`): Parts 1 to 4 are recorded; (z + a)/(z + b) + (z + c)/(z + d) = e only after the owner has read its complete answer (`l879.md`), because the list had shown its status and not its cases.
+36. **Notes for W5** (from the owner's response, 1 to 4, and from the list, 5 to 10; none changes in W3a):
+    1. (x, y) ≈ (r₁, a/x) uses ≈ for exact roots without a decimal value, which reads as an approximation.
+    2. The same row refers to x inside the point that defines it; (r₁, a/r₁) would not.
+    3. Root names can skip numbers: r₁, r₂, r₃, r₆ in L499.
+    4. Root names follow their first appearance: in x³ − 3a²x + 2a³ − 1 = 0, x > b, r₁ is the 3rd smallest root and r₃ the smallest.
+    5. Nine benchmark answers are right but longer than the hand answer, each with its reason in its case's derivation (003, 018, 020, 021, 023, 024, 030, 034, 035).
+    6. x⁴ − bx² + a² = 0 at a = 0 says "the smallest real root" where it is 0.
+    7. log(z + a) = b gives e^(b·ln 10) − a, not 10ᵇ − a, and 1/e is written e^(−1).
+    8. An unknown that can take any value is not always named ("u = 0" for u and t).
+    9. Conditions that are products are multiplied out: bc − bd − cd + d² = 0 for (b − d)(c − d) = 0.
+    10. A boundary where two solutions meet gets a case of its own (decision 34).
 
 ## 3. What you will see
 

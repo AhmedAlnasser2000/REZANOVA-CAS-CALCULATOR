@@ -5288,3 +5288,6 @@
   - **The list: "I will read it first".** Nothing is recorded until the owner has read `approval-list.md` and answered.
   - **33. The order of the unknowns: "W3b (Recommended)".** One problem's proof depends on what its unknowns are called; the letter-name test names it until then.
   - **34. Where two solutions meet: "Later, in W5 (Recommended)".** All such answers get a case of their own together.
+- [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] W3a, the owner's response to the list (2026-12-25, reviewed with Gemini; design decisions 35 and 36):
+  - **35. The list is approved, with a hold on L879.** Its complete answer had not been printed; it is recorded only after the owner has read it (`l879.md`).
+  - **36. Ten notes on how answers are written go to W5.** Four are from the response; nothing of this changes in W3a.

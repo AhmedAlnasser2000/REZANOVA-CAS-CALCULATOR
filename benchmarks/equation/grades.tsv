@@ -181,7 +181,7 @@ w3-qe-012	pass	1
 w3-qe-013	gap	5
 w3-par-001	pass	1
 w3-par-002	pass	1
-w3-par-003	gap	5
+w3-par-003	weaker form	1
 w3-par-004	review	1
 w3-par-005	pass	1
 w3-par-006	review	1
@@ -191,34 +191,34 @@ w3-par-009	pass	1
 w3-par-010	pass	1
 w3-par-011	pass	1
 w3-par-012	pass	1
-w3-par-013	gap	5
-w3-par-014	gap	5
-w3-par-015	review	1
-w3-par-016	review	1
-w3-par-017	review	1
-w3-par-018	review	1
-w3-par-019	review	1
-w3-par-020	review	1
-w3-par-021	review	1
-w3-par-022	review	3
-w3-par-023	review	1
-w3-par-024	review	1
-w3-par-025	review	1
-w3-par-026	review	3
-w3-par-027	review	3
-w3-par-028	review	3
-w3-par-029	review	3
-w3-par-030	review	3
-w3-par-031	review	1
-w3-par-032	review	1
-w3-par-033	review	1
-w3-par-034	review	1
-w3-par-035	review	1
-w3-par-036	review	1
-w3-par-037	review	1
-w3-par-038	review	1
-w3-par-039	review	1
-w3-par-040	review	1
+w3-par-013	pass	1
+w3-par-014	pass	1
+w3-par-015	pass	1
+w3-par-016	pass	1
+w3-par-017	pass	1
+w3-par-018	weaker form	1
+w3-par-019	pass	1
+w3-par-020	weaker form	3
+w3-par-021	weaker form	1
+w3-par-022	pass	3
+w3-par-023	weaker form	1
+w3-par-024	weaker form	1
+w3-par-025	pass	1
+w3-par-026	pass	3
+w3-par-027	pass	3
+w3-par-028	pass	3
+w3-par-029	pass	3
+w3-par-030	weaker form	3
+w3-par-031	pass	1
+w3-par-032	pass	1
+w3-par-033	pass	1
+w3-par-034	weaker form	1
+w3-par-035	weaker form	1
+w3-par-036	pass	1
+w3-par-037	pass	1
+w3-par-038	pass	1
+w3-par-039	pass	1
+w3-par-040	pass	1
 w3-ineq-001	pass	1
 w3-ineq-002	pass	1
 w4-cplx-002	weaker form	3
