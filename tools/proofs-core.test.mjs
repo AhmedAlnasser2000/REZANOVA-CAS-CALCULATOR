@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareProved, gapsIn, hasTwin, mathlibImports, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
+import { chooseFaults, compareProved, gapsIn, hasTwin, mathlibImports, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
 
 const TRANSLATION = `/-- [rezanova_numerics::cost::words_of_bits]:
     Source: 'rezanova-numerics/src/cost.rs', lines 2:0-4:1
@@ -92,14 +92,14 @@ test('reads several lists, in their own order, whichever Lean finished first', (
 });
 
 test('writes the proof for 32-bit digits: names everywhere, digits only between the marks', () => {
-  const text = 'import Proofs.Nat64\n-- <digit size>\nabbrev Digit := U64\nlocal notation "BITS" => 64\nlocal notation "ZERO" => 0#u64\ntheorem to_u64 (x : Word) : CloneU64 x\n-- </digit size>\ntheorem f (k : U64) : integer64.f k = 0#u64\n';
+  const text = 'import Proofs.Nat64\n-- <digit size>\nabbrev Digit := U64\nlocal notation "BITS" => 64\nlocal notation "ZERO" => 0#u64\ntheorem to_u64 (x : Word) : CloneU64 x\nabbrev Wide := U128\ntheorem w : FromU128U64 x\n-- </digit size>\ntheorem f (k : U64) : integer64.f k = 0#u64\n';
   assert.equal(hasTwin(text), true);
   assert.equal(hasTwin('theorem f (k : U64) : k = k\n'), false);
   assert.equal(twinName('Proofs/Nat64.lean'), 'Proofs/Nat32.lean');
   assert.equal(twinName('Proofs/Digits.lean'), undefined);
   assert.equal(
     twinText(text),
-    'import Proofs.Nat32\n-- <digit size>\nabbrev Digit := U32\nlocal notation "BITS" => 32\nlocal notation "ZERO" => 0#u32\ntheorem to_u64 (x : Word) : CloneU32 x\n-- </digit size>\ntheorem f (k : U64) : integer32.f k = 0#u64\n',
+    'import Proofs.Nat32\n-- <digit size>\nabbrev Digit := U32\nlocal notation "BITS" => 32\nlocal notation "ZERO" => 0#u32\ntheorem to_u64 (x : Word) : CloneU32 x\nabbrev Wide := U64\ntheorem w : FromU64U32 x\n-- </digit size>\ntheorem f (k : U64) : integer32.f k = 0#u64\n',
   );
 });
 
@@ -129,4 +129,14 @@ test('finds gaps and ways around the checker, but not the words inside a comment
     assert.equal(gapsIn('A.lean', `theorem a : True := by\n${text}\n`).length, 1, text);
   }
   assert.deepEqual(gapsIn('A.lean', '-- no sorry here\n/- nor an axiom\n   sorry -/\ntheorem sorry_free : True := trivial\n#print axioms sorry_free\n'), []);
+});
+
+test('the parts of the planted mistakes cover each one exactly once', () => {
+  const faults = ['a', 'b', 'c', 'd', 'e'].map((name) => [`fault ${name}`]);
+  assert.deepEqual(chooseFaults(faults, ''), faults);
+  assert.deepEqual(chooseFaults(faults, 'ult c'), [faults[2]]);
+  assert.deepEqual(chooseFaults(faults, '1/2'), [faults[0], faults[2], faults[4]]);
+  assert.deepEqual([...chooseFaults(faults, '1/2'), ...chooseFaults(faults, '2/2')].sort(), faults);
+  assert.throws(() => chooseFaults(faults, 'x'), /no fault has "x"/u);
+  for (const part of ['0/2', '3/2']) assert.throws(() => chooseFaults(faults, part), /there is no part/u);
 });

@@ -16,10 +16,24 @@ use rezanova_numerics::{Ball, Meter, Radius, Refusal, Rounded, Unmetered};
 use crate::{dyadic, integer, metered, number, order, plain, shown, written};
 
 fn radius(text: &str) -> Result<Radius, &'static str> {
-    Radius::not_below(&dyadic(text)?).map_err(|_| "radius out of range")
+    let x = dyadic(text)?;
+    Radius::not_below(&x)
+        .ok()
+        // Too near the limit to be rounded: by the exponent of a ball.
+        .or_else(|| {
+            let start = Radius::not_below(&at_one(&x)?).ok()?;
+            let ball = Ball::new(rezanova_numerics::Dyadic::ZERO, start);
+            Some(ball.mul_pow2(x.exponent(), &mut Unmetered).ok()?.rad())
+        })
+        .ok_or("radius out of range")
 }
 
-fn ball(text: &str) -> Result<Ball, &'static str> {
+/// The mantissa alone.
+fn at_one(x: &rezanova_numerics::Dyadic) -> Option<rezanova_numerics::Dyadic> {
+    rezanova_numerics::Dyadic::new(x.mantissa().clone(), 0, &mut Unmetered).ok()
+}
+
+pub(crate) fn ball(text: &str) -> Result<Ball, &'static str> {
     Ok(match text.split_once('+') {
         Some((mid, rad)) => Ball::new(dyadic(mid)?, radius(rad)?),
         None => Ball::exact(dyadic(text)?),
@@ -27,30 +41,24 @@ fn ball(text: &str) -> Result<Ball, &'static str> {
 }
 
 /// A number as `Rounded` holds it: at the highest precision, which loses nothing here.
-fn rounded(text: &str) -> Result<Rounded, &'static str> {
+pub(crate) fn rounded(text: &str) -> Result<Rounded, &'static str> {
     let x = dyadic(text)?;
     let bits = x.mantissa().bit_len().max(2);
-    match Rounded::new(&x, bits, &mut Unmetered) {
-        Ok(x) => Ok(x),
-        // Too near the limit to be rounded: from 1 by its exponent.
-        Err(_) if bits == 2 && x.exponent() != 0 => shifted(&x).ok_or("number out of range"),
-        Err(_) => Err("number out of range"),
-    }
-}
-
-fn shifted(x: &rezanova_numerics::Dyadic) -> Option<Rounded> {
-    let start = rezanova_numerics::Dyadic::new(x.mantissa().clone(), 0, &mut Unmetered).ok()?;
-    Rounded::new(&start, 2, &mut Unmetered)
-        .ok()?
-        .mul_pow2(x.exponent(), &mut Unmetered)
+    Rounded::new(&x, bits, &mut Unmetered)
         .ok()
+        // Too near the limit to be rounded: by the exponent alone.
+        .or_else(|| {
+            let start = Rounded::new(&at_one(&x)?, bits, &mut Unmetered).ok()?;
+            start.mul_pow2(x.exponent(), &mut Unmetered).ok()
+        })
+        .ok_or("number out of range")
 }
 
 fn size(x: Radius) -> String {
     format!("{}@{}", x.mantissa(), x.exponent())
 }
 
-fn show(x: &Ball) -> String {
+pub(crate) fn show(x: &Ball) -> String {
     let mid = shown(x.mid());
     if x.is_exact() {
         mid
@@ -59,7 +67,7 @@ fn show(x: &Ball) -> String {
     }
 }
 
-fn show_rounded(x: &Rounded) -> String {
+pub(crate) fn show_rounded(x: &Rounded) -> String {
     shown(x.value())
 }
 

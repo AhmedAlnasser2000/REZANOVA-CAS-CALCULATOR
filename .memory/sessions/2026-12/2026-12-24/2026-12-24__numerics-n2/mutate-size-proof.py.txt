@@ -1,0 +1,40 @@
+# Plants mistakes in `size` and looks whether the proofs notice, in copies outside the repository.
+import os, re, shutil, subprocess, json
+from concurrent.futures import ThreadPoolExecutor
+R='/home/user/rezanova-cas-calculator'; C='/root/.cache/rezanova-proofs'; W='/root/proof-tools/n2/mut/'; O='/root/proof-tools/n2/olean'
+M=[('nothing planted','',''),
+ ('bits below the top 64 are forgotten','if below || top << BITS != 0','let _ = below;\n    if top << BITS != 0'),
+ ('the 34 bits cut off are forgotten','if below || top << BITS != 0','if below'),
+ ('up rounds down','if up { kept + 1 }','if up { kept }'),
+ ('down rounds up','else { kept };\n        return','else { kept + 1 };\n        return'),
+ ('exponent one too low','as i64 - BITS as i64;\n    // Something','as i64 - BITS as i64 - 1;\n    // Something'),
+ ('exact numbers are called inexact','(from_word(kept, exp), true)','(from_word(kept, exp), false)')]
+lp=subprocess.run(['lake','env','printenv','LEAN_PATH'],cwd=C+'/numerics',capture_output=True,text=True,stdin=subprocess.DEVNULL,env={**os.environ,'PATH':C+'/lean-4.36.0-linux/bin:'+os.environ['PATH']}).stdout.strip()
+base=':'.join(p for p in lp.split(':') if 'numerics/.lake/build' not in p)
+CH=['Read','Compare','Exact','Dyadic']
+def run(i):
+    n,a,b=M[i]; d=W+f'p{i}'; shutil.rmtree(d,ignore_errors=True)
+    shutil.copytree(R+'/crates',d+'/crates',ignore=shutil.ignore_patterns('target'))
+    p=d+'/crates/rezanova-numerics/src/radius.rs'; s=open(p).read()
+    if a: assert s.count(a)==1,(n,s.count(a)); open(p,'w').write(s.replace(a,b))
+    e={**os.environ,'CARGO_TARGET_DIR':W+f'pt{i%2}','CARGO_BUILD_JOBS':'2'}
+    r=subprocess.run([C+'/aeneas/charon','cargo','--preset=aeneas',f'--dest-file={d}/numerics.llbc'],cwd=d+'/crates/rezanova-numerics',env=e,capture_output=True,text=True,stdin=subprocess.DEVNULL)
+    if r.returncode: return n,'does not translate: '+r.stderr[-300:]
+    subprocess.run([C+'/aeneas/aeneas','-backend','lean',d+'/numerics.llbc','-dest',d,'-namespace','numerics','-no-progress-bar'],capture_output=True,stdin=subprocess.DEVNULL)
+    t=open(d+'/Numerics.lean').read(); body=re.search(r'^def radius\.size$.*?(?=^/--)',t,re.S|re.M).group(0)
+    src=open(R+'/proofs/numerics/Generated/Numerics.lean').read(); real=re.search(r'^def radius\.size$.*?(?=^/--)',src,re.S|re.M).group(0)
+    # The theorem about `size`, on the planted function under a name of its own.
+    f=open(R+'/proofs/numerics/Proofs/RadiusSize.lean').read()
+    i0=f.index('/-- **`size`,** for every exponent'); i1=f.index('/-- **`above`:**')
+    head=f[:f.index('namespace Radii')].replace('import Proofs.Radius\n','import Proofs.Radius\nimport Proofs.RadiusSize\n')
+    prog='noncomputable section\nnamespace numerics\n'+body.replace('def radius.size','def radius.planted')+'end numerics\nend\n'
+    lean=head+prog+'namespace Radii\nvariable (H : Facts ops)\n'+f[i0:i1].replace('theorem size_spec','theorem planted_spec').replace('radius.size x','radius.planted x').replace('unfold radius.size','unfold radius.planted')+'end Radii\n'
+    open(d+'/T.lean','w').write(lean)
+    r=subprocess.run(['lean',d+'/T.lean'],env={**os.environ,'PATH':C+'/lean-4.36.0-linux/bin:'+os.environ['PATH'],'LEAN_PATH':O+':'+base},capture_output=True,text=True,stdin=subprocess.DEVNULL)
+    err=[l for l in r.stdout.splitlines() if ': error' in l]
+    shutil.rmtree(d)
+    print(f'{n}:',('same as the original; ' if body==real else '')+('proof passes' if not err else 'CAUGHT: '+re.sub(r'^.*?T\.lean:','line ',err[0])[:110]),flush=True)
+with ThreadPoolExecutor(2) as ex:
+    lanes=[ex.submit(lambda k:[run(i) for i in range(len(M)) if i%2==k],k) for k in (0,1)]
+    for l in lanes:
+        l.result()

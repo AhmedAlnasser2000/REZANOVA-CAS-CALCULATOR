@@ -39,15 +39,15 @@ theorem to_short_spec {r : radius.Radius} (hr : Radii.Stored r) :
 
 /-- |b| ± s, rounded to 30 bits: the middle and the radius, added with the sign that makes the size larger or smaller. -/
 theorem sized_sum {b : ball.Ball} (hb : Fine H b) {d : dyadic.Dyadic} (hd : Good H d) (hv : value H d = Radii.val b.rad)
-    (cb : Central (num H b.mid)) (cd : Central (num H d)) (hs : SumFits (num H b.mid) (num H d) 30) (minus : Bool) (w : round.Way) :
+    (cb : Central (num H b.mid)) (cd : Central (num H d)) (hs : SumFits (num H b.mid) (num H d) 30) (minus : Bool) (up : Bool) :
     (do
       let e ← round.sum b.mid d minus ball.SHORT
-      let (r, _) ← radius.size e.mant e.exp w
-      ok r) ⦃ r => Radii.Stored r ∧ IsRnd (way w) 30 |value H b.mid + sgn minus * Radii.val b.rad| (Radii.val r) ∧
+      let (r, _) ← radius.size e.mant e.exp up
+      ok r) ⦃ r => Radii.Stored r ∧ IsRnd (Radii.side up) 30 |value H b.mid + sgn minus * Radii.val b.rad| (Radii.val r) ∧
         Radii.Between (-2^62 + 2^28) (2^62 - 2^28) r ⦄ := by
   obtain ⟨x, hx, hr⟩ := of_spec (sum_ready H hb.1 hd cb cd short_precise (by rw [short_val]; exact hs) minus)
   rw [short_val, hv] at hr
-  obtain ⟨⟨r, e⟩, hr', h⟩ := of_spec (size_ready H hr (by norm_num) w)
+  obtain ⟨⟨r, e⟩, hr', h⟩ := of_spec (size_ready H hr (by norm_num) up)
   rw [hx, bind_ok, hr', bind_ok]
   exact (WP.spec_ok _).mpr h
 
@@ -68,7 +68,7 @@ theorem least_size_spec {b : ball.Ball} (hb : Fine H b) (h0 : (disc H b).rad < |
   obtain ⟨d, hd, d1, d2, d3⟩ := of_spec (to_short_spec H hb.2)
   obtain ⟨s, hs', s1, _⟩ := of_spec (positive_iff H hb.1)
   rw [hd, bind_ok, hs', bind_ok]
-  apply WP.spec_mono (sized_sum H hb d1 d2 cb (by rw [d3]; exact cd) (by rw [d3]; exact hs) (decide (s > 0#i32)) .Down)
+  apply WP.spec_mono (sized_sum H hb d1 d2 cb (by rw [d3]; exact cd) (by rw [d3]; exact hs) (decide (s > 0#i32)) false)
   rintro r ⟨r1, r2, _⟩
   refine ⟨r1, ?_⟩
   have h0 : Radii.val b.rad < |value H b.mid| := h0
@@ -120,7 +120,7 @@ theorem size_above_spec {b : ball.Ball} (hb : Fine H b) :
   obtain ⟨s, hs', _, s2⟩ := of_spec (positive_iff H hb.1)
   obtain ⟨x, hx, hr⟩ := of_spec (sum_ready H hb.1 d1 cb (by rw [d3]; exact cd) short_precise (by rw [short_val, d3]; exact hs) (decide (s < 0#i32)))
   rw [short_val, d2] at hr
-  obtain ⟨⟨r, e⟩, hr', r1, r2, _⟩ := of_spec (size_ready H hr (by norm_num) .Up)
+  obtain ⟨⟨r, e⟩, hr', r1, r2, _⟩ := of_spec (size_ready H hr (by norm_num) true)
   refine ⟨r, ⟨r1, ?_⟩, fun m' => by simp only [hd, hs', hx, hr', bind_ok]; rfl⟩
   have hn := Radii.val_nonneg b.rad
   have : |value H b.mid + sgn (decide (s < 0#i32)) * Radii.val b.rad| = |value H b.mid| + Radii.val b.rad := by
@@ -235,7 +235,7 @@ theorem from_ends_spec {l h : dyadic.Dyadic} (hl : Good H l) (hh : Good H h) (p 
   · have hle := not_lt.mp (mt hneg.mpr h1)
     obtain ⟨e1, he1, w1⟩ := of_spec (half_ready H wr)
     obtain ⟨e2, he2, b1⟩ := of_spec (half_ready H br)
-    obtain ⟨⟨r, ex⟩, hr, r1, r2, r3⟩ := of_spec (size_ready H w1 (by norm_num) .Up)
+    obtain ⟨⟨r, ex⟩, hr, r1, r2, r3⟩ := of_spec (size_ready H w1 (by norm_num) true)
     obtain ⟨c, hc, c1, c2⟩ := of_spec (around_spec H hp b1 r1.1 (fun h0 => by have := r3 h0; omega))
     refine ⟨some c, ⟨hle, c1, ?_⟩, fun m' => ?_⟩
     · rw [c2]; unfold endsDisc
@@ -243,12 +243,12 @@ theorem from_ends_spec {l h : dyadic.Dyadic} (hl : Good H l) (hh : Good H h) (p 
       rw [rnd_eq r2]; rfl
     · simp only [hw, hg, bind_ok, ite_eq_right h1, he1]
       change (do
-        let (half, _) ← radius.size w.mant e1 round.Way.Up
+        let (half, _) ← radius.size w.mant e1 true
         let both ← round.sum l h false p
         let i2 ← both.exp - 1#i64
         let b ← ball.around { both with exp := i2 } half p
         ok (core.result.Result.Ok (some b), m')) = _
-      change radius.size w.mant e1 round.Way.Up = ok (r, ex) at hr
+      change radius.size w.mant e1 true = ok (r, ex) at hr
       change ball.around { mant := b.mant, exp := e2 } r p = ok c at hc
       rw [hr]
       refine (Aeneas.Std.bind_tc_ok _ _).trans ?_

@@ -8,7 +8,7 @@ use core::cmp::Ordering;
 use rezanova_bigint::BigInt;
 use rezanova_numerics::cost::Cost;
 use rezanova_numerics::{
-    Ball, Budget, Counting, Dyadic, EXP_LIMIT, MAX_BITS, MAX_PRECISION, Radius, Refusal, Rounded, Unmetered,
+    Ball, Budget, Counting, Dyadic, EXP_LIMIT, MAX_BITS, MAX_PRECISION, Radius, Refusal, Rounded, Strided, Unmetered,
 };
 
 /// Numbers are compared as whole multiples of 2^−90.
@@ -285,6 +285,81 @@ fn every_operation_charges_its_published_cost_once_and_first() {
             Box::new(|m| u.nearest_integer(m).map(drop)),
         ),
     ];
+    each_charges_its_cost(operations);
+}
+
+/// The same for long sums and logarithms: with no product, one product and several.
+#[test]
+fn every_long_sum_charges_its_published_cost_once_and_first() {
+    let balls = [ball(5, 1), ball(-3, 0), ball(7, 2)];
+    let numbers = [5, -3, 7].map(|n| Rounded::new(&number(n, -2), 9, &mut Unmetered).unwrap());
+    let (b, r) = (
+        Strided {
+            items: &balls[..],
+            start: 0,
+            step: 1,
+        },
+        Strided {
+            items: &numbers[..],
+            start: 2,
+            step: -1,
+        },
+    );
+    let mut operations: Vec<Priced> = vec![
+        (
+            "log2_low",
+            balls[0].log2_cost(9),
+            Box::new(|m| balls[0].log2_low(9, m).map(drop)),
+        ),
+        (
+            "log2_high",
+            balls[0].log2_cost(9),
+            Box::new(|m| balls[0].log2_high(9, m).map(drop)),
+        ),
+    ];
+    for pairs in [0, 1, 3] {
+        for start in [&balls[2], &Ball::ZERO] {
+            operations.push((
+                "sum of balls",
+                Ball::sum_of_products_cost(start, b, b, pairs, 40),
+                Box::new(move |m| Ball::sum_of_products(start, b, b, pairs, 40, m).map(drop)),
+            ));
+        }
+        for start in [&numbers[2], &Rounded::ZERO] {
+            operations.push((
+                "rounded sum",
+                Rounded::sum_of_products_cost(start, r, r, pairs, 40),
+                Box::new(move |m| Rounded::sum_of_products(start, r, r, pairs, 40, m).map(drop)),
+            ));
+            operations.push((
+                "partial sums",
+                Rounded::partial_sums_of_products_cost(start, r, r, pairs, 40),
+                Box::new(move |m| Rounded::partial_sums_of_products(start, r, r, pairs, 40, m).map(drop)),
+            ));
+        }
+    }
+    each_charges_its_cost(operations);
+}
+
+#[test]
+fn a_long_sum_refuses_a_product_that_is_too_long() {
+    let long = |bits: u64| {
+        let mant = &BigInt::ONE.shl(bits - 1) + &BigInt::ONE;
+        Ball::exact(Dyadic::new(mant, 0, &mut Unmetered).unwrap())
+    };
+    for (extra, refused) in [(0, false), (1, true)] {
+        let factors = [long(MAX_BITS / 2), long(MAX_BITS / 2 + extra), ball(1, 0)];
+        let list = |start| Strided {
+            items: &factors[..],
+            start,
+            step: 1,
+        };
+        let cost = Ball::sum_of_products_cost(&Ball::ZERO, list(0), list(1), 2, 53);
+        assert_eq!(cost.err(), refused.then_some(Refusal::Range), "{extra} bits too many");
+    }
+}
+
+fn each_charges_its_cost(operations: Vec<Priced>) {
     for (name, cost, run) in operations {
         let cost = cost.unwrap();
         let budget = |work, words| Budget {

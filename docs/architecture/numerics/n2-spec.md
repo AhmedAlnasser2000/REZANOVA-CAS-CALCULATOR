@@ -50,20 +50,20 @@ Exact balls (radius 0) stay exact whenever the result fits in p bits.
 
 ## 5. Long sums of products
 
-`sum_of_products` gives a ball for start ± Σ xᵢ·yᵢ. The start counts as one more product, with 1. n is the number of all products; the exponents may lie 10^12 apart.
+`sum_of_products` gives a ball for start + Σ xᵢ·yᵢ. The start counts as one more product, with 1, unless it is exactly 0. n is the number of all products; the exponents may lie 10^12 apart.
 
-**The lists are read in place** (Graphing): each one is an array, a start index and a step, which may be negative. Both may come from the same array. An empty list gives the start rounded to p. An index outside its array is refused before anything is charged.
+**The lists are read in place** (Graphing): each one is an array, a start index and a step, which may be negative (`Strided`). Both may come from the same array. An index outside its array is refused with `Range` before anything is charged.
+
+**n = 0** gives the exact 0. **n = 1** is one operation, rounded once: the start rounded to p, or x·y by §4 or §6. The rules below are for n ≥ 2.
 
 1. **The window.** E is the largest top(aᵢ) + top(bᵢ) over products that are not 0, and g the bit length of n. The window ends at L = E − p − g − 2.
 2. **The middles.** Each exact product is cut toward zero to a multiple of 2^L and added, without rounding. A product with top(aᵢ) + top(bᵢ) ≤ L is not multiplied at all. c counts the products that lost something. The sum S has fewer than p + 2g + 3 bits.
-3. **The radii.** Each part Aᵢ·sᵢ, Bᵢ·rᵢ and rᵢ·sᵢ is rounded up to a multiple of one unit, 2^(F − 35), where 2^F bounds every part. A part that is not 0 counts at least one unit, however small it is. The sum of the units fits in 64 bits for up to 2^26 products; longer sums are refused with `Range`.
+3. **The radii.** F is the largest of top(aᵢ) + top(sᵢ), top(bᵢ) + top(rᵢ) and top(rᵢ) + top(sᵢ) over parts that are not 0; so 2^F bounds every part. Each part up30(|aᵢ|)·sᵢ, up30(|bᵢ|)·rᵢ and rᵢ·sᵢ is rounded up to a multiple of one unit, 2^(F − 35). A part that is not 0 counts at least one unit, however small it is. The sum of the units fits in 64 bits for up to 2^26 products; longer sums are refused with `Range`.
 4. **The end.** The new middle is rnd(S, p), the new radius up30( up30( up30(radii) + up30(c·2^L) ) + err ).
 
 **What is promised for the middle:** it differs from the exact sum by at most 2^(E − p − 2) + err. After strong cancellation that is much against the sum itself, and the radius says so.
 
-**A single product** (n = 1) is x·y rounded once, by §4 or §6, not a cut sum.
-
-**The memory of the window is our choice, not part of the answer:** fixed memory up to 512 bits, `BigInt` above. Both give the same number (tried; to be proved).
+**The memory of the window is our choice, not part of the answer:** bigint's `Fixed` when p and every aᵢ and bᵢ have at most 512 bits, `BigInt` above. Both give the same number. Measured again on 2026-12-25 with bigint 0.1.1: `Fixed` takes 47 ns for one product of 64 bits and 57 of 128, the window in `BigInt` 148 and 180, the bare `BigInt` product with its sum 102 and 113 (`trials.md` §4).
 
 ## 6. Rounded numbers
 
@@ -71,7 +71,7 @@ Exact balls (radius 0) stay exact whenever the result fits in p bits.
 
 - +, −, ×, ÷ with p: the exact result rounded once. ÷ by 0: `ZeroDivisor`.
 - `sum_of_products`: §5 without radii. **It is not the exact sum rounded once;** the bound of §5 holds. For two or more products the error is at most (2 + 2^−p)·2^−p times the sum of the products' sizes, which is within what the proof of L² allows (Nguyen and Stehlé 2009, p. 889; `trials.md` §5).
-- `partial_sums_of_products`: every partial sum of such a sum in one pass, for L²'s Lovász tests (Integration). Each is within the bound of §5, with E taken over the whole list.
+- `partial_sums_of_products`: every partial sum of such a sum in one pass, for L²'s Lovász tests (Integration): first the start alone, then one more after each product, so the last one is `sum_of_products`. Each is within the bound of §5, with E and n taken over the whole list.
 - To the nearest integer (ties to even), from an integer, comparison, ⌊log₂|x|⌋.
 
 ## 7. The cost
@@ -96,7 +96,19 @@ W and P are N1's words and products. `span` is the length of the aligned sum and
 
 **`Range`** for a rounded operation: a precision outside 2 to 2^27; an intermediate number of more than 2^28 bits; or the top or the exponent of any part, radii included, less than 2^30 away from ±2^62.
 
-**A long sum** has one charge. Its price has a part for reading the n sizes; a refused sum has read them, and nothing more.
+**A long sum** has one charge. Its price has a part for reading the n sizes; a refused sum has read them, and nothing more. With w = W(p + 2g + 3), for n ≥ 2:
+
+| Long sum | Work | Words |
+|---|---|---|
+| `Rounded` | 16 + w + for each product 16 + P(W(a), W(b)) + W(a) + W(b) + w | w + for each product W(a) + W(b) + w |
+| the same with balls | 16 more for each product | the same |
+| all partial sums | 16 + w more for each of them | w more for each of them |
+
+A product that is 0 or below the window costs the same. For n = 1 the price is that of the one operation (the start alone is rounded, a pair is multiplied), for n = 0 it is 16.
+
+**log₂,** with s = W(span at q + 6 bits), w = W(q + 6) and v = W(q + 65): work 32 + 3·s + (q + 1)·(16 + P(w, w) + 3·w + v), words 3·s + (q + 1)·(4·w + 2·v). `Range` for q outside 1 to 1,024, or when the sum of |a| and r is refused at q + 6 bits.
+
+**`Range`** for a long sum: a precision outside 2 to 2^27; more than 2^26 products; an index outside its array; a product of more than 2^28 bits; or E or F less than 2^30 away from ±2^62. Smaller products and radii may lie as low as they like. The sum of two tops, or of two exponents, may need more than 64 bits here: it then stays at the largest or smallest number (found by the proofs on 2026-12-25, `verification-summary.md`).
 
 ## 8. What is proved
 
@@ -120,6 +132,8 @@ W and P are N1's words and products. `span` is the length of the aligned sum and
 - one product in a long sum: at 64 and 128 bits at most the time of a bare `BigInt` product with its addition, at 256 and 512 bits at most 1.5 times (part 2);
 - one product of two balls from 1,000 bits: at most 1.5 times the bare product. Below that the time is only reported.
 
-**Measured for part 1 on 2026-12-25** (`speed-chrome.md` in the N2 dossier): 1.04 to 1.11 from 8,000 bits, 1.3 at 2,000, 1.4 to 1.5 at 1,500, and **1.55 to 1.61 at 1,000 bits, so the target is missed there by 3 to 7%.** Below: 2.6 at 512 bits, 6.9 at 64. The time goes into reading the top 30 bits of a middle. bigint's `top_bits` (BIGINT9 part B, #175) gives 1.46 to 1.47 at 1,000 bits in a trial, and 4.8 at 64. It is on `main` since 2026-12-25. **It is the next step after part 1's pull request; then the speed is measured again.**
+**Measured on 2026-12-25** (`speed-chrome.md` in the N2 dossier): 1.03 to 1.08 from 8,000 bits, 1.23 at 2,000, 1.30 at 1,500 and **1.40 to 1.47 at 1,000 bits: the target is met.** Below: 2.0 at 512 bits, 4.3 at 64. Part 1's pull request (#176) still missed it at 1,000 bits with 1.55 to 1.61; since then the top 30 bits of a number are read with bigint's `top_bits` (BIGINT9 part B, #175).
 
-From the first trials: a long sum in the window at 64 and 128 bits takes about half the time of the same sum of bare products, and at 512 bits about the same.
+**Long sums, the same day:** balls 0.80 at 64 bits, 0.78 at 128, 0.91 at 256 and 1.05 at 512; rounded numbers 0.43, 0.50, 0.74 and 0.91. **Every target is met.**
+
+**Long sums, first measured on 2026-12-25:** one product with balls takes 0.72 to 0.82 times the bare product and sum at 64 and 128 bits, 0.83 at 256 and 1.00 at 512; with rounded numbers 0.43 to 0.53, 0.64 and 0.91. All targets are met; the final measurement comes before part 2's pull request.

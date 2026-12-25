@@ -19,7 +19,17 @@ namespace Bigint
 /-- The number of bits of the absolute value; 0 for zero. -/
 def bits (z : ℤ) : ℕ := if z = 0 then 0 else Nat.log2 z.natAbs + 1
 
-/-- The operations of `BigInt` that our crate calls. -/
+/-- The 64 highest bits of the absolute value, the highest set bit on top, and whether anything is left below them. -/
+def TopBits (z : ℤ) (r : U64 × Bool) : Prop :=
+  r.1.val = z.natAbs * 2^64 / 2^(bits z) ∧ (r.2 = true ↔ ¬ 2^(bits z) ∣ z.natAbs * 2^64)
+
+/-- Sizes of a `Fixed` that we use, in digits of 32 bits: a whole number of 64-bit words, and not many. -/
+def Size (D : Usize) : Prop := 0 < D.val ∧ D.val % 2 = 0 ∧ D.val ≤ 64
+
+/-- The number that 32·D bits stand for in two's complement. -/
+def signed (D n : ℕ) : ℤ := if 2 * n < 2^(32 * D) then n else n - 2^(32 * D)
+
+/-- The operations of `BigInt` and `Fixed` that our crate calls. -/
 structure Ops where
   T : Type
   zero : Result T
@@ -29,7 +39,7 @@ structure Ops where
   is_zero : T → Result Bool
   is_odd : T → Result Bool
   signum : T → Result I32
-  to_i64 : T → Result (Option I64)
+  top_bits : T → Result (U64 × Bool)
   bit_len : T → Result U64
   trailing_zeros : T → Result (Option U64)
   eq : T → T → Result Bool
@@ -41,8 +51,16 @@ structure Ops where
   sub : T → T → Result T
   mul : T → T → Result T
   div_rem : T → T → Result (Option (T × T))
+  Fix : Usize → Type
+  fix_zero : (D : Usize) → Result (Fix D)
+  fix_from_abs : (D : Usize) → T → Result (Option (Fix D))
+  fix_set_mul : {D A B : Usize} → Fix D → Fix A → Fix B → Result (Fix D)
+  fix_shr : {D : Usize} → Fix D → U32 → Result (Bool × Fix D)
+  fix_add_shl : {D A : Usize} → Fix D → Fix A → U32 → Result (Fix D)
+  fix_sub_shl : {D A : Usize} → Fix D → Fix A → U32 → Result (Fix D)
+  fix_to_bigint_signed : {D : Usize} → Fix D → Result T
 
-/-- The facts of step B1, A1 to A4. They are proved about bigint's own code, for both digit sizes (`BigInt64.lean`).
+/-- The facts of step B1, A1 to A4, and those about `Fixed`, A7. They are proved about bigint's own code, for both digit sizes (`BigInt64.lean`).
 `fine x` says that `x` is stored as `rezanova-bigint` stores its numbers and fits in a real memory
 (below 2^50 bits); `val x` is the integer it stands for. An operation that makes a new number promises something only
 up to 2^30 bits, which is four times our crate's own limit. -/
@@ -59,10 +77,7 @@ structure Known (O : Ops) where
   is_zero : ∀ {x}, fine x → O.is_zero x = ok (decide (val x = 0))
   is_odd : ∀ {x}, fine x → O.is_odd x = ok (decide (val x % 2 = 1))
   signum : ∀ {x}, fine x → ∃ s, O.signum x = ok s ∧ s.val = (val x).sign
-  to_i64 : ∀ {x}, fine x → ∃ r, O.to_i64 x = ok r ∧
-    match r with
-    | none => ¬ (-2^63 ≤ val x ∧ val x < 2^63)
-    | some k => k.val = val x
+  top_bits : ∀ {x}, fine x → ∃ r, O.top_bits x = ok r ∧ TopBits (val x) r
   bit_len : ∀ {x}, fine x → ∃ n, O.bit_len x = ok n ∧ n.val = bits (val x)
   trailing_zeros : ∀ {x}, fine x → ∃ r, O.trailing_zeros x = ok r ∧
     match r with
@@ -75,13 +90,30 @@ structure Known (O : Ops) where
   shl : ∀ {x} {k : U64}, fine x → bits (val x) + k.val ≤ 2^30 →
     ∃ y, O.shl x k = ok y ∧ fine y ∧ val y = val x * 2^k.val
   shr_floor : ∀ {x} (k : U64), fine x → ∃ y, O.shr_floor x k = ok y ∧ fine y ∧ val y = val x / 2^k.val
-
-/-- All facts: those of step B1, and what is still assumed about sums, products and division (A5 and A6). -/
-structure Facts (O : Ops) extends Known O where
-  -- A5, sums.
-  neg : ∀ {x}, fine x → ∃ y, O.neg x = ok y ∧ fine y ∧ val y = - val x
+  -- A8, the sum.
   add : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →
     ∃ z, O.add x y = ok z ∧ fine z ∧ val z = val x + val y
+  -- A7, `Fixed`: a natural number of 32·D bits in place.
+  nat : ∀ {D}, O.Fix D → ℕ
+  nat_lt : ∀ {D} (x : O.Fix D), nat x < 2^(32 * D.val)
+  fix_zero : ∀ {D}, Size D → ∃ x, O.fix_zero D = ok x ∧ nat x = 0
+  fix_from_abs : ∀ {D x}, Size D → fine x → ∃ r, O.fix_from_abs D x = ok r ∧
+    match r with
+    | none => 32 * D.val < bits (val x)
+    | some y => nat y = (val x).natAbs
+  fix_set_mul : ∀ {D A B} (x : O.Fix D) (a : O.Fix A) (b : O.Fix B), D.val = A.val + B.val → A.val ≤ 16 → B.val ≤ 16 → A.val % 2 = 0 →
+    ∃ r, O.fix_set_mul x a b = ok r ∧ nat r = nat a * nat b
+  fix_shr : ∀ {D} (x : O.Fix D) (k : U32), D.val ≤ 64 → ∃ r, O.fix_shr x k = ok r ∧ nat r.2 = nat x / 2^k.val
+  fix_add_shl : ∀ {D A} (x : O.Fix D) (a : O.Fix A) (k : U32), A.val ≤ D.val → k.val < 32 * D.val → D.val ≤ 64 →
+    ∃ r, O.fix_add_shl x a k = ok r ∧ (nat r : ℤ) ≡ nat x + nat a * 2^k.val [ZMOD 2^(32 * D.val)]
+  fix_sub_shl : ∀ {D A} (x : O.Fix D) (a : O.Fix A) (k : U32), A.val ≤ D.val → k.val < 32 * D.val → D.val ≤ 64 →
+    ∃ r, O.fix_sub_shl x a k = ok r ∧ (nat r : ℤ) ≡ nat x - nat a * 2^k.val [ZMOD 2^(32 * D.val)]
+  fix_to_bigint_signed : ∀ {D} (x : O.Fix D), Size D → ∃ r, O.fix_to_bigint_signed x = ok r ∧ fine r ∧ val r = signed D.val (nat x)
+
+/-- All facts: those that are proved, and what is still assumed about differences, products and division (A5 and A6). -/
+structure Facts (O : Ops) extends Known O where
+  -- A5, the negative and the difference.
+  neg : ∀ {x}, fine x → ∃ y, O.neg x = ok y ∧ fine y ∧ val y = - val x
   sub : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →
     ∃ z, O.sub x y = ok z ∧ fine z ∧ val z = val x - val y
   -- A6, products and division.
