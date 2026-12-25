@@ -64,3 +64,10 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
 - `--faults 'three digits'`: caught. The planted mistake leaves out a correction that needs two equal digits by chance, so random tests do not meet it.
 - `tools/proofs-core.test.mjs`: 10 tests pass, with the double digit in the twin's test.
 - `DivisionLoop.lean` (one add-back is enough, any digit size) is checked by itself; the full check with it follows with the next change.
+
+## Part 2, the code (2026-12-25, `claude/numerics-n2-division`): tested, not proved yet
+
+- **The Python reference against exact fractions** (`check-sums.py.txt`): 956 long sums and 88 logarithms, none wrong. Its first version printed a radius for rounded sums; found by the comparison with the Rust and corrected.
+- `node tools/run-rust-core.mjs`: all 16 steps pass, 8,659 golden cases on all four builds, 1,661 of them new: sums of 0 to 1,000 products, exponents up to 10^12 apart, full cancellation, steps forwards, backwards and 0, one array for both lists, indexes just outside, the window's end from both sides, the unit of the radii, the range from both sides, log₂ from 1 to 1,024 places. After that run the loops were split for the proof tool; the native cases and all unit tests pass again on the final code, **the other three builds not yet.**
+- Both kinds of window give the same sum (a unit test, 13 precisions).
+- The proof tool translates all of it without a gap. **`proofs-check` is red on this branch until the new public functions are proved.**

@@ -70,3 +70,17 @@ Short single products stay several times as slow as bare ones. The long sums of 
 - **The single 2.00** was the first cell of its run, with rounds between 1.33 and 2.00 and a bare time of 781 ns instead of about 950. Six repetitions, each first in a fresh browser, gave 1.45 every time. A disturbance during the calibration is likely, not proved.
 - An earlier form of the same change gave 1.48 twice while the machine was less quiet.
 - **Others (SIMD):** quotient of two balls 4.13 at 64 bits, 1.38 at 1,000, 1.06 at 8,000 (before: 6.50, 1.66, 1.06). Rounded product 1.38 at 1,000. Sum of two balls 2.74 at 1,000 (before: 3.19).
+
+## Long sums (part 2), first measurements of 2026-12-25
+
+One product in a sum of 64 products with equal exponents, against the bare `BigInt` product and its addition; SIMD, error bounds and meter included. Several runs while the code took its final form, partly with other work on the machine; the final numbers come before the second pull request.
+
+| Bits | Target | Balls | Rounded numbers | All partial sums (no target) |
+|---|---|---|---|---|
+| 64 | at most 1.0 | 0.94 to 1.04 | 0.62 to 0.71 | 2.1 to 2.2 |
+| 128 | at most 1.0 | 0.97 to 1.11 | 0.67 to 0.83 | 1.9 to 2.0 |
+| 256 | at most 1.5 | 0.99 to 1.07 | 0.80 to 0.86 | 1.7 |
+| 512 | at most 1.5 | 1.02 to 1.23 | 0.91 to 1.08 | 1.8 |
+| 1,000 | no target | 1.19 | 1.15 | |
+
+**Balls at 64 and 128 bits lie on the limit.** Half of the factors are negative, and each of those is negated first, because `Fixed::from_bigint` refuses it. With a function that reads the size of any number (`from_abs`, tried in a private copy) balls take 0.76 at 64 bits, 0.73 and 0.74 at 128, 0.81 and 0.84 at 256, 1.04 and 1.12 at 512. Requested from the bigint session on 2026-12-25.
