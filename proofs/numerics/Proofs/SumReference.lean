@@ -63,6 +63,29 @@ noncomputable def sumDisc : Disc :=
     (up30 (up30 (radii I t (unitOf I t) * 2^(unitOf I t)) + up30 (cuts I t (lowOf I t p) * 2^(lowOf I t p))))
 end
 
+/-! ### What a long sum charges, or why it refuses (§7) -/
+
+/-- The words of the window for n products. -/
+def windowWords (p n : ℕ) : ℕ := W (p + 2 * bits (n : ℤ) + 3)
+
+/-- One product in a window of w words; `extra` is 16 for balls. -/
+def Term.price (t : Term) (extra w : ℕ) : Price :=
+  let q := productPrice (bits t.a.m) (bits t.b.m)
+  ⟨q.work + extra + q.words + w, q.words + w⟩
+
+/-- The bits of the product, counted from its factors. -/
+def Term.length (t : Term) : ℕ := bits t.a.m + bits t.b.m
+
+/-- There is no top, or it is far enough from the limits. -/
+def TopInside (t : WithBot ℤ) : Prop := ∀ e : ℤ, t = e → Inside e
+
+/-- Two or more products. -/
+noncomputable def longFee (I : Finset ℕ) (t : ℕ → Term) (extra p : ℕ) : Fee :=
+  open Classical in
+  if (∃ i ∈ I, B < (t i).length) ∨ ¬ TopInside (I.sup fun i => (t i).top) ∨ ¬ TopInside (I.sup fun i => (t i).spread) then .refuse .range
+  else .pay ⟨16 + windowWords p I.card + ∑ i ∈ I, ((t i).price extra (windowWords p I.card)).work,
+    windowWords p I.card + ∑ i ∈ I, ((t i).price extra (windowWords p I.card)).words⟩
+
 /-! ### Cutting -/
 
 /-- A cut loses less than one unit, and nothing if the number ends at or above the window's end. -/
