@@ -3,10 +3,6 @@
 
 import {
   defaultPtxSolverPort,
-  ptxBadge,
-  ptxComplexText,
-  ptxNumber,
-  ptxPointDetail,
   ptxProjectToCurve,
   ptxStepAlongCurve,
   type GraphDocumentV4,
@@ -17,6 +13,7 @@ import {
   type PtxWarning,
 } from '../../../lib/graphing';
 import type { GraphComplexPlaneRoot } from '../graph-complex-plane';
+import { ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx-number-text';
 import { ptxSnapOnArrival } from './ptx-snap';
 import type { PtxDot } from './usePtxPointsOfInterest';
 
@@ -33,7 +30,7 @@ export type PtxComplexTrace =
       /** The z-map (item, expression, sliders) the value came from; a pin never outlives it. */
       source?: string };
 
-export type PtxReadout = { lines: string[]; level: PtxLevel; detail: string };
+export type PtxReadout = { lines: string[]; level: PtxLevel; sentence: string };
 
 const PICK_RADIUS_PIXELS = 8;
 const SWEEP_REACH_PIXELS = 60;
@@ -108,37 +105,43 @@ export function ptxComplexTracePoint(trace: PtxComplexTrace) {
   return { x: trace.z.re, y: trace.z.im };
 }
 
+const NOT_PROVED = 'Checked numerically, not proved.';
+
+/** |z| and arg z are computed from the point as doubles, so they are never called proved. */
 function polarLine(x: number, y: number, errorBound: number) {
-  return `|z| = ${ptxNumber(Math.hypot(x, y), errorBound)} · arg z = ${ptxNumber(Math.atan2(y, x), errorBound)}`;
+  const part = (value: number): PtxShown => ptxShownAt(value, 'numeric-validated', errorBound);
+  return `${ptxShownEquation('|z|', part(Math.hypot(x, y)))} · ${ptxShownEquation('arg z', part(Math.atan2(y, x)))}`;
 }
 
-/** Readout lines, the certainty level and its hover detail. */
+function pointReadout(name: string, x: number, y: number, level: PtxLevel, errorBound: number, shown?: { x: PtxShown; y: PtxShown }): PtxReadout {
+  const parts = shown ?? { x: ptxShownAt(x, level, errorBound), y: ptxShownAt(y, level, errorBound) };
+  const status = [parts.x.status, parts.y.status];
+  return { lines: [`${name ? `${name} · ` : ''}${ptxShownComplex('z', parts.x, parts.y)}`, polarLine(x, y, errorBound)], level,
+    sentence: status.includes('unproved') ? NOT_PROVED : status.includes('proved') ? 'Proved: every digit shown is right.' : 'Exact value.' };
+}
+
+/** Readout lines, the certainty level and a sentence that says it in words. */
 export function ptxComplexReadout(trace: PtxComplexTrace): PtxReadout {
   if (trace.kind === 'locus') {
-    if (trace.snapped) {
-      const dot = trace.snapped;
-      const level = dot.level;
-      const name = dot.feature === 'complex-zero' ? 'Zero' : dot.feature === 'complex-pole' ? 'Pole' : 'Intersection';
-      return { lines: [`${name} · z = ${ptxComplexText(dot.x, dot.y, dot.errorBound)}`, polarLine(dot.x, dot.y, dot.errorBound)],
-        level, detail: ptxPointDetail({ level, residual: 0, errorBound: dot.errorBound, warnings: [] }) };
-    }
-    const { point } = trace;
-    return { lines: [`z = ${ptxComplexText(point.x, point.y, point.errorBound)}`, polarLine(point.x, point.y, point.errorBound)],
-      level: point.level, detail: ptxPointDetail({ ...point, warnings: [] }) };
+    const { snapped: dot, point } = trace;
+    if (!dot) return pointReadout('', point.x, point.y, point.level, point.errorBound);
+    const name = dot.feature === 'complex-zero' ? 'Zero' : dot.feature === 'complex-pole' ? 'Pole' : 'Intersection';
+    return pointReadout(name, dot.x, dot.y, dot.level, dot.errorBound, dot.shown);
   }
   if (trace.kind === 'root') {
     const root = trace.roots[trace.index]!;
-    const level: PtxLevel = root.exact ? 'exact-proved' : 'numeric-validated';
-    const value = root.exact && root.label ? `z = ${root.label}` : `z ≈ ${ptxComplexText(root.re, root.im, 1e-10)}`;
+    const part = (value: number): PtxShown => (root.exact ? ptxShownAt(value, 'interval-proved', 1e-12) : ptxShownAt(value, 'numeric-validated', 1e-10));
     const multiplicity = root.multiplicity > 1 ? ` · multiplicity ${root.multiplicity}` : '';
-    return { lines: [value, `root ${trace.index + 1} of ${trace.roots.length}${multiplicity}`], level,
-      detail: ptxPointDetail({ level, residual: 0, errorBound: root.exact ? 0 : 1e-10, warnings: [] }) };
+    return { lines: [root.exact && root.label ? `z = ${root.label}` : ptxShownComplex('z', part(root.re), part(root.im)), `root ${trace.index + 1} of ${trace.roots.length}${multiplicity}`],
+      level: root.exact ? 'exact-proved' : 'numeric-validated', sentence: root.exact ? 'Exact value.' : NOT_PROVED };
   }
-  const errorBound = 1e-12 * Math.max(1, trace.magnitude);
-  const lines = [`z = ${ptxComplexText(trace.z.re, trace.z.im)} · pinned`,
-    `w = ${ptxComplexText(trace.w.re, trace.w.im, errorBound)} · |w| ${ptxNumber(trace.magnitude, errorBound)} · arg ${ptxNumber(trace.phase, errorBound)}`];
+  const computed = (value: number) => ptxShownAt(value, 'numeric-validated', 1e-12 * Math.max(1, trace.magnitude));
+  const pinned = (value: number): PtxShown => ({ value, status: 'exact' });
+  const lines = [`${ptxShownComplex('z', pinned(trace.z.re), pinned(trace.z.im))} · pinned`,
+    `${ptxShownComplex('w', computed(trace.w.re), computed(trace.w.im))} · ${ptxShownEquation('|w|', computed(trace.magnitude))} · ${ptxShownEquation('arg w', computed(trace.phase))}`];
   if (trace.warnings.includes('near-branch-cut')) lines.push('Near a branch cut: w jumps across it');
-  return { lines, level: 'numeric-validated', detail: ptxPointDetail({ level: 'numeric-validated', residual: 0, errorBound, warnings: trace.warnings }) };
+  if (trace.warnings.includes('near-pole')) lines.push('Near a pole');
+  return { lines, level: 'numeric-validated', sentence: NOT_PROVED };
 }
 
 /** True when `point` is within `radius` pixels of a drawn branch cut. */
@@ -152,5 +155,3 @@ export function ptxNearBranchCut(point: { x: number; y: number }, cuts: Readonly
     return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)) <= radius;
   });
 }
-
-export { ptxBadge };

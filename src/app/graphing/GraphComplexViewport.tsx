@@ -12,17 +12,16 @@ import {
   type GraphComplexDomainTileRuntimeV1,
   type GraphComplexTraceValue,
   type GraphDocumentV4,
-  type GraphPaneViewStateV1,
   type GraphRendererPresentationFrame,
   type GraphViewportV1,
 } from '../../lib/graphing';
 import { graphParameterEnvironment } from './graph-controller-support';
-import { GraphPointerGesture, gestureViewport } from './graph-pointer-gesture';
+import { GraphPointerGesture, gestureViewport, mostZoom, zoomViewport } from './graph-pointer-gesture';
 import { useGraphComplexGpu } from './useGraphComplexGpu';
 import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphComplexLocusGpu } from './useGraphComplexLocusGpu';
-import { ptxBadge, ptxComplexReadout, ptxComplexTracePoint, ptxNearBranchCut, type PtxComplexTrace } from './ptx/ptx-complex-trace';
-import { ptxComplexText } from '../../lib/graphing';
+import { ptxComplexReadout, ptxComplexTracePoint, ptxNearBranchCut, type PtxComplexTrace } from './ptx/ptx-complex-trace';
+import { ptxShortestDecimal, ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx/ptx-number-text';
 import { usePtxComplexTrace, type PtxPaneFrame, type PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { PtxDot } from './ptx/usePtxPointsOfInterest';
 import {
@@ -165,15 +164,18 @@ function paint(canvas: HTMLCanvasElement, tile: GraphComplexDomainTileRuntimeV1,
   context.setLineDash([]);
 }
 
-export function GraphComplexViewport({ displayMode, document, gpuRendering, onDisplayModeChange, onPaneViewChange,
-  onSelectItem, onSizeChange, onTracedPointChange, onViewportChange, paneView, planeItems = [], presentation, ptxDots = NO_DOTS, tile, viewport,
+/** The point the pointer reads at, and a value computed there. */
+const pointed = (value: number): PtxShown => ({ value, status: 'exact' });
+const computed = (value: number) => ptxShownAt(value, 'numeric-validated');
+
+export function GraphComplexViewport({ displayMode, document, gpuRendering, onDisplayModeChange,
+  onSelectItem, onSizeChange, onTracedPointChange, onViewportChange, planeItems = [], presentation, ptxDots = NO_DOTS, tile, viewport,
   colorVisionMode }: {
   colorVisionMode: 'standard' | 'color-vision-friendly';
   displayMode: GraphComplexDisplayModeV1;
   document: GraphDocumentV4;
   gpuRendering: 'auto' | 'off';
   onDisplayModeChange: (mode: GraphComplexDisplayModeV1) => void;
-  onPaneViewChange: (values: Partial<GraphPaneViewStateV1>) => void;
   onSelectItem?: (itemId: string) => void;
   /** The PTX-traced point (for the Real pane's mirror marker in Both). */
   onTracedPointChange?: (point: PtxTracedPoint) => void;
@@ -182,7 +184,6 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   /** Called with the pane's size whenever it changes. */
   onSizeChange?: (size: Size) => void;
   onViewportChange: (viewport: GraphViewportV1) => void;
-  paneView: GraphPaneViewStateV1;
   planeItems?: readonly GraphComplexPlaneInput[];
   presentation: GraphRendererPresentationFrame;
   tile: GraphComplexDomainTileRuntimeV1 | null;
@@ -202,6 +203,8 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const frameRef = useRef<number | null>(null);
   const [size, setSize] = useState<Size>({ width: 1, height: 1 });
   const [trace, setTrace] = useState<Trace | null>(null);
+  /** The view that could not be zoomed in on any further, and the one before it, which stays the saved one until the gesture ends. */
+  const [zoomLimit, setZoomLimit] = useState<readonly GraphViewportV1[]>([]);
   const [rootReadout, setRootReadout] = useState<string | null>(null);
   // Root points come from the solver the worker samples with, so labels and dots always agree.
   const [solvedRoots, setSolvedRoots] = useState<ReadonlyMap<string, GraphComplexPlaneRoot[]>>(new Map());
@@ -227,10 +230,10 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   }, [tile]);
   const { canvasRef: gpuCanvasRef, draw: gpuDraw, status: gpuStatus } = useGraphComplexGpu({
     colorVisionMode, componentScale: tileFacts.scale, cpuSupported: tile ? tileFacts.finite : null, displayMode,
-    enabled: gpuRendering === 'auto' && paneView.dimension === '2d', mathJson, parameters,
+    enabled: gpuRendering === 'auto', mathJson, parameters,
     programKey: tile?.itemId ?? 'complex', readLiveValues: motion?.values,
   });
-  const { paintInto: paintLocusGpu, slotRef: locusSlotRef, suppressed: locusSuppressed } = useGraphComplexLocusGpu({ document, enabled: gpuRendering === 'auto' && paneView.dimension === '2d', presentation });
+  const { paintInto: paintLocusGpu, slotRef: locusSlotRef, suppressed: locusSuppressed } = useGraphComplexLocusGpu({ document, enabled: gpuRendering === 'auto', presentation });
   const [traceEvaluator, setTraceEvaluator] = useState<((z: { re: number; im: number }) => GraphComplexTraceValue | null) | null>(null);
   useEffect(() => {
     let live = true;
@@ -310,7 +313,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       setSize(next); onSizeChange?.(next);
     });
     observer.observe(canvas); return () => observer.disconnect();
-  }, [onSizeChange, paneView.dimension]);
+  }, [onSizeChange]);
   useEffect(() => {
     if (!interactingRef.current) liveRef.current = viewport;
     paintRef.current();
@@ -349,9 +352,10 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     wheelRef.current = (event: WheelEvent) => {
       event.preventDefault(); setTrace(null);
       const live = liveRef.current; const factor = Math.exp(Math.max(-1, Math.min(1, event.deltaY / 500)));
-      const cx = (live.xMin + live.xMax) / 2; const cy = (live.yMin + live.yMax) / 2;
-      const hx = (live.xMax - live.xMin) / 2 * factor; const hy = (live.yMax - live.yMin) / 2 * factor;
-      moveLive({ ...live, xMin: cx - hx, xMax: cx + hx, yMin: cy - hy, yMax: cy + hy });
+      const middle = { x: size.width / 2, y: size.height / 2 };
+      const next = zoomViewport(live, 1 / factor, middle.x, middle.y, size);
+      setZoomLimit(1 / factor > mostZoom(live, middle.x, middle.y, size) ? [viewport, next] : []);
+      moveLive(next);
       // The wheel has no release: the zoom ends after a display frame with no newer step. No timer.
       const step = wheelStepRef.current + 1; wheelStepRef.current = step;
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -365,7 +369,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     const listener = (event: WheelEvent) => wheelRef.current(event);
     canvas.addEventListener('wheel', listener, { passive: false });
     return () => canvas.removeEventListener('wheel', listener);
-  }, [paneView.dimension]);
+  }, []);
   const status = useMemo(() => {
     if (!tile && plane.length) {
       const roots = plane.flatMap((entry) => entry.roots);
@@ -388,7 +392,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     // A z-map's zeros and poles (dots and rings) read out like roots when the pointer is on them.
     const dot = root || (displayMode === 'components' && tile) ? null : complexDots.find((candidate) => Math.hypot(
       (candidate.x - re) / (live.xMax - live.xMin) * bounds.width, (candidate.y - im) / (live.yMax - live.yMin) * bounds.height) <= 8);
-    const dotText = dot ? `${dot.feature === 'complex-pole' ? 'Pole' : dot.feature === 'complex-zero' ? 'Zero' : 'Intersection'} · z = ${ptxComplexText(dot.x, dot.y, dot.errorBound)}` : null;
+    const dotText = dot ? `${dot.feature === 'complex-pole' ? 'Pole' : dot.feature === 'complex-zero' ? 'Zero' : 'Intersection'} · ${ptxShownComplex('z', dot.shown?.x ?? ptxShownAt(dot.x, dot.level, dot.errorBound), dot.shown?.y ?? ptxShownAt(dot.y, dot.level, dot.errorBound))}` : null;
     setRootReadout(root ? complexPlaneRootText(root) : dotText);
     return root !== null || dot !== undefined && dot !== null;
   };
@@ -401,8 +405,10 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     const localX = (event.clientX - bounds.left) % localWidth;
     const localY = (event.clientY - bounds.top) % localHeight;
     const live = liveRef.current;
-    const zRe = live.xMin + localX / localWidth * (live.xMax - live.xMin);
-    const zIm = live.yMax - localY / localHeight * (live.yMax - live.yMin);
+    // The shortest decimals inside the pixel, so that the number read is the point evaluated.
+    const [reUnit, imUnit] = [(live.xMax - live.xMin) / localWidth, (live.yMax - live.yMin) / localHeight];
+    const zRe = ptxShortestDecimal(live.xMin + localX * reUnit, reUnit / 2);
+    const zIm = ptxShortestDecimal(live.yMax - localY * imUnit, imUnit / 2);
     // Trace reads the CPU evaluator at the exact point, never GPU pixels.
     const value = traceEvaluator({ re: zRe, im: zIm });
     return value ? { zRe, zIm, wRe: value.re, wIm: value.im, magnitude: value.magnitude, phase: value.phase } : null;
@@ -428,9 +434,6 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   };
   return <section className="graph-complex-viewport" data-testid="graph-complex-viewport" ref={sectionRef}>
     <div className="graph-complex-toolbar">
-      <div aria-label="Complex graph dimension" role="group"><button aria-pressed={paneView.dimension === '2d'}
-        onClick={() => onPaneViewChange({ dimension: '2d' })} type="button">2D</button>
-        <button aria-pressed={paneView.dimension === '3d'} onClick={() => onPaneViewChange({ dimension: '3d' })} type="button">3D</button></div>
       <div aria-label="Complex map display" role="group"><button aria-pressed={displayMode === 'domain-coloring'}
         onClick={() => onDisplayModeChange('domain-coloring')} type="button">Domain color</button>
         <button aria-pressed={displayMode === 'components'} onClick={() => onDisplayModeChange('components')} type="button">2×2 components</button></div>
@@ -440,9 +443,9 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
         {gpuStatus.renderer === 'gpu' ? 'GPU' : gpuStatus.reason === 'deep zoom uses precise CPU rendering' ? 'Precise mode' : 'Standard rendering'}
       </span> : null}
     </div>
-    {paneView.dimension === '2d' ? <canvas aria-hidden="true" className="graph-complex-gpu-canvas" ref={gpuCanvasRef} /> : null}
-    {paneView.dimension === '2d' ? <div aria-hidden="true" className="graph-complex-locus-gpu-slot" ref={locusSlotRef} /> : null}
-    {paneView.dimension === '2d' ? <canvas aria-label="Complex mapping visualization" className="graph-complex-overlay-canvas" ref={canvasRef}
+    <canvas aria-hidden="true" className="graph-complex-gpu-canvas" ref={gpuCanvasRef} />
+    <div aria-hidden="true" className="graph-complex-locus-gpu-slot" ref={locusSlotRef} />
+    <canvas aria-label="Complex mapping visualization" className="graph-complex-overlay-canvas" ref={canvasRef}
       data-ptx-dots={complexDots.length} data-renderer={gpuStatus.renderer} tabIndex={0}
       onKeyDown={(event) => {
         if (event.key === 'Escape') { ptx.clear(); return; }
@@ -474,20 +477,21 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
         const base = gestureBaseRef.current;
         if (!frame || !base) return;
         setTrace(null);
-        moveLive(gestureViewport(base, frame,
-          { width: event.currentTarget.clientWidth, height: event.currentTarget.clientHeight }));
+        const shown = { width: event.currentTarget.clientWidth, height: event.currentTarget.clientHeight };
+        const next = gestureViewport(base, frame, shown);
+        setZoomLimit(frame.scale > mostZoom(base, frame.originX, frame.originY, shown) ? [viewport, next] : []);
+        moveLive(next);
       }}
       onPointerUp={finishPointer}
       onPointerCancel={finishPointer}
-/>
-      : <div className="graph-complex-3d-placeholder">The 3D Riemann surface view arrives in a later Graphing milestone.</div>}
+    />
+    {zoomLimit.includes(viewport) ? <div className="graph-zoom-limit" data-testid="graph-zoom-limit" role="status">As close as it goes: the computer has no numbers between these.</div> : null}
     {ptxReadout ? <output className="graph-complex-trace graph-ptx-readout" data-ptx-level={ptxReadout.level}
-      data-testid="graph-complex-ptx-readout" title={ptxReadout.detail}>
-      {ptxReadout.lines.map((line, index) => <span key={line}>{index > 0 ? <br /> : null}{line}
-        {index === 0 ? <b className={`graph-ptx-badge is-${ptxBadge(ptxReadout.level)}`}>{ptxBadge(ptxReadout.level)}</b> : null}</span>)}
+      data-testid="graph-complex-ptx-readout" title={ptxReadout.sentence}>
+      {ptxReadout.lines.map((line, index) => <span key={line}>{index > 0 ? <br /> : null}{line}</span>)}
     </output> : null}
     {!ptxReadout && rootReadout ? <output className="graph-complex-trace" data-testid="graph-complex-root-readout">{rootReadout}</output> : null}
-    {!ptxReadout && !rootReadout && trace && Number.isFinite(trace.wRe) ? <output className="graph-complex-trace">z = {trace.zRe.toPrecision(4)} {trace.zIm < 0 ? '−' : '+'} {Math.abs(trace.zIm).toPrecision(4)}i<br />
-      w = {trace.wRe.toPrecision(4)} {trace.wIm < 0 ? '−' : '+'} {Math.abs(trace.wIm).toPrecision(4)}i · |w| {trace.magnitude.toPrecision(4)} · arg {trace.phase.toPrecision(4)}</output> : null}
+    {!ptxReadout && !rootReadout && trace && Number.isFinite(trace.wRe) ? <output className="graph-complex-trace">{ptxShownComplex('z', pointed(trace.zRe), pointed(trace.zIm))}<br />
+      {ptxShownComplex('w', computed(trace.wRe), computed(trace.wIm))} · {ptxShownEquation('|w|', computed(trace.magnitude))} · {ptxShownEquation('arg w', computed(trace.phase))}</output> : null}
   </section>;
 }

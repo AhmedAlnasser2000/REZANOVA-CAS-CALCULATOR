@@ -1,0 +1,12 @@
+"""A division that exposes a divisor rounded up: the quotient is exact, r = 0, so no other rounding hides it."""
+import importlib.util, random, sys, time
+from fractions import Fraction as F
+def load(fault):
+    sys.argv = ['x', '0', fault]; s = importlib.util.spec_from_file_location('b' + fault, 'balls.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+good, wrong = load('-'), load('div_up'); rng = random.Random(1); start = time.time(); tried = found = miss = 0; first = None
+while time.time() - start < 25:
+    b = F(rng.getrandbits(34) | (1 << 33) | 1); a = b * rng.randrange(1, 1 << 12, 2); s = good.up(b * F(rng.randint(1, 1 << 20), 1 << 21)); tried += 1
+    out = lambda B: (lambda z: abs(a / (b - s) - z[0]) > z[1])(B.div((a, F(0)), (b, s), 64))
+    miss += out(good)
+    if out(wrong): found += 1; first = first or (a, b, s)
+print('tried', tried, '; the right rule misses', miss, '; the planted mistake misses', found, '; first case', first)

@@ -167,3 +167,23 @@ pub fn around_or(name: &str, fallback: usize) -> Vec<usize> {
     let sizes = around(name);
     if sizes.is_empty() { vec![fallback] } else { sizes }
 }
+
+/// Numbers around every power of two where a word or a digit ends, with both signs, and random longer ones.
+pub fn around_the_edges() -> Vec<BigInt> {
+    let mut all = Vec::new();
+    for k in [0, 1, 7, 8, 15, 16, 31, 32, 33, 63, 64, 65, 95, 96, 127, 128, 129, 200] {
+        for d in [-2, -1, 0, 1, 2] {
+            let v = &BigInt::ONE.shl(k) + &BigInt::from(d);
+            all.push(-&v);
+            all.push(v);
+        }
+    }
+    let r = &mut Mix::new(12);
+    for bytes in [3, 9, 12, 16, 17, 24, 40, 64, 65, 130] {
+        for _ in 0..3 {
+            let b: Vec<u8> = (0..bytes).map(|_| r.next() as u8).collect();
+            all.push(BigInt::from_le_bytes(r.coin(), &b));
+        }
+    }
+    all
+}

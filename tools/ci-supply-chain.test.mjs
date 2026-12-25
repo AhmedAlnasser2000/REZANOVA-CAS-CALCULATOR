@@ -12,6 +12,7 @@ import {
   FUZZ_WEEKLY_COMMAND,
   PROOFS_COMMAND,
   PROOFS_FAULTS_COMMAND,
+  PROOFS_FAULTS_PARTS,
   RELEASE_EVIDENCE_COMMANDS,
   RELEASE_EVIDENCE_GLOB,
   SIGNATURE_AUDIT_COMMAND,
@@ -127,7 +128,9 @@ test('a pull request replays the saved fuzz inputs, in a job of its own, with a 
 test('a pull request checks the proofs, in a job of its own, and the check proves that it can fail', () => {
   assert.throws(() => check(without('ciWorkflow', '  proofs:\n')), /CI workflow must have a proofs job/u);
   assert.throws(() => check(without('ciWorkflow', `      - run: ${PROOFS_COMMAND}\n`)), /CI proofs job must run node tools\/proofs-check\.mjs$/u);
-  assert.throws(() => check(without('ciWorkflow', `      - run: ${PROOFS_FAULTS_COMMAND}\n`)), /CI proofs job must run node tools\/proofs-check\.mjs --faults/u);
+  assert.throws(() => check(without('ciWorkflow', '  proofs-faults:\n')), /CI workflow must have a proofs-faults job/u);
+  assert.throws(() => check(without('ciWorkflow', `      - run: ${PROOFS_FAULTS_COMMAND}\n`)), /CI proofs-faults job must run node tools\/proofs-check\.mjs --faults/u);
+  assert.throws(() => check(without('ciWorkflow', `        ${PROOFS_FAULTS_PARTS}\n`)), /CI proofs-faults job must run every part/u);
 });
 
 test('the weekly job fuzzes each target for half an hour and keeps what it finds', () => {

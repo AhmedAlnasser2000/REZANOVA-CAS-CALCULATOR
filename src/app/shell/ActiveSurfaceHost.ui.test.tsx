@@ -62,6 +62,7 @@ function activeSurfaceHostProps() {
     onReplayHistoryEntry: vi.fn(),
     onResetCalculatorMemory: vi.fn(),
     onResetHistory: vi.fn(),
+    onOpenSettings: vi.fn(),
     onUpdateGraphSurfaceState: vi.fn(),
     onUpdateNotebookSurfaceState: vi.fn(),
     settings: DEFAULT_SETTINGS,
@@ -81,6 +82,15 @@ describe('ActiveSurfaceHost', () => {
     const pageSurface = await screen.findByTestId('active-surface-page');
     expect(pageSurface).toHaveAttribute('data-surface-kind', 'settings');
     expect(pageSurface).toContainElement(await screen.findByTestId('settings-page', {}, LAZY_PAGE));
+  });
+
+  it('opens Settings at Graphing from a 3D graph, and at General the next time (GRAPH-TRUTH1 T2)', async () => {
+    const props = activeSurfaceHostProps(); const graph = createWorkspaceInstance('graphing', 3); const settings = createWorkspaceInstance('settings', 4);
+    const { rerender } = render(<ActiveSurfaceHost {...props} activeInstance={graph} />);
+    fireEvent.click(await screen.findByRole('button', { name: '3D' }, LAZY_PAGE)); fireEvent.click(await screen.findByText('Change controls', {}, LAZY_PAGE)); expect(props.onOpenSettings).toHaveBeenCalledOnce();
+    rerender(<ActiveSurfaceHost {...props} activeInstance={settings} />); expect(await screen.findByTestId('graph-controls-settings', {}, LAZY_PAGE)).toBeInTheDocument();
+    rerender(<ActiveSurfaceHost {...props} activeInstance={graph} />); rerender(<ActiveSurfaceHost {...props} activeInstance={settings} />);
+    await screen.findByTestId('settings-page', {}, LAZY_PAGE); expect(screen.queryByTestId('graph-controls-settings')).toBeNull();
   });
 
   it('applies page scale and high contrast to page surfaces', async () => {

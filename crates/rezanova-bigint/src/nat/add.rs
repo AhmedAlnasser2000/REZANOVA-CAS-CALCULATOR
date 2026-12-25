@@ -132,6 +132,64 @@ pub fn rsub_in_place(x: &mut [Limb], y: &[Limb]) {
     debug_assert_eq!(borrow, 0);
 }
 
+/// `acc ± b · 2^(LIMB_BITS·digits + part)` in place, minus when `subtract` is set, with `part < LIMB_BITS` and
+/// `acc.len() > digits + b.len()`. Returns the carry or borrow out of the top digit.
+///
+/// It takes 64 bits in one step with either digit size. A difference adds the complement of the term and 1, so one loop
+/// does both.
+pub fn add_shifted_in_place(acc: &mut [Limb], b: &[Limb], digits: usize, part: u32, subtract: bool) -> Limb {
+    let (n, step) = (b.len(), (64 / LIMB_BITS) as usize);
+    let (turn, none) = if subtract { (u64::MAX, 1) } else { (0, 0) };
+    // `spill`: the bits that the shift moved out of the step before. `carry == none`: there is nothing to carry.
+    let (mut spill, mut carry) = (0u64, none);
+    let x = &mut acc[digits..];
+    let mut i = 0;
+    {
+        let x = &mut x[..n];
+        while i + step <= n {
+            let (mut u, mut v) = (to_u64(x[i]), to_u64(b[i]));
+            if step == 2 {
+                u |= to_u64(x[i + 1]) << 32;
+                v |= to_u64(b[i + 1]) << 32;
+            }
+            let term = ((v << part) | spill) ^ turn;
+            // In two steps, because a shift by all 64 bits is not allowed.
+            spill = v >> 1 >> (63 - part);
+            let (t, over) = u.overflowing_add(term);
+            let (t, more) = t.overflowing_add(carry);
+            carry = u64::from(over | more);
+            x[i] = low_digit(t);
+            if step == 2 {
+                x[i + 1] = low_digit(t >> 32);
+            }
+            i += step;
+        }
+    }
+    // At most one digit of `b` is left, and then what the shift and the sum carry on.
+    while i < x.len() && (i < n || spill != 0 || carry != none) {
+        let v = if i < n { b[i] } else { 0 };
+        let term = low_digit((to_u64(v) << part) | spill) ^ low_digit(turn);
+        spill = to_u64(v) >> 1 >> (LIMB_BITS - 1 - part);
+        let (t, c) = add_carry(x[i], term, low_digit(carry));
+        x[i] = t;
+        carry = to_u64(c);
+        i += 1;
+    }
+    low_digit(carry ^ none)
+}
+
+/// `B^n − x` in place for the `n` digits of `x`, so the number whose two's complement `x` is.
+pub fn negate_in_place(x: &mut [Limb]) {
+    let mut carry = 1;
+    let mut i = 0;
+    while i < x.len() {
+        let (r, c) = add_carry(!x[i], 0, carry);
+        x[i] = r;
+        carry = c;
+        i += 1;
+    }
+}
+
 /// `a + d` for a single digit.
 pub fn add_limb(a: &[Limb], d: Limb) -> Vec<Limb> {
     if d == 0 { add(a, &[]) } else { add(a, &[d]) }

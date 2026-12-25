@@ -5208,17 +5208,92 @@
   - **The meter's review:** Graphing and Integration get the text through the owner, because their sessions run on the owner's computer, which was off.
   - **Recorded in:** `docs/architecture/numerics/n0-spec.md` §3 and §4, the roadmap's §5 (steps B1 to B5), `AGENTS.md` (**Sharing**), the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n0/`.
 
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS N1: the owner approved the plan for exact numbers m·2^e, after an outside review and a study of the literature.
+  - **Form: always the shortest** (odd mantissa), so each number has one form. The price, measured in Chrome: products nothing, sums up to 17%, about twice for equal exponents. The roadmap's speed target for N1 was changed to match.
+  - **The work cost is built into each operation;** it cannot be forgotten, and the proofs cover it.
+  - **Size limit: 2^28 bits** for one number, for memory in the browser.
+  - **No outside library in our code, nor its design copied;** the owner asked for "deep study and research from literature" instead. Lean and Mathlib check proofs only.
+  - **Bigint's small functions are reworded by its own session** so that our tool can read them, and proved in N1 ("Reword, prove in N1"). That session reports the owner's yes for the change.
+  - **Start only after the papers:** the owner brought twelve; none changes the design. IronSpec (OSDI 2024) adds one step: the theorems' statements are tested before anything is proved.
+  - **A reader on polynomial signs was stopped by the model's safety system.** The owner asked for the primes session's way: one retry with a fresh agent on another model.
+  - **Recorded in:** `docs/architecture/numerics/n1-spec.md`, the roadmap, the open questions, the current state, the journal and the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n1/`.
 - 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] GUIDE-LINKS1, planned (owner, by dialog with now-and-after pictures; design `docs/architecture/guide/guide-links1.md`, approved the same day: "Yes").
   - **What goes:** the 28 Guide links inside the workspaces (27 counted on 2026-12-23, and the one beside "Solved, but too large to show") and Notebook's Guide entry in the File view: "Remove it too (Recommended)". The Menu is the one way into the Guide.
   - **The strips** above Graphing and Notebook that the Guide gates took away: "Leave them out (Recommended)".
   - **Inside the articles:** "Keep all three (Recommended)": Copy Input, Open in New Tab, Try it here.
   - **The "Need help?" card in Settings,** older than the Guide gates: "Remove the card". Not chosen: a text that says where the Guide is; the old text.
-
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS N1: the owner lets N1's pull request open with one speed target missed, "but make sure the missing speed target is recorded".
+  - **What is missed** (Chrome, against the plain `BigInt` sum): sums of short numbers with equal exponents take 4.3 to 4.5 times as long at 53 bits, and 2.74 times at 128 bits in the plain build, where the target is 2.5; with different exponents up to 1.34 times at 53 and 128 bits, where it is 1.25. Products, and sums from about 256 bits, meet their targets.
+  - **The target stays.** The main cause is bigint's right shift, whose direct path for short numbers comes with BIGINT9 part A (1.8 times at 53 bits in a trial). After that the speed is measured again, and what is still missed goes back to the owner.
+  - **Not chosen:** waiting with N1 until bigint's pull request is merged.
+  - **Recorded in:** `docs/architecture/numerics/n1-spec.md` §7, the roadmap's N1 row, the open questions, the current state, and `speed-chrome.md` in the N1 dossier.
 - 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-E0's rest, the look of Graphing (owner, from a mock sheet of seven choices: "go with your suggestions, and brighten the green"):
   - **The seven:** proof is quiet; an undecided place gets four corner brackets; a label shows six digits and more on a click; one slim bar; three backgrounds (Dark, Light, Midnight), a plain or glowing line, and eight colours; a medium grid; satin 3D surfaces.
-  - **The grid's strength is a setting** (owner's addition: "have it as a setting so people who wants light, medium or strong grid"): Light, Medium, Strong, opening on Medium. That it is remembered for the person and holds for every graph is Claude's default, for the owner to correct.
+  - **The grid's strength is a setting** (owner's addition: "have it as a setting so people who wants light, medium or strong grid"): Light, Medium, Strong, opening on Medium. It is remembered for the person and holds for every graph ("For the person").
   - **The brighter green** moved the other dark colours too, because no brighter green kept its distance from them. The closest pair is 17.2 on dark, against 18.3 before and 2.8 in today's app.
   - **The order:** the mock sheets first, then what is untrue or broken, then the new look ("With the mock sheets").
   - **3D is part of E0** (owner, 2026-12-24).
   - **Changes a contract:** a label shows six digits instead of the ladder's 16 by default.
+  - **Exponent typing: "Keep it as today".** `x^2-4` keeps the −4 in the power, as the shared editor does on purpose; only Graphing's hint changes. Not chosen: `+`, `−` and `=` leaving the power, everywhere or in Graphing only.
+  - **"Checking…" after "Half a second".** Not chosen: one second; today's 120 ms.
+  - **The 3D controls come with the 3D fixes, and people can change them** (owner: "i hope we also fix the controls because i didnt like them for now and also set key binding in case users want to change controls"). They move from the second group to the first (GRAPH-TRUTH1, step T2).
+  - **The compact slider row: "With the new rows".** This replaces his thinking of 2026-12-09, after the switch to Rust.
+  - **GRAPH-TRUTH1, the first group, goes ahead** in six steps (T1–T6), interface work only, one commit per step after its report, and one pull request at the end.
+  - **How a proved number close to a round one is written: "Zeros after the point".** `Maximum (−1.00000, 3.00000)`; a plain −1 is only for a value proved exactly, a long number is cut with dots, and "≈" marks what is not proved.
   - **Recorded in:** `docs/architecture/graphing/graphing-look.md` (new), the roadmap, the outcome ladder, the current state, the journal and E0's dossier (`look-report.md`).
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS N2, before its plan (owner, in plan mode on 2026-12-24).
+  - **Rounded numbers without an error bound:** "Yes, separate type". Integration's L² step uses them. Not chosen: only balls; later than N2.
+  - **Dividing by a ball that contains 0:** "An error". Not chosen: a "no information" ball; both.
+  - **Square roots:** "Move to N6". Neither Graphing nor Integration needs them in N2, and bigint's faster square root (BIGINT7) comes before N6.
+  - **An outside review (Gemini) before anything of N2 is built** ("dont forget the handoff"), then a second plan for the owner's approval. Meanwhile step B2's proofs about bigint's digits go on.
+  - **Follows from it, proposed in the draft:** no "no information" ball in N2, because nothing there would produce one.
+  - **Recorded in:** the roadmap's rows N2 and N6, `docs/architecture/numerics/n2-spec.md` (draft), the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n2/`.
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS N2, the plan and the specification approved (owner, in plan mode on 2026-12-24).
+  - **Two pull requests:** "Two". First single operations of balls and rounded numbers, then long sums and bounds of log₂. The owner is asked before each.
+  - **The middle of a ball always has the shortest form,** as N1's numbers: "Keep it". Not chosen: a looser form, 7 to 22% faster for single products, with a second kind of number.
+  - **From the reviews of Graphing and Integration:** lists read in place with a step, `None` for the logarithm of an exact 0, all partial sums for L².
+  - **Recorded in:** `docs/architecture/numerics/n2-spec.md`, the N2 dossier (`reviews.md`, `gemini-review-check.md`), the journal and the current state.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] BIGINT9 is next, and three decisions shape it (owner, in a dialog).
+  - **Short cuts for trivial numbers are its part A** ("Part A of BIGINT9"). They were not on the gate's list. Counting showed that 64 to 95% of the engines' gcds have 0 or 1 as one number. The dialog said "82 to 95%", which holds for typed problems only; the gains it quoted are right.
+  - **All functions on the list but faster decimal reading** ("All but faster decimal"): `lcm`, compound assignment with adding in place, sums and products, conversions, bit operations, bases 2 to 36, hashing, seeded random numbers. This also settles the older question whether `BigInt` gets `Hash`: yes, over the sign and the 64-bit words.
+  - **The inside of public functions may change, as a standing rule** ("Yes, as a standing rule"): signatures, meaning and results stay; each change is tested against the old results and measured. `AGENTS.md` (**Changing `rezanova-bigint`**) says so now.
+  - **Recorded in:** the draft plan and measurements in the dossier `2026-12-24__bigint9`, the roadmap, the approvals.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] BIGINT9 after the outside review: speed first, and a few more functions (owner, in a dialog).
+  - **"Speed first, in one PR":** the short cuts and a short path for whole numbers in the fractions of Integration and Equation are the first pull request; the new functions are the second. This replaces "in the same pull request" of earlier the same day. The bigint session may change `rational.rs` in both engines for this; the Integration and Equation sessions review it.
+  - **Why:** Gemini suggested the fractions. In a prototype Integration is 2.66× faster on typed problems and 1.77× on heavy ones, Equation 1.15× and 1.04×, with identical answers and work counts.
+  - **"The useful ones"** of the functions the review lists are added: the assigning bit operations, `set_bit`, `is_multiple_of`, `div_ceil`, `abs_diff`, more byte forms, `shrink_to_fit`, Rust's error trait and padding.
+  - **Recorded in:** the final draft of the plan and `gemini-review-check.md`, dossier `2026-12-24__bigint9`. The plan waits for the owner's approval.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS: `rezanova-numerics` goes to crates.io after gate N6 (owner: "after N6").
+  - The owner asked whether the crate is big enough after N2. Offered: after N2 closes, after N4 (the numerics session's pick), after N6.
+  - **Why it fits:** N6 brings √, exp, log, sin and cos, which strangers expect; by then Graphing and Integration have used the interface, and the work costs are final (N4). A published version can't be deleted.
+  - **Before it:** a published bigint with `Fixed::from_abs`, a readme that names what is still assumed about bigint, the licence files and the oldest supported Rust version. The owner publishes it.
+  - **Recorded in:** `docs/architecture/numerics/numerics-roadmap.md`, under the gates.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-TRUTH1 T2, the 3D controls (owner, after trying them on a page):
+  - **What the controls are at first: "Suggested".** Left drag turns, right drag moves, scroll zooms toward the pointer, a double-click brings a point to the middle, arrows turn, Shift with an arrow moves.
+  - **Ready sets: "Four sets".** Suggested, Trackpad, Like Blender and Like Unity, each changeable input by input.
+  - **Glide: "Off at first",** with a switch. **Walking: "Yes, behind a button"** (W, A, S, D).
+  - **The bar stays short:** Perspective, Height, Wireframe and Walk. The buttons Top, Front, Right and Iso go; the **axis balls** in the corner replace them, on computer and phone.
+  - **The arrow buttons are hidden at first** (owner: "make it off and on in demand as a setting"). On a touch screen a small button opens them.
+  - **Where to change them: "Settings, with a shortcut".** Settings, Graphing, and a "Change controls" link on the 3D graph.
+  - **The Guide explains the controls** (owner: "make sure to explain the controls in guide"): the article "Control a 3D graph".
+  - **Controls and words must be readable on light backgrounds** (owner: "make sure controls or text is visible on white themes"), done with this step and measured by a browser test.
+  - **Subagents are allowed** (owner: "you can spawn subagents to facilitate work like reviewr, implementer, researcher (if needed), and tester"). T2 used a researcher, a reviewer and a tester; the root agent built it, checked their findings and commits.
+  - **Recorded in:** `docs/architecture/graphing/graphing-look.md` §6, the current state, the journal and the step's dossier.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-TRUTH1 T3, the numbers of the axes (owner, from a page with working examples), and one rule for the whole page:
+  - **Place: on the axes.** When an axis is out of view, its numbers wait at the nearest edge.
+  - **Long numbers: the digits shared with the number before are fainter.** Very large and very small numbers use powers of ten.
+  - **Curves behind numbers: an outline** in the background's colour; numbers stand above the curves.
+  - **π is a setting for each axis** (owner: "why we dont set a setting for those who wants the axis in pi?"): plain numbers or multiples of π, for x and y apart, remembered for the person. Not chosen: guessing it from the formula. It never changes a curve.
+  - **Steps 1, 2, 5; numbers fade with the zoom.** Known cost: 5, 15 and 25 leave once while zooming in and come back.
+  - **Zooming without an end is a later step of its own, in Rust.** Until then zooming in ends where the computer's numbers end, and says so.
+  - **The key binder stays as T2 built it** ("Leave it as it is"): Alt with a right drag and similar combinations work.
+  - **The 2D/3D switch moves to the toolbar** ("B: move it to the toolbar"), because it lay over the graph and its panels.
+  - **Nothing interferes with another thing** (owner: "a general rule that no panel shall overlay with others in graphing", made precise: "it shouldnt overlapp them such that one interferes with the other as in the 2D/3D overlay"). An open menu or panel may lie over other things, but is then wholly on top. While nothing is open, no two things share a place. It is an extra objective of T3 and holds for every later step; a browser test keeps it.
+  - **The chip that names the view** ("Real · SVG reference") goes to the bottom right beside REZANOVA | Graphing (owner: "reposition the svg refrence chip at the top right to be bottom right with rezanova graphing so we reclaim that space for others"). Part of T3.
+  - **GRAPH-TRUTH1 pauses after T3** (owner: "once T3 is done please open a PR, i will stop at T3 for now and record the changes. T4 and others start later"). T1 to T3 go to `main` in one pull request; T4 to T6 get their own later. This replaces "one pull request at the end" above.
+  - **Recorded in:** `docs/architecture/graphing/graphing-look.md` §6, the Graphing roadmap §2.3, the current state, the journal and the step's dossier.

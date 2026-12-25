@@ -680,8 +680,8 @@ impl Printer<'_> {
         let (mut up, mut down) = (Vec::new(), Vec::new());
         for f in flat {
             if let Some((p, q)) = rational_of(&f)? {
-                cn = cn * p;
-                cd = cd * q;
+                cn *= p;
+                cd *= q;
                 continue;
             }
             if head(&f) == Some("Power")
@@ -743,7 +743,7 @@ impl Printer<'_> {
                     divided.push(if t.negative { call("Negate", [body]) } else { body });
                 }
                 up[0] = call("Add", divided);
-                cd = cd / &h;
+                cd /= &h;
             }
         }
         let numerator = self.join(up, &cn, depth, outer)?;

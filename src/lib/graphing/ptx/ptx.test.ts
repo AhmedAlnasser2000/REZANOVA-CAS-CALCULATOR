@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphExpressionIR } from '../contracts';
 import { ptxAsymptoteLabel, ptxAsymptotes } from './asymptotes';
-import { ptxBadge, ptxComplexText, ptxNumber, ptxSignificantDigits } from './certify';
+import { ptxNumber, ptxSignificantDigits } from './certify';
 import { ptxDiscontinuityMarkers, ptxPlaneIntersections, ptxRealDiscontinuities, ptxRealExtrema, ptxRealIntersections, ptxRealRoots } from './features';
 import { ptxProjectToCurve, ptxRefineExplicit, ptxRefineParametric, ptxStepAlongCurve } from './refine';
 import { ptxProvePlaneZero, ptxProveRealExtremum, ptxProveRealZero } from './prove';
@@ -134,11 +134,6 @@ describe('PTX readouts', () => {
     expect(ptxSignificantDigits(1.23456789, 1e-3)).toBe(3);
     expect(ptxNumber(1.23456789, 1e-3)).toBe('1.23');
     expect(ptxNumber(3e-12, 1e-9)).toBe('0');
-    expect(ptxComplexText(-0.5, Math.sqrt(3) / 2)).toBe('−0.5 + 0.866025i');
-    expect(ptxComplexText(0, -1)).toBe('−i');
-    expect(ptxBadge('exact-proved')).toBe('exact');
-    expect(ptxBadge('numeric-validated')).toBe('verified');
-    expect(ptxBadge('sampled-estimate')).toBe('numeric');
   });
 });
 

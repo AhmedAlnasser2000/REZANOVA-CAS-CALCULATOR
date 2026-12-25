@@ -21,4 +21,4 @@ node tools/proofs-check.mjs --faults   # plant one mistake for each promise; eac
 
 - **A new public function** of `rezanova-numerics` needs a theorem in `Proofs/` and a `#proved` line in `Proved.lean`.
 - **A changed function** needs `--update`, and usually a repair of its proof.
-- **A 32-bit file** (`Mul32.lean`, `Words32.lean`) is the 64-bit file with 64 for 128 and 32 for 64. Change both together.
+- **Proofs for 32-bit digits** are written by the check from the files for 64-bit digits (`Nat64.lean`, `Div64.lean`, `Fixed64.lean` and the others whose names end in `64`): only the names and the lines between the marks `<digit size>` change. The older `Mul32.lean` and `Words32.lean` are stored: they are the 64-bit files with 64 for 128 and 32 for 64, so change both together.

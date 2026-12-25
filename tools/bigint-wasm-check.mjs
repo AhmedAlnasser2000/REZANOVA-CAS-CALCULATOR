@@ -570,8 +570,131 @@ for (const [wa, wb] of FIXED_PAIRS) {
     acc = coin() ? plus : minus;
   }
 }
+// The size alone, whatever the sign, up to the last bit that fits.
+for (let words = 1; words <= 25; words++) {
+  const limit = 1n << BigInt(64 * words);
+  const values = [0n, 1n, 1n << 63n, limit - 1n, limit, limit + 1n, limit << 40n, ...Array.from({ length: 30 }, () => abs(randomInt(64 * words + 40)))];
+  for (const v of values) {
+    for (const a of [v, -v]) expect('fixed-from-abs', [words, a], r(call(55, U(words), I(a))), v < limit ? [v] : 'status 1');
+  }
+}
 expect('fixed-too-long', [], r(call(42, U(1), U(0), I(1n << 64n), I(0n))), 'status 2');
 expect('fixed-no-such-size', [], r(call(42, U(26), U(0), I(1n), I(0n))), 'status 2');
+
+// ---------- the standard functions (BIGINT9 part B) ----------
+const yes = (b) => (b ? 1n : 0n);
+const ones = (v) => BigInt(v.toString(2).replaceAll('0', '').length);
+/** The highest 64 bits, and whether anything below them is lost. */
+function topBits(v) {
+  const m = abs(v);
+  const n = bitLen(m);
+  return n <= 64n ? [m << (64n - n) & M64, 0n] : [m >> (n - 64n), yes((m & ((1n << (n - 64n)) - 1n)) !== 0n)];
+}
+/** The fewest bytes of two's complement. */
+function signedBytes(v) { let n = 1; while (BigInt.asIntN(8 * n, v) !== v) n += 1; return n; }
+function standardPair(a, b, k) {
+  const g = gcd(a, b);
+  expect('standard-pair', [a, b, k], r(call(43, I(a), I(b), U(k))), [
+    g === 0n || a === 0n || b === 0n ? 0n : abs(a * b) / g, yes(b === 0n ? a === 0n : a % b === 0n), abs(a - b),
+    a & b, a | b, a ^ b, a + (b << k), a - (b << k), a + b, a - b, a * b, a + b, a - b, a - b,
+  ]);
+  const [q, rest] = b === 0n ? [] : floorDivRem(a, b);
+  expect('standard-division', [a, b], r(call(44, I(a), I(b))), b === 0n ? 'status 1' : [rest === 0n ? q : q + 1n, a / b, a % b]);
+}
+function standardOne(a, k) {
+  const bit = 1n << k;
+  expect('standard-one', [a, k], r(call(45, I(a), U(k))), [
+    ~a, a >> k & 1n, BigInt.asUintN(Number(k), a), a | bit, a & ~bit, a << k, a >> k,
+    a < 0n ? -1n : ones(a), yes(a > 0n && ones(a) === 1n), ...topBits(a),
+  ]);
+  const [sign, m] = [a < 0n ? '-' : '', abs(a)];
+  const hex = m.toString(16);
+  expect('standard-formats', [a], r(call(48, I(a))), [
+    `${sign}${hex} ${sign}${hex.toUpperCase()} ${sign}${m.toString(8)} ${sign}${m.toString(2)} ${sign}0x${hex}`,
+    `${sign || '+'}${hex} ${sign}0x${hex.toUpperCase().padStart(10 - sign.length, '0')} ${`${sign}${m.toString(2)}`.padStart(9)}`,
+  ]);
+  const n = signedBytes(a);
+  const image = BigInt.asUintN(8 * n, a);
+  expect('standard-bytes', [a], r(call(49, I(a))), [image, BigInt(n), image, BigInt(n), a, a, a]);
+  expect('standard-types', [a], r(call(50, I(a))),
+    [8, 16, 32, 64, 128, 32].flatMap((w) => [yes(BigInt.asUintN(w, a) === a), yes(BigInt.asIntN(w, a) === a)]));
+  const words = [];
+  for (let x = m; x > 0n; x >>= 64n) words.push(x & M64);
+  expect('standard-hash', [a], r(call(53, I(a))), [yes(a < 0n), BigInt(words.length), ...words]);
+}
+function standardText(a, radix) {
+  const text = a.toString(radix);
+  expect('to_string_radix', [a, radix], r(call(46, I(a), U(radix))), [text]);
+  expect('from_str_radix', [text, radix], r(call(47, encodeText(text), U(radix))), [a]);
+  expect('from_str_radix-upper', [text, radix], r(call(47, encodeText(text.toUpperCase()), U(radix))), [a]);
+}
+for (const a of SIGNED_EDGES) {
+  for (const b of SIGNED_EDGES) for (const k of [0n, 1n, 32n, 63n]) standardPair(a, b, k);
+  for (let k = 0n; k < 140n; k++) standardOne(a, k);
+  for (let radix = 2; radix <= 36; radix++) standardText(a, radix);
+}
+for (let i = 0; i < 4000; i++) {
+  const max = i % 10 === 0 ? 2500 : 300;
+  standardPair(randomInt(max), i % 5 === 0 ? randomInt(70) : randomInt(max), BigInt(below(200)));
+  standardOne(randomInt(max), BigInt(below(330)));
+  standardText(randomInt(max), 2 + below(35));
+}
+// Text long enough for the divide and conquer, in every base.
+for (let radix = 2; radix <= 36; radix++) for (const bits of [5000, 20000]) standardText(randomInt(bits) + (1n << BigInt(bits)), radix);
+for (const [s, radix] of [['', 16], ['-', 2], ['12', 2], ['fg', 16], ['0x1f', 16], ['1 0', 8], ['9z', 35], ['7é', 9], ['--1', 3], ['1_0', 36]]) {
+  expect('from_str_radix-invalid', [s, radix], r(call(47, encodeText(s), U(radix))), 'status 1');
+}
+for (let i = 0; i < 400; i++) {
+  const all = Array.from({ length: below(40) }, () => (i % 9 === 0 ? randomInt(100) : randomNonzero(i % 3 === 0 ? 900 : 90)));
+  expect('sum-and-product', [all.length], r(call(51, ...all.map(I))), [all.reduce((s, x) => s + x, 0n), all.reduce((p, x) => p * x, 1n)]);
+}
+// Random numbers: the words that are taken, lowest first, and when a number is drawn again.
+for (let i = 0; i < 3000; i++) {
+  const [bits, seed] = [below(400), next64()];
+  const bound = i % 50 === 0 ? -randomInt(80) : abs(randomInt(300));
+  const kept = state;
+  state = seed;
+  let given = 0n;
+  const draw = (n) => {
+    let v = 0n;
+    for (let k = 0n; k < n; k += 64n) { v |= next64() << k; given += 1n; }
+    return BigInt.asUintN(Number(n), v);
+  };
+  const number = draw(BigInt(bits));
+  const after = given;
+  let small = bound;
+  while (bound >= 1n && small >= bound) small = draw(bitLen(bound - 1n));
+  state = kept;
+  expect('random', [bits, bound, seed], r(call(52, U(bits), I(bound), U(seed))), bound < 1n ? 'status 1' : [number, after, small, given]);
+}
+
+// ---------- residues that stay in Montgomery form (BIGINT11 part A) ----------
+const modP = (v, m) => ((v % m) + m) % m;
+function residueCase(m, a, b, k, e) {
+  const [x, y] = [modP(a, m), modP(b, m)];
+  const g = gcd(x, m);
+  const inv = g === 1n ? modInverse(x, m) : `gcd ${g}`;
+  const flags = BigInt(x === 0n) | BigInt(x === 1n % m) << 1n | BigInt(x === m - 1n) << 2n | BigInt(x === y) << 3n;
+  expect('residues', [m, a, b, k, e], r(call(56, I(m), I(a), I(b), I(k), I(e))), [
+    x, modP(x * y, m), modP(x * x, m), modP(x + y, m), modP(x - y, m), modP(-x, m), modP(2n * x, m),
+    x % 2n === 0n ? x / 2n : (x + m) / 2n, modP(x * k, m), e < 0n ? m - 1n : modPow(x, e, m),
+    e < 0n ? 'negative' : modPow(2n, e, m), inv, flags, modP(a * b, m),
+  ]);
+}
+const RESIDUE_MODULI = [3n, 5n, 7n, (1n << 31n) - 1n, (1n << 32n) - 1n, (1n << 32n) + 1n, (1n << 61n) - 1n, (1n << 64n) - 1n,
+  (1n << 64n) + 1n, (1n << 128n) + 1n, (1n << 128n) + (1n << 64n) + 1n, (1n << 255n) - 19n, (1n << 521n) - 1n];
+const KS = [0n, 1n, -1n, 2n, -3n, 13n, (1n << 31n), -(1n << 32n), (1n << 40n), (1n << 63n) - 1n, -(1n << 63n)];
+for (const m of RESIDUE_MODULI) {
+  for (const a of [0n, 1n, m - 1n, m, -1n, m * 3n + 2n, m >> 1n]) {
+    for (const b of [0n, 1n, m - 1n, 2n]) residueCase(m, a, b, KS[below(KS.length)], BigInt(below(3 * Number(bitLen(m)) + 5)) - 1n);
+  }
+}
+for (let i = 0; i < 1500; i++) {
+  const m = abs(randomInt(i % 10 === 0 ? 3000 : 600)) * 2n + 3n;
+  const e = i % 50 === 0 ? -1n : coin() ? BigInt(below(70)) : abs(randomInt(Number(bitLen(m))));
+  residueCase(m, randomInt(Number(bitLen(m)) + 20), randomInt(Number(bitLen(m))), BigInt.asIntN(64, KS[below(KS.length)] + BigInt(below(1000))), e);
+}
+for (const m of [1n, 2n, 0n, -7n, 100n]) expect('residues-refused', [m], r(call(56, I(m), I(1n), I(1n), I(1n), I(1n))), 'status 1');
 
 const digits = r(call(27));
 expect('digit_bits', [], digits, [32n]);
@@ -587,11 +710,35 @@ for (const k of FAR) {
       expect('far-shr-round', [a, k, d], r(call(37, I(a), U(k), U(d))), [q, 1n]));
   }
 }
-// A left shift that cannot fit stops the module instead of answering wrongly. These calls come last: they end with a trap.
+// The standard functions with the same shifts, where the answer is short.
+const far = (which, a, b, k) => call(54, U(which), I(a), I(b), U(k));
 for (const k of FAR) {
+  for (const a of [0n, 1n, -1n, 100n, (1n << 63n), -(1n << 64n), (1n << 200n) - 1n, -((1n << 200n) + 1n)]) {
+    expect('far-add-nothing', [a, k], r(far(0, a, 0n, k)), [a]);
+    expect('far-sub-nothing', [a, k], r(far(1, a, 0n, k)), [a]);
+    expect('far-bit', [a, k], r(far(5, a, 0n, k)), [a < 0n ? 1n : 0n]);
+    expect('far-bit-as-it-is', [a, k], r(far(a < 0n ? 2 : 3, a, 0n, k)), [a]);
+    expect('far-shr-operator', [a, k], r(far(7, a, 0n, k)), [a < 0n ? -1n : 0n]);
+    if (a >= 0n) expect('far-low-bits', [a, k], r(far(4, a, 0n, k)), [a]);
+  }
+}
+// A result that cannot fit stops the module instead of answering wrongly. These calls come last: they end with a trap.
+function stops(name, input, run) {
   let got = 'stopped';
-  try { got = `a number of ${bitLen(call(19, I(1n), U(k)).values[0])} bits`; } catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e; }
-  expect('far-shl', [k], got, 'stopped');
+  try { got = `a number of ${bitLen(run().values[0])} bits`; } catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e; }
+  expect(name, input, got, 'stopped');
+}
+for (const k of FAR) {
+  stops('far-shl', [k], () => call(19, I(1n), U(k)));
+  for (const a of [5n, -5n, 1n << 100n, -(1n << 100n)]) {
+    for (const b of [1n, -(1n << 90n)]) {
+      stops('far-add-shl', [a, b, k], () => far(0, a, b, k));
+      stops('far-sub-shl', [a, b, k], () => far(1, a, b, k));
+    }
+    stops('far-set-bit', [a, k], () => far(a < 0n ? 3 : 2, a, 0n, k));
+    stops('far-shl-operator', [a, k], () => far(6, a, 0n, k));
+    if (a < 0n) stops('far-low-bits', [a, k], () => far(4, a, 0n, k));
+  }
 }
 
 if (failed > 0) {

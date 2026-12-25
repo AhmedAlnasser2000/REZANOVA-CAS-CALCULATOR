@@ -18,6 +18,21 @@ describe('settings schema', () => {
     expect(parsed).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('keeps the sound parts of damaged 3D controls and drops the rest (GRAPH-TRUTH1 T2)', () => {
+    const read = (graph3dControls: unknown) => settingsSchema.parse({ outputStyle: 'both', historyEnabled: true, graph3dControls }).graph3dControls;
+    const sound = { set: 'blender', feel: { glide: true }, inputs: { suggested: { turn: ['drag:0', 'Alt+drag:2'] } } };
+    expect(read(sound)).toEqual(sound);
+    expect(read({ ...sound, set: 'gone', feel: { glide: 'yes', turnSpeed: 900, zoomSpeed: 2 }, inputs: { suggested: { turn: ['drag:9', 'Alt+drag:2'], fly: ['key:KeyF'] }, old: {} } }))
+      .toEqual({ set: 'suggested', feel: { zoomSpeed: 2 }, inputs: { suggested: { turn: ['Alt+drag:2'] } } });
+    for (const broken of [null, 7, 'x', []]) expect(read(broken)).toEqual(DEFAULT_SETTINGS.graph3dControls);
+  });
+
+  it('keeps the choice for each graph axis and reads anything damaged as plain (GRAPH-TRUTH1 T3)', () => {
+    const read = (graphAxes: unknown) => settingsSchema.parse({ outputStyle: 'both', historyEnabled: true, graphAxes }).graphAxes;
+    expect(read({ x: 'pi', y: 'plain' })).toEqual({ x: 'pi', y: 'plain' }); expect(read({ y: 'pi', z: 'pi' })).toEqual({ x: 'plain', y: 'pi' });
+    for (const broken of [undefined, null, 7, 'pi', [], { x: 'degrees' }]) expect(read(broken)).toEqual(DEFAULT_SETTINGS.graphAxes);
+  });
+
   it('preserves an explicit full SX1 payload', () => {
     const parsed = settingsSchema.parse({
       languageCode: 'en',

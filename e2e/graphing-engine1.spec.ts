@@ -41,13 +41,12 @@ async function scenePathCount(page: Page) {
 }
 
 test.describe('PTX-ENGINE1', () => {
-  test('proves a trace readout on y = sin x and shows the proved badge', async ({ page }) => {
+  test('proves a trace readout on y = sin x: cut digits, no ≈ and no badge', async ({ page }) => {
     await openGraph(page);
     await enterExpression(page, String.raw`\sin x`);
     const point = await realPoint(page, 1.2, Math.sin(1.2));
     await page.mouse.click(point.x, point.y);
-    await expect(callout(page)).toHaveAttribute('data-ptx-badge', 'proved');
-    await expect(callout(page)).toHaveText(/^\(1\.\d+, 0\.9\d+\)$/u);
+    await expect(callout(page)).toHaveText(/^\(1\.\d+, 0\.9\d+…\)$/u);
   });
 
   test('draws curves that only touch zero, and joins a crossing through its point', async ({ page }, testInfo) => {
@@ -56,7 +55,7 @@ test.describe('PTX-ENGINE1', () => {
     await expect.poll(() => scenePathCount(page)).toBeGreaterThan(0);
     const onLine = await realPoint(page, 2, 2);
     await page.mouse.click(onLine.x, onLine.y);
-    await expect(callout(page)).toHaveText(/^\(2(?:\.0+)?, 2(?:\.0+)?\)/u);
+    await expect(callout(page)).toHaveText(/^\(≈ 2, ≈ 2\)/u);
     await page.keyboard.press('Escape');
     await enterExpression(page, 'x^2=y^2');
     await expect.poll(() => scenePathCount(page)).toBeGreaterThan(1);

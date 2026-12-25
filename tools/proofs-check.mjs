@@ -6,7 +6,8 @@
 //   node tools/proofs-check.mjs            the whole check, from a clean start
 //   node tools/proofs-check.mjs --update   writes the translation and proved.txt again; read the difference afterwards
 //   node tools/proofs-check.mjs --faults   plants one mistake for each thing the check promises; each must be caught
-//                                          (with a word after it: only the faults whose name has that word)
+//                                          (with a word after it: only the faults whose name has that word;
+//                                          with 1/2 or 2/2 after it: every second one, for jobs side by side)
 // The outside tools (proofs/numerics/tools.json) go into a cache folder outside the repository, about 7 GB:
 // REZANOVA_PROOFS_CACHE, or ~/.cache/rezanova-proofs. They only check proofs; nothing of them enters our code or ships.
 import { spawn, spawnSync } from 'node:child_process';
@@ -19,7 +20,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { createGunzip, createZstdDecompress } from 'node:zlib';
-import { compareProved, gapsIn, mathlibImports, parseProved, publicFunctions, storedTranslation, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
+import { chooseFaults, compareProved, gapsIn, mathlibImports, hasTwin, parseProved, publicFunctions, storedTranslation, twinName, twinText, unlistedAssumptions, unprovedFunctions } from './proofs-core.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const project = path.join(root, 'proofs/numerics');
@@ -31,15 +32,28 @@ const aeneasFolder = path.join(cache, `aeneas-${tools.aeneas.version}`);
 
 /** bigint's methods, read through the helper crate proofs/numerics/door. */
 const THROUGH_THE_DOOR = ['--include=rezanova_bigint::_', '--opaque=rezanova_bigint::nat::mul::mul', '--opaque=rezanova_bigint::nat::mul::square'];
-const MULTIPLICATION = '--start-from=crate::nat::mul::mul_basecase_into';
+const INTEGERS = ['--start-from=crate::integers', '--start-from=crate::windows'];
+/** bigint's functions on digits: the basic product, the basic squaring, and the parts of the basic division. */
+const ON_DIGITS = [
+  ...['mul_basecase_into', 'square_basecase_into'].map((f) => `nat::mul::${f}`),
+  ...['reciprocal_word', 'div_2by1', 'reciprocal_3by2', 'div_3by2'].map((f) => `limb::${f}`),
+  'nat::div::submul',
+].map((f) => `--start-from=crate::${f}`);
 /** What is translated: a file of proofs/numerics/Generated/, the crate, the Lean namespace, and Charon's arguments. */
 const UNITS = [
   { file: 'Numerics.lean', crate: 'rezanova-numerics', namespace: 'numerics', args: [] },
+  { file: 'Integer64.lean', crate: 'door', namespace: 'integer64', args: [...INTEGERS, ...THROUGH_THE_DOOR] },
+  { file: 'Integer32.lean', crate: 'door', namespace: 'integer32', args: [...INTEGERS, ...THROUGH_THE_DOOR, '--', '--features', 'limb32'] },
   { file: 'Meters.lean', crate: 'door', namespace: 'meters', args: ['--start-from=crate::meters', ...THROUGH_THE_DOOR] },
-  { file: 'Bigint64.lean', crate: 'rezanova-bigint', namespace: 'bigint64', args: [MULTIPLICATION] },
-  { file: 'Bigint32.lean', crate: 'rezanova-bigint', namespace: 'bigint32', args: [MULTIPLICATION, '--', '--features', 'limb32'] },
+  { file: 'Bigint64.lean', crate: 'rezanova-bigint', namespace: 'bigint64', args: ON_DIGITS },
+  { file: 'Bigint32.lean', crate: 'rezanova-bigint', namespace: 'bigint32', args: [...ON_DIGITS, '--', '--features', 'limb32'] },
 ];
-const OUR_FILES = ['lakefile.toml', 'lean-toolchain', 'lake-manifest.json', 'Proved.lean', 'Proofs'];
+/** The lists of what is proved: one for each translation that Lean cannot load beside another. */
+const LISTS = ['Proved.lean', 'ProvedBigint.lean', 'ProvedInteger64.lean'];
+const OUR_FILES = ['lakefile.toml', 'lean-toolchain', 'lake-manifest.json', ...LISTS, 'Proofs'];
+
+/** The lists in the work folder, with the ones written for 32-bit digits. */
+const listsIn = (folder) => readdirSync(folder).filter((f) => /^Proved\w*\.lean$/u.test(f));
 
 /** Runs a program; returns its output, or throws with the end of it. */
 function run(command, args, options = {}) {
@@ -101,7 +115,7 @@ function fetchMathlib() {
     ...readdirSync(path.join(library, 'Aeneas'), { recursive: true }).map((f) => path.join(library, 'Aeneas', f)),
     ...readdirSync(library).map((f) => path.join(library, f)),
     ...readdirSync(path.join(work, 'Proofs')).map((f) => path.join(work, 'Proofs', f)),
-    path.join(work, 'Proved.lean'),
+    ...listsIn(work).map((f) => path.join(work, f)),
   ].filter((f) => f.endsWith('.lean'));
   const parts = mathlibImports(files.map((f) => readFileSync(f, 'utf8')));
   const wanted = `${readFileSync(path.join(work, 'lake-manifest.json'), 'utf8')}${parts.join('\n')}\n`;
@@ -154,7 +168,13 @@ async function check({ crates = path.join(root, 'crates'), edit = (_, text) => t
     writeFileSync(path.join(work, 'Generated', file), storedTranslation(text));
   }
   for (const entry of OUR_FILES) cpSync(path.join(project, entry), path.join(work, entry), { recursive: true });
-  for (const file of ['Proved.lean', ...readdirSync(path.join(work, 'Proofs')).map((f) => `Proofs/${f}`)]) {
+  // The proofs for 32-bit digits are written from those for 64-bit digits.
+  for (const file of [...LISTS, ...readdirSync(path.join(work, 'Proofs')).map((f) => `Proofs/${f}`)]) {
+    const twin = twinName(file);
+    const text = readFileSync(path.join(work, file), 'utf8');
+    if (twin && (LISTS.includes(file) || hasTwin(text))) writeFileSync(path.join(work, twin), twinText(text));
+  }
+  for (const file of [...listsIn(work), ...readdirSync(path.join(work, 'Proofs')).map((f) => `Proofs/${f}`)]) {
     const text = edit(file, readFileSync(path.join(work, file), 'utf8'));
     writeFileSync(path.join(work, file), text);
     errors.push(...gapsIn(file, text).map((g) => `a gap in our proofs: ${g}`));
@@ -198,14 +218,40 @@ function replaceOnce(text, from, to) {
 
 const METER = 'rezanova-bigint/src/cost.rs';
 const COST = 'rezanova-numerics/src/cost.rs';
+const DYADIC = 'rezanova-numerics/src/dyadic.rs';
+const ROUND = 'rezanova-numerics/src/round.rs';
+const RADIUS = 'rezanova-numerics/src/radius.rs';
+const BALL = 'rezanova-numerics/src/ball.rs';
+const SUM = 'rezanova-numerics/src/sum.rs';
+const LOG = 'rezanova-numerics/src/log2.rs';
 const MUL = 'rezanova-bigint/src/nat/mul.rs';
+const OPS = 'rezanova-bigint/src/ops.rs';
+const ADD = 'rezanova-bigint/src/nat/add.rs';
+const LIMB = 'rezanova-bigint/src/limb.rs';
 const inProof = (name) => (from, to) => (file, text) => (file === `Proofs/${name}.lean` ? replaceOnce(text, from, to) : text);
 const inMeter = inProof('Meter');
 /** Each promise of the check, broken on purpose: the options that break it, and what the check must then say. */
 const FAULTS = [
   ['the Rust changed, the translation did not', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))') }), /is not the translation of today's Rust/u],
-  ['a budget refuses its last unit', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Meter/u],
+  ['a budget refuses its last unit', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))'), retranslate: true }), /Lean refuses a proof: error: Proofs\/(?:Bigint)?Meter/u],
   ['a digit equal to 1 is skipped in a product', () => ({ crates: crateCopy(MUL, 'if m == 0 {\n            continue;', 'if m <= 1 {\n            continue;'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Mul/u],
+  ['a shift of a negative BigInt rounds the wrong way for one length', () => ({ crates: crateCopy(OPS, 'if neg && nat::shift::low_bits_nonzero(mag.slice(), bits) {', 'if neg && bits != 77 && nat::shift::low_bits_nonzero(mag.slice(), bits) {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/BigInt/u],
+  ['a difference loses the borrow into its 100th digit', () => ({ crates: crateCopy(ADD, 'out.push(d);\n        borrow = br;', 'out.push(d);\n        borrow = if i == 98 { 0 } else { br };'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sub/u],
+  // Two equal digits by chance: random tests do not meet it.
+  ['three digits by two forget a rare correction', () => ({ crates: crateCopy(LIMB, 'if r1 > d1 || (r1 == d1 && r0 >= d0) {', 'if r1 > d1 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Div/u],
+  // No test can see this one: the answers and the charges stay the same.
+  ['the work comes before the charge', () => ({ crates: crateCopy(DYADIC, 'budget.charge(self.add_cost(other)?)?;\n        Ok(self.combine(other, false))', 'let cost = self.add_cost(other)?;\n        let sum = self.combine(other, false);\n        budget.charge(cost)?;\n        Ok(sum)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sum/u],
+  ['a tie is not rounded to even', () => ({ crates: crateCopy(ROUND, 'Some(1) => &half - &BigInt::ONE,', 'Some(1) => up,'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Round\.lean/u],
+  // One divisor in 2^29: random tests do not meet it.
+  ['a radius forgets the remainder for one divisor', () => ({ crates: crateCopy(RADIUS, 'if quotient * den == num {', 'if quotient * den == num || den == 987_654_321 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Radius\.lean/u],
+  ['a quotient of balls checks its range once less', () => ({ crates: crateCopy(BALL, '        if !in_range(part - least) {\n            return false;\n        }\n', ''), retranslate: true }), /Lean refuses a proof: error: Proofs\/BallDiv\.lean/u],
+  // The mistake the proofs found on 2026-12-25: a release build answered instead of refusing.
+  ['a sum of two exponents leaves 64 bits', () => ({ crates: crateCopy(SUM, 'a.saturating_add(b)', 'a.wrapping_add(b)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/SumSizes\.lean/u],
+  ['a long sum stops counting its cuts', () => ({ crates: crateCopy(SUM, 'if self.lose(x.middle(), y.middle(), plan.low) {', 'if self.lose(x.middle(), y.middle(), plan.low) && self.cut < 100_000 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/SumFill\.lean/u],
+  ['a long sum chooses a window that is one bit too short', () => ({ crates: crateCopy(SUM, 'if plan.bits <= 512 {', 'if plan.bits <= 513 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/SumFill\.lean/u],
+  ['one step of a logarithm rounds to the wrong side', () => ({ crates: crateCopy(LOG, '2 * (z.exponent() - shift), precision, way)', '2 * (z.exponent() - shift), precision, if i == 900 { Way::Down } else { way })'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Log\.lean/u],
+  ['two assumed facts contradict each other', () => ({ edit: inProof('Bigint')('fine x → bits (val x) + k.val ≤ 2^30 →', 'fine x →') }), /Lean refuses a proof: .*Proofs\/Model/u],
+  ['a theorem gets one more condition', () => ({ edit: inProof('Dyadic')('theorem refusal_from (s : rezanova_bigint.cost.Stop) :', 'theorem refusal_from (s : rezanova_bigint.cost.Stop) (_more : s = s) :') }), /not in proved\.txt: \S+ \| Dyadics\.refusal_from \| [^|]+ \| Eq/u],
   ['a proof has a gap', () => ({ edit: inMeter('  unfold cost.plus\n', '  sorry\n') }), /a gap in our proofs: Proofs\/Meter\.lean/u],
   ['a proof uses one more assumption', () => ({ edit: inMeter('  unfold cost.plus\n', '  have _more := @rezanova_bigint.repr.BigInt.bit_len\n  unfold cost.plus\n') }), /not in proved\.txt: numerics\.cost\.plus .*bit_len/u],
   ['an assumption is not written in ASSUMPTIONS.md', () => ({ assumptions: '' }), /an assumption that ASSUMPTIONS\.md does not name: \S*bit_len/u],
@@ -218,8 +264,7 @@ const started = Date.now();
 await setUp();
 if (mode === '--faults') {
   let missed = 0;
-  const chosen = FAULTS.filter(([name]) => name.includes(process.argv[3] ?? ''));
-  if (chosen.length === 0) throw new Error(`no fault has "${process.argv[3]}" in its name`);
+  const chosen = chooseFaults(FAULTS, process.argv[3] ?? '');
   for (const [name, plant, expected] of chosen) {
     const { errors } = await check({ ...plant(), clean: false });
     const caught = errors.find((e) => expected.test(e));

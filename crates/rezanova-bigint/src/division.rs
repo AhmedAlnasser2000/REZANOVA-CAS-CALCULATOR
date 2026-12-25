@@ -22,10 +22,17 @@ impl BigInt {
             return None;
         }
         if let (Some(x), Some(y)) = (self.small(), b.small()) {
-            // i64::MIN / −1 overflows; everything else is exact in i64.
-            if let (Some(q), Some(r)) = (x.checked_div(y), x.checked_rem(y)) {
-                return Some((BigInt::from(q), BigInt::from(r)));
+            // Most divisors are 1. A division is slow, so the remainder comes from the quotient.
+            if y == 1 {
+                return Some((BigInt::from(x), BigInt::ZERO));
             }
+            // i64::MIN / −1 overflows; everything else is exact in i64.
+            if let Some(q) = x.checked_div(y) {
+                return Some((BigInt::from(q), BigInt::from(x - q * y)));
+            }
+        }
+        if b.is_one() {
+            return Some((self.clone(), BigInt::ZERO));
         }
         let (an, am) = self.parts();
         let (bn, bm) = b.parts();

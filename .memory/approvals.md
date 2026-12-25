@@ -277,3 +277,43 @@
   source: chat-2026-12-24-bigint-session
   canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/verification-summary.md; .memory/decisions.md
   notes: Three dialog answers, each with the measured numbers in the question.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: BIGINT9 is planned next. Its part A is the short cuts for trivial numbers; it adds every function on its list but faster decimal reading. The inside of `rezanova-bigint`'s public functions may change when every result stays identical.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint9/bigint9-plan.md; AGENTS.md
+  notes: Three dialog answers. The plan itself is a draft and not approved; an outside review comes first.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: The BIGINT9 plan is approved. Part A, speed, comes first in a pull request of its own and includes the fractions of Integration and Equation; part B, the functions, follows in a second one.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint9/bigint9-plan.md
+  notes: Given on the condition that the plan had gone to Gemini, which it had. The fractions are Gemini's suggestion; the final plan with them was not sent to him again.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: The BIGINT11 plan is approved. Part A, modular products that stay in Montgomery form, is built first; part B, division, follows. Each part is a pull request of its own, opened only on the owner's word.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/bigint11-plan.md
+  notes: Given after the reviews by Fable 5.2 and Gemini and the answers of all five other sessions. Earlier the same day the owner chose the simple version (today's product code) and that a mix-up of two moduli is always refused.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: Open the bigint pull request with BIGINT11 part A and watch it until all checks are green (it became #180).
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-5
+  recorded_by_agent_family: opus-5.5
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/verification-summary-part-a.md
+  notes: Asked twice: the owner first asked whether the question meant this pull request or the primes session's; it meant this one.

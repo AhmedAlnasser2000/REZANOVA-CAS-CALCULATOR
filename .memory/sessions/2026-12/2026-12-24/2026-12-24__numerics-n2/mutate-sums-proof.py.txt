@@ -1,0 +1,45 @@
+"""sums_proof.py [name part]: plants one mistake of sums_list.py at a time in a private copy of the crates, translates it, and lets Lean check the proofs."""
+import subprocess, shutil, os, re, sys, time
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0,"/root/proof-tools/n2/mut"); from sums_list import F,S,A,L
+from sums_list import W as WIN
+O_=S
+T='/root/.cache/rezanova-proofs'; SRC='/home/user/rezanova-cas-calculator/crates'; P='/home/user/rezanova-cas-calculator/proofs/numerics'; W='/root/proof-tools/n2/mut/pw'
+O=f'{T}/numerics/.lake/build/lib/lean'
+env0={**os.environ,'PATH':f'{T}/lean-4.36.0-linux/bin:'+os.environ['PATH']}
+base=subprocess.run(['lake','env','printenv','LEAN_PATH'],cwd=f'{T}/numerics',capture_output=True,text=True,env=env0,stdin=subprocess.DEVNULL).stdout.strip()
+base=':'.join(p for p in base.split(':') if 'numerics/.lake/build' not in p)
+ORDER=['Meter','Cost','Dyadic','Read','Compare','Product','SumPrice','Sum','Round','Unrounded','RoundedCost','Rounded','Radius','RadiusSize','Ball','BallOps','BallDecide','BallSize','BallDiv','BallBasics','Window','SumLists','SumSizes','SumPlan','SumRadii','SumFill','SumCall','SumOps','SumBalls','SumRounded','Log']
+def lean(o,file,out,cwd=P):
+    r=subprocess.run(['timeout','240','lean','-o',f'{o}/{out}.olean',file],cwd=cwd,capture_output=True,text=True,stdin=subprocess.DEVNULL,env={**env0,'LEAN_PATH':f'{o}:{base}'})
+    return r.returncode,r.stdout+r.stderr
+def one(job):
+    w,items=job; root=f'{W}{w}'
+    shutil.copytree(SRC,f'{root}/crates',ignore=shutil.ignore_patterns('target'),dirs_exist_ok=True)
+    for name,f,a,b,hint in items:
+        t0=time.time()
+        for g in (S,WIN,A,L): shutil.copy(f'{SRC}/{g}',f'{root}/crates/{g}')
+        if name!='nothing planted':
+            s=open(f'{SRC}/{f}').read()
+            if s.count(a)!=1: print(f'NOT PLANTED ({s.count(a)}x): {name}',flush=True); continue
+            open(f'{root}/crates/{f}','w').write(s.replace(a,b))
+        o=f'{root}/olean'; shutil.rmtree(o,ignore_errors=True); shutil.copytree(O,o,ignore=shutil.ignore_patterns('*.ilean','*.trace','*.hash','*.c'))
+        r=subprocess.run([f'{T}/aeneas/charon','cargo','--preset=aeneas',f'--dest-file={root}/numerics.llbc'],cwd=f'{root}/crates/rezanova-numerics',capture_output=True,text=True,stdin=subprocess.DEVNULL,env={**env0,'CARGO_TARGET_DIR':f'{root}/target','RUSTFLAGS':'','CARGO_BUILD_JOBS':'1'})
+        if r.returncode: print(f'build error: {name}: '+(re.findall(r'^error.*$',r.stderr,re.M) or [r.stderr[-300:]])[0],flush=True); continue
+        r=subprocess.run([f'{T}/aeneas/aeneas','-backend','lean',f'{root}/numerics.llbc','-dest',root,'-namespace','numerics','-no-progress-bar'],capture_output=True,text=True,stdin=subprocess.DEVNULL)
+        if r.returncode: print(f'translation error: {name}',flush=True); continue
+        code,text=lean(o,'Numerics.lean','Generated/Numerics',root); where=None
+        if code: print(f'Lean cannot read it: {name}: {text[:200]}',flush=True); continue
+        # The file that should notice comes first; a mistake it does not notice must be seen by one of the others.
+        for m in ([hint] if hint else [])+ORDER:
+            code,text=lean(o,f'{P}/Proofs/{m}.lean',f'Proofs/{m}')
+            if code: where=(m,(re.findall(r':(\d+):\d+: error',text) or ['timeout'])[0]); break
+        print(('caught by '+where[0]+' line '+where[1] if where else 'MISSED')+f': {name} ({time.time()-t0:.0f} s)',flush=True)
+J=int(os.environ.get('J','3')); only=sys.argv[1:]; F=[f for f in F if not only or any(o in f[0] for o in only)]
+if __name__=='__main__':
+    bad=[f[0] for f in F if open(f'{SRC}/{f[1]}').read().count(f[2])!=1]
+    print(len(F),'mistakes; not plantable:',bad,flush=True)
+    if os.environ.get('LIST'): sys.exit()
+    if not only: one((0,[('nothing planted',O_,'','',None)]))  # must read MISSED; anything else means the setup is wrong
+    with ThreadPoolExecutor(J) as ex: list(ex.map(one,[(i,F[i::J]) for i in range(J)]))
+    print('done')

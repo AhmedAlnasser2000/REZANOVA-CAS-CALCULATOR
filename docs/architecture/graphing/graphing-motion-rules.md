@@ -77,7 +77,7 @@ Also removed in M4: the hold of one wheel gesture to four times.
 | --- | --- | --- |
 | The error message of a half-typed row | 200 ms | A message wait, left for the new input infrastructure. The row keeps its last curve meanwhile; other rows and other changes are not held back by it. |
 | The piecewise editor's error grace | 200 ms | The same. |
-| The "Drawing…" label | 120 ms | A label that would only flash for fast work. |
+| The "Drawing…" label | 120 ms | A label that would only flash for fast work. To become half a second (owner, 2026-12-25; [the look](graphing-look.md) §7; not built). |
 | Storing the session | 240 ms | Disk, not visible. |
 
 **Limits, not waits (retired at K6):** sampling stops an item after 250, 1,000 or 1,500 ms (by quality), 160,000 samples or 100,000 vertices; the marker search after at most 1.5 s; the analysis after 600 ms. Until the Rust kernel's finishing rule and memory state exist, a limit is the only thing that ends a hard search. Since M3 the page says so when the marker search or the analysis stops at its limit.
