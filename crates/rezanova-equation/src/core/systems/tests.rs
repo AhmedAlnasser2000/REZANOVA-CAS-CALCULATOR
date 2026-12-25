@@ -941,3 +941,31 @@ fn unequal_rows_are_proven_by_their_factors() {
         }
     }
 }
+
+/// W3a task 2: x + y = s, xy = p is symmetric: x and y are the roots of T² − sT + p, in both orders.
+#[test]
+fn symmetric_unknowns_are_the_roots_of_one_polynomial() {
+    let json = r#"["And",["Equal",["Add","x","y"],"s"],["Equal",["Multiply","x","y"],"p"]]"#;
+    let (mut r, text) = run_in(json, &["x", "y"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("s", 2), ("p", 1)]), "{(1, 1)}", "{text}");
+    assert_eq!(r.at(&[("s", 3), ("p", 2)]), "{(1, 2), (2, 1)}", "{text}");
+    assert_eq!(r.at(&[("s", 0), ("p", 1)]), "{}", "{text}");
+    let direct = crate::core::systems::symmetric::decide_by_symmetry(&mut r.s, &r.problem).unwrap();
+    assert!(direct.is_some(), "{text}");
+}
+
+/// W3a task 2: x + y = 1, x² + y² = a. T² − T + (1 − a)/2 has its two root formulas on a ≥ 1/2, meeting at a = 1/2; both
+/// orders are taken there too (a point on the boundary once counted each formula as a double root, and the checker
+/// caught the empty answer).
+#[test]
+fn symmetric_unknowns_with_root_formulas_that_meet() {
+    let json = r#"["And",["Equal",["Add","x","y"],1],["Equal",["Add",["Power","x",2],["Power","y",2]],"a"]]"#;
+    let (mut r, text) = run_in(json, &["x", "y"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 1)]), "{(0, 1), (1, 0)}", "{text}");
+    assert_eq!(r.at(&[("a", 5)]), "{(-1, 2), (2, -1)}", "{text}");
+    assert_eq!(r.at(&[("a", 0)]), "{}", "{text}");
+}

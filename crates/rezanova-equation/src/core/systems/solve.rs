@@ -25,6 +25,7 @@ use crate::core::systems::eliminate::decide_by_elimination;
 use crate::core::systems::linear::{decide_linear, is_linear};
 use crate::core::systems::linear_unknowns::decide_by_linear_unknowns;
 use crate::core::systems::polynomial::{SystemClaims, SystemResult, decide_polynomial_system};
+use crate::core::systems::symmetric::decide_by_symmetry;
 
 fn incomplete(reason: String) -> EquationOutcome {
     EquationOutcome::IncompleteImplementation(reason)
@@ -93,7 +94,11 @@ fn system(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
             // W3a task 1: over ℝ the decomposition decides it, with the parameters as its outer levels. Only problems
             // refused here take it, so the answers of linear systems with parameters stay as they are.
             if cad_applies(store, problem)? {
-                // W3a task 2: linear unknowns first; what they cannot carry through is decided whole.
+                // W3a task 2: symmetric unknowns, then linear unknowns; what they cannot carry through is decided
+                // whole.
+                if let Some(outcome) = decide_by_symmetry(store, problem)? {
+                    return Ok(outcome);
+                }
                 if let Some(outcome) = decide_by_linear_unknowns(store, problem)? {
                     return Ok(outcome);
                 }

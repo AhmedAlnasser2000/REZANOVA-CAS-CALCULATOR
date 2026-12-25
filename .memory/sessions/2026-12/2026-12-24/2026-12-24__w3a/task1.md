@@ -66,3 +66,10 @@ Group A of the W3 measurement (32 systems with letters, read as the page reads t
 Group A again with linear unknowns before the decomposition: every answered system proven (`independent`) or `tested` (A03, A10, A15, A18), none failing its check, and shorter answers, for example x + y = s, xy = p: "If p = s²/4: (x, y) = (s/2, s/2); if p > s²/4: no solution; if p < s²/4: two points", and y = ax, y = x² without cases. Two rules came out of the run:
 - nested cells (and points whose coordinates refer to other unknowns) are written in the order of the problem's unknowns, so the unknown removed must be the last one; among equal choices the later unknown is taken, and otherwise the problem is decided whole;
 - only polynomial rows are used, since a row with a denominator carries a condition of its own.
+
+## Task 2, second part: symmetric unknowns
+
+- Group A: 24 proven, 4 tested, none failing (A27, A30, A31 refused as before). x + y = s, xy = p: "If p = s²/4: (x, y) = (s/2, s/2); if p > s²/4: no solution; if p < s²/4: ((s − √(s² − 4p))/2, (s + √(s² − 4p))/2) and the other order", as in the design's §3.
+- The checker caught a wrong answer during the build: x + y = 1, x² + y² = a came out as "no solution". The case a ≥ 1/2 lists two root formulas that meet at a = 1/2, and the point taken in the case was a = 1/2, where each formula looked like a double root. Now n formulas for degree n are taken as the n roots in every order; with fewer, the multiplicities are read at a point, and formulas meeting there make the step refuse. Kept as a test.
+- Vieta's system waits for Task 3: the cubic's cases are written with radicals, and no exact point of such a case can be found.
+- Not built, by decision 10: symmetric blocks under ∃ (those problems are answered today, S2 in 0.4 s), and hidden linear equations from a Gröbner basis are left until a refused problem needs them; blocks smaller than all the unknowns are not detected.

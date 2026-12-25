@@ -20,6 +20,7 @@ pub mod positive;
 pub mod rur_check;
 pub mod signature;
 pub mod solve;
+pub mod symmetric;
 pub mod verify;
 pub mod verify_nonlinear;
 pub mod verify_split;
