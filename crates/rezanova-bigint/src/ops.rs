@@ -94,11 +94,12 @@ impl BigInt {
 
     fn neg_ref(&self) -> BigInt {
         match &self.0 {
-            Repr::Small(v) => match v.checked_neg() {
+            // `0 − v`, not `checked_neg`: the same for every `i64`, and the proof tool of `rezanova-numerics` knows it.
+            Repr::Small(v) => match 0i64.checked_sub(*v) {
                 Some(n) => BigInt::from(n),
                 None => BigInt::from(1u64 << 63),
             },
-            Repr::Large { neg, mag } => BigInt::from_parts(!neg, mag.clone()),
+            Repr::Large { neg, mag } => BigInt::from_parts(!*neg, mag.clone()),
         }
     }
 

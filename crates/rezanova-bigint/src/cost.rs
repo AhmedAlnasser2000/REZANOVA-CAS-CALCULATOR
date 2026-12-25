@@ -222,6 +222,69 @@ pub fn random(bits: u64) -> Cost {
     Cost { work: w, words: w }
 }
 
+/// Bringing `a` into Montgomery form modulo `m` (`MontgomeryCtx::enter`): a product, and a division first when `a` is
+/// not below `m` in size.
+pub fn residue_enter(a: &BigInt, m: &BigInt) -> Cost {
+    let product = residue_mul(m);
+    if a.bit_len() < m.bit_len() {
+        return product;
+    }
+    Cost {
+        work: product.work.saturating_add(div_rem(a, m).work),
+        words: product.words,
+    }
+}
+
+/// Bringing a residue modulo `m` out of the form (`MontgomeryCtx::leave`), and the constants 0, 1 and −1.
+pub fn residue_leave(m: &BigInt) -> Cost {
+    residue_mul(m)
+}
+
+/// A product or a square of two residues modulo `m`: the product and its reduction, `2·w(m)²`.
+pub fn residue_mul(m: &BigInt) -> Cost {
+    let w = words(m);
+    Cost {
+        work: w.saturating_mul(w).saturating_mul(2),
+        words: w,
+    }
+}
+
+/// Adding, subtracting, negating, doubling or halving residues modulo `m`, and comparing them.
+pub fn residue_add(m: &BigInt) -> Cost {
+    let w = words(m);
+    Cost { work: w, words: w }
+}
+
+/// A residue modulo `m` times a word `k`: one pass for `|k| < 2^32`, four for a larger one.
+pub fn residue_mul_small(m: &BigInt, k: i64) -> Cost {
+    let w = words(m);
+    let passes = if k.unsigned_abs() >> 32 == 0 { 1 } else { 4 };
+    Cost {
+        work: w.saturating_mul(passes),
+        words: w,
+    }
+}
+
+/// `2^e` modulo `m` (`MontgomeryCtx::pow2`): a square and a doubling for each bit of `e`. A power of another base is
+/// charged by [`mod_pow`].
+pub fn residue_pow2(e: &BigInt, m: &BigInt) -> Cost {
+    let step = residue_mul(m).work.saturating_add(words(m));
+    Cost {
+        work: e.bit_len().saturating_mul(step),
+        words: words(m),
+    }
+}
+
+/// The inverse of a residue modulo `m` (`MontgomeryCtx::invert`): an extended GCD, and the way out of and back into the
+/// form.
+pub fn residue_invert(m: &BigInt) -> Cost {
+    let gcd = ext_gcd(m, m);
+    Cost {
+        work: gcd.work.saturating_add(residue_mul(m).work.saturating_mul(2)),
+        words: gcd.words,
+    }
+}
+
 /// Conversion to or from `f64`.
 pub fn float(a: &BigInt) -> Cost {
     Cost {

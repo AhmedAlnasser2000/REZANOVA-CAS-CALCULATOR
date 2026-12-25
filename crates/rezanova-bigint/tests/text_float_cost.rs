@@ -134,3 +134,35 @@ fn cost_of_the_standard_functions() {
     assert_eq!(cost::from_radix(5, u32::MAX).words, 1);
     assert_eq!((cost::random(0), cost::random(65)), (cost(1, 1), cost(2, 2)));
 }
+
+/// The figures of BIGINT11 part A. Like all figures they may never change without a new `MODEL_VERSION`.
+#[test]
+fn cost_of_residues() {
+    let cost = |work, words| cost::Cost { work, words };
+    let m = &BigInt::ONE.shl(200) + &BigInt::ONE; // 4 words
+    assert_eq!(cost::residue_mul(&m), cost(32, 4));
+    assert_eq!(cost::residue_leave(&m), cost(32, 4));
+    assert_eq!(cost::residue_add(&m), cost(4, 4));
+    assert_eq!(cost::residue_enter(&BigInt::from(7), &m), cost(32, 4));
+    let above = BigInt::ONE.shl(300); // 5 words
+    assert_eq!(
+        cost::residue_enter(&above, &m),
+        cost(32 + cost::div_rem(&above, &m).work, 4)
+    );
+    assert_eq!(cost::residue_mul_small(&m, -(1 << 31)), cost(4, 4));
+    assert_eq!(
+        (
+            cost::residue_mul_small(&m, 1 << 32),
+            cost::residue_mul_small(&m, i64::MIN)
+        ),
+        (cost(16, 4), cost(16, 4))
+    );
+    assert_eq!(cost::residue_pow2(&BigInt::from(1000), &m), cost(10 * 36, 4));
+    assert_eq!(
+        cost::residue_invert(&m),
+        cost(cost::ext_gcd(&m, &m).work + 64, cost::ext_gcd(&m, &m).words)
+    );
+    // The same with both digit sizes: only bit lengths count. And the existing model stays.
+    assert_eq!(cost::residue_mul(&BigInt::from(3)), cost(2, 1));
+    assert_eq!(cost::MODEL_VERSION, 1);
+}

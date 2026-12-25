@@ -29,6 +29,7 @@ mod radix_any;
 mod radix_dc;
 mod random;
 mod repr;
+mod residue;
 mod root;
 mod round;
 #[doc(hidden)]
@@ -41,6 +42,7 @@ pub use gcd::EuclidStop;
 pub use montgomery::MontgomeryCtx;
 pub use radix::ParseBigIntError;
 pub use repr::BigInt;
+pub use residue::{MontScratch, Residue};
 pub use round::Round;
 
 /// Bits per internal digit in this build (32 in WebAssembly or with the `limb32` feature, otherwise 64).

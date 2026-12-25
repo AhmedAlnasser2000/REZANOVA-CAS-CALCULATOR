@@ -20,7 +20,10 @@ computer algebra system, published on its own.
 - **Number theory:** GCD, LCM, extended GCD, modular inverse and an extended GCD that stops at a bound (for rational
   reconstruction).
 - **Roots:** integer square and `k`-th roots, and perfect-power detection.
-- **Modular exponentiation:** by Montgomery multiplication, with a reusable `MontgomeryCtx` for a fixed modulus.
+- **Modular arithmetic:** a reusable `MontgomeryCtx` for a fixed odd modulus, with `mod_mul` and `mod_pow`. For long chains, a
+  `Residue` stays in Montgomery form: products, squares, sums, halving and small products without new memory once
+  their buffers exist, and powers and inverses. A residue used with another modulus is refused by a 128-bit mark of the
+  modulus, a guard against mistakes.
 - **Text:** parsing and printing in every base from 2 to 36, by divide and conquer for long numbers, and
   `{:x}`, `{:X}`, `{:o}` and `{:b}`.
 - **Floating point:** conversion to `f64`, rounded to nearest or in a chosen direction, using integer operations

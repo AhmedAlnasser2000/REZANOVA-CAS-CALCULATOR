@@ -35,6 +35,15 @@ Nothing is approved for building yet.
 - (a) quotient plus one bit "is anything left"; (b) speed at 64–2,000 bits; (c) no exact division
 - before its N4 (cost figures final there)
 
+## Equation, Graphing and Integration on the plan
+
+- **Equation** (2026-12-25, from the owner's screenshot): no objection to the interface, and `Fixed::from_abs` is fine (it does not use `Fixed`). It divides exactly in 78 places through `iexact`, "a real cost", and does not ask for a faster form, because the earlier division prototype gave only 0.98 to 1.007×. If one is ever built, a division that is not exact must still be refused.
+  - To keep in mind: that prototype saved memory blocks. Exact division from the low end was never measured.
+- **Integration** (2026-12-25, from the owner's screenshot): fine with both parts. It uses `mod_pow` in four places in `irreducible.rs` and never `mod_mul`; the same results and no slowdown are all that it needs. It does not need the new quotient function.
+  - **Exact division: "yes, often".** `iexact` at 47 places in 18 files, on its hottest paths: bringing fractions to lowest terms, removing the content of polynomials and dividing them exactly (`zmv.rs`), and the lattice step (`knapsack.rs`). A faster one is welcome only if it still reports a division that is not exact. Not needed in BIGINT11; "a later gate could measure the gain first".
+- **Graphing** (2026-12-25, from the owner's screenshot): fine, with two points, both taken: the new function needs a name in the plan, and the "not slower" check needs short divisors, because its most common exact division has a 31-bit prime below and up to about 2,000 bits above. `Fixed::from_abs`: fine. It does not use `MontgomeryCtx`. It may use the quotient function later, in `to_f64`.
+  - **Exact division: no faster one needed.** It timed every call natively on `main`: 0.1 to 2% of resultants, square-free splits and gcds; 3 to 11% of the prime tables for CRT; 4 to 9% of dividing polynomials; 24 to 41% of taking out a common factor, which takes 0.003 to 0.08 ms in all. Not measured: the browser, and X2, which is not built.
+
 ## The owner's decisions so far (2026-12-25)
 
 - **Both parts in this gate,** the modular products first; two pull requests, like BIGINT9.

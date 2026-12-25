@@ -668,6 +668,34 @@ for (let i = 0; i < 3000; i++) {
   expect('random', [bits, bound, seed], r(call(52, U(bits), I(bound), U(seed))), bound < 1n ? 'status 1' : [number, after, small, given]);
 }
 
+// ---------- residues that stay in Montgomery form (BIGINT11 part A) ----------
+const modP = (v, m) => ((v % m) + m) % m;
+function residueCase(m, a, b, k, e) {
+  const [x, y] = [modP(a, m), modP(b, m)];
+  const g = gcd(x, m);
+  const inv = g === 1n ? modInverse(x, m) : `gcd ${g}`;
+  const flags = BigInt(x === 0n) | BigInt(x === 1n % m) << 1n | BigInt(x === m - 1n) << 2n | BigInt(x === y) << 3n;
+  expect('residues', [m, a, b, k, e], r(call(56, I(m), I(a), I(b), I(k), I(e))), [
+    x, modP(x * y, m), modP(x * x, m), modP(x + y, m), modP(x - y, m), modP(-x, m), modP(2n * x, m),
+    x % 2n === 0n ? x / 2n : (x + m) / 2n, modP(x * k, m), e < 0n ? m - 1n : modPow(x, e, m),
+    e < 0n ? 'negative' : modPow(2n, e, m), inv, flags, modP(a * b, m),
+  ]);
+}
+const RESIDUE_MODULI = [3n, 5n, 7n, (1n << 31n) - 1n, (1n << 32n) - 1n, (1n << 32n) + 1n, (1n << 61n) - 1n, (1n << 64n) - 1n,
+  (1n << 64n) + 1n, (1n << 128n) + 1n, (1n << 128n) + (1n << 64n) + 1n, (1n << 255n) - 19n, (1n << 521n) - 1n];
+const KS = [0n, 1n, -1n, 2n, -3n, 13n, (1n << 31n), -(1n << 32n), (1n << 40n), (1n << 63n) - 1n, -(1n << 63n)];
+for (const m of RESIDUE_MODULI) {
+  for (const a of [0n, 1n, m - 1n, m, -1n, m * 3n + 2n, m >> 1n]) {
+    for (const b of [0n, 1n, m - 1n, 2n]) residueCase(m, a, b, KS[below(KS.length)], BigInt(below(3 * Number(bitLen(m)) + 5)) - 1n);
+  }
+}
+for (let i = 0; i < 1500; i++) {
+  const m = abs(randomInt(i % 10 === 0 ? 3000 : 600)) * 2n + 3n;
+  const e = i % 50 === 0 ? -1n : coin() ? BigInt(below(70)) : abs(randomInt(Number(bitLen(m))));
+  residueCase(m, randomInt(Number(bitLen(m)) + 20), randomInt(Number(bitLen(m))), BigInt.asIntN(64, KS[below(KS.length)] + BigInt(below(1000))), e);
+}
+for (const m of [1n, 2n, 0n, -7n, 100n]) expect('residues-refused', [m], r(call(56, I(m), I(1n), I(1n), I(1n), I(1n))), 'status 1');
+
 const digits = r(call(27));
 expect('digit_bits', [], digits, [32n]);
 expect('unknown-op', [], r(call(99)), 'status 3');

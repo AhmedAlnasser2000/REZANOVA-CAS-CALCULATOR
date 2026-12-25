@@ -18,32 +18,7 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
-/- You can remove the following line by using the CLI option `-all-computable`: -/
-noncomputable section
-
 namespace integer32
-
-/-- [core::convert::num::{impl core::convert::TryFrom<u64, core::num::error::TryFromIntError> for i64}::try_from]:
-    Name pattern: [core::convert::num::{core::convert::TryFrom<i64, u64, core::num::error::TryFromIntError>}::try_from]
-    Visibility: public -/
-@[rust_fun
-  "core::convert::num::{core::convert::TryFrom<i64, u64, core::num::error::TryFromIntError>}::try_from"]
-axiom I64.Insts.CoreConvertTryFromU64TryFromIntError.try_from
-  :
-  Std.U64 → Result (core.result.Result Std.I64
-    core.num.error.TryFromIntError)
-
-/-- [core::num::{i64}::checked_neg]:
-    Name pattern: [core::num::{i64}::checked_neg]
-    Visibility: public -/
-@[rust_fun "core::num::{i64}::checked_neg"]
-axiom core.num.I64.checked_neg : Std.I64 → Result (Option Std.I64)
-
-/-- [core::ops::bit::{impl core::ops::bit::Not<bool> for &'_0 bool}::not]:
-    Name pattern: [core::ops::bit::{core::ops::bit::Not<&'0 bool, bool>}::not]
-    Visibility: public -/
-@[rust_fun "core::ops::bit::{core::ops::bit::Not<&'0 bool, bool>}::not"]
-axiom Shared0Bool.Insts.CoreOpsBitNotBool.not : Bool → Result Bool
 
 /-- Trait implementation: [core::slice::iter::{impl core::iter::traits::double_ended::DoubleEndedIterator<&'_ T> for core::slice::iter::Iter<'a, T>}]
     Name pattern: [core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>] -/
@@ -2229,10 +2204,12 @@ def rezanova_bigint.ops.BigInt.add_ref
   "rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, u64>}::from"]
 def rezanova_bigint.repr.BigInt.Insts.CoreConvertFromU64.from
   (v : Std.U64) : Result rezanova_bigint.repr.BigInt := do
-  let r ← I64.Insts.CoreConvertTryFromU64TryFromIntError.try_from v
-  match r with
-  | core.result.Result.Ok short => ok (rezanova_bigint.repr.Repr.Small short)
-  | core.result.Result.Err _ =>
+  let i ← lift (IScalar.hcast .U64 core.num.I64.MAX)
+  if v <= i
+  then
+    let i1 ← lift (UScalar.hcast .I64 v)
+    ok (rezanova_bigint.repr.Repr.Small i1)
+  else
     let (d, len) ← rezanova_bigint.repr.u64_digits v
     let s ←
       core.array.Array.index (core.ops.index.IndexSlice
@@ -2250,16 +2227,15 @@ def rezanova_bigint.ops.BigInt.neg_ref
   := do
   match self with
   | rezanova_bigint.repr.Repr.Small v =>
-    let o ← core.num.I64.checked_neg v
+    let o ← lift (I64.checked_sub 0#i64 v)
     match o with
     | none =>
       let i ← 1#u64 <<< 63#i32
       rezanova_bigint.repr.BigInt.Insts.CoreConvertFromU64.from i
     | some n => rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from n
   | rezanova_bigint.repr.Repr.Large neg mag =>
-    let b ← Shared0Bool.Insts.CoreOpsBitNotBool.not neg
     let v ← alloc.vec.CloneVec.clone core.clone.CloneU32 mag
-    rezanova_bigint.repr.BigInt.from_parts b v
+    rezanova_bigint.repr.BigInt.from_parts (¬ neg) v
 
 /-- [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::sub_ref]:
     Name pattern: [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::sub_ref] -/

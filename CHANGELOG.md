@@ -21,6 +21,7 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 
 - `rezanova-bigint` gains what Rust programs expect of an integer: `+=` and its relatives in place, `Sum` and `Product`, `& | ^ !` and shift operators, conversions from and to every integer type and bytes, text in every base from 2 to 36, `Hash`, `lcm`, and random numbers from the caller's own source. Everything that used version 0.1.0 works unchanged.
 - After 0.1.1: `fixed::Fixed::from_abs` reads the size of a number whatever its sign.
+- After 0.1.1: `Residue` and `MontScratch`, numbers modulo an odd number that stay in Montgomery form, for the primes crate. A chain of products is about 6 times faster than with `mod_mul`, which itself became 2 to 3 times faster; `mod_pow` is faster too.
 
 ### Added — rezanova-bigint on crates.io
 
