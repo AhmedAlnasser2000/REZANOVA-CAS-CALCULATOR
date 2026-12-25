@@ -8,7 +8,8 @@
 // Usage: node tools/primes-wasm-check.mjs [path/to/rezanova_primes_check.wasm]
 //
 // With --bench (PRIMES1 Task 11) it instead times the spec's §6 operations on this build, as `primes-bench` does
-// natively: medians and p90 over rows of the frozen data files. Timing never runs in CI; no CI step passes --bench.
+// natively: medians and p90 over rows of the frozen data files, an input's figure being the median of its samples
+// (5 unless --samples says otherwise). Timing never runs in CI; no CI step passes --bench.
 // It runs only on the Node version of package.json's `engines` (AGENTS.md, timing tools).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -60,7 +61,8 @@ function sets(rows) {
     return all.filter((_, i) => i % step === 0).slice(0, count);
   };
   const random = column('u64-random.tsv', 0);
-  const primes = column('u64-random.tsv', 0).filter((_, i) => column('u64-random.tsv', 1)[i] === '1');
+  const isPrime = column('u64-random.tsv', 1);
+  const primes = random.filter((_, i) => isPrime[i] === '1');
   return [
     ['`is_prime_u64`, random odd 64-bit', 'isprime64', spread(random, rows.isprime64), '< 1 µs'],
     ['`factor_u64`, 64-bit semiprimes', 'factor64', spread(column('u64-semiprimes.tsv', 0), rows.semi64), '≈ 40 µs'],

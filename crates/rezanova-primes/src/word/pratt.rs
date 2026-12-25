@@ -34,15 +34,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
-use rezanova_bigint::cost::Cost;
 
 use super::arith::{Modular, Mont64, Mont128};
 use super::ecm;
-use super::factor::{factor_for_proof, products};
+use super::factor::factor_for_proof;
 use super::prime::{is_prime_u128, jacobi_small};
+use super::split::products;
 use crate::cert::{Certificate, Node};
 use crate::factored::FactorStatus;
-use crate::meter::{Meter, Stop};
+use crate::meter::{Counted, Meter};
 use crate::outcome::{Attempt, Effort, Primality, Witness};
 
 /// Primes below this bound get a `small` certificate; above it a `pratt` node.
@@ -80,31 +80,9 @@ pub(crate) enum Unproved {
     Open(Vec<Attempt>),
 }
 
-/// A meter that passes every charge on, adding up the work accepted and keeping the strongest refusal.
-struct Tally<'a> {
-    inner: &'a mut dyn Meter,
-    work: u64,
-    stop: Option<Stop>,
-}
-
-impl Meter for Tally<'_> {
-    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
-        let result = self.inner.charge(cost);
-        match result {
-            Ok(()) => self.work = self.work.saturating_add(cost.work),
-            Err(stop) => self.stop = self.stop.max(Some(stop)),
-        }
-        result
-    }
-}
-
 /// BPSW, then the certificate.
 fn prove(n: u128, meter: &mut dyn Meter) -> Primality {
-    let mut tally = Tally {
-        inner: meter,
-        work: 0,
-        stop: None,
-    };
+    let mut tally = Counted::new(meter);
     match is_prime_u128(n, &mut tally) {
         // The prime test never proves; the certificate is made here.
         Primality::Probable(_) | Primality::Prime(_) => {}
@@ -206,7 +184,7 @@ fn witness<M: Modular>(ar: &M, quotients: &[u128], cap: u64, meter: &mut dyn Met
         let mut half = None;
         let mut order = true;
         for &e in quotients {
-            let power = pow(ar, base, e);
+            let power = ar.pow(base, e);
             if power == one {
                 order = false;
                 break;
@@ -218,26 +196,13 @@ fn witness<M: Modular>(ar: &M, quotients: &[u128], cap: u64, meter: &mut dyn Met
         if !order {
             continue;
         }
-        let full = half.map_or_else(|| pow(ar, base, p - 1), |h| ar.sqr(h));
+        let full = half.map_or_else(|| ar.pow(base, p - 1), |h| ar.sqr(h));
         if full != one {
             return Err(Unproved::Fermat(a));
         }
         return Ok(a);
     }
     Err(Unproved::Open(Vec::new()))
-}
-
-/// A residue to the power `e`, left to right.
-fn pow<M: Modular>(ar: &M, base: M::W, e: u128) -> M::W {
-    let mut acc = ar.one();
-    // At most 128 passes, one per bit of e.
-    for i in (0..u128::BITS - e.leading_zeros()).rev() {
-        acc = ar.sqr(acc);
-        if (e >> i) & 1 == 1 {
-            acc = ar.mul(acc, base);
-        }
-    }
-    acc
 }
 
 #[cfg(test)]
@@ -355,14 +320,14 @@ mod tests {
         let base = ar.to_m(3);
         let mut slow = ar.one();
         for e in 0..300u128 {
-            assert_eq!(pow(&ar, base, e), slow, "{e}");
+            assert_eq!(ar.pow(base, e), slow, "{e}");
             slow = ar.mul(slow, base);
         }
         // Wide exponents, against the bigint power.
         let n = (1u128 << 89) - 1;
         for e in [n - 1, (n - 1) / 2, u128::MAX, 1 << 127, 12_345_678_901_234_567_890_123] {
             let want = BigInt::from(3u64).mod_pow(&BigInt::from(e), &BigInt::from(n)).unwrap();
-            assert_eq!(BigInt::from(ar.from_m(pow(&ar, base, e))), want, "{e}");
+            assert_eq!(BigInt::from(ar.from_m(Modular::pow(&ar, base, e))), want, "{e}");
         }
     }
 }

@@ -18,6 +18,8 @@ fn golden_matches() {
         "cases.txt and expected.txt differ in length"
     );
     for (case, expected) in CASES.lines().zip(EXPECTED.lines()) {
+        // A mistyped case line would otherwise be pinned as its own error.
+        assert!(!expected.starts_with("error:"), "case: {case}");
         assert_eq!(run_case(case), expected, "case: {case}");
     }
 }
@@ -52,6 +54,10 @@ fn certificates_read_back_and_check() {
 
 #[test]
 fn bad_lines_are_errors() {
+    // The largest count `rng` takes, and the smallest.
+    for case in ["rng 0 0 1024 7", "rng 0 0 0 7"] {
+        assert!(!run_case(case).starts_with("error:"), "case: {case}");
+    }
     for (case, reason) in [
         ("", "unknown op"),
         ("nope 1", "unknown op"),

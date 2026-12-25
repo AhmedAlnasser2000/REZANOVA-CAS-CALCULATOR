@@ -17,12 +17,28 @@ use core::hint::select_unpredictable;
 ///
 /// `y = x` is right modulo 2^3 (x² ≡ 1 mod 8 for odd x), and each step doubles the correct low bits: 3 → 6 → 12 →
 /// 24 → 48 → 96 ≥ 64, so five steps suffice.
-fn inverse_mod_2_64(x: u64) -> u64 {
+pub(crate) const fn inverse_mod_2_64(x: u64) -> u64 {
     let mut y = x;
-    for _ in 0..5 {
+    let mut step = 0;
+    // Five passes.
+    while step < 5 {
         y = y.wrapping_mul(2u64.wrapping_sub(x.wrapping_mul(y)));
+        step += 1;
     }
     y
+}
+
+/// The inverse of an odd `x` modulo 2^128: [`inverse_mod_2_64`] of its low word, then [`lift_inverse`].
+pub(crate) const fn inverse_mod_2_128(x: u128) -> u128 {
+    lift_inverse(x, inverse_mod_2_64(x as u64))
+}
+
+/// p⁻¹ mod 2^128 from `inverse` = p⁻¹ mod 2^64 of the odd p, by one more Newton step, which doubles the correct
+/// bits from 64 to 128.
+#[inline]
+pub(crate) const fn lift_inverse(p: u128, inverse: u64) -> u128 {
+    let y = inverse as u128;
+    y.wrapping_mul(2u128.wrapping_sub(p.wrapping_mul(y)))
 }
 
 /// Montgomery arithmetic modulo an odd n with 1 < n < 2^64, with R = 2^64 and `u128` products.
@@ -91,6 +107,7 @@ impl Mont64 {
     /// The product of two residues.
     #[inline(always)]
     pub(crate) fn mul(&self, a: u64, b: u64) -> u64 {
+        debug_assert!(a < self.n && b < self.n, "a residue is not below the modulus");
         self.redc(u128::from(a) * u128::from(b))
     }
 
@@ -184,11 +201,12 @@ impl Mont128 {
 
     /// a·b·R⁻¹ mod n for a, b < n, by CIOS (coarsely integrated operand scanning) over two 64-bit digits.
     ///
-    /// The accumulator t = t₀ + t₁·2^64 + t₂·2^128 stays below 2n after each outer step: before reducing it is
-    /// below 2n + n·2^64, and adding m·n < n·2^64 and dividing by 2^64 leaves less than 2n. So t₂ ≤ 1, no digit
-    /// sum overflows its `u128`, and one conditional subtraction finishes.
+    /// The accumulator t = t₀ + t₁·2^64 + t₂·2^128 is at most 2n − 1 after each outer step: a step adds a·bᵢ, at most
+    /// (n − 1)·(2^64 − 1), and m·n, at most n·(2^64 − 1), to at most 2n − 1, which gives at most (2n − 1)·2^64, and
+    /// divides by 2^64. So t₂ ≤ 1, no digit sum overflows its `u128`, and one conditional subtraction finishes.
     #[inline]
     pub(crate) fn mul(&self, a: u128, b: u128) -> u128 {
+        debug_assert!(a < self.n && b < self.n, "a residue is not below the modulus");
         let (a0, a1) = (a as u64, (a >> 64) as u64);
         let (n0, n1) = (self.n as u64, (self.n >> 64) as u64);
         let (mut t0, mut t1, mut t2) = (0u64, 0u64, 0u64);
@@ -567,9 +585,9 @@ const fn power_residues(m: u32, k: u32) -> u128 {
     mask
 }
 
-/// The k-th power filters of [`perfect_power_above`]: for each prime k up to 13, four moduli with few k-th powers
-/// (moduli m with k | m − 1 have about m/k), and their masks. A k-th power passes all four; a random number about once
-/// in 400 for k = 2 and less often for the others.
+/// The k-th power filters of [`perfect_power_above`]: for each prime k up to 13, four slots of moduli with few k-th
+/// powers (moduli m with k | m − 1 have about m/k), and their masks. Of the moduli up to 128 the rows for k = 11 and
+/// 13 use only three (23, 67, 89) and two (53, 79), so those slots repeat. A k-th power passes all four.
 const POWER_FILTERS: [(u32, [(u32, u128); 4]); 6] = {
     let table = [
         (2, [64, 63, 65, 11]),
@@ -594,6 +612,22 @@ const POWER_FILTERS: [(u32, [(u32, u128); 4]); 6] = {
     }
     filters
 };
+
+/// The squares modulo 64, 63, 65 and 11 (the square row of [`POWER_FILTERS`]): together they let through about 1 in
+/// 120 non-squares.
+pub(crate) const SQUARE_FILTERS: [(u32, u128); 4] = POWER_FILTERS[0].1;
+
+/// √m if `m` is a perfect square.
+pub(crate) fn square_root(m: u64) -> Option<u64> {
+    let passes = |(modulus, squares): (u32, u128)| (squares >> (m % u64::from(modulus))) & 1 == 1;
+    // The moduli are constants, so each remainder is taken by a constant.
+    let [a, b, c, d] = SQUARE_FILTERS;
+    if !(passes(a) && passes(b) && passes(c) && passes(d)) {
+        return None;
+    }
+    let root = isqrt64(m);
+    (root * root == m).then_some(root)
+}
 
 /// n mod m for m ≤ 128, from n's two words (2^64 ≡ (2^64 mod m)).
 fn small_residue(n: u128, m: u32) -> u32 {
@@ -662,6 +696,8 @@ pub(crate) trait Modular {
     fn add(&self, a: Self::W, b: Self::W) -> Self::W;
     /// The difference of two residues.
     fn sub(&self, a: Self::W, b: Self::W) -> Self::W;
+    /// A residue to the power `e`, which is below 2^[`Modular::BITS`] (as every `e` below the modulus is).
+    fn pow(&self, base: Self::W, e: u128) -> Self::W;
     /// gcd(a, n). For a residue x·R mod n this is gcd(x, n), since R is a power of 2 and n is odd.
     fn gcd(&self, a: Self::W) -> Self::W;
     /// The inverse of a value (not a residue) modulo n, or `None` when gcd(a, n) > 1.
@@ -700,6 +736,13 @@ macro_rules! impl_modular {
             #[inline(always)]
             fn sub(&self, a: $w, b: $w) -> $w {
                 <$mont>::sub(self, a, b)
+            }
+            fn pow(&self, base: $w, e: u128) -> $w {
+                debug_assert!(
+                    e >> (<$w>::BITS - 1) >> 1 == 0,
+                    "the exponent is wider than the modulus"
+                );
+                <$mont>::pow(self, base, e as $w)
             }
             fn gcd(&self, a: $w) -> $w {
                 $gcd(a, self.n)
@@ -773,6 +816,12 @@ pub(crate) mod tally {
         }
         fn sub(&self, a: M::W, b: M::W) -> M::W {
             self.inner.sub(a, b)
+        }
+        fn pow(&self, base: M::W, e: u128) -> M::W {
+            // Left to right: a square per bit of e and a product per set bit.
+            let products = u128::BITS - e.leading_zeros() + e.count_ones();
+            self.products.set(self.products.get() + u64::from(products));
+            self.inner.pow(base, e)
         }
         fn gcd(&self, a: M::W) -> M::W {
             bump(&self.gcds);
@@ -890,7 +939,8 @@ mod tests {
             assert_eq!(m.from_m(m.add(am, bm)), sum);
             let diff = if ar >= br { ar - br } else { n - (br - ar) };
             assert_eq!(m.from_m(m.sub(am, bm)), diff);
-            if i % 4 == 1 {
+            // Every fourth case, and the first passes over the fixed boundary moduli (which fall on i % 4 == 0).
+            if i % 4 == 1 || (i % 4 == 0 && i < 4 * fixed128.len()) {
                 let e = draw128(&mut s) >> s.below(128);
                 assert_eq!(m.from_m(m.pow(am, e)), powmod128(a, e, n), "{a} {e} {n}");
             }

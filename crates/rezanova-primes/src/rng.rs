@@ -116,7 +116,8 @@ impl Stream {
     /// A uniform value below `bound`, by Lemire's nearly divisionless method. `bound` must be at least 1; a zero
     /// bound gives 0.
     ///
-    /// The rejection loop stops after 128 redraws, which happens with probability below 2^-128.
+    /// The rejection loop stops after 128 redraws, which happens with probability below 2^-128. The last draw is then
+    /// used as it is: the value is still below `bound`, very slightly biased.
     pub fn below(&mut self, bound: u64) -> u64 {
         let mut m = u128::from(self.next_u64()) * u128::from(bound);
         if (m as u64) < bound {
@@ -187,6 +188,7 @@ mod tests {
     #[test]
     fn below_is_in_range() {
         let mut s = Stream::new(&[7], 0, 0);
+        assert_eq!(s.below(0), 0);
         for bound in [1, 3, (1u64 << 63) + 1] {
             for _ in 0..10_000 {
                 assert!(s.below(bound) < bound);

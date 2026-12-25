@@ -393,22 +393,21 @@ fn budgets_stop_cleanly_at_every_point() {
                 other => panic!("{n} with {work_left} work: {other:?}"),
             }
         }
-        // One word less stops on memory.
+        // One word less stops on memory at the last charge, with the work of the charges before it.
+        let before_last = if full.words == 2 * words_per_charge { first } else { 0 };
         if full.words > 0 {
             let short = Budget {
                 work_left: u64::MAX,
                 words_left: full.words - 1,
             };
-            assert!(
-                matches!(
-                    run_with(n, short),
-                    Primality::Undecided(Effort {
-                        stop: Some(Stop::Memory),
-                        ..
-                    })
-                ),
-                "{n}"
-            );
+            match run_with(n, short) {
+                Primality::Undecided(Effort {
+                    stop: Some(Stop::Memory),
+                    work,
+                    ledger,
+                }) => assert!(work == before_last && ledger.is_empty(), "{n}: {work}"),
+                other => panic!("{n} one word short: {other:?}"),
+            }
         }
     }
 }

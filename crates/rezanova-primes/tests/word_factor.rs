@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! The factoring cascade to 128 bits (PRIMES1 §3, `word/factor.rs` and `word/ecm.rs`) against the frozen PARI/FLINT
+//! The factoring cascade to 128 bits (PRIMES1 §3, `word/factor/` and `word/ecm.rs`) against the frozen PARI/FLINT
 //! factorizations in `tests/data/`, the review-focus inputs, and budgets that run out at every point.
 //!
 //! Only every 10th frozen row is factored here. Above 64 bits the rows go to tiny ECM at 128-bit width, about 0.1 to
@@ -96,7 +96,7 @@ fn factors_multiply_back() {
 }
 
 #[test]
-#[ignore = "tiny ECM at 128 bits, slow unoptimized: run by the optimized CI steps for primes, frozen data (--release --include-ignored)"]
+#[ignore = "tiny ECM at 128 bits, slow unoptimized: run by the CI steps \"primes, frozen data, optimized (64-bit digits)\" and \"(32-bit digits)\" (--release --include-ignored)"]
 fn factors_multiply_back_wide() {
     semiprimes_factor(U96_SEMIPRIMES, usize::MAX);
     semiprimes_factor(U128_SEMIPRIMES, usize::MAX);
@@ -119,7 +119,7 @@ fn frozen_factorizations() {
 }
 
 #[test]
-#[ignore = "tiny ECM at 128 bits, slow unoptimized: run by the optimized CI steps for primes, frozen data (--release --include-ignored)"]
+#[ignore = "tiny ECM at 128 bits, slow unoptimized: run by the CI steps \"primes, frozen data, optimized (64-bit digits)\" and \"(32-bit digits)\" (--release --include-ignored)"]
 fn frozen_factorizations_wide() {
     factorizations_match(U128_RANDOM, usize::MAX);
 }

@@ -10,3 +10,5 @@ pub(crate) mod ecm;
 pub(crate) mod factor;
 pub(crate) mod pratt;
 pub(crate) mod prime;
+pub(crate) mod small_primes;
+mod split;

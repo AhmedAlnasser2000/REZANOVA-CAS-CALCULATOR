@@ -16,8 +16,9 @@
 //! 7. Q^{(n+1)/2} ≡ Q·(Q/n) (mod n), Euler's criterion on Q.
 //!
 //! No composite is known to pass; a pass is still reported as [`ProbableTest::Bpsw2021`], never as proved. Work is
-//! charged twice, before step 3 (2·bits(n) modular products) and before step 5 (6·bits(n)), at 1 unit per 64-bit
-//! product and 4 per 128-bit product. Numbers below 2^64 always run on 64-bit arithmetic.
+//! charged in two parts, each before the steps it pays for: before step 3 (2·bits(n) modular products) and before
+//! step 5 (6·bits(n)), at 1 unit per 64-bit product and 4 per 128-bit product. Numbers below 2^64 always run on
+//! 64-bit arithmetic.
 //!
 //! **When step 4 finds no D** (see `D_BITS`: no input is known that does), the Lucas part cannot run. Below
 //! ψ13 = 3,317,044,064,679,887,385,961,981, which is every n below 2^64, strong tests to the twelve prime bases 3 to 41
@@ -33,14 +34,23 @@ use rezanova_bigint::BigInt;
 use rezanova_bigint::cost::Cost;
 
 use super::arith::{Mont64, Mont128, isqrt64, isqrt128};
+use super::small_primes::{self, Divisor, TRIAL_PRIMES};
 use crate::meter::{Meter, Stop, Unmetered, mulmod64_cost, mulmod128_cost};
 use crate::outcome::{Effort, Primality, ProbableTest, Witness};
 
 /// The number of odd primes below 2^10.
-const ODD_PRIME_COUNT: usize = 171;
+const ODD_PRIME_COUNT: usize = small_primes::count_below(1 << 10);
 
 /// The odd primes below 2^10, ascending: 3, 5, …, 1021.
-const ODD_PRIMES: [u16; ODD_PRIME_COUNT] = odd_primes_below_2_10();
+fn odd_primes() -> &'static [u16] {
+    &TRIAL_PRIMES[..ODD_PRIME_COUNT]
+}
+
+/// The [`Divisor`]s of [`odd_primes`] at 64 bits.
+static DIVISORS_64: [Divisor<u64>; ODD_PRIME_COUNT] = small_primes::divisors64();
+
+/// The [`Divisor`]s of [`odd_primes`] at 128 bits.
+static DIVISORS_128: [Divisor<u128>; ODD_PRIME_COUNT] = small_primes::divisors128();
 
 /// Selfridge's search tries |D| = 5, 7, 9, … below 2^`D_BITS`.
 ///
@@ -63,75 +73,6 @@ const PSI_13: u128 = 3_317_044_064_679_887_385_961_981;
 
 // Every n below 2^64 is below ψ13, which `exact_u64` relies on; a smaller constant fails the build.
 const _: () = assert!(PSI_13 > u64::MAX as u128);
-
-/// The odd primes below 2^10, by a sieve of Eratosthenes run at compile time.
-const fn odd_primes_below_2_10() -> [u16; ODD_PRIME_COUNT] {
-    let mut composite = [false; 1 << 10];
-    let mut primes = [0u16; ODD_PRIME_COUNT];
-    let mut count = 0;
-    let mut i = 3;
-    // At most 2^9 passes, one per odd i below 2^10; the inner loop runs at most 2^9 times.
-    while i < 1 << 10 {
-        if !composite[i] {
-            // A 172nd prime would index out of bounds, which fails the build.
-            primes[count] = i as u16;
-            count += 1;
-            let mut j = i * i;
-            while j < 1 << 10 {
-                composite[j] = true;
-                j += 2 * i;
-            }
-        }
-        i += 2;
-    }
-    assert!(count == ODD_PRIME_COUNT);
-    primes
-}
-
-/// The inverse of an odd `x` modulo 2^128, by Newton's iteration y ← y·(2 − x·y): `y = x` is right modulo 2^3, and
-/// each step doubles the correct low bits (3 → 6 → … → 192 ≥ 128), so six steps suffice.
-const fn inverse_mod_2_128(x: u128) -> u128 {
-    let mut y = x;
-    let mut i = 0;
-    while i < 6 {
-        y = y.wrapping_mul(2u128.wrapping_sub(x.wrapping_mul(y)));
-        i += 1;
-    }
-    y
-}
-
-/// Division by an odd prime p, by multiplication: multiplying by p⁻¹ modulo 2^w permutes the w-bit words and sends
-/// each multiple k·p to k, so n is a multiple of p exactly when n·p⁻¹ mod 2^w ≤ ⌊(2^w − 1)/p⌋.
-struct Divisor {
-    /// p⁻¹ mod 2^128; its low half is p⁻¹ mod 2^64.
-    inv: u128,
-    /// ⌊(2^64 − 1)/p⌋.
-    max64: u64,
-    /// ⌊(2^128 − 1)/p⌋.
-    max128: u128,
-}
-
-/// The [`Divisor`] of each of [`ODD_PRIMES`], computed at compile time.
-const DIVISORS: [Divisor; ODD_PRIME_COUNT] = {
-    let mut table = [const {
-        Divisor {
-            inv: 0,
-            max64: 0,
-            max128: 0,
-        }
-    }; ODD_PRIME_COUNT];
-    let mut i = 0;
-    while i < ODD_PRIME_COUNT {
-        let p = ODD_PRIMES[i];
-        table[i] = Divisor {
-            inv: inverse_mod_2_128(p as u128),
-            max64: u64::MAX / p as u64,
-            max128: u128::MAX / p as u128,
-        };
-        i += 1;
-    }
-    table
-};
 
 /// Montgomery arithmetic, as the test uses it: residues in `[0, n)` modulo an odd n > 1.
 trait Ring {
@@ -187,7 +128,8 @@ impl_ring!(Mont128, u128);
 
 /// A machine word the test runs on, `u64` or `u128`, with its Montgomery arithmetic and its cost per product.
 trait Word:
-    Copy
+    'static
+    + Copy
     + Ord
     + From<u64>
     + Into<BigInt>
@@ -196,6 +138,8 @@ trait Word:
     + Sub<Output = Self>
     + BitAnd<Output = Self>
 {
+    /// The [`Divisor`]s of [`odd_primes`] at this width.
+    const DIVISORS: &'static [Divisor<Self>];
     /// The Montgomery arithmetic for this width.
     type Ring: Ring<W = Self>;
     /// The arithmetic modulo `self`, or `None` unless `self` is odd and above 1.
@@ -211,7 +155,7 @@ trait Word:
     /// The value modulo a nonzero m.
     fn rem_small(self, m: u64) -> u64;
     /// Whether `d`'s prime divides the value.
-    fn divisible_by(self, d: &Divisor) -> bool;
+    fn divisible_by(self, d: &Divisor<Self>) -> bool;
     /// ⌊√self⌋ if an odd `self` is a perfect square, else `None`.
     fn odd_square_root(self) -> Option<Self>;
 
@@ -232,6 +176,7 @@ trait Word:
 }
 
 impl Word for u64 {
+    const DIVISORS: &'static [Divisor<u64>] = &DIVISORS_64;
     type Ring = Mont64;
     fn ring(self) -> Option<Mont64> {
         Mont64::new(self)
@@ -251,8 +196,8 @@ impl Word for u64 {
     fn rem_small(self, m: u64) -> u64 {
         self % m
     }
-    fn divisible_by(self, d: &Divisor) -> bool {
-        self.wrapping_mul(d.inv as u64) <= d.max64
+    fn divisible_by(self, d: &Divisor<u64>) -> bool {
+        self.wrapping_mul(d.inv) <= d.max
     }
     fn odd_square_root(self) -> Option<u64> {
         // Odd squares are 1 modulo 8.
@@ -265,6 +210,7 @@ impl Word for u64 {
 }
 
 impl Word for u128 {
+    const DIVISORS: &'static [Divisor<u128>] = &DIVISORS_128;
     type Ring = Mont128;
     fn ring(self) -> Option<Mont128> {
         Mont128::new(self)
@@ -284,8 +230,8 @@ impl Word for u128 {
     fn rem_small(self, m: u64) -> u64 {
         (self % u128::from(m)) as u64
     }
-    fn divisible_by(self, d: &Divisor) -> bool {
-        self.wrapping_mul(d.inv) <= d.max128
+    fn divisible_by(self, d: &Divisor<u128>) -> bool {
+        self.wrapping_mul(d.inv) <= d.max
     }
     fn odd_square_root(self) -> Option<u128> {
         if self % 8 != 1 {
@@ -319,8 +265,8 @@ pub fn is_prime_u64(n: u64, m: &mut dyn Meter) -> Primality {
 
 /// Is `n` prime? The same test and answers as [`is_prime_u64`]; n below 2^64 runs the 64-bit test, at its cost.
 ///
-/// One more answer exists here. When Selfridge's search finds no D (expected for about 2^−43 of the numbers below
-/// 2^128, never seen), n below ψ13 ≈ 3.317·10^24 is decided by the strong tests, as [`is_prime_u64`] describes. From
+/// One more answer exists here. When Selfridge's search finds no D (about 2^−43 such numbers are expected below
+/// 2^128, and none has been seen), n below ψ13 ≈ 3.317·10^24 is decided by the strong tests, as [`is_prime_u64`] describes. From
 /// ψ13 up no small set of bases is proved to decide n, and the answer is `Undecided` with `stop: None`, the meter
 /// having refused nothing. That is an open answer and not a refusal or "composite", and a caller must handle it.
 pub fn is_prime_u128(n: u128, m: &mut dyn Meter) -> Primality {
@@ -464,7 +410,7 @@ fn search<W: Word>(n: W, meter: &mut dyn Meter, d_bits: u32) -> Search<W> {
         return Search::Composite(Witness::Small);
     }
     // 1. Trial division, which stops once p² > n: then n has no factor up to √n and is prime.
-    for (&p, divisor) in ODD_PRIMES.iter().zip(&DIVISORS) {
+    for (&p, divisor) in odd_primes().iter().zip(W::DIVISORS) {
         let p = u64::from(p);
         if W::from(p * p) > n {
             return Search::Prime;
@@ -565,8 +511,9 @@ pub(super) fn jacobi_small(a: u64, n: u128) -> i32 {
 fn jacobi64(mut a: u64, mut m: u64) -> i32 {
     let mut sign = 1;
     a %= m;
-    // Each pass maps (a, m) to (m mod a', a') with a' = a without its factors of 2. Then a' ≤ m mod a'' < m/2 two
-    // passes earlier (x mod y < x/2 when y ≤ x), so m halves every two passes: 128 passes always reach a = 0.
+    // Each pass maps (a, m) to (m mod a', a'), with a' = a without its factors of 2, and a' ≤ a < m. So two passes
+    // take the modulus from m to at most m mod a', which is below m/2 (x mod y < x/2 when y ≤ x): 128 passes always
+    // reach a = 0.
     for _ in 0..2 * u64::BITS {
         if a == 0 {
             break;
@@ -698,8 +645,8 @@ mod tests {
     #[test]
     fn odd_primes_below_2_10() {
         let naive: Vec<u16> = (3..1024u16).filter(|&p| is_prime_naive(u64::from(p))).collect();
-        assert_eq!(ODD_PRIMES.as_slice(), naive.as_slice());
-        assert_eq!(ODD_PRIMES[ODD_PRIME_COUNT - 1], 1021);
+        assert_eq!(odd_primes(), naive.as_slice());
+        assert_eq!(odd_primes()[ODD_PRIME_COUNT - 1], 1021);
     }
 
     #[test]
@@ -711,12 +658,12 @@ mod tests {
         values128.extend((0..3000).map(|k| u128::MAX - k));
         values128.extend((0..3000).map(|k| (1u128 << 64) + k));
         values128.extend([1 << 127, 3u128.pow(80), u128::from(u64::MAX) * 1021]);
-        for (&p, d) in ODD_PRIMES.iter().zip(&DIVISORS) {
+        for ((&p, d), wide) in odd_primes().iter().zip(&DIVISORS_64).zip(&DIVISORS_128) {
             for &n in &values64 {
                 assert_eq!(n.divisible_by(d), n % u64::from(p) == 0, "{n} {p}");
             }
             for &n in &values128 {
-                assert_eq!(n.divisible_by(d), n % u128::from(p) == 0, "{n} {p}");
+                assert_eq!(n.divisible_by(wide), n % u128::from(p) == 0, "{n} {p}");
             }
         }
     }
@@ -890,7 +837,7 @@ mod tests {
     /// Whether n gets past trial division, the square check and the base-2 test, so that the Lucas part decides.
     fn reaches_lucas<W: Word>(n: W) -> bool {
         let ring = n.ring().unwrap();
-        DIVISORS.iter().all(|d| !n.divisible_by(d))
+        W::DIVISORS.iter().all(|d| !n.divisible_by(d))
             && n.odd_square_root().is_none()
             && strong_probable_prime(&ring, n, ring.residue(W::from(2)))
     }

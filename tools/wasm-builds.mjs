@@ -50,7 +50,7 @@ export function takeWasmOption(args) {
 }
 
 /**
- * Timing runs only on the Node major version in package.json's `engines` (24), as every recorded Node run so far:
+ * Timing runs only on the Node major version in package.json's `engines`, as every recorded Node run so far:
  * another version's BigInt and WebAssembly compilers would make the comparisons meaningless.
  */
 export function requireTimingNode() {

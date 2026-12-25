@@ -72,6 +72,38 @@ impl Meter for Budget {
     }
 }
 
+/// Passes every charge on to another meter, adding up the work it accepts and keeping the strongest refusal: the
+/// record of one step's effort.
+pub(crate) struct Counted<'a> {
+    inner: &'a mut dyn Meter,
+    /// Work units accepted, saturating.
+    pub(crate) work: u64,
+    /// The strongest refusal so far.
+    pub(crate) stop: Option<Stop>,
+}
+
+impl<'a> Counted<'a> {
+    /// A record of nothing yet, in front of `inner`.
+    pub(crate) fn new(inner: &'a mut dyn Meter) -> Counted<'a> {
+        Counted {
+            inner,
+            work: 0,
+            stop: None,
+        }
+    }
+}
+
+impl Meter for Counted<'_> {
+    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
+        let result = self.inner.charge(cost);
+        match result {
+            Ok(()) => self.work = self.work.saturating_add(cost.work),
+            Err(stop) => self.stop = self.stop.max(Some(stop)),
+        }
+        result
+    }
+}
+
 /// The cost of `count` 64-bit modular multiplications.
 pub fn mulmod64_cost(count: u64) -> Cost {
     Cost { work: count, words: 1 }

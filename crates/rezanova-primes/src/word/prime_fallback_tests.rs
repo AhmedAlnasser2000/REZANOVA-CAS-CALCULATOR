@@ -63,7 +63,7 @@ fn the_constants_are_the_published_ones() {
     assert_eq!((PSI_13.bits(), PSI_12.bits()), (82, 79));
     assert_eq!(PSI_13.to_string(), "3317044064679887385961981");
     assert_eq!(ODD_BASES.len(), 12);
-    assert!(ODD_BASES.iter().all(|&b| ODD_PRIMES.contains(&(b as u16))));
+    assert!(ODD_BASES.iter().all(|&b| odd_primes().contains(&(b as u16))));
 }
 
 #[test]

@@ -62,7 +62,8 @@ pub fn check(c: &Certificate) -> bool {
     cited[..last].iter().all(|&was_cited| was_cited)
 }
 
-/// The prime a node names.
+/// The prime a node names. It repeats `Node::prime` on purpose: the checker is self-contained and takes nothing from
+/// the code that builds certificates.
 fn prime_of(node: &Node) -> &BigInt {
     match node {
         Node::Pratt { p, .. } | Node::Small { p } => p,

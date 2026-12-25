@@ -40,7 +40,9 @@ pub enum Witness {
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ProbableTest {
-    /// The 2021 form of the Baillie-PSW test.
+    /// The 2021 form of the Baillie-PSW test. In the one case where its parameter search finds no D (never seen), a
+    /// pass is strong tests to the prime bases 2 to 41 instead, which is exact below ψ13 ≈ 3.317·10^24 and reported
+    /// with this same label.
     Bpsw2021,
 }
 

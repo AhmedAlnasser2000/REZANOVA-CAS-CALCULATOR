@@ -17,6 +17,7 @@ use core::iter::FusedIterator;
 use crate::meter::{Meter, Stop};
 use crate::word::arith::isqrt64;
 use crate::word::prime::{bpsw64, prime_u64};
+use crate::word::small_primes::TRIAL_PRIMES;
 
 /// The largest sieving prime ever used.
 const BASE_LIMIT: u64 = 1 << 20;
@@ -44,7 +45,8 @@ const MASKS: [u8; 30] = {
 /// The largest prime below 2^64.
 const LAST_PRIME: u64 = u64::MAX - 58;
 
-/// More candidates than lie between two neighbouring primes below 2^64, whose gaps are at most 1,550.
+/// The most integers a stepping search looks at: more than the gap between two neighbouring primes below 2^64, which
+/// is at most 1,550. Only those coprime to 30 are tested.
 const MAX_STEPS: u32 = 2048;
 
 /// The segment size in bytes for the range `[lo, hi)`: (hi − lo)/30, kept within 2^12 … 2^18.
@@ -52,31 +54,29 @@ fn segment_bytes(lo: u64, hi: u64) -> usize {
     (hi.saturating_sub(lo) / 30).clamp(1 << 12, 1 << 18) as usize
 }
 
-/// The primes from 7 to `limit` ≤ [`BASE_LIMIT`], by a plain sieve of the odd numbers.
+/// The primes from 7 to `limit` ≤ [`BASE_LIMIT`], by a sieve of the odd numbers with the small-prime table.
 fn base_primes(limit: u64) -> Vec<u32> {
     let limit = limit.min(BASE_LIMIT) as usize;
-    let mut composite = vec![false; limit / 2 + 1];
-    let mut primes = Vec::new();
     // Index i stands for 2i + 1.
-    for i in 1..limit.div_ceil(2) {
-        if composite[i] {
-            continue;
+    let mut composite = vec![false; limit / 2 + 1];
+    // Every composite up to the limit has a prime factor of at most √limit ≤ 2^10, which the small-prime table holds.
+    // At most one pass per odd prime below 2^16.
+    for &p in &TRIAL_PRIMES {
+        let p = usize::from(p);
+        // p < 2^16, so p·p fits `usize` even on wasm32.
+        if p as u64 * p as u64 > limit as u64 {
+            break;
         }
-        // In `u64`: `usize` is 32 bits on wasm32, where p·p wraps for p ≥ 65,537 and the crossing off would start at
-        // a wrong index and strike primes out.
-        let p = 2 * i as u64 + 1;
-        if p >= 7 {
-            primes.push(p as u32);
-        }
-        // At most `composite.len()` passes; a start below the length fits `usize`.
-        let start = p * p / 2;
-        if start < composite.len() as u64 {
-            for j in (start as usize..composite.len()).step_by(p as usize) {
-                composite[j] = true;
-            }
+        // At most `composite.len()` passes.
+        for j in (p * p / 2..composite.len()).step_by(p) {
+            composite[j] = true;
         }
     }
-    primes
+    // The odd numbers from 7 to the limit.
+    (3..limit.div_ceil(2))
+        .filter(|&i| !composite[i])
+        .map(|i| 2 * i as u32 + 1)
+        .collect()
 }
 
 /// A sieving prime p and its next multiple p·m still to cross off, with m coprime to 30.
@@ -244,7 +244,7 @@ fn first_prime(
     m: &mut dyn Meter,
     is_prime: impl Fn(u64, &mut dyn Meter) -> Result<bool, Stop>,
 ) -> Result<Option<u64>, Stop> {
-    // As many passes as the caller gives candidates: at most `MAX_STEPS`.
+    // As many passes as the caller gives integers: at most `MAX_STEPS`.
     for n in candidates.filter(|n| MASKS[(n % 30) as usize] != 0) {
         if is_prime(n, m)? {
             return Ok(Some(n));
@@ -321,8 +321,7 @@ mod tests {
         count_below(9, 50_847_534);
     }
 
-    /// Native `usize` is 64 bits, so this cannot see the wasm32 wrap that `base_primes` guards against; the golden
-    /// `count` cases run through WebAssembly do.
+    /// The golden `count` cases run the same sieve through WebAssembly, where `usize` is 32 bits.
     #[test]
     fn base_primes_are_the_primes_from_7() {
         let want: Vec<u32> = (7..BASE_LIMIT).filter(|&n| bpsw64(n)).map(|n| n as u32).collect();

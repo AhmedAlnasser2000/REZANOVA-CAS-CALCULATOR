@@ -66,6 +66,9 @@ impl Factorization {
     /// keep the smaller one; two composite or two undecided efforts are combined: work added (saturating), ledgers
     /// joined and sorted, and the greater stop (memory, then work, then none). The order of the input does not
     /// matter.
+    ///
+    /// The values and exponents are not checked: the caller gives values of at least 2 with exponents of at least 1.
+    /// An entry with exponent 0 or value 0 or 1 is kept as it is given.
     pub fn new(mut factors: Vec<Factor>) -> Factorization {
         factors.sort_by(|a, b| a.value.cmp(&b.value));
         factors.dedup_by(|later, kept| {
