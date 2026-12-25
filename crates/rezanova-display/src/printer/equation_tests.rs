@@ -374,3 +374,19 @@ fn definitions_have_one_order() {
         assert_eq!(print_equation_math(&parse(json).unwrap(), &options).unwrap().text, want);
     }
 }
+
+/// Each factor of a divisor stands on its own (W3a task 4): X/(2πL), not X/(2(πL)).
+#[test]
+fn a_divisor_has_no_needless_brackets() {
+    for json in [
+        r#"["Multiply",["Rational",1,2],"X",["Power",["Multiply","Pi","L"],-1]]"#,
+        r#"["Multiply",["Rational",1,2],["Divide","X",["Multiply","Pi","L"]]]"#,
+    ] {
+        let p = print_equation_math(&parse(json).expect("json"), &EquationPrintOptions::default()).expect("printed");
+        assert_eq!(
+            (p.latex.as_str(), p.text.as_str()),
+            (r"\frac{X}{2\pi L}", "X/(2πL)"),
+            "{json}"
+        );
+    }
+}

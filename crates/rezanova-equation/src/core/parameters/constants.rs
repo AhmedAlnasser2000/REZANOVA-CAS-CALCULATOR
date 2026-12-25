@@ -47,7 +47,7 @@ use crate::core::periodic::rectangular::{ZeroTest, complex_is_zero};
 
 /// A number-only leaf of the coefficient arithmetic: a constant, a function application, an algebraic number, or a
 /// power whose exponent is not an integer.
-fn is_atom(store: &mut ExpressionStore, n: ExprId) -> Res<bool> {
+pub(super) fn is_atom(store: &mut ExpressionStore, n: ExprId) -> Res<bool> {
     if !store.free_symbols(&[n])?.is_empty() {
         return Ok(false);
     }
@@ -129,6 +129,8 @@ fn replace_atoms(
                     store.mul(&a)?
                 }
                 Node::Pow { base, exponent } => store.pow(m(&base), m(&exponent))?,
+                // A function of the unknown or of a letter: |x − π|.
+                Node::Apply { func, arg } => store.apply(func, m(&arg))?,
                 _ => n,
             }
         };
@@ -141,7 +143,9 @@ fn replace_atoms(
 pub fn constant_form(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<ConstantForm> {
     let mut back = BTreeMap::new();
     let mut names = InsertionMap::new();
-    let targets = problem.targets.clone();
+    // The constants' names avoid the targets and the letters (W3a task 4: constants beside letters).
+    let mut targets = problem.targets.clone();
+    targets.extend(problem.parameters.iter().cloned());
     let mut relations = Vec::with_capacity(problem.relations.len());
     for r in &problem.relations {
         let lhs = replace_atoms(store, r.lhs, &targets, &mut names, &mut back)?;

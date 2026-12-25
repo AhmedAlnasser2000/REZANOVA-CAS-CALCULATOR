@@ -295,6 +295,20 @@ fn flatten_product(v: &Json, out: &mut Vec<Json>) {
     }
 }
 
+/// A divisor's factors, each on its own: X/(2πL), not X/(2(πL)). A product with a number in it stays whole.
+fn below(v: &Json, down: &mut Vec<Json>) -> R<()> {
+    let mut factors = Vec::new();
+    flatten_product(v, &mut factors);
+    for f in &factors {
+        if rational_of(f)?.is_some() || head(f) == Some("Divide") {
+            down.push(v.clone());
+            return Ok(());
+        }
+    }
+    down.extend(factors);
+    Ok(())
+}
+
 /// `occurs`: `x` anywhere in the value, heads included.
 fn occurs(v: &Json, x: &str) -> bool {
     is_symbol(v, x) || v.as_array().is_some_and(|items| items.iter().any(|w| occurs(w, x)))
@@ -688,16 +702,16 @@ impl Printer<'_> {
                 && let Some(e) = integer_of(&arg(&f, 1))?
                 && e.is_negative()
             {
-                down.push(if e == big(-1) {
-                    arg(&f, 0)
+                if e == big(-1) {
+                    below(&arg(&f, 0), &mut down)?;
                 } else {
-                    call("Power", [arg(&f, 0), num(&-e)])
-                });
+                    down.push(call("Power", [arg(&f, 0), num(&-e)]));
+                }
                 continue;
             }
             if head(&f) == Some("Divide") {
                 up.push(arg(&f, 0));
-                down.push(arg(&f, 1));
+                below(&arg(&f, 1), &mut down)?;
                 continue;
             }
             up.push(f);

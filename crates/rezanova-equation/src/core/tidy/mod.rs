@@ -70,6 +70,21 @@ pub fn conditions_used(
     Ok(tried.flatten().unwrap_or(conditions))
 }
 
+/// Cases in their shorter form beside `given`, as they are where the work limit is reached. For a route whose own
+/// checker proves the answer it gives (W3a task 4).
+pub fn cases_beside(
+    store: &mut ExpressionStore,
+    domain: Domain,
+    given: &[Condition],
+    cases: Vec<Case>,
+) -> Res<Vec<Case>> {
+    let tried = store.capped(TIDY_CAP, |s| match shorter_cases(s, domain, given, &cases) {
+        Err(e) if !matches!(e.code, Code::Resource(_)) => Ok(None),
+        other => other.map(|new| Some(new.cases)),
+    })?;
+    Ok(tried.flatten().unwrap_or(cases))
+}
+
 /// The shorter form with its proof; `None` where nothing gets shorter or the proof is not found.
 fn shorter(
     store: &mut ExpressionStore,

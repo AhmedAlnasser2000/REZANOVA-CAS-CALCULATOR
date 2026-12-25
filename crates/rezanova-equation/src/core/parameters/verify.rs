@@ -141,27 +141,19 @@ pub fn verify_parametric_outcome_with(
     for sample in samples(store, problem, &cases)? {
         right.extend(checker.agrees_at(store, &sample)?);
     }
-    for (i, c) in cases.iter().enumerate() {
-        if right.contains(&i) {
-            continue;
-        }
-        match can_hold(store, &c.conditions, domain)? {
-            Held::Never => {}
-            Held::At(mut values) => {
-                // The parameters the conditions leave free: different values, so that no two solutions meet.
-                for (k, p) in problem.parameters.iter().enumerate() {
-                    if !values.contains_key(p) {
-                        values.insert(p.clone(), store.integer(k as u64 + 2)?);
-                    }
-                }
-                right.extend(checker.agrees_at(store, &values)?);
-            }
-            Held::Unknown => {
-                store.ctx.refute(format!("case {}", i + 1));
-                return no_method("no exact value of the letters was found inside a case");
-            }
-        }
-    }
+    checker.other_cases(store, &mut right)?;
+    same_again(store, problem, outcome, rederive)?;
+    Ok(Evidence::Tested)
+}
+
+/// Whether the exact method gives the same answer when it runs again.
+pub(super) fn same_again(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    outcome: &EquationOutcome,
+    rederive: &mut Rederive,
+) -> Res<()> {
+    let domain = problem.domain;
     let again = rederive(store, problem)?;
     if let EquationOutcome::Resource(stop) = again {
         // The budget ran out while re-deriving: the typed stop, never a claim that the outcomes differ.
@@ -184,7 +176,43 @@ pub fn verify_parametric_outcome_with(
             return fail("the list of cases differs from the one the exact method gives when it runs again");
         }
     }
-    Ok(Evidence::Tested)
+    Ok(())
+}
+
+/// The test of cases that are not all of the problem's, at exact values of the letters inside each (W3a task 4: around
+/// the constants that some letters stand for).
+pub(super) fn tested_inside(store: &mut ExpressionStore, problem: &RelationProblem, cases: &[Case]) -> Res<()> {
+    let keys = keys_of(store, cases, problem.domain)?;
+    let checker = Checker {
+        problem,
+        cases,
+        keys: &keys,
+    };
+    checker.other_cases(store, &mut BTreeSet::new())
+}
+
+/// The test of an answer's cases at one sample each, found by the caller; a case without one cannot hold (W3a task 4).
+pub(super) fn agrees_at_each(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    cases: &[Case],
+    samples: Vec<Option<Values>>,
+) -> Res<()> {
+    let keys = keys_of(store, cases, problem.domain)?;
+    let checker = Checker {
+        problem,
+        cases,
+        keys: &keys,
+    };
+    for (i, sample) in samples.into_iter().enumerate() {
+        let Some(sample) = sample else {
+            continue;
+        };
+        if !checker.agrees_at(store, &sample)?.contains(&i) {
+            return no_method("no exact value of the letters was found inside a case");
+        }
+    }
+    Ok(())
 }
 
 const NO_CASE: &str = "no case covers these values";
@@ -301,6 +329,37 @@ impl Checker<'_> {
             );
         }
         Ok(matching)
+    }
+
+    /// The parameters that `values` leaves free: different values, so that no two solutions meet.
+    fn with_free_letters(&self, store: &mut ExpressionStore, mut values: Values) -> Res<Values> {
+        for (k, p) in self.problem.parameters.iter().enumerate() {
+            if !values.contains_key(p) {
+                values.insert(p.clone(), store.integer(k as u64 + 2)?);
+            }
+        }
+        Ok(values)
+    }
+
+    /// The cases not in `right` that can hold, each at exact values of the letters where it does.
+    fn other_cases(&self, store: &mut ExpressionStore, right: &mut BTreeSet<usize>) -> Res<()> {
+        for (i, c) in self.cases.iter().enumerate() {
+            if right.contains(&i) {
+                continue;
+            }
+            match can_hold(store, &c.conditions, self.problem.domain)? {
+                Held::Never => {}
+                Held::At(values) => {
+                    let values = self.with_free_letters(store, values)?;
+                    right.extend(self.agrees_at(store, &values)?);
+                }
+                Held::Unknown => {
+                    store.ctx.refute(format!("case {}", i + 1));
+                    return no_method("no exact value of the letters was found inside a case");
+                }
+            }
+        }
+        Ok(())
     }
 }
 

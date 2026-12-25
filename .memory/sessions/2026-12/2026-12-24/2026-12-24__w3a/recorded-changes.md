@@ -645,3 +645,123 @@ Stored side order of an equation only (0 = X → X = 0); the text is unchanged. 
 
 Stored side order of an equation only (0 = X → X = 0); the text is unchanged. Owner's decision of 2026-12-25 ("Take the fix").
 
+## Task 4: constants beside letters (2026-12-25, recorded by claude / claude-opus-5-6 / opus-5.6, live)
+
+16 problems, 29 entries with the page copies. Each was refused before ("transcendental constants or functions of the parameters together with parameters", L694 "the target outside its kernel with parameters") and has a result now: 15 are answered and proven, and L879 is not checked. No problem answered before changes. L80, L150 and L879 come from a corpus where e and Re were meant as names; they are read as Euler's number, as the binder's note on the page says. L150 (the general quartic) keeps its refusal.
+
+- **Benchmark grades:** w3-par-014 (xπ = a) moves from `gap` to `pass`: its answer is the expected x = a/π.
+- **Planted mistakes:** w3-par-014 is a new row (2 planted, 2 refuted). The same test over 69 problems of `task4-results.md` (a run of its own, not pinned) proves no wrong answer. It flagged 17 changes the test's comparison cannot read (regions with letters, numbered roots with π): each was compared by hand and is another right answer, such as a condition left out of one of two overlapping cases without solutions.
+- **Pinned work** of `response_outputs_are_the_same_everywhere`: 94,772,147,385 units and 2,228,420,789 words with this task (91,528,481,602 and 1,397,928,688 before it; pinned 90,866,907,188 and 1,275,316,529). Problems that stay refused take a little more work, since they are read once more with the constants as letters.
+
+### L80/real (and its page copy): `Re(z)=1`, for z
+
+```
+If R ≠ 0:
+  z = 1/(Re)
+Otherwise:
+  No solution
+```
+
+### L158/real: `x=\operatorname{cis}\left(-\frac{\pi}{2}\right)`, for x
+
+```
+x = -πcis/2
+```
+
+### L185/real (and its page copy): `x=\frac{\pi}{4}+\frac{\pi k}{2}`, for x
+
+```
+x = πk/2 + π/4
+```
+
+### L186/real (and its page copy): `x=\frac{\pi k}{2}`, for x
+
+```
+x = πk/2
+```
+
+### L187/real (and its page copy): `x=\frac{\pi}{8}+\frac{\pi k}{2}`, for x
+
+```
+x = πk/2 + π/8
+```
+
+### L188/real (and its page copy): `x=\pi+2\pi k`, for x
+
+```
+x = 2πk + π
+```
+
+### L640/real (and its page copy): `z^3+z+1=\frac{\pi}{2}+2\pi n`, for z
+
+```
+z = r₁
+  r₁: the smallest real root of 2r₁^3 + 2r₁ - 4πn + 2 - π = 0
+```
+
+### L641/real (and its page copy): `z^4+z+1=\pi+2\pi n`, for z
+
+```
+If 2048π^3n^3 - 3072π^2n^2 + 3072π^3n^2 + 1536πn - 3072π^2n + 1536π^3n - 229 + 768π - 768π^2 + 256π^3 = 0:
+  z = r₁
+If 2048π^3n^3 - 3072π^2n^2 + 3072π^3n^2 + 1536πn - 3072π^2n + 1536π^3n - 229 + 768π - 768π^2 + 256π^3 > 0:
+  z = r₁
+  z = r₂
+If 3072π^2n^2 - 2048π^3n^3 - 3072π^3n^2 - 1536πn + 3072π^2n - 1536π^3n + 229 - 768π + 768π^2 - 256π^3 > 0:
+  No solution
+  r₁: the smallest real root of r₁^4 + r₁ - 2πn + 1 - π = 0
+  r₂: the 2nd smallest real root of r₂^4 + r₂ - 2πn + 1 - π = 0
+```
+
+### L694/real: `\log\left(z+a\right)=b`, for z
+
+```
+z = e^(bln(10)) - a
+```
+
+### L879/real (and its page copy): `\frac{z+a}{z+b}+\frac{z+c}{z+d}=e`, for z
+
+```
+not checked: the search finds no exact values in two of its eight cases
+```
+
+### L974/real (and its page copy): `x=2\pi k`, for x
+
+```
+x = 2πk
+```
+
+### L1087/real (and its page copy): `x=\frac{\pi}{4}+\frac{\pi n}{2}`, for x
+
+```
+x = πn/2 + π/4
+```
+
+### L1182/real (and its page copy): `\sqrt{2}x=a`, for x
+
+```
+x = a√2/2
+```
+
+### L1331/real (and its page copy): `x=\pi+2\pi n`, for x
+
+```
+x = 2πn + π
+```
+
+### L1332/real (and its page copy): `x=\frac{\pi}{8}+\frac{\pi n}{2}`, for x
+
+```
+x = πn/2 + π/8
+```
+
+### input1/1/real: `F r^2=k e^2`, for F
+
+```
+If k = 0 and r = 0:
+  All real numbers
+If k ≠ 0 and r = 0:
+  No solution
+If r ≠ 0:
+  F = ke^2/r^2
+```

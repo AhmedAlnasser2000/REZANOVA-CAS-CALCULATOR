@@ -6,8 +6,10 @@
 //! The parameters gate itself is PORT4's, the constants slice PORT3's.
 
 pub mod assume;
+pub mod beside_constants;
 pub mod bivariate;
 pub mod cells;
+mod constant_letters;
 pub mod constants;
 pub mod cover_cases;
 pub mod exclusions;
@@ -28,7 +30,10 @@ pub mod surd;
 pub mod tidy;
 pub mod tree;
 pub mod verify;
+pub mod verify_beside_constants;
 
+#[cfg(test)]
+mod beside_constants_tests;
 #[cfg(test)]
 mod case_tests;
 #[cfg(test)]

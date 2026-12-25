@@ -5269,4 +5269,13 @@
   - **26. The outer-power step: "W3b (Recommended)".** **27. The five refused problems without letters: "W3b (Recommended)".** **28. Pull forward: "None (Recommended)".**
   - **Papers:** the owner brought McCallum and Weispfenning (2012) and Strzeboński (2011), the two the constants note could not open; read, and recorded in the dossier's `literature/constants-papers.md`. They confirm Task 4's design and change nothing in it.
   - **Agent's calls, recorded:** at most 8 derivatives in one letter order; 500 million units of work for all orders' derivatives together; the polynomial behind the most conflicting pairs first, then the lower degree; derivatives run only after every order has refused with plain signs.
-
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] W3a task 4: constants beside letters (`docs/architecture/equation/w3a-spec.md` §5, Task 4, as built).
+  - **Agent's calls, recorded:**
+    - the route runs on every real problem with constants beside letters that today's routes refuse, not only on polynomial rows, since letters alone are answered there too;
+    - constants that are powers of one base share a letter;
+    - a sign of the constants alone may take 100 million units of work, then the problem is refused with its reason (the design had it run to the work limit);
+    - the decision with the constants as letters may take 1,000 million units of work, then the problem keeps the refusal it had; each test of an answer that is not proven may take 200 million, then the answer is not checked;
+    - a real root of A·yⁿ + B with A a constant is written as an n-th root;
+    - the checker's box starts at 8 bits and doubles at most three times; where no box proves the answer, it is tested inside each case;
+    - the page writes each factor of a divisor on its own, X/(2πL) for X/(2(πL)); no recorded answer had such brackets.
+  - The models that served on 2026-12-25 while this part was made, from the session's log (UTC; the owner asked for switches to be recorded): claude-opus-5-5 from 15:01 to 15:22 and from 15:24 to 15:48 (the route, the constants as letters, the first checker), claude-fable-5-2 from 15:48 to 15:53 (one build, no design work), claude-opus-5-6 from 15:22 to 15:24 and from 15:53 on (everything after: needless conditions, constants tied to each other, the unknown in functions, regions, the tests and these records). Commit `30ed5b45` (15:18, the sixth part of task 3) was made by claude-opus-5-5; its co-author line says Opus 5.6 by mistake and is left, since changing it would rewrite the pushed branch.

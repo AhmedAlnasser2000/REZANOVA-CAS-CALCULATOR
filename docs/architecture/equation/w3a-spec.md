@@ -174,6 +174,15 @@ One pull request, pushed after each task. **Every new method below runs only whe
 - **In the answer** the letter is replaced by the constant. Factors that hold only constants have a known sign and leave the conditions: A·π > 0 becomes A > 0.
 - **The checker** locates the box again and proves the answer for the cell, hence for the constants.
 - **Real problems only:** constants beside letters over ℂ wait for W4.
+- **As built** (2026-12-25, `parameters/constant_letters.rs`, `beside_constants.rs`, `verify_beside_constants.rs`):
+  - The route runs on any real problem with constants beside letters that today's routes refuse. The constants become letters, today's routes decide that problem, and the answer is put back at the constants. So everything letters can do works beside constants: |x − π| = a, eˣ = πa, sin(πx) = a, the pendulum T = 2π√(L/g) solved for L, x + y = πa with xy = 1. What letters alone cannot do yet stays refused (the pendulum solved for g).
+  - Constants that are powers of one base share a letter: e² beside e, π beside √π. An algebraic number that only the answer holds (√6 beside √2 and √3) gets a letter in the checker.
+  - What is known of the constants shortens the answer before they are put back, with EQUATION-TIDY2's step: for ax² + ex + 1 = 0 the case a = e²/4 does not say a ≠ 0. A bound on a letter with a constant in front is divided: a < e²/(4π), not 4πa < e².
+  - A sign of the constants alone has a limit of 100 million units of work (signs that are not zero took under a million); past it the problem is refused with "whether an expression in the constants alone is zero", instead of running to the work limit (agent's call). (sin²1 + cos²1 − 1)x = a is refused this way in under a second; the run to the limit took 49.
+  - A real root of A·yⁿ + B, where A holds only constants, is an n-th root and not a numbered root: the radius of a sphere is ∛(3V/(4π)), and Kepler's third law gives r the same way. With letters alone A may be zero, and the numbered root stays.
+  - The checker's box starts at 8 bits and doubles at most three times. Rows with the unknown inside a function are checked by EQUATION-TIDY2's unfolding on the same box. Where no box is proven, the answer is tested inside each case: rows without functions at values with the constants near theirs, others on the problem itself, also at numbers such as a = 1/π.
+  - Limits (agent's calls): 1,000 million units of work for the decision with the constants as letters, 200 million for each test. Past the first the problem keeps the quick refusal it had (the general quartic with e read as Euler's number); past the second the answer is shown as not checked.
+  - The page writes each factor of a divisor on its own: X/(2πL), not X/(2(πL)).
 
 ### Task 5: tests, recorded answers, Guide and records
 
