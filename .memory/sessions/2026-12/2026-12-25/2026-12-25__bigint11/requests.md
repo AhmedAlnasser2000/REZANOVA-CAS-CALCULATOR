@@ -39,7 +39,9 @@ Nothing is approved for building yet.
 
 - **Equation** (2026-12-25, from the owner's screenshot): no objection to the interface, and `Fixed::from_abs` is fine (it does not use `Fixed`). It divides exactly in 78 places through `iexact`, "a real cost", and does not ask for a faster form, because the earlier division prototype gave only 0.98 to 1.007×. If one is ever built, a division that is not exact must still be refused.
   - To keep in mind: that prototype saved memory blocks. Exact division from the low end was never measured.
-- **Graphing:** open. **Integration:** open.
+- **Integration** (2026-12-25, from the owner's screenshot): fine with both parts. It uses `mod_pow` in four places in `irreducible.rs` and never `mod_mul`; the same results and no slowdown are all that it needs. It does not need the new quotient function.
+  - **Exact division: "yes, often".** `iexact` at 47 places in 18 files, on its hottest paths: bringing fractions to lowest terms, removing the content of polynomials and dividing them exactly (`zmv.rs`), and the lattice step (`knapsack.rs`). A faster one is welcome only if it still reports a division that is not exact. Not needed in BIGINT11; "a later gate could measure the gain first".
+- **Graphing:** open.
 
 ## The owner's decisions so far (2026-12-25)
 

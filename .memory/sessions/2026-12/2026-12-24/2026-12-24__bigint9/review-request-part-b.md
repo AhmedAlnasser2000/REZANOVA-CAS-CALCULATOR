@@ -96,4 +96,4 @@ Clippy now asks for `x *= y` where a crate writes `x = x * y`, because `BigInt` 
 | Primes | **Fine, no objections,** also not to what is fixed for good. Two sentences for the documentation, to come with the next change of the crate: `random_bits(0, …)` takes no word; `random_below` takes ⌈bits(bound − 1) / 64⌉ words per attempt. |
 | Equation | **Fine** (2026-12-25, from the owner's screenshot): its branch does not touch the changed files. |
 | Graphing | |
-| Integration | Seen on the owner's screenshot, not its final answer: the changed line and the names are fine. |
+| Integration | **Fine** (2026-12-25, from the owner's screenshot): `Hash` of 0, spare memory that never shows in `==` or `Hash`, and `random_bits(0)` are as it wants them. |
