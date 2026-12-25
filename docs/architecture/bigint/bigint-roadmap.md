@@ -20,7 +20,7 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 |---|---|---|
 | **BIGINT7** | Fast square roots, k-th roots and perfect powers. | numerics, before its N6 |
 | **BIGINT10** | A faster transform for very large numbers in the browser; reusing a transform across products. | numerics, before its N8 |
-| **BIGINT11** | **Next** (owner, 2026-12-25); approved the same day, part A is being built. Part A: products that stay in Montgomery form. Part B: division in a form that can be proved, and a quotient without its remainder. Dossier `2026-12-25__bigint11`. | part A the primes crate, now; part B numerics, before its N4 |
+| **BIGINT11** | **Merged** (2026-12-25). Part A: products that stay in Montgomery form (#180, `127e1612`). Part B: division in a form the numerics session proved exact, and a quotient without its remainder (#184, `374427db`; the proof is #185). Dossier `2026-12-25__bigint11`. | part A the primes crate, now; part B numerics, before its N4 |
 | **BIGINT12** | Product and remainder trees, after measuring the fixed divisor again with Graphing. | numerics, before its N8 |
 | not named yet | High, low and middle products whose results are exact by definition. | numerics, before its N4 is tuned |
 | later | A native transform with 62-bit primes and the Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |
