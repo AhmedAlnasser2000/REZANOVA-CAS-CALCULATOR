@@ -12,6 +12,7 @@
 extern crate alloc;
 
 mod arith;
+mod bits;
 mod convert;
 pub mod cost;
 mod division;
@@ -25,6 +26,7 @@ mod nat;
 mod ops;
 mod radix;
 mod radix_dc;
+mod random;
 mod repr;
 mod root;
 mod round;
