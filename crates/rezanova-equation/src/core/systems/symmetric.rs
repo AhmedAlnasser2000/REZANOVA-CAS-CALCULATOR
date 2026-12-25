@@ -20,7 +20,7 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::{Rational, rational};
 use crate::core::algebraic::root_of::{RealRoot, compare_real, real_roots};
-use crate::core::cad::feasible::feasible_point;
+use crate::core::cad::feasible::rational_feasible_point;
 use crate::core::decide::decide_equation;
 use crate::core::execution::{Ctx, Res};
 use crate::core::insertion::InsertionMap;
@@ -267,7 +267,15 @@ fn root_cases(
     );
     input.conditions = conditions.to_vec();
     let one = relation_problem(store, input)?;
-    let Some(root_list) = finite_roots(decide_equation(store, &one)?) else {
+    // A polynomial in T of degree 3 or more with two or more letters goes to the decomposition, whose conditions are
+    // signs and whose values where roots meet are formulas (W3a task 3); a quadratic keeps its route, whose values are
+    // radicals, and so does one letter.
+    let decided = if n >= 3 && one.parameters.len() >= 2 {
+        crate::core::cad::cases::decide_parameters_by_cad(store, &one)?
+    } else {
+        decide_equation(store, &one)?
+    };
+    let Some(root_list) = finite_roots(decided) else {
         return Ok(None);
     };
     let mut out = Vec::new();
@@ -278,13 +286,13 @@ fn root_cases(
         // Fewer: their multiplicities, read at a point of the case.
         let counts = if roots.len() == n {
             vec![1; n]
-        } else if roots.iter().any(|r| matches!(r, PointValue::Root(_))) {
+        } else if roots.iter().any(|r| matches!(r, PointValue::Root(_))) && roots.len() > 1 {
             // Which numbered root is the multiple one can change within a case (Vieta's system with a double root:
             // the smaller in one part, the larger in another), and one point cannot tell: refuse. A root written by a
             // formula is that root everywhere in the case.
             return Ok(None);
         } else {
-            let sample = match feasible_point(store, &all)? {
+            let sample = match rational_feasible_point(store, &all)? {
                 None => return Ok(None),
                 Some(None) => continue,
                 Some(Some(sample)) => sample,
@@ -293,10 +301,14 @@ fn root_cases(
             for (name, v) in &sample {
                 env.insert(name.clone(), value_expression(store, v)?);
             }
-            let Some(counts) = multiplicities(store, p, &roots, &env)? else {
-                return Ok(None);
-            };
-            counts
+            match multiplicities(store, p, &roots, &env)? {
+                Some(counts) => counts,
+                // Irrational coordinates at the point: formulas' multiplicities by exact derivative values.
+                None => match by_derivatives(store, values, n, &roots, &env)? {
+                    Some(counts) => counts,
+                    None => return Ok(None),
+                },
+            }
         };
         let points = if counts.iter().sum::<usize>() == n {
             let mut multiset = Vec::new();
@@ -349,7 +361,7 @@ fn finite_roots(o: EquationOutcome) -> Option<Vec<(Vec<Condition>, Vec<PointValu
 }
 
 /// Rational coefficients in T of `e` with the letters at `env`; `None` when they are not rational there.
-fn coefficients_at(
+pub(crate) fn coefficients_at(
     store: &mut ExpressionStore,
     e: ExprId,
     variable: &str,
@@ -400,7 +412,11 @@ fn multiplicities(
 }
 
 /// A root of T's answer as an exact real number at the point `env`.
-fn real_at(store: &mut ExpressionStore, r: &PointValue, env: &BTreeMap<String, ExprId>) -> Res<Option<RealRoot>> {
+pub(crate) fn real_at(
+    store: &mut ExpressionStore,
+    r: &PointValue,
+    env: &BTreeMap<String, ExprId>,
+) -> Res<Option<RealRoot>> {
     let e = match r {
         PointValue::Root(v) => {
             let Some(coefficients) = coefficients_at(store, v.poly, &v.variable, env)? else {
@@ -465,4 +481,61 @@ fn orderings(items: &[PointValue]) -> Vec<Vec<PointValue>> {
     let mut out = Vec::new();
     go(&mut groups, items.len(), &mut Vec::new(), &mut out);
     out
+}
+
+/// Each root formula's multiplicity in T^n − e₁T^(n−1) + … ± e_n at the point `env`: the number of derivatives that
+/// vanish there, decided by exact evaluation (algebraic coordinates included); `None` when a root is not a formula or
+/// a value is not exact.
+fn by_derivatives(
+    store: &mut ExpressionStore,
+    values: &[ExprId],
+    n: usize,
+    roots: &[PointValue],
+    env: &BTreeMap<String, ExprId>,
+) -> Res<Option<Vec<usize>>> {
+    let mut out = Vec::new();
+    for r in roots {
+        let r = match r {
+            PointValue::Rational(q) => store.number(q.clone())?,
+            PointValue::Algebraic { root, .. } => store.algebraic(root)?,
+            PointValue::Expression(e) => *e,
+            PointValue::Root(_) => return Ok(None),
+        };
+        let mut m = 0;
+        while m < n {
+            // The m-th derivative at T = r: Σ_k (±e_k)·(n−k)!/(n−k−m)!·r^(n−k−m), e₀ = 1.
+            let mut terms = Vec::new();
+            for k in 0..=n {
+                let power = n - k;
+                if power < m {
+                    continue;
+                }
+                let falling: i64 = ((power - m + 1)..=power).map(|i| i as i64).product();
+                let mut factors = vec![store.integer(if k % 2 == 0 { falling } else { -falling })?];
+                if k > 0 {
+                    factors.push(values[k - 1]);
+                }
+                if power > m {
+                    let degree = store.integer((power - m) as i64)?;
+                    factors.push(store.pow(r, degree)?);
+                }
+                terms.push(store.mul(&factors)?);
+            }
+            let sum = store.add(&terms)?;
+            let at = store.substitute(sum, env)?;
+            let zero = match evaluate_exact(store, at, EvaluationDomain::Real)? {
+                Evaluation::Exact(v) => {
+                    as_real_root(&mut store.ctx, &v)?.poly.len() == 2
+                        && as_real_root(&mut store.ctx, &v)?.poly[0].is_zero()
+                }
+                _ => return Ok(None),
+            };
+            if !zero {
+                break;
+            }
+            m += 1;
+        }
+        out.push(m);
+    }
+    Ok(Some(out))
 }

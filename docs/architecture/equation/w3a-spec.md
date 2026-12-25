@@ -50,6 +50,13 @@ Of 32 systems with letters, 5 are answered. Of 16 problems with π or √2 besid
 10. **The new methods run only where today's routes refuse or stop** ("Only where refused (Recommended)"). A problem answered today keeps its answer, except the conditions of at most 14 problems with two or more letters (decision 5). Not chosen: running them everywhere they help, with a longer list.
 11. **(y + 1)x = s, (x + 1)y = s keeps today's 5 cases** ("Keep 5 cases (Recommended)"). Shortening problems answered today waits for W5.
 
+**Added on 2026-12-25, during the build:**
+
+12. **The answer document's extension (§6) is built now** ("Build it now"), with the owner's choices: a **new condition kind** ("New condition kind (Recommended)": letter, relation, index and polynomial; old documents unchanged); used **only where signs fail** ("Only where signs fail (Recommended)"); written **"If b > r₁:"** with the line "r₁: the largest real root of … = 0" under the answer ("b > r₁, root listed (Recommended)"); and tested **both ways** ("Both options possible?"): with real problems that need it, and with built documents (written, read back and proven, planted wrong bounds refused, and a test-only switch that forces it on x³ + ax + b).
+13. **Hidden linear equations from a certified Gröbner basis are built now** ("Build it now"), on the refusal path only.
+14. **The outer-power step keeps today's bounds** ("Keep refusal (Recommended)"): u(x)ⁿ = b pairs the cases of u = w with those of u = −w without removing pairs that contradict each other, so with sign conditions on two letters ((z⁴ + z + 1)/(z − m))² = b took 54 s and its check stopped at the work limit. Its inner problems keep today's bounds, and that problem keeps its typed refusal; pairing with pruning is left for a later gate.
+15. **Stored forms without clutter** (owner, 2026-12-25): every condition W3a writes is multiplied out, with no −(…) around a sum and no extra parentheses; the shared tidy step that put a case's own equations into its other conditions is fixed the same way ("Take the fix (Recommended)"), which flips how 7 answered problems store one equation (0 = X → X = 0) with their text unchanged.
+
 ## 3. What you will see
 
 | Problem | Today | After |
@@ -119,6 +126,7 @@ One pull request, pushed after each task. **Every new method below runs only whe
 
 **Values** (handoff A4, with Gemini's corrections):
 - **On a boundary,** where roots meet, subresultants of f and f′ give their multiplicities (Yun's decomposition). A class with one root gets a rational value (x = −3b/(2a)); a class of degree 2 gets the quadratic formula.
+  - As built: where the first nonzero principal subresultant coefficient is that of S₁, the double root is −c₀/c₁ of S₁ = c₁x + c₀; one root of multiplicity n is −aₙ₋₁/(n·aₙ) when the case's equations, put into f, make it aₙ(x − β)ⁿ exactly (Vieta's triple point: T = a/3); a case whose equations fix every letter at a number gets its roots evaluated there (Caravantes, Diaz-Toca and González-Vega, arXiv:2303.02780, §2–3; `literature/root-classification.md`).
 - **Away from boundaries,** a value is taken from the equation whose leading coefficient vanishes on the fewest cells. If 1 lies in the ideal of the leading coefficients, the value needs no denominator.
 - **Two neighbouring cases are joined** only when both directions hold (§4, rule 3).
 
@@ -146,7 +154,7 @@ One pull request, pushed after each task. **Every new method below runs only whe
 - **Guide:** Equation's article on letters gets systems with letters, conditions as signs, constants beside letters and symmetric systems (Guide Documentation Policy).
 - **The freeze test's correction** is merged in from `claude/freeze-test-fix`.
 
-## 6. The answer document gets one extension (for approval)
+## 6. The answer document gets one extension (approved; the owner's choices of 2026-12-25 are decision 12)
 
 A condition can today only be the sign of one expression (`ConditionKind`: nonzero, positive, nonnegative, equal, not equal, in domain). A numbered root as a bound needs one new kind:
 
@@ -155,6 +163,8 @@ A condition can today only be the sign of one expression (`ConditionKind`: nonze
 - it is read and proven like a region's numbered-root end, which the checker already handles.
 
 The Rust contract, its reader, the TypeScript validator and the page's text change together. Documents without the new kind are unchanged.
+
+**What the literature adds** (`literature/solution-formulas.md` in the dossier, 2026-12-25): with one letter a bound like this is never needed (two cells with the same signs are never neighbours, so a rational cut or a derivative separates them); with two or more letters it is the only candidate that is guaranteed to add no polynomial and never to refine the decomposition (Collins's augmented projection, read through Nalbach–Kremer, arXiv:2411.03070 §5.2). The example above is itself a sign, 256b³ − 27a⁴ > 0, since that cubic in b has one real root. A problem that does need it: ∀x (x⁴ − x² + ax + b ≥ 0), whose projection factors cannot separate the cases.
 
 ## 7. Approaches considered
 

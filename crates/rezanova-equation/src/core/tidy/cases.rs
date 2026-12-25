@@ -103,7 +103,17 @@ impl Beside<'_> {
                         continue;
                     }
                     let old = expression_of(store, &c)?;
-                    let e = store.substitute(old, &by)?;
+                    // An equation stored as 0 = X is X = 0: X, not 0 − X, so no −(…) is carried into the result.
+                    let side = match c.other {
+                        Some(o)
+                            if matches!(c.kind, ConditionKind::Equal | ConditionKind::NotEqual)
+                                && store.number_value(c.expr).is_some_and(|v| v.num.is_zero()) =>
+                        {
+                            o
+                        }
+                        _ => old,
+                    };
+                    let e = store.substitute(side, &by)?;
                     let new = match c.kind {
                         ConditionKind::Equal | ConditionKind::NotEqual => {
                             Condition::binary(c.kind, e, store.integer(0)?)

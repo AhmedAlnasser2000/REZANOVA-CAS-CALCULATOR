@@ -723,12 +723,12 @@ fn renamed(request: &Json, to: &BTreeMap<String, String>) -> Json {
 /// Refused when their letters are reversed: the decomposition takes the letters in alphabetical order, and a case bounded
 /// by a root of degree 3 or more in the earlier letters has no written form yet. x³ + ax + b = 0 is answered and
 /// x³ + bx + a = 0 is not. A limit of the solver, never a wrong answer; for W3.
-const NAMES_MATTER: [&str; 2] = ["plant-k1", "related-c2"];
+const NAMES_MATTER: [&str; 1] = ["related-c2"];
 
 /// An answer does not depend on what the letters are called (check1-spec.md §7). Every problem with two letters or
 /// more is solved again with its letters in reverse order, and with each letter moved on by one. It must be answered
-/// within the same limit, and as strongly proven: a proof is of the whole answer, so the answers are the same. The two in
-/// `NAMES_MATTER` must still be refused: when they are not, they leave the list.
+/// within the same limit, and as strongly proven: a proof is of the whole answer, so the answers are the same. The one in
+/// `NAMES_MATTER` must still be refused: when it is not, it leaves the list (plant-k1 left it with W3a's conditions as signs).
 #[test]
 #[ignore = "runs optimised, in the vectors lane (tools/run-rust-core.mjs)"]
 fn letter_names_do_not_change_an_answer() {

@@ -1002,3 +1002,52 @@ fn conditions_on_two_letters_are_signs_and_letter_names_do_not_decide() {
         assert_eq!(r.at(&at(1, 0)), "{0}", "{text}");
     }
 }
+
+/// A cell of the letters inside a merged region is a cell of its own (W3a task 3). For x³ − ax² + bx − 1 the region
+/// with one real root covers a = b = 3, where the cubic is (x − 1)³ and the discriminant vanishes; the walk once read
+/// the cells of a neighbouring stack there and missed it, and the answer's boundary case failed its check. Whatever
+/// the route answers, the checker proves it.
+#[test]
+fn a_triple_point_inside_a_merged_region_is_a_cell_of_its_own() {
+    let json =
+        r#"["Equal",["Add",["Power","x",3],["Negate",["Multiply","a",["Power","x",2]]],["Multiply","b","x"],-1],0]"#;
+    let mut r = setup_with(store(), json, &["x"], Domain::Real);
+    let evidence = verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap();
+    let text = describe(&mut r.s, &r.outcome);
+    assert_eq!(evidence, Evidence::Proven, "{text}");
+}
+
+/// W3a tasks 2 and 3: Vieta's system x + y + z = a, xy + yz + zx = b, xyz = c. Its unknowns are the roots of
+/// T³ − aT² + bT − c, decided with sign conditions: three roots in every order where the discriminant is positive; the
+/// double root d = (ab − 9c)/(2(a² − 3b)) and the simple root a − 2d where it vanishes and b ≠ a²/3; the triple root a/3
+/// where b = a²/3 and c = a³/27 (design §3). The checker's second decomposition agrees at every cell; its proof of six
+/// variables stops at the proof's own work cap, so the evidence is "tested" (recorded for the owner's list).
+#[test]
+fn vieta_system_by_the_roots_of_one_cubic() {
+    let json = r#"["And",["Equal",["Add","x","y","z"],"a"],["Equal",["Add",["Multiply","x","y"],["Multiply","y","z"],["Multiply","x","z"]],"b"],["Equal",["Multiply","x","y","z"],"c"]]"#;
+    let (mut r, text) = run_in(json, &["x", "y", "z"], Domain::Real);
+    let o = r.outcome.clone();
+    let evidence = r.verify(&o).unwrap();
+    assert!(
+        matches!(evidence, Evidence::Proven | Evidence::Tested),
+        "{evidence:?}: {text}"
+    );
+    let EquationOutcome::Solved {
+        set: SolutionSet::CaseTree(cases),
+        ..
+    } = &r.outcome
+    else {
+        panic!("not a case tree: {text}");
+    };
+    assert_eq!(cases.len(), 4, "{text}");
+    let mut at = |a: i64, b: i64, c: i64| r.at(&[("a", a), ("b", b), ("c", c)]);
+    assert_eq!(
+        at(6, 11, 6),
+        "{(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)}",
+        "{text}"
+    );
+    assert_eq!(at(4, 5, 2), "{(1, 1, 2), (1, 2, 1), (2, 1, 1)}", "{text}");
+    assert_eq!(at(3, 3, 1), "{(1, 1, 1)}", "{text}");
+    assert_eq!(at(0, 0, 0), "{(0, 0, 0)}", "{text}");
+    assert_eq!(at(0, 1, 0), "{}", "{text}");
+}

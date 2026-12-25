@@ -10,7 +10,7 @@
 use rezanova_bigint::BigInt;
 
 use crate::core::cad::atoms::cad_problem;
-use crate::core::cad::conditions::{letter_cells, sign_cases};
+use crate::core::cad::conditions::{LetterWalk, boundary_values, letter_cells, sign_cases};
 use crate::core::cad::decompose::decompose;
 use crate::core::cad::region::{Bound, Desc, Piece, cells, describe_decomposition};
 use crate::core::execution::Res;
@@ -272,24 +272,34 @@ fn by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
         )));
     };
     let d = decompose(store, &p, false)?;
-    // W3a task 3: two or more letters get their conditions as signs; one letter keeps its bounds. The regions are
-    // today's merged descriptions; signs tell apart those with different answers.
+    // W3a task 3: two or more letters get their conditions as signs; one letter keeps its bounds, and so do the
+    // outer-power step's inner problems (`bounds_only`). The regions are today's merged descriptions; signs tell apart
+    // those with different answers.
     let desc = describe_decomposition(store, &d, &names, params.len())?;
-    if params.len() >= 2 {
+    if params.len() >= 2 && store.bounds_only == 0 {
         let targets = &problem.targets;
         let mut answer = |desc: &Desc| target_set(desc, targets);
         let mut full = None;
         let mut cells = Vec::new();
-        let mut lined = letter_cells(&d.root, &desc, 0, params.len(), &mut answer, &mut cells)?.is_some();
+        let walk = LetterWalk {
+            names: &names,
+            p: params.len(),
+        };
+        let mut lined = letter_cells(store, &walk, (&d.root, &[]), &desc, &mut answer, &mut cells)?.is_some();
         // A letter cell whose lifting stopped early is divided further: the decomposition lifted in full.
         if lined && cells.iter().any(|c| c.sample.len() < params.len()) {
             let f = decompose(store, &p, true)?;
             let full_desc = describe_decomposition(store, &f, &names, params.len())?;
             cells.clear();
-            lined = letter_cells(&f.root, &full_desc, 0, params.len(), &mut answer, &mut cells)?.is_some();
+            lined = letter_cells(store, &walk, (&f.root, &[]), &full_desc, &mut answer, &mut cells)?.is_some();
             full = Some(f);
         }
         if lined && let Some(cases) = sign_cases(store, full.as_ref().unwrap_or(&d), params, cells)? {
+            let cases = if targets.len() == 1 {
+                boundary_values(store, cases, params, &targets[0])?
+            } else {
+                cases
+            };
             let joined = join_opposites(store, cases)?;
             return case_outcome(store, problem, &joined);
         }

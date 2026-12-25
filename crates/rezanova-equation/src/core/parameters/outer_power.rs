@@ -248,7 +248,13 @@ pub fn decide_outer_power(
         );
         input.conditions = conditions;
         let p = relation_problem(store, input)?;
-        decide(store, &p)
+        // The case lists of u = w and u = −w are paired without removing pairs that contradict each other, so the
+        // inner problems keep today's bounds (owner's decision of 2026-12-25): with sign conditions on two letters the
+        // pairs grow past what the checker finishes.
+        store.bounds_only += 1;
+        let out = decide(store, &p);
+        store.bounds_only -= 1;
+        out
     };
     if !plan.n.is_even() {
         let out = inner(store, w, Vec::new())?;

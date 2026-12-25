@@ -41,6 +41,27 @@ pub type Point = Vec<(String, ExactValue)>;
 /// A point where the conditions hold together (`conditionsSatisfiable`, returning the point since EQUATION-CHECK1):
 /// `Some(None)` when there is none, `None` when a condition is not a rational function of the parameters.
 pub fn feasible_point(store: &mut ExpressionStore, conditions: &[Condition]) -> Res<Option<Option<Point>>> {
+    feasible(store, conditions, false)
+}
+
+/// As `feasible_point`, preferring a cell whose sample has rational coordinates (a full-dimensional cell, where one
+/// exists): W3a's symmetric step reads multiplicities there.
+pub fn rational_feasible_point(store: &mut ExpressionStore, conditions: &[Condition]) -> Res<Option<Option<Point>>> {
+    feasible(store, conditions, true)
+}
+
+/// Every cell where the conditions hold, depth first.
+fn true_cells<'a>(c: &'a CadCell, out: &mut Vec<&'a CadCell>) {
+    if c.truth == Some(true) {
+        out.push(c);
+        return;
+    }
+    for child in c.children.as_deref().unwrap_or(&[]) {
+        true_cells(child, out);
+    }
+}
+
+fn feasible(store: &mut ExpressionStore, conditions: &[Condition], rational_first: bool) -> Res<Option<Option<Point>>> {
     let mut exprs = Vec::with_capacity(conditions.len());
     for c in conditions {
         exprs.push(match c.other {
@@ -92,7 +113,17 @@ pub fn feasible_point(store: &mut ExpressionStore, conditions: &[Condition]) -> 
         quantifiers: None,
     };
     let decomposition = decompose(store, &problem, false)?;
-    let Some(cell) = true_cell(&decomposition.root) else {
+    let found = if rational_first {
+        let mut all = Vec::new();
+        true_cells(&decomposition.root, &mut all);
+        all.iter()
+            .find(|c| c.sample.iter().all(|v| matches!(v, ExactValue::Rational(_))))
+            .or(all.first())
+            .copied()
+    } else {
+        true_cell(&decomposition.root)
+    };
+    let Some(cell) = found else {
         return Ok(Some(None));
     };
     // A cell fixed before the last level holds whatever the names after it are.

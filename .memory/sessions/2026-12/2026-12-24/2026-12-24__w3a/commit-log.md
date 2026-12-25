@@ -21,4 +21,5 @@ Branch `claude/w3a`, from `claude/w3-planning` at `30a998fc` (which holds `main`
 - W3a task 1: systems with letters through the decomposition (`2c66ac3a`)
 - W3a task 2, first part: linear unknowns first (`0f067b35`)
 - W3a task 2, second part: symmetric unknowns (`880aea0f`)
-- W3a task 3, first part: conditions on two or more letters as signs (this commit)
+- W3a task 3, first part: conditions on two or more letters as signs (`f91b81a8`)
+- W3a task 3, second part: values where roots meet, every cell of the letters, Vieta (this commit)

@@ -588,6 +588,59 @@ fn holds_at(
     Ok(desc_at(store, b, desc, &point, &tower)?.as_deref() == Some(own.as_str()))
 }
 
+/// The piece of a description of `parent`'s stack that holds `child` (W3a task 3). A merged description keeps the
+/// pieces of one of the cells it covers, so its cell ranges count that cell's stack; the child is found instead by
+/// its coordinate against the pieces' ends at `parent`'s sample, where the description holds as written. `None` when
+/// an end has no value there. `tower` runs parallel to `parent`'s sample.
+pub(crate) fn piece_holding(
+    store: &mut ExpressionStore,
+    names: &[String],
+    pieces: &[Piece],
+    parent: &CadCell,
+    child: &CadCell,
+    tower: &[Option<RPoly>],
+) -> Res<Option<usize>> {
+    let b = Builder { names, keep_empty: 0 };
+    let point: Vec<Option<ExactValue>> = parent.sample.iter().cloned().map(Some).collect();
+    let Some(x) = child.sample.get(child.level - 1) else {
+        return Ok(None);
+    };
+    let x = PointValue::from(x.clone());
+    for (i, p) in pieces.iter().enumerate() {
+        store.ctx.tick(1)?;
+        let mut inside = true;
+        for (end, closed, below) in [(&p.lo, p.lo_closed, true), (&p.hi, p.hi_closed, false)] {
+            let Some(end) = end else { continue };
+            if end.lazard {
+                return Ok(None);
+            }
+            let Some(At { exact: Some(v), .. }) = bound_at(store, &b, end, &point, tower)? else {
+                return Ok(None);
+            };
+            let c = compare_values(store, &x, &PointValue::from(v))?;
+            let holds = match (below, closed) {
+                (true, true) => c != Ordering::Less,
+                (true, false) => c == Ordering::Greater,
+                (false, true) => c != Ordering::Greater,
+                (false, false) => c == Ordering::Less,
+            };
+            if !holds {
+                inside = false;
+                break;
+            }
+        }
+        if inside {
+            return Ok(Some(i));
+        }
+    }
+    Ok(None)
+}
+
+/// [`child_tower`] for the conditions' walk over the letters.
+pub(crate) fn tower_below(tower: &[Option<RPoly>], c: &CadCell) -> Vec<Option<RPoly>> {
+    child_tower(tower, c)
+}
+
 fn same(store: &mut ExpressionStore, x: &Desc, y: &Desc) -> Res<bool> {
     match (x, y) {
         (Desc::Pieces(a), Desc::Pieces(b)) => Ok(region_key_of(store, a)? == region_key_of(store, b)?),
