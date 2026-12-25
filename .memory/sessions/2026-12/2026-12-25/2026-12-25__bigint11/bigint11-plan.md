@@ -59,11 +59,12 @@ Two new types: `Residue`, a number modulo the modulus of its context, always ful
 ## 4. Part B: division, agreed with the numerics session
 
 - `reciprocal_word`, `div_2by1`, `reciprocal_3by2`, `div_3by2` and `submul` stay as they are; they are being proved now.
-- `knuth` gets a new form on slices: one quotient digit in a function of its own, loops by index, no allocation inside. Adding the divisor back stays a loop until the numerics session has proved in Lean that once is enough (published proofs say so). The two test counters stay behind `#[cfg(test)]`.
+- `knuth` gets a new form on slices: one quotient digit in a function of its own, loops by index, no allocation inside. **Adding the divisor back becomes one step instead of a loop:** the numerics session has proved in Lean, for every digit size, that the estimate is at most one too high and that one addition repairs it (2026-12-25, `claude/numerics-n2-division`). The two test counters stay behind `#[cfg(test)]`.
 - **New public function** (agreed with the numerics session, 2026-12-25): `(BigInt, bool)`, the quotient rounded toward zero, and `true` exactly when the division is not exact, also when the quotient is 0; `None` for a zero divisor; charged by the existing `cost::div_rem`.
 - The division of long numbers sets aside zero digits at the low end of the divisor first; the answer "something is left" must look at the digits of the dividend below them too.
 - **Not built:** exact division from the low end, and fewer allocations in the recursive division, which starts at 95 digits and is not in the range that numerics named.
-- The new form goes to the numerics session before the review, so that it can try its proof tool.
+- The new form goes to the numerics session before the review, so that it can try its proof tool. It connects the loop with its proof then.
+- If part B reaches `main` before that session's second pull request, or part A touches `limb.rs`, it is told first, because its translation must be written again.
 
 ## 5. How it is tested
 
