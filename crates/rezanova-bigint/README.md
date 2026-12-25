@@ -9,7 +9,8 @@ computer algebra system, published on its own.
 ## What it does
 
 - **Arithmetic:** `+`, `-`, `*`, `/` and `%` on `BigInt`, with truncating, floor and Euclidean division, exact
-  division, powers and shifts. Values that fit an `i64` are stored inline, without allocating.
+  division, the truncated quotient with how the exact quotient compares with it (`checked_div_trunc_cmp`), powers and
+  shifts. Values that fit an `i64` are stored inline, without allocating.
 - **In place:** `+=`, `-=`, and `add_shl` and `sub_shl` for `x += y · 2^k`, use the memory a number already has, and
   so do `+` and `-` on operands given by value. `Sum`, and `Product` in a balanced tree.
 - **Bits:** `&`, `|`, `^` and `!` as on endless two's complement, like JavaScript's BigInt; single bits, the lowest

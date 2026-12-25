@@ -45,6 +45,19 @@ impl BigInt {
     /// a; otherwise the exact a/b lies beyond q, away from zero: `Greater` when a and b have the same sign, `Less` when
     /// not. The quotient is that of [`checked_div_rem_trunc`](Self::checked_div_rem_trunc), whose cost
     /// ([`cost::div_rem`](crate::cost::div_rem)) it has; the remainder is not built where that can be saved.
+    ///
+    /// ```
+    /// use core::cmp::Ordering;
+    /// use rezanova_bigint::BigInt;
+    ///
+    /// let (seven, two) = (BigInt::from(7), BigInt::from(2));
+    /// // 7/2 = 3.5: the quotient is 3, and 3.5 is greater.
+    /// assert_eq!(seven.checked_div_trunc_cmp(&two), Some((BigInt::from(3), Ordering::Greater)));
+    /// // −7/2 = −3.5: the quotient is −3, and −3.5 is less.
+    /// assert_eq!((-&seven).checked_div_trunc_cmp(&two), Some((BigInt::from(-3), Ordering::Less)));
+    /// assert_eq!(BigInt::from(6).checked_div_trunc_cmp(&two), Some((BigInt::from(3), Ordering::Equal)));
+    /// assert_eq!(seven.checked_div_trunc_cmp(&BigInt::ZERO), None);
+    /// ```
     pub fn checked_div_trunc_cmp(&self, b: &BigInt) -> Option<(BigInt, core::cmp::Ordering)> {
         if b.is_zero() {
             return None;
