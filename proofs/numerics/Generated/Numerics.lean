@@ -702,6 +702,28 @@ def ball.radius_fits
     let i1 ← i + shift
     round.in_range i1
 
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::is_zero]:
+    Visibility: public -/
+def dyadic.Dyadic.is_zero (self : dyadic.Dyadic) : Result Bool := do
+  rezanova_bigint.repr.BigInt.is_zero self.mant
+
+/-- [rezanova_numerics::ball::part_fits]: -/
+def ball.part_fits
+  (x : dyadic.Dyadic) (rad : radius.Radius) : Result Bool := do
+  let b ← dyadic.Dyadic.is_zero x
+  if b
+  then ok true
+  else let i ← dyadic.Dyadic.exponent x
+       ball.radius_fits rad i
+
+/-- [rezanova_numerics::ball::radii_fit]: -/
+def ball.radii_fit (a : radius.Radius) (b : radius.Radius) : Result Bool := do
+  let b1 ← radius.Radius.is_zero a
+  if b1
+  then ok true
+  else let i ← radius.Radius.exponent a
+       ball.radius_fits b i
+
 /-- [rezanova_numerics::ball::lower]: -/
 def ball.lower (a : Std.I64) (b : Std.I64) : Result Std.I64 := do
   if a <= b
@@ -935,11 +957,6 @@ def ball.Ball.from_ratio_cost
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal) residual
 
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::is_zero]:
-    Visibility: public -/
-def dyadic.Dyadic.is_zero (self : dyadic.Dyadic) : Result Bool := do
-  rezanova_bigint.repr.BigInt.is_zero self.mant
-
 /-- [rezanova_numerics::dyadic::signed_sum]: -/
 def dyadic.signed_sum
   (a : rezanova_bigint.repr.BigInt) (b : rezanova_bigint.repr.BigInt)
@@ -1066,210 +1083,77 @@ def dyadic.Dyadic.top (self : dyadic.Dyadic) : Result Std.I64 := do
   let i1 ← lift (UScalar.hcast .I64 i)
   self.exp + i1
 
+/-- [rezanova_numerics::round::span]: -/
+def round.span
+  (high : dyadic.Dyadic) (low : dyadic.Dyadic) (precision : Std.U64) :
+  Result Std.U64
+  := do
+  let i ← dyadic.Dyadic.top high
+  let i1 ← dyadic.Dyadic.exponent high
+  let i2 ← dyadic.Dyadic.top low
+  let b ← round.is_far i i1 i2 precision
+  if b
+  then
+    let bi ← dyadic.Dyadic.mantissa high
+    let bits ← rezanova_bigint.repr.BigInt.bit_len bi
+    let i3 ← precision + 2#u64
+    if bits >= i3
+    then bits + 2#u64
+    else precision + 4#u64
+  else
+    let i3 ← dyadic.Dyadic.exponent low
+    let bottom ← if i1 <= i3
+                   then ok i1
+                   else ok i3
+    let i4 ← i - bottom
+    let i5 ← lift (IScalar.hcast .U64 i4)
+    i5 + 1#u64
+
+/-- [rezanova_numerics::round::is_central]: -/
+def round.is_central (x : dyadic.Dyadic) : Result Bool := do
+  let b ← dyadic.Dyadic.is_zero x
+  if b
+  then ok true
+  else let i ← dyadic.Dyadic.top x
+       round.in_range i
+
 /-- [rezanova_numerics::round::sum_bits]: -/
 def round.sum_bits
   (a : dyadic.Dyadic) (b : dyadic.Dyadic) (precision : Std.U64) :
   Result (core.result.Result Std.U64 meter.Refusal)
   := do
-  let b1 ← dyadic.Dyadic.is_zero a
+  let b1 ← round.is_central a
   if b1
   then
-    let b2 ← dyadic.Dyadic.is_zero b
+    let b2 ← round.is_central b
     if b2
     then
-      if b1
-      then
-        let bi ← dyadic.Dyadic.mantissa b
-        let i ← rezanova_bigint.repr.BigInt.bit_len bi
-        ok (core.result.Result.Ok i)
-      else
-        if b2
+      let b3 ← dyadic.Dyadic.is_zero a
+      let span ←
+        if b3
         then
-          let bi ← dyadic.Dyadic.mantissa a
-          let i ← rezanova_bigint.repr.BigInt.bit_len bi
-          ok (core.result.Result.Ok i)
-        else
-          let i ← dyadic.Dyadic.top a
-          let i1 ← dyadic.Dyadic.top b
-          let (high, low) ← if i >= i1
-                              then ok (a, b)
-                              else ok (b, a)
-          let bi ← dyadic.Dyadic.mantissa high
-          let bits ← rezanova_bigint.repr.BigInt.bit_len bi
-          let i2 ← dyadic.Dyadic.top high
-          let i3 ← dyadic.Dyadic.exponent high
-          let i4 ← dyadic.Dyadic.top low
-          let b3 ← round.is_far i2 i3 i4 precision
-          let span ←
-            if b3
-            then
-              do
-              let i5 ← precision + 2#u64
-              if bits >= i5
-              then bits + 2#u64
-              else precision + 4#u64
-            else
-              do
-              let i5 ← dyadic.Dyadic.exponent low
-              let bottom ← if i3 <= i5
-                             then ok i3
-                             else ok i5
-              let i6 ← i2 - bottom
-              let i7 ← lift (IScalar.hcast .U64 i6)
-              i7 + 1#u64
-          let i5 ← dyadic.MAX_BITS
-          if span > i5
-          then ok (core.result.Result.Err meter.Refusal.Range)
-          else ok (core.result.Result.Ok span)
-    else
-      let i ← dyadic.Dyadic.top b
-      let b3 ← round.in_range i
-      if b3
-      then
-        if b1
-        then
+          do
           let bi ← dyadic.Dyadic.mantissa b
-          let i1 ← rezanova_bigint.repr.BigInt.bit_len bi
-          ok (core.result.Result.Ok i1)
+          rezanova_bigint.repr.BigInt.bit_len bi
         else
-          if b2
+          do
+          let b4 ← dyadic.Dyadic.is_zero b
+          if b4
           then
             let bi ← dyadic.Dyadic.mantissa a
-            let i1 ← rezanova_bigint.repr.BigInt.bit_len bi
-            ok (core.result.Result.Ok i1)
+            rezanova_bigint.repr.BigInt.bit_len bi
           else
-            let i1 ← dyadic.Dyadic.top a
-            let (high, low) ← if i1 >= i
-                                then ok (a, b)
-                                else ok (b, a)
-            let bi ← dyadic.Dyadic.mantissa high
-            let bits ← rezanova_bigint.repr.BigInt.bit_len bi
-            let i2 ← dyadic.Dyadic.top high
-            let i3 ← dyadic.Dyadic.exponent high
-            let i4 ← dyadic.Dyadic.top low
-            let b4 ← round.is_far i2 i3 i4 precision
-            let span ←
-              if b4
-              then
-                do
-                let i5 ← precision + 2#u64
-                if bits >= i5
-                then bits + 2#u64
-                else precision + 4#u64
-              else
-                do
-                let i5 ← dyadic.Dyadic.exponent low
-                let bottom ← if i3 <= i5
-                               then ok i3
-                               else ok i5
-                let i6 ← i2 - bottom
-                let i7 ← lift (IScalar.hcast .U64 i6)
-                i7 + 1#u64
-            let i5 ← dyadic.MAX_BITS
-            if span > i5
-            then ok (core.result.Result.Err meter.Refusal.Range)
-            else ok (core.result.Result.Ok span)
-      else ok (core.result.Result.Err meter.Refusal.Range)
-  else
-    let i ← dyadic.Dyadic.top a
-    let b2 ← round.in_range i
-    if b2
-    then
-      let b3 ← dyadic.Dyadic.is_zero b
-      if b3
-      then
-        if b1
-        then
-          let bi ← dyadic.Dyadic.mantissa b
-          let i1 ← rezanova_bigint.repr.BigInt.bit_len bi
-          ok (core.result.Result.Ok i1)
-        else
-          if b3
-          then
-            let bi ← dyadic.Dyadic.mantissa a
-            let i1 ← rezanova_bigint.repr.BigInt.bit_len bi
-            ok (core.result.Result.Ok i1)
-          else
+            let i ← dyadic.Dyadic.top a
             let i1 ← dyadic.Dyadic.top b
-            let (high, low) ← if i >= i1
-                                then ok (a, b)
-                                else ok (b, a)
-            let bi ← dyadic.Dyadic.mantissa high
-            let bits ← rezanova_bigint.repr.BigInt.bit_len bi
-            let i2 ← dyadic.Dyadic.top high
-            let i3 ← dyadic.Dyadic.exponent high
-            let i4 ← dyadic.Dyadic.top low
-            let b4 ← round.is_far i2 i3 i4 precision
-            let span ←
-              if b4
-              then
-                do
-                let i5 ← precision + 2#u64
-                if bits >= i5
-                then bits + 2#u64
-                else precision + 4#u64
-              else
-                do
-                let i5 ← dyadic.Dyadic.exponent low
-                let bottom ← if i3 <= i5
-                               then ok i3
-                               else ok i5
-                let i6 ← i2 - bottom
-                let i7 ← lift (IScalar.hcast .U64 i6)
-                i7 + 1#u64
-            let i5 ← dyadic.MAX_BITS
-            if span > i5
-            then ok (core.result.Result.Err meter.Refusal.Range)
-            else ok (core.result.Result.Ok span)
-      else
-        let i1 ← dyadic.Dyadic.top b
-        let b4 ← round.in_range i1
-        if b4
-        then
-          if b1
-          then
-            let bi ← dyadic.Dyadic.mantissa b
-            let i2 ← rezanova_bigint.repr.BigInt.bit_len bi
-            ok (core.result.Result.Ok i2)
-          else
-            if b3
-            then
-              let bi ← dyadic.Dyadic.mantissa a
-              let i2 ← rezanova_bigint.repr.BigInt.bit_len bi
-              ok (core.result.Result.Ok i2)
-            else
-              let (high, low) ← if i >= i1
-                                  then ok (a, b)
-                                  else ok (b, a)
-              let bi ← dyadic.Dyadic.mantissa high
-              let bits ← rezanova_bigint.repr.BigInt.bit_len bi
-              let i2 ← dyadic.Dyadic.top high
-              let i3 ← dyadic.Dyadic.exponent high
-              let i4 ← dyadic.Dyadic.top low
-              let b5 ← round.is_far i2 i3 i4 precision
-              let span ←
-                if b5
-                then
-                  do
-                  let i5 ← precision + 2#u64
-                  if bits >= i5
-                  then bits + 2#u64
-                  else precision + 4#u64
-                else
-                  do
-                  let i5 ← dyadic.Dyadic.exponent low
-                  let bottom ← if i3 <= i5
-                                 then ok i3
-                                 else ok i5
-                  let i6 ← i2 - bottom
-                  let i7 ← lift (IScalar.hcast .U64 i6)
-                  i7 + 1#u64
-              let i5 ← dyadic.MAX_BITS
-              if span > i5
-              then ok (core.result.Result.Err meter.Refusal.Range)
-              else ok (core.result.Result.Ok span)
-        else ok (core.result.Result.Err meter.Refusal.Range)
+            if i >= i1
+            then round.span a b precision
+            else round.span b a precision
+      let i ← dyadic.MAX_BITS
+      if span > i
+      then ok (core.result.Result.Err meter.Refusal.Range)
+      else ok (core.result.Result.Ok span)
     else ok (core.result.Result.Err meter.Refusal.Range)
+  else ok (core.result.Result.Err meter.Refusal.Range)
 
 /-- [rezanova_numerics::cost::sum]:
     Visibility: public -/
@@ -1365,6 +1249,38 @@ def round.exact (x : dyadic.Dyadic) (minus : Bool) : Result round.Exact := do
   let i ← dyadic.Dyadic.exponent x
   ok { mant := bi, exp := i }
 
+/-- [rezanova_numerics::round::aligned]: -/
+def round.aligned
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) (minus : Bool) :
+  Result round.Exact
+  := do
+  let i ← dyadic.Dyadic.exponent a
+  let i1 ← dyadic.Dyadic.exponent b
+  if i = i1
+  then
+    let bi ← dyadic.Dyadic.mantissa a
+    let bi1 ← dyadic.Dyadic.mantissa b
+    let bi2 ← dyadic.signed_sum bi bi1 minus
+    ok { mant := bi2, exp := i }
+  else
+    if i > i1
+    then
+      let bi ← dyadic.Dyadic.mantissa a
+      let i2 ← i - i1
+      let i3 ← lift (IScalar.hcast .U64 i2)
+      let long ← rezanova_bigint.ops.BigInt.shl bi i3
+      let bi1 ← dyadic.Dyadic.mantissa b
+      let bi2 ← dyadic.signed_sum long bi1 minus
+      ok { mant := bi2, exp := i1 }
+    else
+      let bi ← dyadic.Dyadic.mantissa b
+      let i2 ← i1 - i
+      let i3 ← lift (IScalar.hcast .U64 i2)
+      let long ← rezanova_bigint.ops.BigInt.shl bi i3
+      let bi1 ← dyadic.Dyadic.mantissa a
+      let bi2 ← dyadic.signed_sum bi1 long minus
+      ok { mant := bi2, exp := i }
+
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::signum]:
     Visibility: public -/
 def dyadic.Dyadic.signum (self : dyadic.Dyadic) : Result Std.I32 := do
@@ -1394,32 +1310,7 @@ def round.sum
         then
           let i3 ← dyadic.Dyadic.signum b
           round.with_tail a false ((i3 > 0#i32) != minus) precision
-        else
-          let i3 ← dyadic.Dyadic.exponent b
-          if i2 = i3
-          then
-            let bi ← dyadic.Dyadic.mantissa a
-            let bi1 ← dyadic.Dyadic.mantissa b
-            let bi2 ← dyadic.signed_sum bi bi1 minus
-            ok { mant := bi2, exp := i2 }
-          else
-            if i2 > i3
-            then
-              let bi ← dyadic.Dyadic.mantissa a
-              let i4 ← i2 - i3
-              let i5 ← lift (IScalar.hcast .U64 i4)
-              let aligned ← rezanova_bigint.ops.BigInt.shl bi i5
-              let bi1 ← dyadic.Dyadic.mantissa b
-              let bi2 ← dyadic.signed_sum aligned bi1 minus
-              ok { mant := bi2, exp := i3 }
-            else
-              let bi ← dyadic.Dyadic.mantissa b
-              let i4 ← i3 - i2
-              let i5 ← lift (IScalar.hcast .U64 i4)
-              let aligned ← rezanova_bigint.ops.BigInt.shl bi i5
-              let bi1 ← dyadic.Dyadic.mantissa a
-              let bi2 ← dyadic.signed_sum bi1 aligned minus
-              ok { mant := bi2, exp := i2 }
+        else round.aligned a b minus
       else
         let i2 ← dyadic.Dyadic.exponent b
         let b3 ← round.is_far i1 i2 i precision
@@ -1427,32 +1318,7 @@ def round.sum
         then
           let i3 ← dyadic.Dyadic.signum a
           round.with_tail b minus (i3 > 0#i32) precision
-        else
-          let i3 ← dyadic.Dyadic.exponent a
-          if i3 = i2
-          then
-            let bi ← dyadic.Dyadic.mantissa a
-            let bi1 ← dyadic.Dyadic.mantissa b
-            let bi2 ← dyadic.signed_sum bi bi1 minus
-            ok { mant := bi2, exp := i3 }
-          else
-            if i3 > i2
-            then
-              let bi ← dyadic.Dyadic.mantissa a
-              let i4 ← i3 - i2
-              let i5 ← lift (IScalar.hcast .U64 i4)
-              let aligned ← rezanova_bigint.ops.BigInt.shl bi i5
-              let bi1 ← dyadic.Dyadic.mantissa b
-              let bi2 ← dyadic.signed_sum aligned bi1 minus
-              ok { mant := bi2, exp := i2 }
-            else
-              let bi ← dyadic.Dyadic.mantissa b
-              let i4 ← i2 - i3
-              let i5 ← lift (IScalar.hcast .U64 i4)
-              let aligned ← rezanova_bigint.ops.BigInt.shl bi i5
-              let bi1 ← dyadic.Dyadic.mantissa a
-              let bi2 ← dyadic.signed_sum bi1 aligned minus
-              ok { mant := bi2, exp := i3 }
+        else round.aligned a b minus
 
 /-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::from_ends]:
     Visibility: public -/
@@ -1500,7 +1366,7 @@ def round.round_cost
   let b ← round.is_precision precision
   if b
   then
-    let b1 ← dyadic.Dyadic.is_zero x
+    let b1 ← round.is_central x
     if b1
     then
       let c ← cost.fixed
@@ -1509,18 +1375,7 @@ def round.round_cost
       let c1 ← cost.rounding i
       let c2 ← cost.plus c c1
       ok (core.result.Result.Ok c2)
-    else
-      let i ← dyadic.Dyadic.top x
-      let b2 ← round.in_range i
-      if b2
-      then
-        let c ← cost.fixed
-        let bi ← dyadic.Dyadic.mantissa x
-        let i1 ← rezanova_bigint.repr.BigInt.bit_len bi
-        let c1 ← cost.rounding i1
-        let c2 ← cost.plus c c1
-        ok (core.result.Result.Ok c2)
-      else ok (core.result.Result.Err meter.Refusal.Range)
+    else ok (core.result.Result.Err meter.Refusal.Range)
   else ok (core.result.Result.Err meter.Refusal.Range)
 
 /-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::round_cost]:
@@ -1815,38 +1670,30 @@ def round.product_cost
     let m ← rezanova_bigint.repr.BigInt.bit_len bi
     let bi1 ← dyadic.Dyadic.mantissa b
     let n ← rezanova_bigint.repr.BigInt.bit_len bi1
-    if m != 0#u64
-    then
-      if n != 0#u64
-      then
-        let i ← m + n
-        let i1 ← dyadic.MAX_BITS
-        if i > i1
-        then ok (core.result.Result.Err meter.Refusal.Range)
+    let i ← m + n
+    let i1 ← dyadic.MAX_BITS
+    if i > i1
+    then ok (core.result.Result.Err meter.Refusal.Range)
+    else
+      let fits ←
+        if m = 0#u64
+        then ok true
         else
-          let i2 ← dyadic.Dyadic.exponent a
-          let i3 ← dyadic.Dyadic.exponent b
-          let i4 ← i2 + i3
-          let b2 ← round.in_range i4
-          if b2
-          then
-            let c ← cost.product m n
-            let c1 ← cost.rounding i
-            let c2 ← cost.plus c c1
-            ok (core.result.Result.Ok c2)
-          else ok (core.result.Result.Err meter.Refusal.Range)
-      else
+          if n = 0#u64
+          then ok true
+          else
+            do
+            let i2 ← dyadic.Dyadic.exponent a
+            let i3 ← dyadic.Dyadic.exponent b
+            let i4 ← i2 + i3
+            round.in_range i4
+      if fits
+      then
         let c ← cost.product m n
-        let i ← m + n
         let c1 ← cost.rounding i
         let c2 ← cost.plus c c1
         ok (core.result.Result.Ok c2)
-    else
-      let c ← cost.product m n
-      let i ← m + n
-      let c1 ← cost.rounding i
-      let c2 ← cost.plus c c1
-      ok (core.result.Result.Ok c2)
+      else ok (core.result.Result.Err meter.Refusal.Range)
   else ok (core.result.Result.Err meter.Refusal.Range)
 
 /-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::mul_cost]:
@@ -1855,73 +1702,28 @@ def ball.Ball.mul_cost
   (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) :
   Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
   := do
-  let b ← dyadic.Dyadic.is_zero self.mid
-  let fits ←
-    if b
-    then
-      do
-      let b1 ← dyadic.Dyadic.is_zero other.mid
-      if b1
-      then
-        let b2 ← radius.Radius.is_zero self.rad
-        if b2
-        then ok true
-        else
-          let i ← radius.Radius.exponent self.rad
-          ball.radius_fits other.rad i
-      else
-        let i ← dyadic.Dyadic.exponent other.mid
-        let b2 ← ball.radius_fits self.rad i
-        if b2
-        then
-          let b3 ← radius.Radius.is_zero self.rad
-          if b3
-          then ok true
-          else
-            let i1 ← radius.Radius.exponent self.rad
-            ball.radius_fits other.rad i1
-        else ok false
-    else
-      do
-      let i ← dyadic.Dyadic.exponent self.mid
-      let b1 ← ball.radius_fits other.rad i
-      if b1
-      then
-        let b2 ← dyadic.Dyadic.is_zero other.mid
-        if b2
-        then
-          let b3 ← radius.Radius.is_zero self.rad
-          if b3
-          then ok true
-          else
-            let i1 ← radius.Radius.exponent self.rad
-            ball.radius_fits other.rad i1
-        else
-          let i1 ← dyadic.Dyadic.exponent other.mid
-          let b3 ← ball.radius_fits self.rad i1
-          if b3
-          then
-            let b4 ← radius.Radius.is_zero self.rad
-            if b4
-            then ok true
-            else
-              let i2 ← radius.Radius.exponent self.rad
-              ball.radius_fits other.rad i2
-          else ok false
-      else ok false
-  if fits
+  let b ← ball.part_fits self.mid other.rad
+  if b
   then
-    let r ← round.product_cost self.mid other.mid precision
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let c ← cost.fixed
-      let c1 ← cost.plus val c
-      ok (core.result.Result.Ok c1)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
-        residual
+    let b1 ← ball.part_fits other.mid self.rad
+    if b1
+    then
+      let b2 ← ball.radii_fit self.rad other.rad
+      if b2
+      then
+        let r ← round.product_cost self.mid other.mid precision
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let c ← cost.fixed
+          let c1 ← cost.plus val c
+          ok (core.result.Result.Ok c1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
+            residual
+      else ok (core.result.Result.Err meter.Refusal.Range)
+    else ok (core.result.Result.Err meter.Refusal.Range)
   else ok (core.result.Result.Err meter.Refusal.Range)
 
 /-- [rezanova_numerics::round::product]: -/
@@ -2028,31 +1830,87 @@ def round.quotient_cost
     else
       let i ← round.quotient_shift m n precision
       let long ← m + i
-      if m != 0#u64
-      then
-        let i1 ← dyadic.MAX_BITS
-        if long > i1
-        then ok (core.result.Result.Err meter.Refusal.Range)
-        else
-          let i2 ← dyadic.Dyadic.exponent a
-          let i3 ← dyadic.Dyadic.exponent b
-          let i4 ← i2 - i3
-          let b2 ← round.in_range i4
-          if b2
-          then
-            let c ← cost.exact_division long n
-            let i5 ← precision + 3#u64
-            let c1 ← cost.rounding i5
-            let c2 ← cost.plus c c1
-            ok (core.result.Result.Ok c2)
-          else ok (core.result.Result.Err meter.Refusal.Range)
+      let i1 ← dyadic.MAX_BITS
+      if long > i1
+      then ok (core.result.Result.Err meter.Refusal.Range)
       else
-        let c ← cost.exact_division long n
-        let i1 ← precision + 3#u64
-        let c1 ← cost.rounding i1
-        let c2 ← cost.plus c c1
-        ok (core.result.Result.Ok c2)
+        let fits ←
+          if m = 0#u64
+          then ok true
+          else
+            do
+            let i2 ← dyadic.Dyadic.exponent a
+            let i3 ← dyadic.Dyadic.exponent b
+            let i4 ← i2 - i3
+            round.in_range i4
+        if fits
+        then
+          let c ← cost.exact_division long n
+          let i2 ← precision + 3#u64
+          let c1 ← cost.rounding i2
+          let c2 ← cost.plus c c1
+          ok (core.result.Result.Ok c2)
+        else ok (core.result.Result.Err meter.Refusal.Range)
   else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::quotient_radius_fits]: -/
+def ball.Ball.quotient_radius_fits
+  (self : ball.Ball) (other : ball.Ball) : Result Bool := do
+  let b ← radius.Radius.is_zero other.rad
+  let least ←
+    if b
+    then dyadic.Dyadic.exponent other.mid
+    else
+      do
+      let i ← dyadic.Dyadic.exponent other.mid
+      let i1 ← radius.Radius.exponent other.rad
+      ball.lower i i1
+  let i ← dyadic.Dyadic.top other.mid
+  let most ← i + 1#i64
+  let b1 ← round.in_range least
+  if b1
+  then
+    let b2 ← round.in_range most
+    if b2
+    then
+      let i1 ← -. least
+      let b3 ← ball.radius_fits self.rad i1
+      if b3
+      then
+        let i2 ← -. most
+        let b4 ← ball.radius_fits self.rad i2
+        if b4
+        then
+          let b5 ← dyadic.Dyadic.is_zero self.mid
+          if b5
+          then ok true
+          else
+            if b
+            then ok true
+            else
+              let i3 ← dyadic.Dyadic.exponent self.mid
+              let i4 ← dyadic.Dyadic.exponent other.mid
+              let quotient ← i3 - i4
+              let b6 ← round.in_range quotient
+              if b6
+              then
+                let i5 ← radius.Radius.exponent other.rad
+                let part ← i5 + quotient
+                let b7 ← round.in_range part
+                if b7
+                then
+                  let i6 ← part - least
+                  let b8 ← round.in_range i6
+                  if b8
+                  then let i7 ← part - most
+                       round.in_range i7
+                  else ok false
+                else ok false
+              else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
 
 /-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::div_cost]:
     Visibility: public -/
@@ -2068,96 +1926,20 @@ def ball.Ball.div_cost
     let b1 ← ball.exceeds bi i other.rad
     if b1
     then
-      let a ← dyadic.Dyadic.exponent self.mid
-      let b2 ← radius.Radius.is_zero other.rad
-      let least ←
-        if b2
-        then ok i
-        else do
-             let i1 ← radius.Radius.exponent other.rad
-             ball.lower i i1
-      let i1 ← dyadic.Dyadic.top other.mid
-      let most ← i1 + 1#i64
-      let b3 ← round.in_range least
-      if b3
+      let b2 ← ball.Ball.quotient_radius_fits self other
+      if b2
       then
-        let b4 ← round.in_range most
-        if b4
-        then
-          let i2 ← -. least
-          let b5 ← ball.radius_fits self.rad i2
-          if b5
-          then
-            let i3 ← -. most
-            let b6 ← ball.radius_fits self.rad i3
-            if b6
-            then
-              let b7 ← dyadic.Dyadic.is_zero self.mid
-              if b7
-              then
-                let r ← round.quotient_cost self.mid other.mid precision
-                let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-                match cf with
-                | core.ops.control_flow.ControlFlow.Continue val =>
-                  let c ← cost.fixed
-                  let c1 ← cost.plus val c
-                  ok (core.result.Result.Ok c1)
-                | core.ops.control_flow.ControlFlow.Break residual =>
-                  core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                    rezanova_bigint.cost.Cost (core.convert.FromSame
-                    meter.Refusal) residual
-              else
-                if b2
-                then
-                  let r ← round.quotient_cost self.mid other.mid precision
-                  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-                  match cf with
-                  | core.ops.control_flow.ControlFlow.Continue val =>
-                    let c ← cost.fixed
-                    let c1 ← cost.plus val c
-                    ok (core.result.Result.Ok c1)
-                  | core.ops.control_flow.ControlFlow.Break residual =>
-                    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                      rezanova_bigint.cost.Cost (core.convert.FromSame
-                      meter.Refusal) residual
-                else
-                  let quotient ← a - i
-                  let b8 ← round.in_range quotient
-                  if b8
-                  then
-                    let b9 ← ball.radius_fits other.rad quotient
-                    if b9
-                    then
-                      let i4 ← radius.Radius.exponent other.rad
-                      let part ← i4 + quotient
-                      let i5 ← part - least
-                      let b10 ← round.in_range i5
-                      if b10
-                      then
-                        let i6 ← part - most
-                        let b11 ← round.in_range i6
-                        if b11
-                        then
-                          let r ←
-                            round.quotient_cost self.mid other.mid precision
-                          let cf ←
-                            core.result.Result.Insts.CoreOpsTry.branch r
-                          match cf with
-                          | core.ops.control_flow.ControlFlow.Continue val =>
-                            let c ← cost.fixed
-                            let c1 ← cost.plus val c
-                            ok (core.result.Result.Ok c1)
-                          | core.ops.control_flow.ControlFlow.Break residual =>
-                            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                              rezanova_bigint.cost.Cost (core.convert.FromSame
-                              meter.Refusal) residual
-                        else ok (core.result.Result.Err meter.Refusal.Range)
-                      else ok (core.result.Result.Err meter.Refusal.Range)
-                    else ok (core.result.Result.Err meter.Refusal.Range)
-                  else ok (core.result.Result.Err meter.Refusal.Range)
-            else ok (core.result.Result.Err meter.Refusal.Range)
-          else ok (core.result.Result.Err meter.Refusal.Range)
-        else ok (core.result.Result.Err meter.Refusal.Range)
+        let r ← round.quotient_cost self.mid other.mid precision
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let c ← cost.fixed
+          let c1 ← cost.plus val c
+          ok (core.result.Result.Ok c1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
+            residual
       else ok (core.result.Result.Err meter.Refusal.Range)
     else ok (core.result.Result.Err meter.Refusal.ZeroDivisor)
   else ok (core.result.Result.Err meter.Refusal.Range)

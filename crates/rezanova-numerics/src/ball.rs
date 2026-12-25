@@ -51,7 +51,29 @@ fn exceeds(mant: &BigInt, exp: i64, rad: Radius) -> bool {
 
 /// Whether a radius is 0 or far enough from the limit, when its exponent moves by `shift`.
 fn radius_fits(rad: Radius, shift: i64) -> bool {
-    rad.is_zero() || in_range(rad.exponent() + shift)
+    if rad.is_zero() {
+        true
+    } else {
+        in_range(rad.exponent() + shift)
+    }
+}
+
+/// Whether the product of a number and a radius is 0 or far enough from the limit.
+fn part_fits(x: &Dyadic, rad: Radius) -> bool {
+    if x.is_zero() {
+        true
+    } else {
+        radius_fits(rad, x.exponent())
+    }
+}
+
+/// Whether the product of two radii is 0 or far enough from the limit.
+fn radii_fit(a: Radius, b: Radius) -> bool {
+    if a.is_zero() {
+        true
+    } else {
+        radius_fits(b, a.exponent())
+    }
 }
 
 /// The lower of two exponents.
@@ -223,7 +245,10 @@ impl Ball {
     /// # Errors
     /// `Range`: the precision, the length of the sum or an exponent.
     pub fn add_cost(&self, other: &Ball, precision: u64) -> Result<Cost, Refusal> {
-        if !radius_fits(self.rad, 0) || !radius_fits(other.rad, 0) {
+        if !radius_fits(self.rad, 0) {
+            return Err(Refusal::Range);
+        }
+        if !radius_fits(other.rad, 0) {
             return Err(Refusal::Range);
         }
         Ok(cost::plus(
@@ -257,10 +282,13 @@ impl Ball {
     /// # Errors
     /// `Range`: the precision, the length of the product or an exponent.
     pub fn mul_cost(&self, other: &Ball, precision: u64) -> Result<Cost, Refusal> {
-        let fits = (self.mid.is_zero() || radius_fits(other.rad, self.mid.exponent()))
-            && (other.mid.is_zero() || radius_fits(self.rad, other.mid.exponent()))
-            && (self.rad.is_zero() || radius_fits(other.rad, self.rad.exponent()));
-        if !fits {
+        if !part_fits(&self.mid, other.rad) {
+            return Err(Refusal::Range);
+        }
+        if !part_fits(&other.mid, self.rad) {
+            return Err(Refusal::Range);
+        }
+        if !radii_fit(self.rad, other.rad) {
             return Err(Refusal::Range);
         }
         Ok(cost::plus(
@@ -301,26 +329,8 @@ impl Ball {
         if !exceeds(other.mid.mantissa(), other.mid.exponent(), other.rad) {
             return Err(Refusal::ZeroDivisor);
         }
-        let (a, b) = (self.mid.exponent(), other.mid.exponent());
-        // |v| is at least 2^least and less than 2^most for every v in the divisor.
-        let least = if other.rad.is_zero() {
-            b
-        } else {
-            lower(b, other.rad.exponent())
-        };
-        let most = other.mid.top() + 1;
-        if !in_range(least) || !in_range(most) || !radius_fits(self.rad, -least) || !radius_fits(self.rad, -most) {
+        if !self.quotient_radius_fits(other) {
             return Err(Refusal::Range);
-        }
-        if !self.mid.is_zero() && !other.rad.is_zero() {
-            let quotient = a - b;
-            if !in_range(quotient) || !radius_fits(other.rad, quotient) {
-                return Err(Refusal::Range);
-            }
-            let part = other.rad.exponent() + quotient;
-            if !in_range(part - least) || !in_range(part - most) {
-                return Err(Refusal::Range);
-            }
         }
         Ok(cost::plus(
             round::quotient_cost(&self.mid, &other.mid, precision)?,
@@ -343,6 +353,47 @@ impl Ball {
         let ratio = radius::above(&self.mid).div_up(divisor);
         let spread = self.rad.add_up(ratio.mul_up(other.rad));
         Ok(around(&middle, spread.div_up(other.least_size()), precision))
+    }
+
+    /// Whether every step of the radius of `self / other` stays far enough from the limit; `other` does not contain 0.
+    fn quotient_radius_fits(&self, other: &Ball) -> bool {
+        // |v| is at least 2^least and less than 2^most for every v in the divisor.
+        let least = if other.rad.is_zero() {
+            other.mid.exponent()
+        } else {
+            lower(other.mid.exponent(), other.rad.exponent())
+        };
+        let most = other.mid.top() + 1;
+        if !in_range(least) {
+            return false;
+        }
+        if !in_range(most) {
+            return false;
+        }
+        if !radius_fits(self.rad, -least) {
+            return false;
+        }
+        if !radius_fits(self.rad, -most) {
+            return false;
+        }
+        if self.mid.is_zero() {
+            return true;
+        }
+        if other.rad.is_zero() {
+            return true;
+        }
+        let quotient = self.mid.exponent() - other.mid.exponent();
+        if !in_range(quotient) {
+            return false;
+        }
+        let part = other.rad.exponent() + quotient;
+        if !in_range(part) {
+            return false;
+        }
+        if !in_range(part - least) {
+            return false;
+        }
+        in_range(part - most)
     }
 
     /// |b| − s, rounded down to 30 bits, for the middle b and the radius s < |b|.
@@ -386,7 +437,10 @@ impl Ball {
     /// # Errors
     /// `Range`: a length or an exponent.
     pub fn compare_cost(&self, other: &Ball) -> Result<Cost, Refusal> {
-        if !radius_fits(self.rad, 0) || !radius_fits(other.rad, 0) {
+        if !radius_fits(self.rad, 0) {
+            return Err(Refusal::Range);
+        }
+        if !radius_fits(other.rad, 0) {
             return Err(Refusal::Range);
         }
         round::sum_cost(&self.mid, &other.mid, SHORT)

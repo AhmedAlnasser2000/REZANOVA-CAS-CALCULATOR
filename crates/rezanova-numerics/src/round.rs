@@ -109,37 +109,50 @@ fn is_far(top: i64, exp: i64, low: i64, precision: u64) -> bool {
     low <= if exp <= decides { exp } else { decides }
 }
 
+/// Whether a number is 0 or far enough from the limit.
+fn is_central(x: &Dyadic) -> bool {
+    if x.is_zero() { true } else { in_range(x.top()) }
+}
+
 /// The length in bits of [`sum`], at most; 0 when both numbers are 0.
 ///
 /// # Errors
 /// `Range` when the sum would be too long, or an exponent is too near the limit.
 pub(crate) fn sum_bits(a: &Dyadic, b: &Dyadic, precision: u64) -> Result<u64, Refusal> {
-    if (!a.is_zero() && !in_range(a.top())) || (!b.is_zero() && !in_range(b.top())) {
+    if !is_central(a) {
         return Err(Refusal::Range);
     }
-    if a.is_zero() {
-        return Ok(b.mantissa().bit_len());
+    if !is_central(b) {
+        return Err(Refusal::Range);
     }
-    if b.is_zero() {
-        return Ok(a.mantissa().bit_len());
-    }
-    let (high, low) = if a.top() >= b.top() { (a, b) } else { (b, a) };
-    let bits = high.mantissa().bit_len();
-    let span = if is_far(high.top(), high.exponent(), low.top(), precision) {
-        if bits >= precision + 2 { bits + 2 } else { precision + 4 }
+    let span = if a.is_zero() {
+        b.mantissa().bit_len()
+    } else if b.is_zero() {
+        a.mantissa().bit_len()
+    } else if a.top() >= b.top() {
+        span(a, b, precision)
     } else {
-        // The two tops are close here, so the difference is small.
-        let bottom = if high.exponent() <= low.exponent() {
-            high.exponent()
-        } else {
-            low.exponent()
-        };
-        (high.top() - bottom) as u64 + 1
+        span(b, a, precision)
     };
     if span > MAX_BITS {
         return Err(Refusal::Range);
     }
     Ok(span)
+}
+
+/// The length of the sum of two numbers that are not 0; `high` has the higher top, or the same.
+fn span(high: &Dyadic, low: &Dyadic, precision: u64) -> u64 {
+    if is_far(high.top(), high.exponent(), low.top(), precision) {
+        let bits = high.mantissa().bit_len();
+        return if bits >= precision + 2 { bits + 2 } else { precision + 4 };
+    }
+    let bottom = if high.exponent() <= low.exponent() {
+        high.exponent()
+    } else {
+        low.exponent()
+    };
+    // The two tops are close here, so the difference is small.
+    (high.top() - bottom) as u64 + 1
 }
 
 /// `a − b` or `a + b`, or a number that rounds like it to `precision` bits, in every way. The caller has checked
@@ -153,26 +166,34 @@ pub(crate) fn sum(a: &Dyadic, b: &Dyadic, minus: bool, precision: u64) -> Exact 
     }
     if a.top() >= b.top() {
         if is_far(a.top(), a.exponent(), b.top(), precision) {
-            return with_tail(a, false, (b.signum() > 0) != minus, precision);
+            with_tail(a, false, (b.signum() > 0) != minus, precision)
+        } else {
+            aligned(a, b, minus)
         }
     } else if is_far(b.top(), b.exponent(), a.top(), precision) {
-        return with_tail(b, minus, a.signum() > 0, precision);
+        with_tail(b, minus, a.signum() > 0, precision)
+    } else {
+        aligned(a, b, minus)
     }
+}
+
+/// `a − b` or `a + b`, exactly.
+fn aligned(a: &Dyadic, b: &Dyadic, minus: bool) -> Exact {
     if a.exponent() == b.exponent() {
         Exact {
             mant: signed_sum(a.mantissa(), b.mantissa(), minus),
             exp: a.exponent(),
         }
     } else if a.exponent() > b.exponent() {
-        let aligned = a.mantissa().shl((a.exponent() - b.exponent()) as u64);
+        let long = a.mantissa().shl((a.exponent() - b.exponent()) as u64);
         Exact {
-            mant: signed_sum(&aligned, b.mantissa(), minus),
+            mant: signed_sum(&long, b.mantissa(), minus),
             exp: b.exponent(),
         }
     } else {
-        let aligned = b.mantissa().shl((b.exponent() - a.exponent()) as u64);
+        let long = b.mantissa().shl((b.exponent() - a.exponent()) as u64);
         Exact {
-            mant: signed_sum(a.mantissa(), &aligned, minus),
+            mant: signed_sum(a.mantissa(), &long, minus),
             exp: a.exponent(),
         }
     }
@@ -266,7 +287,16 @@ pub(crate) fn product_cost(a: &Dyadic, b: &Dyadic, precision: u64) -> Result<Cos
         return Err(Refusal::Range);
     }
     let (m, n) = (a.mantissa().bit_len(), b.mantissa().bit_len());
-    if m != 0 && n != 0 && (m + n > MAX_BITS || !in_range(a.exponent() + b.exponent())) {
+    if m + n > MAX_BITS {
+        return Err(Refusal::Range);
+    }
+    // The exponent of 0 is 0, so a product with it is always in range.
+    let fits = if m == 0 || n == 0 {
+        true
+    } else {
+        in_range(a.exponent() + b.exponent())
+    };
+    if !fits {
         return Err(Refusal::Range);
     }
     Ok(cost::plus(cost::product(m, n), cost::rounding(m + n)))
@@ -285,7 +315,15 @@ pub(crate) fn quotient_cost(a: &Dyadic, b: &Dyadic, precision: u64) -> Result<Co
         return Err(Refusal::ZeroDivisor);
     }
     let long = m + quotient_shift(m, n, precision);
-    if m != 0 && (long > MAX_BITS || !in_range(a.exponent() - b.exponent())) {
+    if long > MAX_BITS {
+        return Err(Refusal::Range);
+    }
+    let fits = if m == 0 {
+        true
+    } else {
+        in_range(a.exponent() - b.exponent())
+    };
+    if !fits {
         return Err(Refusal::Range);
     }
     Ok(cost::plus(cost::exact_division(long, n), cost::rounding(precision + 3)))
@@ -296,7 +334,10 @@ pub(crate) fn quotient_cost(a: &Dyadic, b: &Dyadic, precision: u64) -> Result<Co
 /// # Errors
 /// `Range`: the precision or the exponent.
 pub(crate) fn round_cost(x: &Dyadic, precision: u64) -> Result<Cost, Refusal> {
-    if !is_precision(precision) || (!x.is_zero() && !in_range(x.top())) {
+    if !is_precision(precision) {
+        return Err(Refusal::Range);
+    }
+    if !is_central(x) {
         return Err(Refusal::Range);
     }
     Ok(cost::plus(cost::fixed(), cost::rounding(x.mantissa().bit_len())))

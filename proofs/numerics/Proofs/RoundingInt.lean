@@ -284,4 +284,111 @@ theorem same_rounding {w : Way} {p : ℕ} {a : ℤ} (ha : 2^p ≤ a ∨ a + 1 �
     have := tail_pos (a := -a-1) (by omega) (flip h) (flip h') hr.neg
     simpa using this.neg
 
+/-- The rounding never lies between two such neighbours itself. -/
+private theorem not_between_pos {w : Way} {p : ℕ} {a : ℤ} (ha : 2^p ≤ a) {q r : ℚ} {e : ℤ}
+    (h : (a:ℚ) * 2^e < q ∧ q < (a + 1) * 2^e) (hr : IsRnd w p q r) : ¬ ((a:ℚ) * 2^e < r ∧ r < (a + 1) * 2^e) := by
+  have a1 : 0 < a := lt_of_lt_of_le (by positivity) ha
+  have he := two_pos e
+  have a0 : (0:ℚ) < a := by exact_mod_cast a1
+  have q0 : 0 < q := lt_trans (by positivity) h.1
+  have hb : p < bits a := by
+    by_contra hc
+    have := bits_le.mp (not_lt.mp hc)
+    have := Int.ofNat_lt.mpr this
+    rw [Int.natAbs_of_nonneg a1.le] at this; push_cast at this
+    omega
+  obtain ⟨s, hs⟩ : ∃ s, bits a = p + s := ⟨bits a - p, by omega⟩
+  rcases hr with ⟨h0, _⟩ | ⟨_, n, hr, _⟩
+  · exact absurd h0 q0.ne'
+  · rintro ⟨h1, h2⟩
+    have e1 : r = ((n * 2^s : ℤ) : ℚ) * 2^e := by
+      rw [hr, top_between a1 h, show e + (bits a : ℤ) - p = s + e by omega, zpow_add₀ (by norm_num), zpow_natCast]
+      push_cast; ring
+    rw [e1] at h1 h2
+    have h1 := lt_of_mul_lt_mul_right h1 he.le
+    have h2 := lt_of_mul_lt_mul_right h2 he.le
+    have h1 : a < n * 2^s := by exact_mod_cast h1
+    have h2 : n * 2^s < a + 1 := by exact_mod_cast h2
+    omega
+
+theorem not_between {w : Way} {p : ℕ} {a : ℤ} (ha : 2^p ≤ a ∨ a + 1 ≤ -2^p) {q r : ℚ} {e : ℤ}
+    (h : (a:ℚ) * 2^e < q ∧ q < (a + 1) * 2^e) (hr : IsRnd w p q r) : ¬ ((a:ℚ) * 2^e < r ∧ r < (a + 1) * 2^e) := by
+  rcases ha with ha | ha
+  · exact not_between_pos ha h hr
+  · rintro ⟨h1, h2⟩
+    refine not_between_pos (a := -a-1) (by omega) (q := -q) (r := -r) (e := e) ⟨?_, ?_⟩ hr.neg ⟨?_, ?_⟩ <;> push_cast <;> linarith [h.1, h.2]
+
+/-- x stands for q at p bits: they are equal, or both lie strictly between the same two neighbours with more than p bits. -/
+def StandsFor (p : ℕ) (x q : ℚ) : Prop :=
+  x = q ∨ ∃ a e : ℤ, (2^p ≤ a ∨ a + 1 ≤ -2^p) ∧ ((a:ℚ) * 2^e < x ∧ x < (a + 1) * 2^e) ∧ ((a:ℚ) * 2^e < q ∧ q < (a + 1) * 2^e)
+
+namespace StandsFor
+variable {w : Way} {p : ℕ} {x q r : ℚ}
+
+theorem rnd (h : StandsFor p x q) (hr : IsRnd w p x r) : IsRnd w p q r := by
+  rcases h with rfl | ⟨a, e, ha, hx, hq⟩
+  · exact hr
+  · exact same_rounding ha hx hq hr
+
+/-- If nothing is lost, x is q itself. -/
+theorem exact (h : StandsFor p x q) (hr : IsRnd w p x r) (he : r = x) : r = q := by
+  rcases h with rfl | ⟨a, e, ha, hx, _⟩
+  · exact he
+  · exact absurd (he ▸ hx) (not_between ha hx hr)
+
+/-- If something is lost, it is lost for q too. -/
+theorem inexact (h : StandsFor p x q) (hr : IsRnd w p x r) (he : r ≠ x) : r ≠ q := by
+  rcases h with rfl | ⟨a, e, ha, hx, hq⟩
+  · exact he
+  · rintro rfl; exact not_between ha hx hr hq
+
+/-- Both have the same sign. -/
+theorem sign (h : StandsFor p x q) : (0 < x ↔ 0 < q) ∧ (x < 0 ↔ q < 0) := by
+  rcases h with rfl | ⟨a, e, ha, hx, hq⟩
+  · exact ⟨Iff.rfl, Iff.rfl⟩
+  · have he := two_pos e
+    have hp : (0:ℤ) < 2^p := by positivity
+    rcases ha with ha | ha
+    · have : (0:ℚ) < a := by exact_mod_cast lt_of_lt_of_le hp ha
+      have : 0 < (a:ℚ) * 2^e := by positivity
+      constructor <;> constructor <;> intro _ <;> linarith [hx.1, hq.1]
+    · have : (a:ℚ) + 1 < 0 := by have : a + 1 < 0 := by omega
+                                 exact_mod_cast this
+      have := mul_neg_of_neg_of_pos this he
+      constructor <;> constructor <;> intro _ <;> linarith [hx.2, hq.2]
+
+/-- Both have the same top. -/
+theorem top (h : StandsFor p x q) : Rounding.top x = Rounding.top q := by
+  rcases h with rfl | ⟨a, e, ha, hx, hq⟩
+  · rfl
+  · have hp : (0:ℤ) < 2^p := by positivity
+    rcases ha with ha | ha
+    · rw [top_between (by omega) hx, top_between (by omega) hq]
+    · have flip : ∀ {y : ℚ}, (a:ℚ) * 2^e < y ∧ y < (a + 1) * 2^e → ((-a-1 : ℤ) : ℚ) * 2^e < -y ∧ -y < (((-a-1 : ℤ) : ℚ) + 1) * 2^e := by
+        rintro y ⟨h1, h2⟩; push_cast; exact ⟨by linarith, by linarith⟩
+      rw [← top_neg x, ← top_neg q, top_between (a := -a-1) (by omega) (flip hx), top_between (a := -a-1) (by omega) (flip hq)]
+
+theorem neg (h : StandsFor p x q) : StandsFor p (-x) (-q) := by
+  rcases h with rfl | ⟨a, e, ha, hx, hq⟩
+  · exact Or.inl rfl
+  · refine Or.inr ⟨-a-1, e, by omega, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> push_cast <;> linarith [hx.1, hx.2, hq.1, hq.2]
+
+/-- A tail: with M of more than p + 1 bits, 2·M ± 1 stands for every number less than 1 above or below M. -/
+theorem of_tail {M : ℤ} (hM : 2^(p+1) ≤ M ∨ M ≤ -2^(p+1)) {e : ℤ} {d : ℚ} (hd : 0 < |d| ∧ |d| < 2^e) :
+    StandsFor p (((2 * M + (if 0 < d then 1 else -1) : ℤ) : ℚ) * 2^(e-1)) ((M:ℚ) * 2^e + d) := by
+  have he := two_pos e
+  have hp : (1:ℤ) ≤ 2^p := one_le_pow₀ (by norm_num)
+  have half : (2:ℚ)^(e-1) = 2^e / 2 := by rw [zpow_sub_one₀ (by norm_num)]; ring
+  have hM' : 2 * 2^p ≤ M ∨ M ≤ -(2 * 2^p) := by rw [pow_succ] at hM; omega
+  by_cases h : 0 < d
+  · rw [ite_eq_left h, half]
+    rw [abs_of_pos h] at hd
+    refine Or.inr ⟨M, e, by omega, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> push_cast <;> linarith [hd.1, hd.2]
+  · have h' : d < 0 := lt_of_le_of_ne (not_lt.mp h) (fun h0 => by rw [h0, abs_zero] at hd; exact absurd hd.1 (lt_irrefl _))
+    rw [ite_eq_right h, half]
+    rw [abs_of_neg h'] at hd
+    refine Or.inr ⟨M - 1, e, by omega, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> push_cast <;> linarith [hd.1, hd.2]
+
+end StandsFor
+
 end Rounding
