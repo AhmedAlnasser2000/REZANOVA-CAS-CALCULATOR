@@ -128,5 +128,9 @@ fn cost_of_the_standard_functions() {
     assert_eq!(cost::from_radix(100, 16), cost(7, 7));
     assert_eq!(cost::from_radix(100, 36), cost(100, 10));
     assert_eq!(cost::from_radix(u64::MAX, 3).work, u64::MAX, "saturates");
+    assert_eq!(cost::from_radix(1 << 62, 16).work, 1 << 58, "saturates");
+    // A base that the functions refuse gets a figure all the same.
+    assert_eq!(cost::to_radix(&a, 0).words, cost::to_radix(&a, 2).words);
+    assert_eq!(cost::from_radix(5, u32::MAX).words, 1);
     assert_eq!((cost::random(0), cost::random(65)), (cost(1, 1), cost(2, 2)));
 }

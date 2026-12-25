@@ -76,3 +76,15 @@ The 133 tests of the published version pass on the new code, and no public name 
 ## The proofs
 
 The translation half of `tools/proofs-check.mjs` was run on part B: every translation equals the stored one, so the proofs hold as they are. Lean itself runs in GitHub's `proofs` check.
+
+## Deliberate mistakes
+
+| Round | Planted | Noticed |
+|---|---|---|
+| First version | 58 | 57, one of them by running for ever; the last one changes no result (two equal numbers give 0 on either way) |
+| Sums rewritten | 28 | 28 |
+| After the independent review | 21, one of them in WebAssembly | 21, after one more test case |
+
+## Against JavaScript
+
+311,947 checks in the plain WebAssembly build and 312,252 in the SIMD build, 87,500 of them new.

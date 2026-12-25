@@ -74,7 +74,7 @@ fn write(mag: &[Limb], radix: u32, names: &[u8; 36]) -> String {
 fn read(digits: &[u8], radix: u32) -> Vec<Limb> {
     if radix.is_power_of_two() {
         let per = radix.trailing_zeros();
-        let mut mag = Vec::with_capacity(digits.len() * per as usize / LIMB_BITS as usize + 1);
+        let mut mag = Vec::with_capacity(digits.len() / (LIMB_BITS / per) as usize + 1);
         let (mut limb, mut filled) = (0 as Limb, 0);
         for &d in digits.iter().rev() {
             limb |= Limb::from(d) << filled;

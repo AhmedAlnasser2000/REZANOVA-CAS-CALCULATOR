@@ -99,7 +99,7 @@ pub fn pow(base: &BigInt, e: u64) -> Cost {
     }
 }
 
-/// `a · 2^k` or `⌊a / 2^k⌋`.
+/// `a · 2^k` or `⌊a / 2^k⌋`. For `a.low_bits(k)` with a negative `a`, take `shift(&BigInt::ONE, k)`: its result has `k` bits.
 pub fn shift(a: &BigInt, k: u64) -> Cost {
     let n = words(a).saturating_add(k / 64);
     Cost {
@@ -175,7 +175,8 @@ pub fn bitwise(a: &BigInt, b: &BigInt) -> Cost {
     add(a, b)
 }
 
-/// `a ± b · 2^k` in the memory of `a`; also setting bit `k`, with `b = 1`.
+/// `a ± b · 2^k` in the memory of `a`; also setting bit `k`, with `b = 1`. The number may keep twice as much memory after it
+/// has grown, until `shrink_to_fit`.
 pub fn add_shl(a: &BigInt, b: &BigInt, k: u64) -> Cost {
     let n = words(a).max(words(b).saturating_add(k / 64).saturating_add(1));
     Cost {

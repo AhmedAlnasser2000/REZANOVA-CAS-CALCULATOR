@@ -4,8 +4,9 @@
 //! Calculating in the memory of a number that is owned (BIGINT9 part B): compound assignment, owned operands of `+`, `-`
 //! and the sign, sums shifted by any number of bits, and sums and products of many numbers.
 //!
-//! A number that grows in place keeps the room its vector has got, so that a long sum seldom asks for memory. It never
-//! gives room back by itself.
+//! `+=`, `-=`, `add_shl`, `sub_shl` and the sign work in the number's own memory; the other compound assignments make a
+//! new number and are there for convenience. A number never gives memory back by itself, so a sum that became shorter can
+//! be extended again without asking for more.
 
 use alloc::vec::Vec;
 use core::iter::{Product, Sum};
@@ -94,13 +95,19 @@ impl BigInt {
             self.settle(negative);
             return;
         }
+        // Growing by exactly what is needed: the copy costs no more than the sum itself.
         if mag.len() < b.len() {
+            if mag.capacity() < b.len() {
+                // One more for a carry.
+                mag.reserve_exact(b.len() + 1 - mag.len());
+            }
             mag.resize(b.len(), 0);
         }
         if *neg == other_neg {
             // Longer than before, so it stays long and has no zero on top.
             let carry = nat::add::add_in_place(mag, b);
             if carry != 0 {
+                mag.reserve_exact(1);
                 mag.push(carry);
             }
         } else {
@@ -128,7 +135,8 @@ impl BigInt {
             "the result of a shifted sum does not fit in memory"
         );
         let (digits, part) = (digits as usize, (bits % u64::from(LIMB_BITS)) as u32);
-        // Room for the digits of the term and for what its shift moves over the top.
+        // Room for the digits of the term and for what its shift moves over the top. It may grow to twice what is needed,
+        // because the term can be much shorter than the number, and copying every time would cost more than the sum.
         let room = digits + b.len() + 1;
         if let Repr::Small(v) = self.0 {
             let (own, len) = u64_digits(magnitude(v));
@@ -317,5 +325,102 @@ impl Product<BigInt> for BigInt {
 impl<'a> Product<&'a BigInt> for BigInt {
     fn product<I: Iterator<Item = &'a BigInt>>(iter: I) -> BigInt {
         iter.cloned().product()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec;
+
+    /// Where the digits are, and how many fit there.
+    fn memory(x: &BigInt) -> (*const crate::limb::Limb, usize) {
+        match &x.0 {
+            Repr::Small(_) => (core::ptr::null(), 0),
+            Repr::Large { mag, .. } => (mag.as_ptr(), mag.capacity()),
+        }
+    }
+
+    #[test]
+    fn sums_stay_in_the_number_s_own_memory() {
+        let (long, short) = (BigInt::ONE.shl(1_000), BigInt::ONE.shl(200));
+        let mut x = long.clone();
+        let before = memory(&x);
+        x += &short;
+        x -= &long;
+        x += &(&long - &BigInt::ONE);
+        x.add_shl(&short, 300);
+        x.sub_shl(&short, 700);
+        x = (x - &short) - &short;
+        x = -x;
+        x = &short + x;
+        x = &short - x;
+        assert_eq!(memory(&x), before);
+    }
+
+    #[test]
+    fn two_owned_numbers_use_the_memory_of_the_longer_one() {
+        let (long, short) = (BigInt::ONE.shl(1_000), BigInt::ONE.shl(200));
+        for swap in [false, true] {
+            for minus in [false, true] {
+                let (x, y) = (long.clone(), short.clone());
+                let before = memory(&x);
+                let z = match (swap, minus) {
+                    (false, false) => x + y,
+                    (true, false) => y + x,
+                    (false, true) => x - y,
+                    (true, true) => y - x,
+                };
+                assert_eq!(memory(&z), before);
+            }
+        }
+    }
+
+    /// The cost model counts on it: one digit more than the longer operand, never twice as many.
+    #[test]
+    fn a_sum_takes_no_more_memory_than_it_needs() {
+        let ones = &BigInt::ONE.shl(6_400) - &BigInt::ONE;
+        let digits = 6_400 / LIMB_BITS as usize;
+        assert_eq!(memory(&(ones.clone() + &BigInt::ONE)).1, digits + 1);
+        for shorter in [100, 5_000] {
+            assert_eq!(memory(&(BigInt::ONE.shl(shorter) + &ones)).1, digits + 1);
+        }
+    }
+
+    #[test]
+    fn shrinking_gives_memory_back() {
+        let mut x = BigInt::ONE.shl(1_000);
+        x -= &(&BigInt::ONE.shl(1_000) - &BigInt::ONE.shl(200));
+        assert!(memory(&x).1 > 1_000 / LIMB_BITS as usize);
+        x.shrink_to_fit();
+        assert_eq!(memory(&x).1, 200 / LIMB_BITS as usize + 1);
+    }
+
+    #[test]
+    fn a_product_stops_at_the_first_zero() {
+        let factors = [2, 0].into_iter().map(BigInt::from);
+        let more = core::iter::once_with(|| unreachable!("asked for a factor after 0"));
+        assert_eq!(factors.chain(more).product::<BigInt>(), BigInt::ZERO);
+    }
+
+    /// Place `i` holds the product of 2ⁱ factors, or nothing: the binary digits of how many there are.
+    #[test]
+    fn a_product_is_taken_in_a_balanced_tree() {
+        let mut tree = Tree::default();
+        for n in 1..=100_u32 {
+            tree.push(BigInt::from(2));
+            for (i, place) in tree.0.iter().enumerate() {
+                let want = (n >> i & 1 == 1).then(|| BigInt::ONE.shl(1 << i));
+                assert_eq!(*place, want, "place {i} of {n} factors");
+            }
+        }
+        let places = vec![None, None, Some(4), None, None, Some(32), Some(64)];
+        assert_eq!(
+            tree.0,
+            places
+                .into_iter()
+                .map(|p| p.map(|k| BigInt::ONE.shl(k)))
+                .collect::<Vec<_>>()
+        );
     }
 }

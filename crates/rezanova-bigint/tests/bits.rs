@@ -130,6 +130,12 @@ fn a_negative_shift_panics() {
     let _ = BigInt::ONE << -1;
 }
 
+#[test]
+#[should_panic(expected = "a shift by a negative number")]
+fn a_negative_shift_to_the_right_panics() {
+    let _ = BigInt::from(100) >> -1;
+}
+
 /// Writes down what a value tells a hasher.
 #[derive(Default)]
 struct Told(Vec<u64>);

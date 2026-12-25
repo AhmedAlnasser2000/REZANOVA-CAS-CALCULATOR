@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! The standard functions of BIGINT9 part B, operations 43 to 53.
+//! The standard functions of BIGINT9 part B, operations 43 to 54.
 
 use std::hash::{Hash, Hasher};
 
@@ -162,6 +162,22 @@ pub fn run(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
             let mut told = Told::default();
             a.hash(&mut told);
             told.0
+        }
+        // One function alone, for shifts so long that some of them must stop the module.
+        (54, [U64(which), Int(a), Int(b), U64(k)]) => {
+            let mut x = a.clone();
+            match which {
+                0 => x.add_shl(b, *k),
+                1 => x.sub_shl(b, *k),
+                2 => x.set_bit(*k, true),
+                3 => x.set_bit(*k, false),
+                4 => x = a.low_bits(*k),
+                5 => x = BigInt::from(a.bit(*k)),
+                6 => x <<= *k,
+                7 => x >>= *k,
+                _ => return Err(Status::BadInput),
+            }
+            vec![Int(x)]
         }
         _ => return Err(Status::BadInput),
     })

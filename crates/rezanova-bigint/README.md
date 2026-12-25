@@ -10,8 +10,8 @@ computer algebra system, published on its own.
 
 - **Arithmetic:** `+`, `-`, `*`, `/` and `%` on `BigInt`, with truncating, floor and Euclidean division, exact
   division, powers and shifts. Values that fit an `i64` are stored inline, without allocating.
-- **In place:** `+=` and its relatives, and `add_shl` and `sub_shl` for `x += y · 2^k`, use the memory a number
-  already has, and so do `+` and `-` on operands given by value. `Sum`, and `Product` in a balanced tree.
+- **In place:** `+=`, `-=`, and `add_shl` and `sub_shl` for `x += y · 2^k`, use the memory a number already has, and
+  so do `+` and `-` on operands given by value. `Sum`, and `Product` in a balanced tree.
 - **Bits:** `&`, `|`, `^` and `!` as on endless two's complement, like JavaScript's BigInt; single bits, the lowest
   `k` bits, and the 64 highest bits.
 - **Conversions:** from and to every integer type, and bytes in both orders, plain or in two's complement.

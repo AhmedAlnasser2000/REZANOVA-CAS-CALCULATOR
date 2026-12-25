@@ -674,11 +674,35 @@ for (const k of FAR) {
       expect('far-shr-round', [a, k, d], r(call(37, I(a), U(k), U(d))), [q, 1n]));
   }
 }
-// A left shift that cannot fit stops the module instead of answering wrongly. These calls come last: they end with a trap.
+// The standard functions with the same shifts, where the answer is short.
+const far = (which, a, b, k) => call(54, U(which), I(a), I(b), U(k));
 for (const k of FAR) {
+  for (const a of [0n, 1n, -1n, 100n, (1n << 63n), -(1n << 64n), (1n << 200n) - 1n, -((1n << 200n) + 1n)]) {
+    expect('far-add-nothing', [a, k], r(far(0, a, 0n, k)), [a]);
+    expect('far-sub-nothing', [a, k], r(far(1, a, 0n, k)), [a]);
+    expect('far-bit', [a, k], r(far(5, a, 0n, k)), [a < 0n ? 1n : 0n]);
+    expect('far-bit-as-it-is', [a, k], r(far(a < 0n ? 2 : 3, a, 0n, k)), [a]);
+    expect('far-shr-operator', [a, k], r(far(7, a, 0n, k)), [a < 0n ? -1n : 0n]);
+    if (a >= 0n) expect('far-low-bits', [a, k], r(far(4, a, 0n, k)), [a]);
+  }
+}
+// A result that cannot fit stops the module instead of answering wrongly. These calls come last: they end with a trap.
+function stops(name, input, run) {
   let got = 'stopped';
-  try { got = `a number of ${bitLen(call(19, I(1n), U(k)).values[0])} bits`; } catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e; }
-  expect('far-shl', [k], got, 'stopped');
+  try { got = `a number of ${bitLen(run().values[0])} bits`; } catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e; }
+  expect(name, input, got, 'stopped');
+}
+for (const k of FAR) {
+  stops('far-shl', [k], () => call(19, I(1n), U(k)));
+  for (const a of [5n, -5n, 1n << 100n, -(1n << 100n)]) {
+    for (const b of [1n, -(1n << 90n)]) {
+      stops('far-add-shl', [a, b, k], () => far(0, a, b, k));
+      stops('far-sub-shl', [a, b, k], () => far(1, a, b, k));
+    }
+    stops('far-set-bit', [a, k], () => far(a < 0n ? 3 : 2, a, 0n, k));
+    stops('far-shl-operator', [a, k], () => far(6, a, 0n, k));
+    if (a < 0n) stops('far-low-bits', [a, k], () => far(4, a, 0n, k));
+  }
 }
 
 if (failed > 0) {

@@ -14,6 +14,7 @@ impl BigInt {
     /// A number from 0 to 2^`bits` − 1, each equally likely when `next` gives 64 random bits each time.
     ///
     /// It takes ⌈`bits` / 64⌉ words, the lowest first, and drops the highest bits of the last one.
+    /// A number too long for memory ends the program, like any other.
     ///
     /// ```
     /// use rezanova_bigint::BigInt;
@@ -37,7 +38,8 @@ impl BigInt {
     /// is below 1.
     ///
     /// It draws [`random_bits`](Self::random_bits) with as many bits as `bound` − 1 has, and draws again while the number is
-    /// not below `bound`. More than half of the draws succeed, and every one when `bound` is a power of two.
+    /// not below `bound`. More than half of the draws succeed, and every one when `bound` is a power of two. A source
+    /// that is stuck on one word may never give a number below `bound`; then this never returns.
     ///
     /// ```
     /// use rezanova_bigint::BigInt;

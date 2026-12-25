@@ -7,39 +7,32 @@
 use alloc::vec::Vec;
 use core::ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Not, Shl, ShlAssign, Shr, ShrAssign};
 
-use crate::limb::{LIMB_BITS, Limb, to_u64};
+use crate::limb::{LIMB_BITS, Limb, add_carry, sub_borrow, to_u64};
 use crate::nat;
 use crate::repr::BigInt;
 
-/// `x` as its sign and the digits `m` with `x = m` or, for a negative number, `x = −m − 1`: then its two's complement is
-/// `m` with every bit the other way round.
-fn turned(x: &BigInt) -> (bool, Vec<Limb>) {
-    let (negative, mag) = x.parts();
-    if negative {
-        (true, nat::add::sub(mag.slice(), &[1]))
-    } else {
-        (false, mag.slice().to_vec())
-    }
-}
-
-/// Runs `op` on every pair of digits of the two's complements.
+/// Runs `op` on every pair of digits of the two's complements. The two's complement of −m is m − 1 with every bit the other
+/// way round, and a negative result is turned back the same way, both digit by digit.
 fn by_digits(a: &BigInt, b: &BigInt, op: fn(Limb, Limb) -> Limb) -> BigInt {
-    let ((a_neg, x), (b_neg, y)) = (turned(a), turned(b));
+    let ((a_neg, x), (b_neg, y)) = (a.parts(), b.parts());
+    let (x, y) = (x.slice(), y.slice());
     let mask = |negative: bool| if negative { Limb::MAX } else { 0 };
     let (a_mask, b_mask) = (mask(a_neg), mask(b_neg));
     // The digits that go on for ever give the result's sign.
     let result = op(a_mask, b_mask);
-    let mut out = Vec::with_capacity(x.len().max(y.len()) + 1);
-    for i in 0..x.len().max(y.len()) {
-        let u = if i < x.len() { x[i] } else { 0 } ^ a_mask;
-        let v = if i < y.len() { y[i] } else { 0 } ^ b_mask;
-        out.push(op(u, v) ^ result);
-    }
     let negative = result != 0;
-    if negative {
-        out.push(0);
-        nat::add::add_in_place(&mut out, &[1]);
+    let (mut a_borrow, mut b_borrow, mut carry) = (Limb::from(a_neg), Limb::from(b_neg), Limb::from(negative));
+    let n = x.len().max(y.len());
+    let mut out = Vec::with_capacity(n + 1);
+    for i in 0..n {
+        let (u, v);
+        (u, a_borrow) = sub_borrow(if i < x.len() { x[i] } else { 0 }, 0, a_borrow);
+        (v, b_borrow) = sub_borrow(if i < y.len() { y[i] } else { 0 }, 0, b_borrow);
+        let digit;
+        (digit, carry) = add_carry(op(u ^ a_mask, v ^ b_mask) ^ result, 0, carry);
+        out.push(digit);
     }
+    out.push(carry);
     BigInt::from_parts(negative, out)
 }
 
@@ -112,7 +105,7 @@ impl Not for BigInt {
 macro_rules! shifts {
     ($($t:ty)*) => { $(
         /// # Panics
-        /// For a negative count, or when the result is too long for memory to hold.
+        /// For a negative count, or when the result is too long for memory to hold. Where the allocator itself refuses, the program aborts instead.
         impl Shl<$t> for &BigInt {
             type Output = BigInt;
             fn shl(self, bits: $t) -> BigInt {
@@ -185,7 +178,7 @@ impl BigInt {
     /// ```
     ///
     /// # Panics
-    /// When the result is too long for memory to hold.
+    /// When the result is too long for memory to hold. Where the allocator itself refuses, the program aborts instead.
     pub fn set_bit(&mut self, k: u64, on: bool) {
         if self.bit(k) != on {
             if on {
@@ -204,7 +197,8 @@ impl BigInt {
     /// ```
     ///
     /// # Panics
-    /// For a negative number, when 2ᵏ is too long for memory to hold.
+    /// For a negative number, when 2ᵏ is too long for memory to hold. Where the allocator itself refuses, the program aborts instead. A short negative
+    /// number has a long result here: `k` bits.
     pub fn low_bits(&self, k: u64) -> BigInt {
         let (negative, mag) = self.parts();
         let d = mag.slice();
