@@ -94,7 +94,7 @@ structure Places (K : Kind H F) (tm : sum.Terms T) (p : ℕ) (low unit : I64) : 
   lowEq : low.val = lowOf (range tm) (K.at tm) p
   unitEq : unit.val = unitOf (range tm) (K.at tm)
   lowIn : -2^62 + 2^29 + 2^10 ≤ low.val ∧ low.val + (p + 2 * bits ((range tm).card : ℤ) + 2 : ℕ) ≤ 2^62 - 2^29 - 2^10
-  unitIn : -2^62 ≤ unit.val ∧ unit.val ≤ 2^62
+  unitIn : -2^62 + 2^29 ≤ unit.val ∧ unit.val ≤ 2^62 - 2^29
 
 theorem range_card {K : Kind H F} {tm : sum.Terms T} (h : K.Ready tm) : (range tm).card ≤ 2^26 := by
   unfold range; rw [Nat.card_Ico]; exact h.most
@@ -148,7 +148,7 @@ theorem take_spec {W : Type} {I : window.Window W} {longest cap : ℕ} (L : Law 
     cases hE : (range tm).sup fun i => (K.at tm i).spread with
     | bot => rw [hE, le_bot_iff] at h1; rw [h1]; exact bot_le
     | coe e => rw [hE] at h1; refine h1.trans (WithBot.coe_le_coe.mpr ?_); rw [WithBot.unbotD_coe]; push_cast; omega
-  step with (spread_spec K hx hy hp.unitIn hspread) as ⟨u, hu, bu⟩
+  step with (spread_spec K hx hy ⟨by have := hp.unitIn; omega, by have := hp.unitIn; omega⟩ hspread) as ⟨u, hu, bu⟩
   have hsm := hs.small
   have hJ26 : J.card * (3 * 2^35) ≤ 2^26 * (3 * 2^35) := Nat.mul_le_mul_right _ (by omega)
   step as ⟨v, hv⟩
