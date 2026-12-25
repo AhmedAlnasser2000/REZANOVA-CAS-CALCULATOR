@@ -116,7 +116,7 @@ Dyadics.chargeFirst | Dyadics.refused_before_work | Classical.choice, Quot.sound
 Dyadics.value | Dyadics.one_answer | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, Eq
 Costs.Is | Dyadics.one_charge | nothing | Costs.Is
 Bigint.Facts | Bigint.facts_consistent | Classical.choice, Quot.sound, propext | always
-Dyadics.ops | Dyadics.ops | Quot.sound, numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg, numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add, numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul, numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub, numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc, numerics.rezanova_bigint.ops.BigInt.shl, numerics.rezanova_bigint.ops.BigInt.shr_floor, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq, numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from, numerics.rezanova_bigint.repr.BigInt.ONE, numerics.rezanova_bigint.repr.BigInt.ZERO, numerics.rezanova_bigint.repr.BigInt.bit_len, numerics.rezanova_bigint.repr.BigInt.is_odd, numerics.rezanova_bigint.repr.BigInt.is_zero, numerics.rezanova_bigint.repr.BigInt.signum, numerics.rezanova_bigint.repr.BigInt.to_i64, numerics.rezanova_bigint.repr.BigInt.trailing_zeros, propext | names
+Dyadics.ops | Dyadics.ops | Quot.sound, numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg, numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add, numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul, numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub, numerics.rezanova_bigint.arith.BigInt.top_bits, numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc, numerics.rezanova_bigint.ops.BigInt.shl, numerics.rezanova_bigint.ops.BigInt.shr_floor, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq, numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from, numerics.rezanova_bigint.repr.BigInt.ONE, numerics.rezanova_bigint.repr.BigInt.ZERO, numerics.rezanova_bigint.repr.BigInt.bit_len, numerics.rezanova_bigint.repr.BigInt.is_odd, numerics.rezanova_bigint.repr.BigInt.is_zero, numerics.rezanova_bigint.repr.BigInt.signum, numerics.rezanova_bigint.repr.BigInt.trailing_zeros, propext | names
 meters.rezanova_bigint.cost.Unmetered.Insts.Rezanova_bigintCostMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext | always
 meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext | always
 meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext | always
@@ -131,7 +131,7 @@ integer32.integers.copy | BigInt32.clone_fact | Classical.choice, Quot.sound, pr
 integer32.integers.is_zero | BigInt32.is_zero_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.is_odd | BigInt32.is_odd_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.signum | BigInt32.signum_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
-integer32.integers.to_i64 | BigInt32.to_i64_fact | Quot.sound, propext | BigInt32.Fine
+integer32.integers.top_bits | BigInt32.top_bits_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.bit_len | BigInt32.bit_len_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.trailing_zeros | BigInt32.trailing_zeros_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.equal | BigInt32.eq_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
@@ -149,7 +149,7 @@ integer64.integers.copy | BigInt64.clone_fact | Classical.choice, Quot.sound, pr
 integer64.integers.is_zero | BigInt64.is_zero_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.is_odd | BigInt64.is_odd_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.signum | BigInt64.signum_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
-integer64.integers.to_i64 | BigInt64.to_i64_fact | Quot.sound, propext | BigInt64.Fine
+integer64.integers.top_bits | BigInt64.top_bits_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.bit_len | BigInt64.bit_len_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.trailing_zeros | BigInt64.trailing_zeros_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.equal | BigInt64.eq_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine

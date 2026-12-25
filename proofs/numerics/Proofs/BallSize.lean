@@ -42,12 +42,12 @@ theorem sized_sum {b : ball.Ball} (hb : Fine H b) {d : dyadic.Dyadic} (hd : Good
     (cb : Central (num H b.mid)) (cd : Central (num H d)) (hs : SumFits (num H b.mid) (num H d) 30) (minus : Bool) (up : Bool) :
     (do
       let e ← round.sum b.mid d minus ball.SHORT
-      let (r, _) ← radius.size e.mant e.exp w
+      let (r, _) ← radius.size e.mant e.exp up
       ok r) ⦃ r => Radii.Stored r ∧ IsRnd (Radii.side up) 30 |value H b.mid + sgn minus * Radii.val b.rad| (Radii.val r) ∧
         Radii.Between (-2^62 + 2^28) (2^62 - 2^28) r ⦄ := by
   obtain ⟨x, hx, hr⟩ := of_spec (sum_ready H hb.1 hd cb cd short_precise (by rw [short_val]; exact hs) minus)
   rw [short_val, hv] at hr
-  obtain ⟨⟨r, e⟩, hr', h⟩ := of_spec (size_ready H hr (by norm_num) w)
+  obtain ⟨⟨r, e⟩, hr', h⟩ := of_spec (size_ready H hr (by norm_num) up)
   rw [hx, bind_ok, hr', bind_ok]
   exact (WP.spec_ok _).mpr h
 
