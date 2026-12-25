@@ -9,8 +9,8 @@
 //! 2. a perfect-square check, since Selfridge's search below never ends for a square;
 //! 3. a base-2 strong probable-prime test;
 //! 4. Selfridge's method A*: the first D in 5, −7, 9, −11, … with (D/n) = −1, P = 1 and Q = (1 − D)/4, except
-//!    that Q = −1 becomes P = Q = 5. |D| runs up to max(2^10, 3·bits(n)²). A symbol of 0 from |D| = 1031 up, or a Q of
-//!    2^10 or more sharing a factor with n, shows n composite;
+//!    that Q = −1 becomes P = Q = 5. |D| runs up to max(2^10, 3·bits(n)²). A symbol of 0 from |D| = 1031 up shows n
+//!    composite;
 //! 5. to 7. the Lucas part (`big/lucas.rs`): the strong Lucas test, V_{n+1} ≡ 2Q and Euler's criterion on Q.
 //!
 //! No composite is known to pass; a pass is reported as [`ProbableTest::Bpsw2021`], never as proved.
@@ -42,7 +42,7 @@ use crate::word::small_primes::{self, TRIAL_PRIMES};
 /// The number of odd primes below 2^10.
 const ODD_PRIME_COUNT: usize = small_primes::count_below(1 << 10);
 
-/// Trial division covers every prime below this, so only from here up can (D/n) be 0 or Q share a factor with n.
+/// Trial division covers every prime below this, so only from here up can (D/n) be 0.
 /// It is also the least bound of Selfridge's search.
 const TRIAL_LIMIT: i64 = 1 << 10;
 
@@ -52,7 +52,7 @@ const FALLBACK_BASES: [u64; 11] = [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
 /// Is `n` prime? `Probable(Bpsw2021)` for every prime, or `Composite` with a witness:
 /// - `Small` for every n below 2 (negatives included) and every even n above 2;
 /// - `Factor(p)` for the smallest prime factor p < n when it is below 2^10, ⌊√n⌋ for a perfect square, or a gcd of
-///   n with |D| or Q met in Selfridge's search;
+///   n with a |D| met in Selfridge's search;
 /// - `Base(2)` when the base-2 strong test fails;
 /// - `Lucas` when only the Lucas part fails.
 ///
@@ -190,8 +190,8 @@ pub(crate) enum Selfridge {
 /// with P = 1 and Q = (1 − D)/4, except that D = 5 (Q = −1) gives P = Q = 5.
 ///
 /// A symbol of 0 at |D| ≥ 2^10 gives gcd(|D|, n), which is proper when |D| < n, as for every n [`is_prime`] sends
-/// here; below 2^10 the search passes over it, as the word test does, and trial division has left no such n. A Q of
-/// 2^10 or more is checked against n. Each Jacobi symbol and gcd is charged before it is taken.
+/// here; below 2^10 the search passes over it, as the word test does, and trial division has left no such n. Each
+/// Jacobi symbol and gcd is charged before it is taken.
 pub(crate) fn selfridge(n: &BigInt, limit: i64, m: &mut dyn Meter) -> Result<Selfridge, Stop> {
     // At most limit/2 candidates.
     for (i, size) in (5..=limit).step_by(2).enumerate() {
@@ -199,12 +199,12 @@ pub(crate) fn selfridge(n: &BigInt, limit: i64, m: &mut dyn Meter) -> Result<Sel
         let big_d = BigInt::from(d);
         m.charge(jacobi_cost(&big_d, n))?;
         match jacobi(&big_d, n) {
+            // gcd(Q, n) = 1 needs no check. Q is 5 (for D = 5) or (1 − D)/4, so a prime r dividing Q and the odd n
+            // is at most 5 or |Q| < |D|. Below 2^10 trial division has excluded it; from 2^10 up, |D'| = r was tried
+            // before D, where (D'/n) = 0 returned a factor.
             Some(-1) => {
                 let (p, q) = if d == 5 { (5, 5) } else { (1, (1 - d) / 4) };
-                return Ok(match shared_with_q(q, n, m)? {
-                    Some(factor) => Selfridge::Factor(factor),
-                    None => Selfridge::Params(p, q),
-                });
+                return Ok(Selfridge::Params(p, q));
             }
             Some(0) if size >= TRIAL_LIMIT => {
                 let size = BigInt::from(size);
@@ -215,18 +215,6 @@ pub(crate) fn selfridge(n: &BigInt, limit: i64, m: &mut dyn Meter) -> Result<Sel
         }
     }
     Ok(Selfridge::Exhausted)
-}
-
-/// gcd(Q, n) if it is above 1. Below 2^10 in size, Q has no factor trial division has not excluded, and nothing is
-/// run or charged.
-fn shared_with_q(q: i64, n: &BigInt, m: &mut dyn Meter) -> Result<Option<BigInt>, Stop> {
-    if q.unsigned_abs() < TRIAL_LIMIT.unsigned_abs() {
-        return Ok(None);
-    }
-    let q = BigInt::from(q);
-    m.charge(gcd_cost(&q, n))?;
-    let g = q.gcd(n);
-    Ok((g > BigInt::ONE).then_some(g))
 }
 
 #[cfg(test)]
@@ -298,33 +286,6 @@ mod tests {
             words_left: u64::MAX,
         };
         assert_eq!(selfridge(&n, d_limit(&n), &mut budget), Err(Stop::Work));
-    }
-
-    /// A Q of 1024 or more is checked against n. No search result can reach a shared factor (a prime r dividing Q and
-    /// n is at most |Q| < |D|, so |D| = r was tried first and gave a symbol of 0), so the check is called directly.
-    #[test]
-    fn a_large_q_is_checked_against_n() {
-        // 1031·(2^128 + 51).
-        let n = &prime() * &BigInt::from(1031);
-        for q in [2062i64, -2062] {
-            let mut meter = Counting::default();
-            assert_eq!(shared_with_q(q, &n, &mut meter), Ok(Some(BigInt::from(1031))));
-            assert_eq!(meter.work, gcd_cost(&BigInt::from(q), &n).work);
-            let mut budget = Budget {
-                work_left: meter.work - 1,
-                words_left: u64::MAX,
-            };
-            assert_eq!(shared_with_q(q, &n, &mut budget), Err(Stop::Work));
-        }
-        // Coprime: charged, and nothing found. Below 1024, trial division has answered: no charge.
-        let mut meter = Counting::default();
-        assert_eq!(shared_with_q(1024, &n, &mut meter), Ok(None));
-        assert_eq!(meter.work, gcd_cost(&BigInt::from(1024), &n).work);
-        for q in [1023, -1023, 5] {
-            let mut meter = Counting::default();
-            assert_eq!(shared_with_q(q, &n, &mut meter), Ok(None));
-            assert_eq!((meter.work, meter.words), (0, 0));
-        }
     }
 
     #[test]
