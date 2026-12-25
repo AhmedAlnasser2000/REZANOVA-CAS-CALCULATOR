@@ -1,4 +1,4 @@
-# BIGINT11: modular products that stay in their form, and division (plan, final draft)
+# BIGINT11: modular products that stay in their form, and division (plan, approved)
 
 ## Attribution
 
@@ -14,7 +14,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-**Status: a draft. Nothing is approved for building.** Requests: `requests.md`. Sources: `sources.md`. Draft 1 was reviewed by Fable 5.2 (`fable-review.md`) and, for part A, by the primes session; draft 2 by Gemini (`gemini-review-check.md`); the Equation, Graphing, Integration, numerics and primes sessions have answered (`requests.md`).
+**Status: approved by the owner on 2026-12-25; part A is built first.** Requests: `requests.md`. Sources: `sources.md`. Draft 1 was reviewed by Fable 5.2 (`fable-review.md`) and, for part A, by the primes session; draft 2 by Gemini (`gemini-review-check.md`); the Equation, Graphing, Integration, numerics and primes sessions have answered (`requests.md`).
 
 ## 1. What and why
 
@@ -29,7 +29,8 @@
 | Both parts, two pull requests, A first | owner, 2026-12-25 |
 | **The simple version first:** numbers stay in the form, with the product code that the crate has. Digits of 29 or 30 bits, a reduction apart from the product, and a square of its own are not in this gate. After it, the time that the browser spends here is measured; a gate of its own follows only if that is worth it | owner, 2026-12-25 |
 | **A mix-up of two moduli is always refused,** in every build. If the primes session notices the cost, back to the owner | owner, 2026-12-25 |
-| The limits in §6, and the version number at the end | **open: the owner, with this plan** |
+| The plan with its limits in §6 | owner, 2026-12-25 |
+| The version number at the end | open: the owner |
 
 ## 3. Part A: the interface
 
@@ -118,7 +119,7 @@ Lengths are in bits. "Not slower" means within 3%, the noise of the measurement,
 
 ## 8. Steps
 
-1. The owner approves the plan.
+1. The owner approves the plan. (Done.)
 2. Part A: tests, code, checks, reviews, pull request.
 3. Part B: the new form to numerics, tests, code, checks, reviews, pull request.
 4. The version number and publishing, with the owner.

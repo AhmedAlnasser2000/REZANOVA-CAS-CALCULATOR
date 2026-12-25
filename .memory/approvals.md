@@ -297,3 +297,13 @@
   source: chat-2026-12-24-bigint-session
   canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint9/bigint9-plan.md
   notes: Given on the condition that the plan had gone to Gemini, which it had. The fractions are Gemini's suggestion; the final plan with them was not sent to him again.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: The BIGINT11 plan is approved. Part A, modular products that stay in Montgomery form, is built first; part B, division, follows. Each part is a pull request of its own, opened only on the owner's word.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/bigint11-plan.md
+  notes: Given after the reviews by Fable 5.2 and Gemini and the answers of all five other sessions. Earlier the same day the owner chose the simple version (today's product code) and that a mix-up of two moduli is always refused.
