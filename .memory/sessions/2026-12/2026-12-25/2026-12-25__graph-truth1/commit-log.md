@@ -22,4 +22,5 @@ Authored in the user's name with Claude as co-author. Branch `claude/graph-truth
 
 - `da4281524`: T1, points and labels, with the owner's four answers and the notation of proved numbers.
 - `dc099a8c0`: T2, 3D numbers, light and changeable controls, after the owner's word ("Yes commit").
-- T3, axis numbers, the switch in the toolbar and nothing that interferes: the commit that carries this line, after the owner's word ("once T3 is done please open a PR"). Pushed with T1 and T2 as one pull request.
+- T3, axis numbers, the switch in the toolbar and nothing that interferes: the commit that carries this line, after the owner's word ("once T3 is done please open a PR"). Pushed with T1 and T2 as pull request #179, merged by the owner on 2026-12-25 (`d5dc18f5c`).
+- After the merge: the corpus's second pin, on `claude/graph-corpus-pin1` from `main`.
