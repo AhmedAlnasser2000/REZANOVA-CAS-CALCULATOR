@@ -72,3 +72,7 @@ What is left is the code of the sums in place itself, about 1,500 bytes, and abo
 ## Compatible with the published 0.1.0
 
 The 133 tests of the published version pass on the new code, and no public name is gone. The new number is 0.1.1.
+
+## The proofs
+
+The translation half of `tools/proofs-check.mjs` was run on part B: every translation equals the stored one, so the proofs hold as they are. Lean itself runs in GitHub's `proofs` check.
