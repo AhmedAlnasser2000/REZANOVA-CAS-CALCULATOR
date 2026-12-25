@@ -35,7 +35,7 @@ pub struct Dyadic {
 }
 
 /// m·2^e in the shortest form. The caller has checked the range.
-fn shortest(mant: BigInt, exp: i64) -> Dyadic {
+pub(crate) fn shortest(mant: BigInt, exp: i64) -> Dyadic {
     match mant.trailing_zeros() {
         None => Dyadic::ZERO,
         Some(0) => Dyadic { exp, mant },
@@ -47,7 +47,7 @@ fn shortest(mant: BigInt, exp: i64) -> Dyadic {
 }
 
 /// `a − b` or `a + b`.
-fn signed_sum(a: &BigInt, b: &BigInt, minus: bool) -> BigInt {
+pub(crate) fn signed_sum(a: &BigInt, b: &BigInt, minus: bool) -> BigInt {
     if minus { a - b } else { a + b }
 }
 
@@ -118,7 +118,7 @@ impl Dyadic {
     }
 
     /// The position just above the highest bit: the absolute value is below 2^top and at least half of it.
-    fn top(&self) -> i64 {
+    pub(crate) fn top(&self) -> i64 {
         self.exp + self.mant.bit_len() as i64
     }
 

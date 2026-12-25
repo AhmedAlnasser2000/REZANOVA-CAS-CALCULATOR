@@ -5235,6 +5235,18 @@
   - **3D is part of E0** (owner, 2026-12-24).
   - **Changes a contract:** a label shows six digits instead of the ladder's 16 by default.
   - **Recorded in:** `docs/architecture/graphing/graphing-look.md` (new), the roadmap, the outcome ladder, the current state, the journal and E0's dossier (`look-report.md`).
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS N2, before its plan (owner, in plan mode on 2026-12-24).
+  - **Rounded numbers without an error bound:** "Yes, separate type". Integration's L² step uses them. Not chosen: only balls; later than N2.
+  - **Dividing by a ball that contains 0:** "An error". Not chosen: a "no information" ball; both.
+  - **Square roots:** "Move to N6". Neither Graphing nor Integration needs them in N2, and bigint's faster square root (BIGINT7) comes before N6.
+  - **An outside review (Gemini) before anything of N2 is built** ("dont forget the handoff"), then a second plan for the owner's approval. Meanwhile step B2's proofs about bigint's digits go on.
+  - **Follows from it, proposed in the draft:** no "no information" ball in N2, because nothing there would produce one.
+  - **Recorded in:** the roadmap's rows N2 and N6, `docs/architecture/numerics/n2-spec.md` (draft), the dossier `.memory/sessions/2026-12/2026-12-24/2026-12-24__numerics-n2/`.
+- 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS N2, the plan and the specification approved (owner, in plan mode on 2026-12-24).
+  - **Two pull requests:** "Two". First single operations of balls and rounded numbers, then long sums and bounds of log₂. The owner is asked before each.
+  - **The middle of a ball always has the shortest form,** as N1's numbers: "Keep it". Not chosen: a looser form, 7 to 22% faster for single products, with a second kind of number.
+  - **From the reviews of Graphing and Integration:** lists read in place with a step, `None` for the logarithm of an exact 0, all partial sums for L².
+  - **Recorded in:** `docs/architecture/numerics/n2-spec.md`, the N2 dossier (`reviews.md`, `gemini-review-check.md`), the journal and the current state.
 
 - 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] BIGINT9 is next, and three decisions shape it (owner, in a dialog).
   - **Short cuts for trivial numbers are its part A** ("Part A of BIGINT9"). They were not on the gate's list. Counting showed that 64 to 95% of the engines' gcds have 0 or 1 as one number. The dialog said "82 to 95%", which holds for typed problems only; the gains it quoted are right.

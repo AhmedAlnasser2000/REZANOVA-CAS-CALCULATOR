@@ -1,0 +1,53 @@
+# Verification summary: NUMERICS N2, part 1
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- attribution_basis: live
+
+Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing loads the crate yet, so nothing changes in the app.
+
+## Built
+
+- **`Ball`,** a middle and a 30-bit radius: + − × ÷, −x, x·2^k, from a fraction or two end points, rounding, sign, comparison, "contains", size from below and above.
+- **`Rounded`,** without a bound: + − × ÷, fractions, x·2^k, comparison, nearest integer, ⌊log₂⌋.
+- **`Radius`,** 30 bits rounded up. One rounding function serves all of it.
+- Each operation has a twin that only gives its cost, checks its range first, and charges once before the work.
+
+## Proved
+
+`node tools/proofs-check.mjs`: 162 theorems from a clean start.
+- **All 87 public functions** of the crate do what their reference says, for every valid input and every meter that answers.
+- **The exact value is always inside:** for all real numbers in the operands' balls, for + − × ÷, rounding and end points.
+- **The answers are right and not evasive:** the sign is decided whenever all numbers in the ball share one.
+- **Not too wide:** a radius is at most 1 + 2^−20 times the bound without rounding it. A single rounding is right to half a unit.
+- **Step B2 so far,** with 64-bit and 32-bit digits: adding and subtracting digit lists, and `to_i64`. The basic division is the next step of B2 and not in this part.
+- **Still assumed** (`proofs/numerics/ASSUMPTIONS.md`): bigint's sum, difference, negative, product and division on `BigInt`; that memory does not run out; and `&` on a reference.
+
+## Found by the proofs
+
+`Ball::mul_pow2` could push a radius past the exponent limit (as an exact number it drops up to 29 zeros). No test had found it. Fixed, with a test and 390 golden cases, of which 74 fail with the old rule.
+
+## Tested
+
+- `node tools/run-rust-core.mjs` for the two crates: format; clippy for 64-bit digits, 32-bit digits, wasm32 and wasm32 with SIMD; the tests at both digit sizes. All pass.
+- **6,998 golden cases** with answers and costs from a separate Python program, 5,432 of them for N2: they match natively at both digit sizes and in both WebAssembly builds.
+- **53 mistakes planted in the Rust,** one at a time (`planted-in-proofs.txt`): the proofs caught all 53. With nothing planted every proof passes. The crate's code has not changed since.
+- **15 mistakes planted in the check itself** (`--faults`, three of them new): all 15 are caught, in 25 minutes beside other work.
+
+## Speed in Chrome
+
+`speed-chrome.md`. The target for one product of balls, at most 1.5 times the bare product from 1,000 bits, is met from 1,500 bits and **missed at 1,000 bits by 3 to 7%**. With bigint's `top_bits` (BIGINT9 part B) it is 1.46 to 1.47 there in a trial. N1's missed target was measured again with BIGINT9 part A: met at 53 bits, at the limit at 128 bits in the plain build.
+
+## Not checked
+
+- The other crates' suites were not run here: this branch does not change them. The pull request's CI runs what it selects.
+- On `main`, `e2e-linux` fails since #169 in Equation's `new-equation-large.spec.ts`. Nothing of this branch is in it.

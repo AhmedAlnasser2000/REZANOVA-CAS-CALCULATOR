@@ -248,6 +248,22 @@ theorem signum_fact {x : Big} (h : Fine x) : ∃ s, integer64.integers.signum x 
   · refine ⟨1#i32, ?_, by rw [Int.sign_eq_one_of_pos h']; rfl⟩
     simp [h'.ne', not_lt.mpr h'.le]
 
+theorem to_i64_fact {x : Big} (h : Fine x) : ∃ r, integer64.integers.to_i64 x = ok r ∧
+    match r with
+    | none => ¬ (-2^63 ≤ val x ∧ val x < 2^63)
+    | some k => k.val = val x := by
+  unfold integer64.integers.to_i64 rezanova_bigint.repr.BigInt.to_i64 rezanova_bigint.repr.BigInt.small
+  cases x with
+  | Small v => exact ⟨some v, rfl, rfl⟩
+  | Large neg mag =>
+    refine ⟨none, rfl, ?_⟩
+    obtain ⟨-, -, -, h4⟩ := h
+    cases neg
+    · have h4 : 2^63 ≤ num mag.val := h4
+      show ¬ (-2^63 ≤ (num mag.val : ℤ) ∧ (num mag.val : ℤ) < 2^63); omega
+    · have h4 : 2^63 < num mag.val := h4
+      show ¬ (-2^63 ≤ -(num mag.val : ℤ) ∧ -(num mag.val : ℤ) < 2^63); omega
+
 theorem bit_len_fact {x : Big} (h : Fine x) : ∃ n, integer64.integers.bit_len x = ok n ∧ n.val = bits (val x) := by
   apply of_spec
   unfold integer64.integers.bit_len rezanova_bigint.repr.BigInt.bit_len
@@ -710,6 +726,7 @@ noncomputable def ops : Ops where
   is_zero := integer64.integers.is_zero
   is_odd := integer64.integers.is_odd
   signum := integer64.integers.signum
+  to_i64 := integer64.integers.to_i64
   bit_len := integer64.integers.bit_len
   trailing_zeros := integer64.integers.trailing_zeros
   eq := integer64.integers.equal
@@ -734,6 +751,7 @@ noncomputable def known : Known ops where
   is_zero := is_zero_fact
   is_odd := is_odd_fact
   signum := signum_fact
+  to_i64 := to_i64_fact
   bit_len := bit_len_fact
   trailing_zeros := trailing_zeros_fact
   eq := eq_fact

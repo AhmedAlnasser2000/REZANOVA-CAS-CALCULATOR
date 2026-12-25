@@ -12,6 +12,12 @@ import Proofs.Sum
 import Proofs.Product
 import Proofs.Compare
 import Proofs.FromRatio
+import Proofs.Rounded
+import Proofs.BallOps
+import Proofs.BallDiv
+import Proofs.BallBasics
+import Proofs.BallWidth
+import Proofs.ReferenceExamples
 
 -- The crate `rezanova-numerics`: every public function.
 #proved numerics.cost.words_of_bits by Meter.words_of_bits_spec
@@ -53,6 +59,93 @@ import Proofs.FromRatio
 -- Written by `#[derive(…)]`: copying a number, and `==`.
 #proved numerics.dyadic.Dyadic.Insts.CoreCloneClone.clone by Dyadics.clone_spec
 #proved numerics.dyadic.Dyadic.Insts.CoreCmpPartialEqDyadic.eq by Dyadics.eq_spec
+
+-- Error bounds of 30 bits, gate N2.
+#proved numerics.radius.Radius.not_below by Radii.not_below_spec
+#proved numerics.radius.Radius.mantissa by Balls.radius_parts
+#proved numerics.radius.Radius.exponent by Balls.radius_parts
+#proved numerics.radius.Radius.is_zero by Balls.radius_is_zero_spec
+#proved numerics.radius.Radius.to_dyadic by Radii.to_dyadic_spec
+#proved numerics.radius.Radius.compare by Radii.compare_spec
+#proved numerics.radius.Radius.Insts.CoreCmpPartialEqRadius.eq by Balls.radius_eq_spec
+#proved numerics.radius.Radius.Insts.CoreCloneClone.clone by Balls.radius_clone
+
+-- Rounded numbers, gate N2.
+#proved numerics.rounded.Rounded.ZERO by Dyadics.rounded_zero_spec
+#proved numerics.rounded.Rounded.impl.value by Balls.rounded_value
+#proved numerics.rounded.Rounded.new_cost by Dyadics.rounded_new_cost_spec
+#proved numerics.rounded.Rounded.new by Dyadics.rounded_new_spec
+#proved numerics.rounded.Rounded.from_ratio_cost by Dyadics.rounded_from_ratio_cost_spec
+#proved numerics.rounded.Rounded.from_ratio by Dyadics.rounded_from_ratio_spec
+#proved numerics.rounded.Rounded.add_cost by Dyadics.rounded_add_cost_spec
+#proved numerics.rounded.Rounded.add by Dyadics.rounded_add_spec
+#proved numerics.rounded.Rounded.sub by Dyadics.rounded_sub_spec
+#proved numerics.rounded.Rounded.mul_cost by Dyadics.rounded_mul_cost_spec
+#proved numerics.rounded.Rounded.mul by Dyadics.rounded_mul_spec
+#proved numerics.rounded.Rounded.div_cost by Dyadics.rounded_div_cost_spec
+#proved numerics.rounded.Rounded.div by Dyadics.rounded_div_spec
+#proved numerics.rounded.Rounded.mul_pow2_cost by Dyadics.rounded_mul_pow2_cost_spec
+#proved numerics.rounded.Rounded.mul_pow2 by Dyadics.rounded_mul_pow2_spec
+#proved numerics.rounded.Rounded.compare_cost by Dyadics.rounded_compare_cost_spec
+#proved numerics.rounded.Rounded.compare by Dyadics.rounded_compare_spec
+#proved numerics.rounded.Rounded.nearest_integer_cost by Dyadics.nearest_integer_cost_spec
+#proved numerics.rounded.Rounded.nearest_integer by Dyadics.nearest_integer_spec
+#proved numerics.rounded.Rounded.floor_log2_abs by Dyadics.rounded_floor_log2_abs_spec
+#proved numerics.rounded.Rounded.Insts.CoreCloneClone.clone by Balls.rounded_clone
+#proved numerics.rounded.Rounded.Insts.CoreCmpPartialEqRounded.eq by Balls.rounded_eq_spec
+
+-- Balls, gate N2: the program gives the ball of the reference.
+#proved numerics.ball.Ball.ZERO by Balls.zero_ball_spec
+#proved numerics.ball.Ball.new by Balls.new_spec
+#proved numerics.ball.Ball.exact by Balls.exact_ball_spec
+#proved numerics.ball.Ball.impl.mid by Balls.ball_parts
+#proved numerics.ball.Ball.impl.rad by Balls.ball_parts
+#proved numerics.ball.Ball.is_exact by Balls.is_exact_spec
+#proved numerics.ball.Ball.from_ratio_cost by Balls.from_ratio_cost_spec
+#proved numerics.ball.Ball.from_ratio by Balls.from_ratio_spec
+#proved numerics.ball.Ball.from_ends_cost by Balls.ends_cost_spec
+#proved numerics.ball.Ball.from_ends by Balls.from_ends_spec
+#proved numerics.ball.Ball.round_cost by Balls.round_cost_spec
+#proved numerics.ball.Ball.round by Balls.round_ball_spec
+#proved numerics.ball.Ball.neg_cost by Balls.neg_cost_spec
+#proved numerics.ball.Ball.neg by Balls.neg_spec
+#proved numerics.ball.Ball.mul_pow2_cost by Balls.mul_pow2_cost_spec
+#proved numerics.ball.Ball.mul_pow2 by Balls.mul_pow2_spec
+#proved numerics.ball.Ball.add_cost by Balls.add_cost_spec
+#proved numerics.ball.Ball.add by Balls.add_spec
+#proved numerics.ball.Ball.sub by Balls.sub_spec
+#proved numerics.ball.Ball.mul_cost by Balls.mul_cost_spec
+#proved numerics.ball.Ball.mul by Balls.mul_spec
+#proved numerics.ball.Ball.div_cost by Balls.div_cost_spec
+#proved numerics.ball.Ball.div by Balls.div_spec
+#proved numerics.ball.Ball.sign by Balls.sign_spec
+#proved numerics.ball.Ball.contains_cost by Balls.contains_cost_spec
+#proved numerics.ball.Ball.contains by Balls.contains_spec
+#proved numerics.ball.Ball.compare_cost by Balls.compare_cost_spec
+#proved numerics.ball.Ball.compare by Balls.compare_ball_spec
+#proved numerics.ball.Ball.size_cost by Balls.size_cost_spec
+#proved numerics.ball.Ball.size_below by Balls.size_below_spec
+#proved numerics.ball.Ball.size_above by Balls.size_above_spec
+#proved numerics.ball.Ball.Insts.CoreCloneClone.clone by Balls.ball_clone
+#proved numerics.ball.Ball.Insts.CoreCmpPartialEqBall.eq by Balls.ball_eq_spec
+
+-- What the references promise, for all real numbers in the balls: the exact value is always inside, the answers are right,
+-- the sign is decided whenever it can be, and the radius is at most 1 + 2^−20 times what it must be.
+#proved Exact.addDisc by Exact.add_inside
+#proved Exact.subDisc by Exact.sub_inside
+#proved Exact.mulDisc by Exact.mul_inside
+#proved Exact.divDisc by Exact.div_inside
+#proved Exact.endsDisc by Exact.ends_inside
+#proved Exact.around by Exact.round_inside
+#proved Exact.signOf by Exact.sign_right
+#proved Exact.signOf by Exact.sign_complete
+#proved Exact.compareOf by Exact.compare_right
+#proved Exact.sizeAbove by Exact.size_right
+#proved Exact.addDisc by Exact.sum_width
+#proved Exact.mulDisc by Exact.mul_width
+#proved Exact.divDisc by Exact.div_width
+#proved Exact.rnd by Exact.near_accurate
+#proved Balls.disc by Balls.one_ball
 
 -- About all operations together: the charge comes before the work, whatever the work is; one value is one answer and
 -- one charge; and the facts assumed about bigint do not contradict each other.

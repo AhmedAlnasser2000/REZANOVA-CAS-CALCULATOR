@@ -212,8 +212,12 @@ function replaceOnce(text, from, to) {
 const METER = 'rezanova-bigint/src/cost.rs';
 const COST = 'rezanova-numerics/src/cost.rs';
 const DYADIC = 'rezanova-numerics/src/dyadic.rs';
+const ROUND = 'rezanova-numerics/src/round.rs';
+const RADIUS = 'rezanova-numerics/src/radius.rs';
+const BALL = 'rezanova-numerics/src/ball.rs';
 const MUL = 'rezanova-bigint/src/nat/mul.rs';
 const OPS = 'rezanova-bigint/src/ops.rs';
+const ADD = 'rezanova-bigint/src/nat/add.rs';
 const inProof = (name) => (from, to) => (file, text) => (file === `Proofs/${name}.lean` ? replaceOnce(text, from, to) : text);
 const inMeter = inProof('Meter');
 /** Each promise of the check, broken on purpose: the options that break it, and what the check must then say. */
@@ -222,8 +226,13 @@ const FAULTS = [
   ['a budget refuses its last unit', () => ({ crates: crateCopy(METER, 'self.work_left.checked_sub(cost.work)', 'self.work_left.checked_sub(cost.work.saturating_add(1))'), retranslate: true }), /Lean refuses a proof: error: Proofs\/(?:Bigint)?Meter/u],
   ['a digit equal to 1 is skipped in a product', () => ({ crates: crateCopy(MUL, 'if m == 0 {\n            continue;', 'if m <= 1 {\n            continue;'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Mul/u],
   ['a shift of a negative BigInt rounds the wrong way for one length', () => ({ crates: crateCopy(OPS, 'if neg && nat::shift::low_bits_nonzero(mag.slice(), bits) {', 'if neg && bits != 77 && nat::shift::low_bits_nonzero(mag.slice(), bits) {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/BigInt/u],
+  ['a difference loses the borrow into its 100th digit', () => ({ crates: crateCopy(ADD, 'out.push(d);\n        borrow = br;', 'out.push(d);\n        borrow = if i == 98 { 0 } else { br };'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sub/u],
   // No test can see this one: the answers and the charges stay the same.
   ['the work comes before the charge', () => ({ crates: crateCopy(DYADIC, 'budget.charge(self.add_cost(other)?)?;\n        Ok(self.combine(other, false))', 'let cost = self.add_cost(other)?;\n        let sum = self.combine(other, false);\n        budget.charge(cost)?;\n        Ok(sum)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sum/u],
+  ['a tie is not rounded to even', () => ({ crates: crateCopy(ROUND, 'Some(1) => &half - &BigInt::ONE,', 'Some(1) => up,'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Round\.lean/u],
+  // One divisor in 2^29: random tests do not meet it.
+  ['a radius forgets the remainder for one divisor', () => ({ crates: crateCopy(RADIUS, 'if quotient * den == num {', 'if quotient * den == num || den == 987_654_321 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Radius\.lean/u],
+  ['a quotient of balls checks its range once less', () => ({ crates: crateCopy(BALL, '        if !in_range(part - least) {\n            return false;\n        }\n', ''), retranslate: true }), /Lean refuses a proof: error: Proofs\/BallDiv\.lean/u],
   ['two assumed facts contradict each other', () => ({ edit: inProof('Bigint')('fine x → bits (val x) + k.val ≤ 2^30 →', 'fine x →') }), /Lean refuses a proof: .*Proofs\/Model/u],
   ['a theorem gets one more condition', () => ({ edit: inProof('Dyadic')('theorem refusal_from (s : rezanova_bigint.cost.Stop) :', 'theorem refusal_from (s : rezanova_bigint.cost.Stop) (_more : s = s) :') }), /not in proved\.txt: \S+ \| Dyadics\.refusal_from \| [^|]+ \| Eq/u],
   ['a proof has a gap', () => ({ edit: inMeter('  unfold cost.plus\n', '  sorry\n') }), /a gap in our proofs: Proofs\/Meter\.lean/u],

@@ -34,11 +34,89 @@ numerics.dyadic.Dyadic.to_ratio_cost | Dyadics.to_ratio_cost_spec | Bigint.Facts
 numerics.dyadic.Dyadic.to_ratio | Dyadics.to_ratio_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
 numerics.dyadic.Dyadic.Insts.CoreCloneClone.clone | Dyadics.clone_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
 numerics.dyadic.Dyadic.Insts.CoreCmpPartialEqDyadic.eq | Dyadics.eq_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.radius.Radius.not_below | Radii.not_below_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.radius.Radius.mantissa | Balls.radius_parts | Classical.choice, Quot.sound, propext | always
+numerics.radius.Radius.exponent | Balls.radius_parts | Classical.choice, Quot.sound, propext | always
+numerics.radius.Radius.is_zero | Balls.radius_is_zero_spec | Classical.choice, Quot.sound, propext | always
+numerics.radius.Radius.to_dyadic | Radii.to_dyadic_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Radii.Stored
+numerics.radius.Radius.compare | Radii.compare_spec | Classical.choice, Quot.sound, propext | Radii.Fine
+numerics.radius.Radius.Insts.CoreCmpPartialEqRadius.eq | Balls.radius_eq_spec | Classical.choice, Quot.sound, propext | Radii.Fine
+numerics.radius.Radius.Insts.CoreCloneClone.clone | Balls.radius_clone | Quot.sound, propext | always
+numerics.rounded.Rounded.ZERO | Dyadics.rounded_zero_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.rounded.Rounded.impl.value | Balls.rounded_value | Quot.sound, numerics.rezanova_bigint.repr.BigInt, propext | always
+numerics.rounded.Rounded.new_cost | Dyadics.rounded_new_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.new | Dyadics.rounded_new_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.from_ratio_cost | Dyadics.rounded_from_ratio_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.rounded.Rounded.from_ratio | Dyadics.rounded_from_ratio_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.rounded.Rounded.add_cost | Dyadics.rounded_add_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.add | Dyadics.rounded_add_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.sub | Dyadics.rounded_sub_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.mul_cost | Dyadics.rounded_mul_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.mul | Dyadics.rounded_mul_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.div_cost | Dyadics.rounded_div_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.div | Dyadics.rounded_div_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.mul_pow2_cost | Dyadics.rounded_mul_pow2_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.mul_pow2 | Dyadics.rounded_mul_pow2_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.compare_cost | Dyadics.rounded_compare_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.compare | Dyadics.rounded_compare_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.nearest_integer_cost | Dyadics.nearest_integer_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.nearest_integer | Dyadics.nearest_integer_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.floor_log2_abs | Dyadics.rounded_floor_log2_abs_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.Insts.CoreCloneClone.clone | Balls.rounded_clone | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.rounded.Rounded.Insts.CoreCmpPartialEqRounded.eq | Balls.rounded_eq_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.ball.Ball.ZERO | Balls.zero_ball_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.ball.Ball.new | Balls.new_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, Radii.Stored
+numerics.ball.Ball.exact | Balls.exact_ball_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.ball.Ball.impl.mid | Balls.ball_parts | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.ball.Ball.impl.rad | Balls.ball_parts | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.ball.Ball.is_exact | Balls.is_exact_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
+numerics.ball.Ball.from_ratio_cost | Balls.from_ratio_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.ball.Ball.from_ratio | Balls.from_ratio_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Bigint.Known.fine
+numerics.ball.Ball.from_ends_cost | Balls.ends_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.ball.Ball.from_ends | Balls.from_ends_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good
+numerics.ball.Ball.round_cost | Balls.round_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.round | Balls.round_ball_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.neg_cost | Balls.neg_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.neg | Balls.neg_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.mul_pow2_cost | Balls.mul_pow2_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.mul_pow2 | Balls.mul_pow2_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.add_cost | Balls.add_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.add | Balls.add_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.sub | Balls.sub_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.mul_cost | Balls.mul_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.mul | Balls.mul_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.div_cost | Balls.div_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.div | Balls.div_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.sign | Balls.sign_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.contains_cost | Balls.contains_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine, Dyadics.Good
+numerics.ball.Ball.contains | Balls.contains_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine, Dyadics.Good
+numerics.ball.Ball.compare_cost | Balls.compare_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.compare | Balls.compare_ball_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.size_cost | Balls.size_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.size_below | Balls.size_below_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.size_above | Balls.size_above_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.Insts.CoreCloneClone.clone | Balls.ball_clone | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+numerics.ball.Ball.Insts.CoreCmpPartialEqBall.eq | Balls.ball_eq_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine
+Exact.addDisc | Exact.add_inside | Classical.choice, Quot.sound, propext | Exact.Disc.Has
+Exact.subDisc | Exact.sub_inside | Classical.choice, Quot.sound, propext | Exact.Disc.Has
+Exact.mulDisc | Exact.mul_inside | Classical.choice, Quot.sound, propext | Exact.Disc.Has
+Exact.divDisc | Exact.div_inside | Classical.choice, Quot.sound, propext | Exact.Disc.Has, LT.lt
+Exact.endsDisc | Exact.ends_inside | Classical.choice, Quot.sound, propext | LE.le
+Exact.around | Exact.round_inside | Classical.choice, Quot.sound, propext | Exact.Disc.Has
+Exact.signOf | Exact.sign_right | Classical.choice, Quot.sound, propext | Eq, Exact.Disc.Has
+Exact.signOf | Exact.sign_complete | Classical.choice, Quot.sound, propext | LE.le, ∀ (u : ℝ), x.Has u → ↑(SignType.sign u) = s
+Exact.compareOf | Exact.compare_right | Classical.choice, Quot.sound, propext | Eq, Exact.Disc.Has
+Exact.sizeAbove | Exact.size_right | Classical.choice, Quot.sound, propext | Exact.Disc.Has
+Exact.addDisc | Exact.sum_width | Classical.choice, Quot.sound, propext | LE.le
+Exact.mulDisc | Exact.mul_width | Classical.choice, Quot.sound, propext | LE.le
+Exact.divDisc | Exact.div_width | Classical.choice, Quot.sound, propext | LE.le, LT.lt
+Exact.rnd | Exact.near_accurate | Classical.choice, Quot.sound, propext | always
+Balls.disc | Balls.one_ball | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine, Eq
 Dyadics.chargeFirst | Dyadics.refused_before_work | Classical.choice, Quot.sound, propext | Eq
 Dyadics.value | Dyadics.one_answer | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, Eq
 Costs.Is | Dyadics.one_charge | nothing | Costs.Is
 Bigint.Facts | Bigint.facts_consistent | Classical.choice, Quot.sound, propext | always
-Dyadics.ops | Dyadics.ops | Quot.sound, numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg, numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add, numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul, numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub, numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc, numerics.rezanova_bigint.ops.BigInt.shl, numerics.rezanova_bigint.ops.BigInt.shr_floor, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq, numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from, numerics.rezanova_bigint.repr.BigInt.ONE, numerics.rezanova_bigint.repr.BigInt.ZERO, numerics.rezanova_bigint.repr.BigInt.bit_len, numerics.rezanova_bigint.repr.BigInt.is_odd, numerics.rezanova_bigint.repr.BigInt.is_zero, numerics.rezanova_bigint.repr.BigInt.signum, numerics.rezanova_bigint.repr.BigInt.trailing_zeros, propext | names
+Dyadics.ops | Dyadics.ops | Quot.sound, numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg, numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add, numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul, numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub, numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc, numerics.rezanova_bigint.ops.BigInt.shl, numerics.rezanova_bigint.ops.BigInt.shr_floor, numerics.rezanova_bigint.repr.BigInt, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp, numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq, numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from, numerics.rezanova_bigint.repr.BigInt.ONE, numerics.rezanova_bigint.repr.BigInt.ZERO, numerics.rezanova_bigint.repr.BigInt.bit_len, numerics.rezanova_bigint.repr.BigInt.is_odd, numerics.rezanova_bigint.repr.BigInt.is_zero, numerics.rezanova_bigint.repr.BigInt.signum, numerics.rezanova_bigint.repr.BigInt.to_i64, numerics.rezanova_bigint.repr.BigInt.trailing_zeros, propext | names
 meters.rezanova_bigint.cost.Unmetered.Insts.Rezanova_bigintCostMeter.charge | Meter.unmetered_charge_spec | Classical.choice, Quot.sound, propext | always
 meters.rezanova_bigint.cost.Counting.Insts.Rezanova_bigintCostMeter.charge | Meter.counting_charge_spec | Classical.choice, Quot.sound, propext | always
 meters.rezanova_bigint.cost.Budget.Insts.Rezanova_bigintCostMeter.charge | Meter.budget_charge_spec | Classical.choice, Quot.sound, propext | always
@@ -53,6 +131,7 @@ integer32.integers.copy | BigInt32.clone_fact | Classical.choice, Quot.sound, pr
 integer32.integers.is_zero | BigInt32.is_zero_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.is_odd | BigInt32.is_odd_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.signum | BigInt32.signum_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+integer32.integers.to_i64 | BigInt32.to_i64_fact | Quot.sound, propext | BigInt32.Fine
 integer32.integers.bit_len | BigInt32.bit_len_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.trailing_zeros | BigInt32.trailing_zeros_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.equal | BigInt32.eq_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
@@ -61,6 +140,8 @@ integer32.integers.shl | BigInt32.shl_fact | Classical.choice, Quot.sound, prope
 integer32.integers.shr_floor | BigInt32.shr_floor_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 BigInt32.ops | BigInt32.step_b1 | Classical.choice, Quot.sound, propext | always
 BigInt32.val | BigInt32.stored_once | Classical.choice, Quot.sound, propext | BigInt32.Fine, Eq
+integer32.rezanova_bigint.nat.add.add | Nat32.add_spec | Classical.choice, Quot.sound, propext | LE.le
+integer32.rezanova_bigint.nat.add.sub | Nat32.sub_spec | Classical.choice, Quot.sound, propext | Digits.Clean, LE.le
 integer64.integers.zero | BigInt64.zero_fact | Classical.choice, Quot.sound, propext | always
 integer64.integers.one | BigInt64.one_fact | Classical.choice, Quot.sound, propext | always
 integer64.integers.from_i64 | BigInt64.from_i64_fact | Quot.sound, propext | always
@@ -68,6 +149,7 @@ integer64.integers.copy | BigInt64.clone_fact | Classical.choice, Quot.sound, pr
 integer64.integers.is_zero | BigInt64.is_zero_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.is_odd | BigInt64.is_odd_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.signum | BigInt64.signum_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+integer64.integers.to_i64 | BigInt64.to_i64_fact | Quot.sound, propext | BigInt64.Fine
 integer64.integers.bit_len | BigInt64.bit_len_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.trailing_zeros | BigInt64.trailing_zeros_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.equal | BigInt64.eq_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
@@ -76,3 +158,5 @@ integer64.integers.shl | BigInt64.shl_fact | Classical.choice, Quot.sound, prope
 integer64.integers.shr_floor | BigInt64.shr_floor_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 BigInt64.ops | BigInt64.step_b1 | Classical.choice, Quot.sound, propext | always
 BigInt64.val | BigInt64.stored_once | Classical.choice, Quot.sound, propext | BigInt64.Fine, Eq
+integer64.rezanova_bigint.nat.add.add | Nat64.add_spec | Classical.choice, Quot.sound, propext | LE.le
+integer64.rezanova_bigint.nat.add.sub | Nat64.sub_spec | Classical.choice, Quot.sound, propext | Digits.Clean, LE.le
