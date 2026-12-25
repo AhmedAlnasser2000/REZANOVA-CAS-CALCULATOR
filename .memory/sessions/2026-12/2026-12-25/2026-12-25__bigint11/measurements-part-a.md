@@ -64,7 +64,7 @@ A context now also prepares 1 in the form and the mark. Three ways were measured
 | 3,300 | 22 to 37 | 68 (old 38) | 27 to 39 | **22 to 38, equal** |
 | 33,000 | 1,121 to 1,151 | — | — | **1,137 to 1,155, equal** |
 
-So it is 1.6× slower at 128 bits (0.14 µs more), 1.1 to 1.2× at 700 and 1,000 bits, and equal from 3,300 bits. Every use measured is faster all the same: `BigInt::mod_pow`, which prepares a context for each call, is 1.2 to 1.5× faster; a context with one `mod_mul` at 128 bits takes 0.63 µs instead of 0.72. **For the owner to decide.**
+So it is 1.6× slower at 128 bits (0.14 µs more), 1.1 to 1.2× at 700 and 1,000 bits, and equal from 3,300 bits. Every use measured is faster all the same: `BigInt::mod_pow`, which prepares a context for each call, is 1.2 to 1.5× faster; a context with one `mod_mul` at 128 bits takes 0.63 µs instead of 0.72. **The owner accepted it** (2026-12-25, "Yes, accept it").
 
 ## Memory of a chain
 

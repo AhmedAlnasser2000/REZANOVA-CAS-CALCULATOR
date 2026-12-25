@@ -30,6 +30,7 @@
 | **The simple version first:** numbers stay in the form, with the product code that the crate has. Digits of 29 or 30 bits, a reduction apart from the product, and a square of its own are not in this gate. After it, the time that the browser spends here is measured; a gate of its own follows only if that is worth it | owner, 2026-12-25 |
 | **A mix-up of two moduli is always refused,** in every build. If the primes session notices the cost, back to the owner | owner, 2026-12-25 |
 | The plan with its limits in §6 | owner, 2026-12-25 |
+| Preparing a context may be slower by itself below 3,300 bits (1.6× at 128 bits), because every use is faster | owner, 2026-12-25, after the measurement |
 | The version number at the end | open: the owner |
 
 ## 3. Part A: the interface
