@@ -17,9 +17,9 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 
 - Integrals are solved about 2.8 times faster on typical problems and 1.8 times on heavy ones; equations 1.13 and 1.06 times (measured in Chromium). Most of the numbers are small whole numbers, and the engines no longer do the full work of fractions for them. Answers are unchanged.
 
-### Added — the standard functions of integers in rezanova-bigint
+### Added — the standard functions of integers in rezanova-bigint 0.1.1
 
-- `rezanova-bigint` gains what Rust programs expect of an integer: `+=` and its relatives in place, `Sum` and `Product`, `& | ^ !` and shift operators, conversions from and to every integer type and bytes, text in every base from 2 to 36, `Hash`, `lcm`, and random numbers from the caller's own source.
+- `rezanova-bigint` gains what Rust programs expect of an integer: `+=` and its relatives in place, `Sum` and `Product`, `& | ^ !` and shift operators, conversions from and to every integer type and bytes, text in every base from 2 to 36, `Hash`, `lcm`, and random numbers from the caller's own source. Everything that used version 0.1.0 works unchanged.
 
 ### Added — rezanova-bigint on crates.io
 

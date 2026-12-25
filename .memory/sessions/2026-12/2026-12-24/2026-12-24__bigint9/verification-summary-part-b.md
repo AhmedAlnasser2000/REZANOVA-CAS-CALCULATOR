@@ -20,8 +20,8 @@
 |---|---|
 | Adding in place at least 1.5× faster from 128 bits up | **1.8 to 3.6×,** 2.4× at 128 bits; a shifted sum 2.5 to 5× |
 | Base 3 and base 36 grow like base 10 | yes, up to 262,144 bits (table below) |
-| No counted problem above 0.5% more instructions | PENDING |
-| Modules grow by at most 1 KB, both parts together | PENDING |
+| No counted problem above 0.5% more instructions | **yes:** the worst needs 0.01% more; on average typed Equation needs 2.5% fewer, heavy Equation 1.1%, typed Integration 1.5%, heavy Integration 3.9% (their sums of owned numbers now reuse memory). All answers identical |
+| Modules grow by at most 1 KB, both parts together | **Equation misses it:** +1,282 bytes (of 6.8 MB); Integration −1,353 bytes. Together −71 bytes. For the owner to decide |
 
 ## Speed in Chromium
 
@@ -55,3 +55,20 @@ The first version moved the number out of its place and back, and reached only 1
 - From 16,384 to 262,144 bits (16 times the length) base 3, 10 and 36 all take 62 to 70 times as long to write and 174 to 190 times to read; a method that grows with the square would take 256 times.
 - **Reading has a step** just above 2,048 blocks of digits (here between 49,152 and 65,536 bits), in base 10 of today too: the text is split at a power of two, so a large power is calculated for a short upper part. The owner left faster reading out of this gate.
 - Bases 16 and 2 grow with the length only.
+
+## The size of the modules
+
+SIMD build, bytes, against `main` before BIGINT9:
+
+| | Equation | Integration |
+|---|---|---|
+| Part A | −548 | −3,015 |
+| Part B, first version | +1,500 | −304 |
+| Helpers out of line, `settle` written directly (kept) | **+1,282** | **−1,353** |
+| One helper for two owned numbers (not kept: larger) | +1,391 | −1,041 |
+
+What is left is the code of the sums in place itself, about 1,500 bytes, and about 350 for a base other than 10 in the text conversion.
+
+## Compatible with the published 0.1.0
+
+The 133 tests of the published version pass on the new code, and no public name is gone. The new number is 0.1.1.

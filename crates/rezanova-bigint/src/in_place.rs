@@ -109,19 +109,6 @@ impl BigInt {
         }
     }
 
-    /// `self + other`, or `self − other` with `flip`, in the memory of the one with more room.
-    fn sum_of_owned(mut self, mut other: BigInt, flip: bool) -> BigInt {
-        let swap = other.room() > self.room();
-        if swap {
-            core::mem::swap(&mut self, &mut other);
-        }
-        self.sum(&other, flip);
-        if swap && flip {
-            self.negate();
-        }
-        self
-    }
-
     /// `self += other · 2^bits`, or `self −= other · 2^bits` with `flip`.
     fn shifted_sum(&mut self, other: &BigInt, bits: u64, flip: bool) {
         if other.is_zero() || bits == 0 {
@@ -196,7 +183,11 @@ impl Add<BigInt> for &BigInt {
 impl Add<BigInt> for BigInt {
     type Output = BigInt;
     fn add(self, rhs: BigInt) -> BigInt {
-        self.sum_of_owned(rhs, false)
+        if rhs.room() > self.room() {
+            rhs + &self
+        } else {
+            self + &rhs
+        }
     }
 }
 
@@ -219,7 +210,11 @@ impl Sub<BigInt> for &BigInt {
 impl Sub<BigInt> for BigInt {
     type Output = BigInt;
     fn sub(self, rhs: BigInt) -> BigInt {
-        self.sum_of_owned(rhs, true)
+        if rhs.room() > self.room() {
+            -(rhs - &self)
+        } else {
+            self - &rhs
+        }
     }
 }
 
