@@ -73,3 +73,22 @@ The nested-triple text pinned in `interop_pari.rs` (`pari_export_pratt`, N = 811
 **Hand-built primes in `big_prove.rs`** (Task 10, found with PARI/GP 2.15.4 and kept as constants; each test checks the number's shape, and `check` proves it prime):
 - `RECURSIVE` = 2·234·q + 1, q = 2^128 + 51: with `sm(x)` the part of x below 2^16 (repeated gcds with the product of the primes below 2^16), the first k in `for(k=1,5000, N=2*k*q+1; if(isprime(N) && (N+1)/sm(N+1) > q, ...))`, so that N − 1 is split first and needs q's own certificate.
 - `FEASIBLE` = 5444517870735015415419091642112415269341: N ≡ 1 (mod F₁ = 4·3·5·7·11·13·17), N ≡ −1 (mod F₂ = 2·19·23·29·31·37), (N − 1)/F₁ and (N + 1)/F₂ coprime to every prime below 2^16, lcm(F₁, F₂)³ < N, and Theorem 20 holding with B₁ = B₂ = 2^16 at the smallest m (5755): the first such prime in that progression from j₀ = ⌊(2^132 − N₀)/lcm⌋ + `random(10^6)` after `setrand(202612250010)`, N₀ the progression's least element.
+
+**Golden `prove_big` primes** (`rezanova-primes-check/golden/cases.txt`, PRIMES2 Task 13; found once with PARI/GP 2.15.4, kept as case inputs; `check` proves each certificate).
+- Twelve primes of 150 to 264 digits, the first hit of each search from the stated start (`ispseudoprime`, `default(factor_proven, 0)`):
+  - k·2^e + s, odd k upwards from k₀ (`nextk(e,s,k0)`), for (e, s, k₀) = (500, 1, 3), (600, 1, 11), (700, 1, 101), (800, 1, 7), (500, −1, 5), (610, −1, 13), (690, −1, 101), (820, −1, 9);
+  - 2·B#·j + 1, B# the product of the primes up to B, j upwards from 1, for B = 367, 431, 521, 631.
+
+  ```gp
+  nextk(e,s,k0)={my(k=k0); while(!ispseudoprime(k*2^e+s), k+=2); k*2^e+s}
+  prp(B)={my(P=vecprod(primes([2,B])), j=1); while(!ispseudoprime(2*P*j+1), j++); 2*P*j+1}
+  ```
+
+- Seven primes, one for each step form the prover ends in (`bls-cube` and `bls-cube-plus` with and without a bound, `bls-combined`, `morrison` and `pocklington` with a bound), picked from 1,840 random primes of 130 to 400 bits as the one of its form that our prover proved fastest:
+
+  ```gp
+  setrand(202612250013);
+  forstep(bits=130,400,6, for(i=1,40, p=nextprime(2^(bits-1)+random(2^(bits-1))); print(p)));
+  ```
+
+  The eighth such line is `big_prove.rs`'s `FEASIBLE` (above), a `bls-combined` step with m = 5755.
