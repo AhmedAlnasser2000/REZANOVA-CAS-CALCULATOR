@@ -8,15 +8,13 @@ import Mathlib.Tactic
 import Generated.Numerics
 import Proofs.Dyadic
 import Proofs.Read
+import Proofs.SumReference
 open Aeneas Aeneas.Std Result
 open numerics Bigint Exact Costs Dyadics
 
 set_option maxRecDepth 8192
 
 namespace Windows
-
-/-- m·2^e in units of 2^low, cut toward zero. -/
-def cutTo (m e low : ℤ) : ℤ := if low ≤ e then m * 2^(e - low).toNat else Int.tdiv m (2^(low - e).toNat)
 
 /-- What a window asks of a product: two factors that are not 0 and not too long, and a top above the window's end, but not by
 more than the window holds. -/
