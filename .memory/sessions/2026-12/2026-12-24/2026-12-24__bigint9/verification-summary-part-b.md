@@ -21,7 +21,7 @@
 | Adding in place at least 1.5× faster from 128 bits up | **1.8 to 3.5×,** 2.5× at 128 bits; a shifted sum 2.9 to 5.9× |
 | Base 3 and base 36 grow like base 10 | yes, up to 262,144 bits (table below) |
 | No counted problem above 0.5% more instructions | **yes:** the worst needs 0.01% more; on average typed Equation needs 2.5% fewer, heavy Equation 1.1%, typed Integration 1.5%, heavy Integration 3.9% (their sums of owned numbers now reuse memory). All answers identical |
-| Modules grow by at most 1 KB, both parts together | **Equation misses it:** +1,477 bytes (of 6.8 MB); Integration −1,158 bytes. Together +319 bytes. For the owner to decide |
+| Modules grow by at most 1 KB, both parts together | **Equation misses it:** +1,477 bytes (of 6.8 MB); Integration −1,158 bytes. Together +319 bytes. **The owner accepted it** (2026-12-25) |
 
 ## Speed in Chromium
 
