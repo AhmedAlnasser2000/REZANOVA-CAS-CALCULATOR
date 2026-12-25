@@ -209,11 +209,8 @@ pub fn knuth_or_small(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
     }
     if b.len() == 1 {
         let (q, r) = LimbDivisor::new(b[0]).div_rem(a);
-        let mut rem = Vec::new();
-        if r != 0 {
-            rem.push(r);
-        }
-        return (q, rem);
+        // `vec![r; 1]`, not `vec![r]`: the same, and the proof tool of `rezanova-numerics` reads it.
+        return (q, if r == 0 { Vec::new() } else { vec![r; 1] });
     }
     knuth(a, b)
 }
