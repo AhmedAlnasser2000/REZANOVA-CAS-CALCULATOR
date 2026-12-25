@@ -31,7 +31,7 @@ fn index<T: std::str::FromStr>(text: &str) -> Result<T, &'static str> {
 fn with_lists<T>(
     args: &[&str; 8],
     read: Read<T>,
-    sum: impl FnOnce(&T, &Strided<'_, T>, &Strided<'_, T>, usize) -> String,
+    sum: impl FnOnce(&T, Strided<'_, T>, Strided<'_, T>, usize) -> String,
 ) -> Result<String, &'static str> {
     let [start, pairs, at_x, step_x, xs, at_y, step_y, ys] = args;
     let first = list(xs, read)?;
@@ -46,7 +46,7 @@ fn with_lists<T>(
         start: index(at_y)?,
         step: index(step_y)?,
     };
-    Ok(sum(&read(start)?, &xs, &ys, index(pairs)?))
+    Ok(sum(&read(start)?, xs, ys, index(pairs)?))
 }
 
 pub fn case(op: &str, args: &[&str]) -> Result<String, &'static str> {
