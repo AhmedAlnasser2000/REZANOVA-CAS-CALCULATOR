@@ -1,0 +1,47 @@
+use rezanova_bigint::BigInt;
+use rezanova_numerics::{Ball, Budget, Dyadic, Radius, Rounded};
+use std::cell::RefCell;
+use std::hint::black_box;
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static A: rezanova_alloc::Pool<std::alloc::System> = rezanova_alloc::Pool::new(std::alloc::System);
+const N: usize = 64;
+struct Pair { a: BigInt, b: BigInt, x: Ball, y: Ball, u: Rounded, v: Rounded, wide: BigInt, bits: u64 }
+thread_local! { static DATA: RefCell<Vec<Pair>> = const { RefCell::new(Vec::new()) }; }
+fn next(s: &mut u64) -> u64 { *s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); *s >> 24 }
+fn odd(bits: u32, s: &mut u64) -> BigInt {
+    let mut v = BigInt::ONE; let mut left = bits - 1;
+    while left > 0 { let k = left.min(32); v = &v.shl(u64::from(k)) + &BigInt::from((next(s) & ((1u64 << k) - 1)) as i64); left -= k; }
+    if v.is_even() { v = &v + &BigInt::ONE; }
+    if next(s) & 1 == 1 { -v } else { v }
+}
+fn free() -> Budget { Budget { work_left: u64::MAX, words_left: u64::MAX } }
+/// Pairs of `bits` bits with radii of half a last place.
+#[unsafe(no_mangle)]
+pub extern "C" fn setup(bits: u32, _gap: u32) {
+    let mut s = 7u64; let mut m = free(); let e = -i64::from(bits);
+    let d = (0..N).map(|_| {
+        let (a, b) = (odd(bits, &mut s), odd(bits, &mut s));
+        let (p, q) = (Dyadic::new(a.clone(), e, &mut m).ok().unwrap(), Dyadic::new(b.clone(), e, &mut m).ok().unwrap());
+        let r = |s: &mut u64, m: &mut Budget| Radius::not_below(&Dyadic::new(BigInt::from((next(s) & 0x3fff_ffff | 1) as i64), e - 31, m).ok().unwrap()).ok().unwrap();
+        let (r1, r2) = (r(&mut s, &mut m), r(&mut s, &mut m));
+        let (u, v) = (Rounded::new(&p, u64::from(bits), &mut m).ok().unwrap(), Rounded::new(&q, u64::from(bits), &mut m).ok().unwrap());
+        let wide = a.shl(u64::from(bits) + 2);
+        Pair { x: Ball::new(p, r1), y: Ball::new(q, r2), u, v, a, b, wide, bits: u64::from(bits) }
+    }).collect();
+    DATA.with(|x| *x.borrow_mut() = d);
+}
+fn over<T>(n: u32, f: impl Fn(&Pair) -> T) { DATA.with(|d| { let d = d.borrow(); for _ in 0..n { for p in d.iter() { black_box(f(black_box(p))); } } }); }
+fn metered<T, E>(n: u32, f: impl Fn(&Pair, &mut Budget) -> Result<T, E>) {
+    let m = RefCell::new(free());
+    over(n, |p| { let r = f(p, &mut m.borrow_mut()); assert!(r.is_ok()); r.ok() });
+}
+#[unsafe(no_mangle)] pub extern "C" fn mul_int(n: u32) { over(n, |p| &p.a * &p.b) }
+#[unsafe(no_mangle)] pub extern "C" fn mul_ball(n: u32) { metered(n, |p, m| p.x.mul(&p.y, p.bits, m)) }
+#[unsafe(no_mangle)] pub extern "C" fn mul_rounded(n: u32) { metered(n, |p, m| p.u.mul(&p.v, p.bits, m)) }
+#[unsafe(no_mangle)] pub extern "C" fn add_int(n: u32) { over(n, |p| &p.a + &p.b) }
+#[unsafe(no_mangle)] pub extern "C" fn add_ball(n: u32) { metered(n, |p, m| p.x.add(&p.y, p.bits, m)) }
+#[unsafe(no_mangle)] pub extern "C" fn add_rounded(n: u32) { metered(n, |p, m| p.u.add(&p.v, p.bits, m)) }
+#[unsafe(no_mangle)] pub extern "C" fn div_int(n: u32) { over(n, |p| p.wide.checked_div_rem_trunc(&p.b)) }
+#[unsafe(no_mangle)] pub extern "C" fn div_ball(n: u32) { metered(n, |p, m| p.x.div(&p.y, p.bits, m)) }
+#[unsafe(no_mangle)] pub extern "C" fn div_rounded(n: u32) { metered(n, |p, m| p.u.div(&p.v, p.bits, m)) }

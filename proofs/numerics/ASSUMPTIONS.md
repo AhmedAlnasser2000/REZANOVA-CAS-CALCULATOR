@@ -10,7 +10,7 @@ Our theorems hold if everything on this page holds. `node tools/proofs-check.mjs
 
 ## `rezanova-bigint`
 
-Our exact numbers call 18 things of `rezanova-bigint`. Lean knows them by name and type only; together they are `Dyadics.ops`. What our proofs use about them is one structure, `Bigint.Facts`, in `proofs/numerics/Proofs/Bigint.lean`. Every theorem that needs it takes it as a condition, so it is never a hidden axiom. `Bigint.facts_consistent` proves that the facts can all hold at once.
+Our exact numbers, rounded numbers and balls call 19 things of `rezanova-bigint`. Lean knows them by name and type only; together they are `Dyadics.ops`. What our proofs use about them is one structure, `Bigint.Facts`, in `proofs/numerics/Proofs/Bigint.lean`. Every theorem that needs it takes it as a condition, so it is never a hidden axiom. `Bigint.facts_consistent` proves that the facts can all hold at once.
 
 The steps B1 to B5, with deadlines, are in `docs/architecture/numerics/numerics-roadmap.md`. Until a part is proved, it stands here, and `crates/rezanova-numerics/tests/bigint_contract.rs` tests it on all four builds. A test is not a proof.
 
@@ -23,7 +23,7 @@ A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit di
 | | The fact | Functions |
 |---|---|---|
 | A1 | The constants are 0 and 1. A machine integer becomes the same number. A copy is the same number. | `numerics.rezanova_bigint.repr.BigInt.ZERO` `numerics.rezanova_bigint.repr.BigInt.ONE` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone` |
-| A2 | Zero or not, odd or not, and the sign are right. The length is the number of bits of the absolute value, 0 for zero. The trailing zeros are how often 2 divides the number, and none for zero. | `numerics.rezanova_bigint.repr.BigInt.is_zero` `numerics.rezanova_bigint.repr.BigInt.is_odd` `numerics.rezanova_bigint.repr.BigInt.signum` `numerics.rezanova_bigint.repr.BigInt.bit_len` `numerics.rezanova_bigint.repr.BigInt.trailing_zeros` |
+| A2 | Zero or not, odd or not, and the sign are right. A number that fits a machine integer is read as that integer, any other as none. The length is the number of bits of the absolute value, 0 for zero. The trailing zeros are how often 2 divides the number, and none for zero. | `numerics.rezanova_bigint.repr.BigInt.is_zero` `numerics.rezanova_bigint.repr.BigInt.is_odd` `numerics.rezanova_bigint.repr.BigInt.signum` `numerics.rezanova_bigint.repr.BigInt.to_i64` `numerics.rezanova_bigint.repr.BigInt.bit_len` `numerics.rezanova_bigint.repr.BigInt.trailing_zeros` |
 | A3 | Equality and order are those of the numbers. | `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp` |
 | A4 | A shift to the left multiplies by 2^k. A shift to the right divides by 2^k and rounds down. | `numerics.rezanova_bigint.ops.BigInt.shl` `numerics.rezanova_bigint.ops.BigInt.shr_floor` |
 
@@ -35,15 +35,15 @@ A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit di
 
 | | We assume | Functions | Proved in step |
 |---|---|---|---|
-| A5 | The negative, the sum and the difference are exact. | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` | B2 |
+| A5 | The negative, the sum and the difference are exact. (Their digits are proved; `BigInt`'s own operators wait for BIGINT9.) | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` | B2 |
 | A6 | The product is exact. Division by a number that is not zero gives the quotient rounded toward zero, and its remainder. | `numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul` `numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc` | B2; large products B3 to B5 |
 
-**Also proved,** with 64-bit and with 32-bit digits: the basic product `mul_basecase_into` and the basic squaring `square_basecase_into`. If the output has as many digits as the factors together, its number is exactly the product, or the square. And the sum of two digit lists, `nat::add::add`.
+**Also proved,** with 64-bit and with 32-bit digits: the basic product `mul_basecase_into` and the basic squaring `square_basecase_into`. If the output has as many digits as the factors together, its number is exactly the product, or the square. And from step B2 the sum and the difference of two digit lists, `nat::add::add` and `nat::add::sub`; the difference for a ≥ b without zero digits on top, as `BigInt` calls it.
 
 **Not used yet:** all other operations of `rezanova-bigint`. A gate adds each one here when its code first calls it, or proves it.
 
 ## How to read `proved.txt`
 
-Each line is `function | theorem | what it rests on | its conditions`. The conditions are the requirements on the inputs: `Dyadics.Good` is a number our crate can make, `Bigint.Facts.fine` is a `BigInt` stored as `rezanova-bigint` stores it.
+Each line is `function | theorem | what it rests on | its conditions`. The conditions are the requirements on the inputs: `Dyadics.Good` is a number our crate can make, `Bigint.Facts.fine` is a `BigInt` stored as `rezanova-bigint` stores it, `Radii.Stored` is an error bound in range, and `Balls.Fine` is a ball of two such parts. The real numbers in the theorems about balls (`Exact.add_inside` and its relatives) are Mathlib's.
 
 Printing a number for debugging (`Debug`) has no theorem.

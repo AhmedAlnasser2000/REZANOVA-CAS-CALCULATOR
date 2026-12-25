@@ -29,3 +29,20 @@
 - **What would help:** a direct path in bigint. In a private copy it brought 4.50 down to 1.76 (`bigint-request-short-shifts.md`).
 - **In absolute terms** a 53-bit sum with equal exponents takes about 45 to 80 ns, and a 53-bit product about 70 to 150 ns.
 - The figures join two runs: one over all sizes with up to 41 rounds, and one with up to 150 rounds for products to 8,000 bits and sums to 256 bits. Where both exist for products, the longer run counts: at 8,000 bits (SIMD) 12 rounds gave 1.13, and 150 rounds gave 1.01.
+
+## Measured again with BIGINT9 part A, 2026-12-25
+
+The same program and method, `main` at `e12b941d`. "Before" is the old build, run again right beside the new one; the container was noisier than the day before. Several figures are repeated runs of up to 150 rounds each.
+
+| Sums | Target | Before, run again | With part A | |
+|---|---|---|---|---|
+| Equal exponents, 53 bits, plain | at most 2.5 | 4.27 | 2.06, 2.17, 2.45 | **met** |
+| The same, SIMD | at most 2.5 | 4.62 | 2.04, 2.45 | **met** |
+| Equal exponents, 128 bits, plain | at most 2.5 | 2.53 | 2.49, 2.49, 2.51, 2.51 | **at the limit** |
+| The same, SIMD | at most 2.5 | 2.30 | 2.22 | met |
+| 1 to 40 apart, 53 bits | at most 1.25 | | 1.19, 1.20 plain; 1.13 SIMD | met |
+| The same, 128 bits | at most 1.25 | | 1.20, 1.21 plain; 1.04 SIMD | met |
+| The same, 256 bits | at most 1.25 | | 1.18 plain; 1.19 SIMD | met |
+
+- The single rounds spread widely: at 53 bits the middle half reaches from 1.75 to 2.74. The medians stay below the target in all five runs.
+- At 128 bits part A changes nothing, because its direct path is for numbers in one machine word.

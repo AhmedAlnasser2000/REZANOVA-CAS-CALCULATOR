@@ -183,6 +183,13 @@ axiom rezanova_bigint.repr.BigInt.bit_len
 axiom rezanova_bigint.repr.BigInt.trailing_zeros
   : rezanova_bigint.repr.BigInt → Result (Option Std.U64)
 
+/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]:
+    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]
+    Visibility: public -/
+@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64"]
+axiom rezanova_bigint.repr.BigInt.to_i64
+  : rezanova_bigint.repr.BigInt → Result (Option Std.I64)
+
 /-- [rezanova_bigint::repr::{impl core::convert::From<i64> for rezanova_bigint::repr::BigInt}::from]:
     Name pattern: [rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, i64>}::from]
     Visibility: public -/
@@ -219,77 +226,577 @@ def rezanova_bigint.repr.BigInt.Insts.CoreFmtDebug : core.fmt.Debug
   fmt := rezanova_bigint.repr.BigInt.Insts.CoreFmtDebug.fmt
 }
 
-/-- [rezanova_numerics::cost::COST_MODEL_VERSION]
-    Visibility: public -/
-@[global_simps, irreducible] def cost.COST_MODEL_VERSION : Std.U32 := 0#u32
+/-- [rezanova_numerics::ball::SHORT] -/
+@[global_simps, irreducible] def ball.SHORT : Std.U64 := 30#u64
 
-/-- [rezanova_numerics::cost::words_of_bits]:
+/-- [rezanova_numerics::radius::Radius]
     Visibility: public -/
-def cost.words_of_bits (bits : Std.U64) : Result Std.U64 := do
-  if bits <= 64#u64
-  then ok 1#u64
-  else let i ← bits - 1#u64
-       let i1 ← i / 64#u64
-       i1 + 1#u64
+structure radius.Radius where
+  exp : Std.I64
+  mant : Std.U32
 
-/-- [rezanova_numerics::cost::words]:
+/-- [rezanova_numerics::dyadic::Dyadic]
     Visibility: public -/
-def cost.words (x : rezanova_bigint.repr.BigInt) : Result Std.U64 := do
-  let i ← rezanova_bigint.repr.BigInt.bit_len x
-  cost.words_of_bits i
+structure dyadic.Dyadic where
+  exp : Std.I64
+  mant : rezanova_bigint.repr.BigInt
 
-/-- [rezanova_numerics::cost::plus]:
+/-- [rezanova_numerics::ball::Ball]
     Visibility: public -/
-def cost.plus
-  (a : rezanova_bigint.cost.Cost) (b : rezanova_bigint.cost.Cost) :
-  Result rezanova_bigint.cost.Cost
+structure ball.Ball where
+  mid : dyadic.Dyadic
+  rad : radius.Radius
+
+/-- [rezanova_numerics::radius::{impl core::clone::Clone for rezanova_numerics::radius::Radius}::clone]:
+    Visibility: public -/
+def radius.Radius.Insts.CoreCloneClone.clone
+  (self : radius.Radius) : Result radius.Radius := do
+  ok self
+
+/-- [rezanova_numerics::dyadic::{impl core::clone::Clone for rezanova_numerics::dyadic::Dyadic}::clone]:
+    Visibility: public -/
+def dyadic.Dyadic.Insts.CoreCloneClone.clone
+  (self : dyadic.Dyadic) : Result dyadic.Dyadic := do
+  let i ← lift (core.clone.impls.CloneI64.clone self.exp)
+  let bi ← rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone self.mant
+  ok { exp := i, mant := bi }
+
+/-- [rezanova_numerics::ball::{impl core::clone::Clone for rezanova_numerics::ball::Ball}::clone]:
+    Visibility: public -/
+def ball.Ball.Insts.CoreCloneClone.clone
+  (self : ball.Ball) : Result ball.Ball := do
+  let d ← dyadic.Dyadic.Insts.CoreCloneClone.clone self.mid
+  let r ← radius.Radius.Insts.CoreCloneClone.clone self.rad
+  ok { mid := d, rad := r }
+
+/-- Trait implementation: [rezanova_numerics::ball::{impl core::clone::Clone for rezanova_numerics::ball::Ball}] -/
+@[reducible]
+def ball.Ball.Insts.CoreCloneClone : core.clone.Clone ball.Ball := {
+  clone := ball.Ball.Insts.CoreCloneClone.clone
+}
+
+/-- [rezanova_numerics::radius::{impl core::fmt::Debug for rezanova_numerics::radius::Radius}::fmt]:
+    Visibility: public -/
+def radius.Radius.Insts.CoreFmtDebug.fmt
+  (self : radius.Radius) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
-  let i ← lift (core.num.U64.saturating_add a.work b.work)
-  let i1 ← lift (core.num.U64.saturating_add a.words b.words)
-  ok { work := i, words := i1 }
+  let dyn := Dyn.mk _ core.fmt.DebugI64 self.exp
+  let dyn1 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) self.mant
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr "Radius exp mant") dyn
+    dyn1
 
-/-- [rezanova_numerics::cost::CALL] -/
-@[global_simps, irreducible] def cost.CALL : Std.U64 := 16#u64
+/-- Trait implementation: [rezanova_numerics::radius::{impl core::fmt::Debug for rezanova_numerics::radius::Radius}] -/
+@[reducible]
+def radius.Radius.Insts.CoreFmtDebug : core.fmt.Debug radius.Radius := {
+  fmt := radius.Radius.Insts.CoreFmtDebug.fmt
+}
 
-/-- [rezanova_numerics::cost::fixed]: -/
-def cost.fixed : Result rezanova_bigint.cost.Cost := do
-  ok { work := cost.CALL, words := 0#u64 }
-
-/-- [rezanova_numerics::cost::one_pass]:
+/-- [rezanova_numerics::dyadic::{impl core::fmt::Debug for rezanova_numerics::dyadic::Dyadic}::fmt]:
     Visibility: public -/
-def cost.one_pass (bits : Std.U64) : Result rezanova_bigint.cost.Cost := do
-  let w ← cost.words_of_bits bits
-  let i ← cost.CALL + w
-  ok { work := i, words := w }
+def dyadic.Dyadic.Insts.CoreFmtDebug.fmt
+  (self : dyadic.Dyadic) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugI64 self.exp
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared
+      rezanova_bigint.repr.BigInt.Insts.CoreFmtDebug) self.mant
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr "Dyadic exp mant") dyn
+    dyn1
 
-/-- [rezanova_numerics::cost::sum]:
+/-- Trait implementation: [rezanova_numerics::dyadic::{impl core::fmt::Debug for rezanova_numerics::dyadic::Dyadic}] -/
+@[reducible]
+def dyadic.Dyadic.Insts.CoreFmtDebug : core.fmt.Debug dyadic.Dyadic := {
+  fmt := dyadic.Dyadic.Insts.CoreFmtDebug.fmt
+}
+
+/-- [rezanova_numerics::ball::{impl core::fmt::Debug for rezanova_numerics::ball::Ball}::fmt]:
     Visibility: public -/
-def cost.sum (span : Std.U64) : Result rezanova_bigint.cost.Cost := do
-  let w ← cost.words_of_bits span
-  let i ← 2#u64 * w
-  let i1 ← cost.CALL + i
-  ok { work := i1, words := i }
+def ball.Ball.Insts.CoreFmtDebug.fmt
+  (self : ball.Ball) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ dyadic.Dyadic.Insts.CoreFmtDebug self.mid
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared radius.Radius.Insts.CoreFmtDebug) self.rad
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr "Ball mid rad") dyn
+    dyn1
 
-/-- [rezanova_numerics::cost::comparison]: -/
-def cost.comparison
-  (bits : Std.U64) (shifted : Bool) : Result rezanova_bigint.cost.Cost := do
-  let w ← cost.words_of_bits bits
-  if shifted
+/-- Trait implementation: [rezanova_numerics::ball::{impl core::fmt::Debug for rezanova_numerics::ball::Ball}] -/
+@[reducible]
+def ball.Ball.Insts.CoreFmtDebug : core.fmt.Debug ball.Ball := {
+  fmt := ball.Ball.Insts.CoreFmtDebug.fmt
+}
+
+/-- [rezanova_numerics::radius::{impl core::cmp::PartialEq<rezanova_numerics::radius::Radius> for rezanova_numerics::radius::Radius}::eq]:
+    Visibility: public -/
+def radius.Radius.Insts.CoreCmpPartialEqRadius.eq
+  (self : radius.Radius) (other : radius.Radius) : Result Bool := do
+  if self.exp = other.exp
+  then ok (self.mant = other.mant)
+  else ok false
+
+/-- [rezanova_numerics::dyadic::{impl core::cmp::PartialEq<rezanova_numerics::dyadic::Dyadic> for rezanova_numerics::dyadic::Dyadic}::eq]:
+    Visibility: public -/
+def dyadic.Dyadic.Insts.CoreCmpPartialEqDyadic.eq
+  (self : dyadic.Dyadic) (other : dyadic.Dyadic) : Result Bool := do
+  if self.exp = other.exp
   then
-    let i ← 2#u64 * w
-    let i1 ← cost.CALL + i
-    ok { work := i1, words := w }
-  else let i ← cost.CALL + w
-       ok { work := i, words := 0#u64 }
+    rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq self.mant
+      other.mant
+  else ok false
 
-/-- [rezanova_numerics::cost::two_results]: -/
-def cost.two_results
-  (a : Std.U64) (b : Std.U64) : Result rezanova_bigint.cost.Cost := do
-  let i ← cost.words_of_bits a
-  let i1 ← cost.words_of_bits b
-  let w ← i + i1
-  let i2 ← cost.CALL + w
-  ok { work := i2, words := w }
+/-- [rezanova_numerics::ball::{impl core::cmp::PartialEq<rezanova_numerics::ball::Ball> for rezanova_numerics::ball::Ball}::eq]:
+    Visibility: public -/
+def ball.Ball.Insts.CoreCmpPartialEqBall.eq
+  (self : ball.Ball) (other : ball.Ball) : Result Bool := do
+  let b ← dyadic.Dyadic.Insts.CoreCmpPartialEqDyadic.eq self.mid other.mid
+  if b
+  then radius.Radius.Insts.CoreCmpPartialEqRadius.eq self.rad other.rad
+  else ok false
+
+/-- Trait implementation: [rezanova_numerics::ball::{impl core::cmp::PartialEq<rezanova_numerics::ball::Ball> for rezanova_numerics::ball::Ball}] -/
+@[reducible]
+def ball.Ball.Insts.CoreCmpPartialEqBall : core.cmp.PartialEq ball.Ball
+  ball.Ball := {
+  eq := ball.Ball.Insts.CoreCmpPartialEqBall.eq
+}
+
+/-- Trait implementation: [rezanova_numerics::ball::{impl core::marker::StructuralPartialEq for rezanova_numerics::ball::Ball}] -/
+@[reducible]
+def ball.Ball.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq ball.Ball := {
+}
+
+/-- [rezanova_numerics::ball::{impl core::cmp::Eq for rezanova_numerics::ball::Ball}::assert_fields_are_eq]:
+    Visibility: public -/
+def ball.Ball.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : ball.Ball) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [rezanova_numerics::ball::{impl core::cmp::Eq for rezanova_numerics::ball::Ball}] -/
+@[reducible]
+def ball.Ball.Insts.CoreCmpEq : core.cmp.Eq ball.Ball := {
+  partialEqInst := ball.Ball.Insts.CoreCmpPartialEqBall
+  assert_fields_are_eq := ball.Ball.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [rezanova_numerics::round::Exact] -/
+structure round.Exact where
+  mant : rezanova_bigint.repr.BigInt
+  exp : Std.I64
+
+/-- [rezanova_numerics::round::top]: -/
+def round.top (x : round.Exact) : Result Std.I64 := do
+  let i ← rezanova_bigint.repr.BigInt.bit_len x.mant
+  let i1 ← lift (UScalar.hcast .I64 i)
+  x.exp + i1
+
+/-- [rezanova_numerics::round::away]: -/
+def round.away
+  (floor : rezanova_bigint.repr.BigInt) (ceiling : Bool) :
+  Result rezanova_bigint.repr.BigInt
+  := do
+  if ceiling
+  then
+    let bi ← rezanova_bigint.repr.BigInt.ONE
+    Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add floor bi
+  else ok floor
+
+/-- [rezanova_numerics::round::to_even]: -/
+def round.to_even
+  (half : rezanova_bigint.repr.BigInt) (tie : Bool) :
+  Result rezanova_bigint.repr.BigInt
+  := do
+  let b ← rezanova_bigint.repr.BigInt.is_odd half
+  if b
+  then
+    let bi ← rezanova_bigint.repr.BigInt.ONE
+    let up ←
+      Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add half bi
+    if tie
+    then
+      let o ← rezanova_bigint.repr.BigInt.trailing_zeros up
+      match o with
+      | none => ok up
+      | some i =>
+        match i with
+        | 1#uscalar =>
+          Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub half bi
+        | _ => ok up
+    else ok up
+  else ok half
+
+/-- [rezanova_numerics::round::Way] -/
+@[discriminant isize]
+inductive round.Way where
+| Near : round.Way
+| Up : round.Way
+| Down : round.Way
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::ZERO]
+    Visibility: public -/
+@[global_simps, irreducible]
+def dyadic.Dyadic.ZERO : Result dyadic.Dyadic := do
+  let bi ← rezanova_bigint.repr.BigInt.ZERO
+  ok { exp := 0#i64, mant := bi }
+
+/-- [rezanova_numerics::dyadic::shortest]: -/
+def dyadic.shortest
+  (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) :
+  Result dyadic.Dyadic
+  := do
+  let o ← rezanova_bigint.repr.BigInt.trailing_zeros mant
+  match o with
+  | none => dyadic.Dyadic.ZERO
+  | some zeros =>
+    match zeros with
+    | 0#uscalar => ok { exp, mant }
+    | _ =>
+      let i ← lift (UScalar.hcast .I64 zeros)
+      let i1 ← exp + i
+      let bi ← rezanova_bigint.ops.BigInt.shr_floor mant zeros
+      ok { exp := i1, mant := bi }
+
+/-- [rezanova_numerics::round::round]: -/
+def round.round
+  (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) (precision : Std.U64)
+  (way : round.Way) :
+  Result (dyadic.Dyadic × Bool)
+  := do
+  let bits ← rezanova_bigint.repr.BigInt.bit_len mant
+  let o ← rezanova_bigint.repr.BigInt.trailing_zeros mant
+  match o with
+  | none => let d ← dyadic.Dyadic.ZERO
+            ok (d, true)
+  | some zeros =>
+    let i ← bits - zeros
+    if i <= precision
+    then
+      let bi ← rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone mant
+      let d ← dyadic.shortest bi exp
+      ok (d, true)
+    else
+      let drop ← bits - precision
+      let i1 ← rezanova_bigint.repr.BigInt.signum mant
+      let (kept, moved) ←
+        match way with
+        | round.Way.Near =>
+          do
+          let i2 ← drop - 1#u64
+          let bi ← rezanova_bigint.ops.BigInt.shr_floor mant i2
+          let bi1 ← round.to_even bi (zeros = i2)
+          ok (bi1, i2)
+        | round.Way.Up =>
+          do
+          let bi ← rezanova_bigint.ops.BigInt.shr_floor mant drop
+          let bi1 ← round.away bi (i1 > 0#i32)
+          ok (bi1, drop)
+        | round.Way.Down =>
+          do
+          let bi ← rezanova_bigint.ops.BigInt.shr_floor mant drop
+          let bi1 ← round.away bi (¬ (i1 > 0#i32))
+          ok (bi1, drop)
+      let i2 ← lift (UScalar.hcast .I64 moved)
+      let i3 ← exp + i2
+      let d ← dyadic.shortest kept i3
+      ok (d, false)
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::ZERO]
+    Visibility: public -/
+@[global_simps, irreducible]
+def radius.Radius.ZERO : radius.Radius := { exp := 0#i64, mant := 0#u32 }
+
+/-- [rezanova_numerics::radius::BITS] -/
+@[global_simps, irreducible] def radius.BITS : Std.U32 := 30#u32
+
+/-- [rezanova_numerics::radius::error]: -/
+def radius.error
+  (top : Std.I64) (precision : Std.U64) (exact : Bool) :
+  Result radius.Radius
+  := do
+  if exact
+  then ok radius.Radius.ZERO
+  else
+    let i ← lift (UScalar.hcast .I64 precision)
+    let i1 ← top - i
+    let i2 ← i1 - 1#i64
+    let i3 ← radius.BITS - 1#u32
+    let i4 ← lift (UScalar.hcast .I64 i3)
+    let i5 ← i2 - i4
+    let i6 ← 1#u32 <<< i3
+    ok { exp := i5, mant := i6 }
+
+/-- [rezanova_numerics::radius::from_word]: -/
+def radius.from_word
+  (mant : Std.U64) (exp : Std.I64) : Result radius.Radius := do
+  if mant = 0#u64
+  then ok radius.Radius.ZERO
+  else
+    let i ← lift (core.num.U64.leading_zeros mant)
+    let bits ← 64#u32 - i
+    if bits <= radius.BITS
+    then
+      let shift ← radius.BITS - bits
+      let i1 ← lift (UScalar.hcast .I64 shift)
+      let i2 ← exp - i1
+      let i3 ← mant <<< shift
+      let i4 ← lift (UScalar.cast .U32 i3)
+      ok { exp := i2, mant := i4 }
+    else
+      let drop ← bits - radius.BITS
+      let kept ← mant >>> drop
+      let i1 ← kept <<< drop
+      let i2 ← lift (UScalar.hcast .I64 drop)
+      let exp1 ← exp + i2
+      if i1 != mant
+      then
+        let i3 ← kept + 1#u64
+        let i4 ← 1#u64 <<< radius.BITS
+        if i3 = i4
+        then
+          let i5 ← exp1 + 1#i64
+          let i6 ← radius.BITS - 1#u32
+          let i7 ← 1#u32 <<< i6
+          ok { exp := i5, mant := i7 }
+        else
+          let i5 ← lift (UScalar.cast .U32 i3)
+          ok { exp := exp1, mant := i5 }
+      else
+        let i3 ← lift (UScalar.cast .U32 kept)
+        ok { exp := exp1, mant := i3 }
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::add_up]: -/
+def radius.Radius.add_up
+  (self : radius.Radius) (other : radius.Radius) : Result radius.Radius := do
+  if self.mant = 0#u32
+  then ok other
+  else
+    if other.mant = 0#u32
+    then ok self
+    else
+      let (i, i1, i2, i3) ←
+        if self.exp >= other.exp
+        then ok (self.exp, self.mant, other.exp, other.mant)
+        else ok (other.exp, other.mant, self.exp, self.mant)
+      let gap ← i - i2
+      let i4 ← lift (UScalar.hcast .I64 radius.BITS)
+      let part ←
+        if gap > i4
+        then ok 1#u64
+        else
+          do
+          let i5 ← lift (core.convert.num.FromU64U32.from i3)
+          let i6 ← i5 - 1#u64
+          let i7 ← lift (IScalar.hcast .U32 gap)
+          let i8 ← i6 >>> i7
+          i8 + 1#u64
+      let i5 ← lift (core.convert.num.FromU64U32.from i1)
+      let i6 ← i5 + part
+      radius.from_word i6 i
+
+/-- [rezanova_numerics::ball::around]: -/
+def ball.around
+  (x : round.Exact) (inherited : radius.Radius) (precision : Std.U64) :
+  Result ball.Ball
+  := do
+  let (mid, exact) ← round.round x.mant x.exp precision round.Way.Near
+  let i ← round.top x
+  let r ← radius.error i precision exact
+  let r1 ← radius.Radius.add_up inherited r
+  ok { mid, rad := r1 }
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::exponent]:
+    Visibility: public -/
+def dyadic.Dyadic.exponent (self : dyadic.Dyadic) : Result Std.I64 := do
+  ok self.exp
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mantissa]:
+    Visibility: public -/
+def dyadic.Dyadic.mantissa
+  (self : dyadic.Dyadic) : Result rezanova_bigint.repr.BigInt := do
+  ok self.mant
+
+/-- [rezanova_numerics::radius::size]: -/
+def radius.size
+  (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) (way : round.Way) :
+  Result (radius.Radius × Bool)
+  := do
+  let i ← lift (core.convert.num.FromU64U32.from radius.BITS)
+  let (short, exact) ← round.round mant exp i way
+  let bi ← dyadic.Dyadic.mantissa short
+  let o ← rezanova_bigint.repr.BigInt.to_i64 bi
+  let word ← lift (core.option.Option.unwrap_or o 0#i64)
+  let word1 ← if word < 0#i64
+                then -. word
+                else ok word
+  let i1 ← lift (IScalar.hcast .U64 word1)
+  let i2 ← dyadic.Dyadic.exponent short
+  let r ← radius.from_word i1 i2
+  ok (r, exact)
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::compare]:
+    Visibility: public -/
+def radius.Radius.compare
+  (self : radius.Radius) (other : radius.Radius) : Result Ordering := do
+  if self.mant = 0#u32
+  then ok (core.cmp.impls.OrdU32.cmp self.mant other.mant)
+  else
+    if other.mant = 0#u32
+    then ok (core.cmp.impls.OrdU32.cmp self.mant other.mant)
+    else
+      if self.exp = other.exp
+      then ok (core.cmp.impls.OrdU32.cmp self.mant other.mant)
+      else ok (core.cmp.impls.OrdI64.cmp self.exp other.exp)
+
+/-- [rezanova_numerics::ball::exceeds]: -/
+def ball.exceeds
+  (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) (rad : radius.Radius) :
+  Result Bool
+  := do
+  let (below, exact) ← radius.size mant exp round.Way.Down
+  let o ← radius.Radius.compare below rad
+  match o with
+  | Ordering.lt => ok false
+  | Ordering.eq => ok (¬ exact)
+  | Ordering.gt => ok true
+
+/-- [rezanova_numerics::round::MARGIN] -/
+@[global_simps, irreducible]
+def round.MARGIN : Result Std.I64 := 1#i64 <<< 30#i32
+
+/-- [rezanova_numerics::dyadic::EXP_LIMIT]
+    Visibility: public -/
+@[global_simps, irreducible]
+def dyadic.EXP_LIMIT : Result Std.I64 := 1#i64 <<< 62#i32
+
+/-- [rezanova_numerics::round::in_range]: -/
+def round.in_range (exp : Std.I64) : Result Bool := do
+  let i ← round.MARGIN
+  let i1 ← dyadic.EXP_LIMIT
+  let i2 ← i - i1
+  if exp > i2
+  then let i3 ← i1 - i
+       ok (exp < i3)
+  else ok false
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::is_zero]:
+    Visibility: public -/
+def radius.Radius.is_zero (self : radius.Radius) : Result Bool := do
+  ok (self.mant = 0#u32)
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::exponent]:
+    Visibility: public -/
+def radius.Radius.exponent (self : radius.Radius) : Result Std.I64 := do
+  ok self.exp
+
+/-- [rezanova_numerics::ball::radius_fits]: -/
+def ball.radius_fits
+  (rad : radius.Radius) (shift : Std.I64) : Result Bool := do
+  let b ← radius.Radius.is_zero rad
+  if b
+  then ok true
+  else
+    let i ← radius.Radius.exponent rad
+    let i1 ← i + shift
+    round.in_range i1
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::is_zero]:
+    Visibility: public -/
+def dyadic.Dyadic.is_zero (self : dyadic.Dyadic) : Result Bool := do
+  rezanova_bigint.repr.BigInt.is_zero self.mant
+
+/-- [rezanova_numerics::ball::part_fits]: -/
+def ball.part_fits
+  (x : dyadic.Dyadic) (rad : radius.Radius) : Result Bool := do
+  let b ← dyadic.Dyadic.is_zero x
+  if b
+  then ok true
+  else let i ← dyadic.Dyadic.exponent x
+       ball.radius_fits rad i
+
+/-- [rezanova_numerics::ball::radii_fit]: -/
+def ball.radii_fit (a : radius.Radius) (b : radius.Radius) : Result Bool := do
+  let b1 ← radius.Radius.is_zero a
+  if b1
+  then ok true
+  else let i ← radius.Radius.exponent a
+       ball.radius_fits b i
+
+/-- [rezanova_numerics::ball::lower]: -/
+def ball.lower (a : Std.I64) (b : Std.I64) : Result Std.I64 := do
+  if a <= b
+  then ok a
+  else ok b
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::ZERO]
+    Visibility: public -/
+@[global_simps, irreducible]
+def ball.Ball.ZERO : Result ball.Ball := do
+  let d ← dyadic.Dyadic.ZERO
+  ok { mid := d, rad := radius.Radius.ZERO }
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::new]:
+    Visibility: public -/
+def ball.Ball.new
+  (mid : dyadic.Dyadic) (rad : radius.Radius) : Result ball.Ball := do
+  ok { mid, rad }
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::exact]:
+    Visibility: public -/
+def ball.Ball.exact (mid : dyadic.Dyadic) : Result ball.Ball := do
+  ok { mid, rad := radius.Radius.ZERO }
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::mid]:
+    Visibility: public -/
+def ball.Ball.impl.mid (self : ball.Ball) : Result dyadic.Dyadic := do
+  ok self.mid
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::rad]:
+    Visibility: public -/
+def ball.Ball.impl.rad (self : ball.Ball) : Result radius.Radius := do
+  ok self.rad
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::is_exact]:
+    Visibility: public -/
+def ball.Ball.is_exact (self : ball.Ball) : Result Bool := do
+  radius.Radius.is_zero self.rad
+
+/-- [rezanova_numerics::round::quotient_shift]: -/
+def round.quotient_shift
+  (num : Std.U64) (den : Std.U64) (precision : Std.U64) : Result Std.U64 := do
+  let i ← den + precision
+  let wanted ← i + 2#u64
+  ok (core.num.U64.saturating_sub wanted num)
+
+/-- [rezanova_numerics::dyadic::MAX_BITS]
+    Visibility: public -/
+@[global_simps, irreducible]
+def dyadic.MAX_BITS : Result Std.U64 := 1#u64 <<< 28#i32
+
+/-- [rezanova_numerics::round::MAX_PRECISION]
+    Visibility: public -/
+@[global_simps, irreducible]
+def round.MAX_PRECISION : Result Std.U64 := do
+  let i ← dyadic.MAX_BITS
+  i / 2#u64
+
+/-- [rezanova_numerics::round::is_precision]: -/
+def round.is_precision (precision : Std.U64) : Result Bool := do
+  if precision >= 2#u64
+  then let i ← round.MAX_PRECISION
+       ok (precision <= i)
+  else ok false
+
+/-- [rezanova_numerics::meter::Refusal]
+    Visibility: public -/
+@[discriminant isize]
+inductive meter.Refusal where
+| Work : meter.Refusal
+| Memory : meter.Refusal
+| Range : meter.Refusal
+| ZeroDivisor : meter.Refusal
 
 /-- [rezanova_numerics::cost::square_root]: loop body 0: -/
 @[rust_loop_body]
@@ -353,16 +860,17 @@ def cost.product_work (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
       then ok split
       else ok transform
 
-/-- [rezanova_numerics::cost::product]:
+/-- [rezanova_numerics::cost::CALL] -/
+@[global_simps, irreducible] def cost.CALL : Std.U64 := 16#u64
+
+/-- [rezanova_numerics::cost::words_of_bits]:
     Visibility: public -/
-def cost.product
-  (a : Std.U64) (b : Std.U64) : Result rezanova_bigint.cost.Cost := do
-  let a1 ← cost.words_of_bits a
-  let b1 ← cost.words_of_bits b
-  let i ← cost.product_work a1 b1
-  let i1 ← lift (core.num.U64.saturating_add cost.CALL i)
-  let i2 ← a1 + b1
-  ok { work := i1, words := i2 }
+def cost.words_of_bits (bits : Std.U64) : Result Std.U64 := do
+  if bits <= 64#u64
+  then ok 1#u64
+  else let i ← bits - 1#u64
+       let i1 ← i / 64#u64
+       i1 + 1#u64
 
 /-- [rezanova_numerics::cost::exact_division]:
     Visibility: public -/
@@ -379,64 +887,1376 @@ def cost.exact_division
   let i5 ← 2#u64 * i4
   ok { work := i3, words := i5 }
 
-/-- [rezanova_numerics::dyadic::MAX_BITS]
-    Visibility: public -/
-@[global_simps, irreducible]
-def dyadic.MAX_BITS : Result Std.U64 := 1#u64 <<< 28#i32
+/-- [rezanova_numerics::cost::rounding]: -/
+def cost.rounding (bits : Std.U64) : Result rezanova_bigint.cost.Cost := do
+  let w ← cost.words_of_bits bits
+  ok { work := w, words := w }
 
-/-- [rezanova_numerics::dyadic::EXP_LIMIT]
+/-- [rezanova_numerics::cost::plus]:
     Visibility: public -/
-@[global_simps, irreducible]
-def dyadic.EXP_LIMIT : Result Std.I64 := 1#i64 <<< 62#i32
+def cost.plus
+  (a : rezanova_bigint.cost.Cost) (b : rezanova_bigint.cost.Cost) :
+  Result rezanova_bigint.cost.Cost
+  := do
+  let i ← lift (core.num.U64.saturating_add a.work b.work)
+  let i1 ← lift (core.num.U64.saturating_add a.words b.words)
+  ok { work := i, words := i1 }
 
-/-- [rezanova_numerics::dyadic::Dyadic]
-    Visibility: public -/
-structure dyadic.Dyadic where
-  exp : Std.I64
-  mant : rezanova_bigint.repr.BigInt
+/-- [rezanova_numerics::rounded::ratio_cost]: -/
+def rounded.ratio_cost
+  (num : rezanova_bigint.repr.BigInt) (den : rezanova_bigint.repr.BigInt)
+  (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let m ← rezanova_bigint.repr.BigInt.bit_len num
+  let n ← rezanova_bigint.repr.BigInt.bit_len den
+  let b ← round.is_precision precision
+  if b
+  then
+    let i ← dyadic.MAX_BITS
+    if m > i
+    then ok (core.result.Result.Err meter.Refusal.Range)
+    else
+      if n > i
+      then ok (core.result.Result.Err meter.Refusal.Range)
+      else
+        if n = 0#u64
+        then ok (core.result.Result.Err meter.Refusal.ZeroDivisor)
+        else
+          let i1 ← round.quotient_shift m n precision
+          let long ← m + i1
+          if long > i
+          then ok (core.result.Result.Err meter.Refusal.Range)
+          else
+            let c ← cost.exact_division long n
+            let i2 ← precision + 3#u64
+            let c1 ← cost.rounding i2
+            let c2 ← cost.plus c c1
+            ok (core.result.Result.Ok c2)
+  else ok (core.result.Result.Err meter.Refusal.Range)
 
-/-- [rezanova_numerics::dyadic::{impl core::clone::Clone for rezanova_numerics::dyadic::Dyadic}::clone]:
+/-- [rezanova_numerics::cost::fixed]: -/
+def cost.fixed : Result rezanova_bigint.cost.Cost := do
+  ok { work := cost.CALL, words := 0#u64 }
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::from_ratio_cost]:
     Visibility: public -/
-def dyadic.Dyadic.Insts.CoreCloneClone.clone
-  (self : dyadic.Dyadic) : Result dyadic.Dyadic := do
-  let i ← lift (core.clone.impls.CloneI64.clone self.exp)
-  let bi ← rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone self.mant
-  ok { exp := i, mant := bi }
+def ball.Ball.from_ratio_cost
+  (num : rezanova_bigint.repr.BigInt) (den : rezanova_bigint.repr.BigInt)
+  (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let r ← rounded.ratio_cost num den precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let c ← cost.fixed
+    let c1 ← cost.plus val c
+    ok (core.result.Result.Ok c1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal) residual
+
+/-- [rezanova_numerics::dyadic::signed_sum]: -/
+def dyadic.signed_sum
+  (a : rezanova_bigint.repr.BigInt) (b : rezanova_bigint.repr.BigInt)
+  (minus : Bool) :
+  Result rezanova_bigint.repr.BigInt
+  := do
+  if minus
+  then Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub a b
+  else Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add a b
+
+/-- [rezanova_numerics::round::quotient]: -/
+def round.quotient
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) (precision : Std.U64) :
+  Result round.Exact
+  := do
+  let b1 ← dyadic.Dyadic.is_zero a
+  if b1
+  then
+    let bi ← rezanova_bigint.repr.BigInt.ZERO
+    ok { mant := bi, exp := 0#i64 }
+  else
+    let bi ← dyadic.Dyadic.mantissa a
+    let i ← rezanova_bigint.repr.BigInt.bit_len bi
+    let bi1 ← dyadic.Dyadic.mantissa b
+    let i1 ← rezanova_bigint.repr.BigInt.bit_len bi1
+    let shift ← round.quotient_shift i i1 precision
+    let num ← rezanova_bigint.ops.BigInt.shl bi shift
+    let i2 ← dyadic.Dyadic.exponent a
+    let i3 ← dyadic.Dyadic.exponent b
+    let i4 ← i2 - i3
+    let i5 ← lift (UScalar.hcast .I64 shift)
+    let exp ← i4 - i5
+    let o ← rezanova_bigint.division.BigInt.checked_div_rem_trunc num bi1
+    match o with
+    | none =>
+      let bi2 ← rezanova_bigint.repr.BigInt.ZERO
+      ok { mant := bi2, exp := 0#i64 }
+    | some p =>
+      let (mant, rest) := p
+      let b2 ← rezanova_bigint.repr.BigInt.is_zero rest
+      if b2
+      then ok { mant, exp }
+      else
+        let bi2 ← rezanova_bigint.ops.BigInt.shl mant 1#u64
+        let bi3 ← rezanova_bigint.repr.BigInt.ONE
+        let i6 ← rezanova_bigint.repr.BigInt.signum mant
+        let bi4 ← dyadic.signed_sum bi2 bi3 (i6 < 0#i32)
+        let i7 ← exp - 1#i64
+        ok { mant := bi4, exp := i7 }
+
+/-- [rezanova_numerics::rounded::ratio]: -/
+def rounded.ratio
+  (num : rezanova_bigint.repr.BigInt) (den : rezanova_bigint.repr.BigInt)
+  (precision : Std.U64) :
+  Result round.Exact
+  := do
+  let bi ← rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone num
+  let d ← dyadic.shortest bi 0#i64
+  let bi1 ← rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone den
+  let d1 ← dyadic.shortest bi1 0#i64
+  round.quotient d d1 precision
+
+/-- [rezanova_numerics::meter::{impl core::convert::From<rezanova_bigint::cost::Stop> for rezanova_numerics::meter::Refusal}::from]:
+    Visibility: public -/
+def meter.Refusal.Insts.CoreConvertFromStop.from
+  (stop : rezanova_bigint.cost.Stop) : Result meter.Refusal := do
+  match stop with
+  | rezanova_bigint.cost.Stop.Work => ok meter.Refusal.Work
+  | rezanova_bigint.cost.Stop.Memory => ok meter.Refusal.Memory
+
+/-- Trait implementation: [rezanova_numerics::meter::{impl core::convert::From<rezanova_bigint::cost::Stop> for rezanova_numerics::meter::Refusal}] -/
+@[reducible]
+def meter.Refusal.Insts.CoreConvertFromStop : core.convert.From meter.Refusal
+  rezanova_bigint.cost.Stop := {
+  «from» := meter.Refusal.Insts.CoreConvertFromStop.from
+}
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::from_ratio]:
+    Visibility: public -/
+def ball.Ball.from_ratio
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (num : rezanova_bigint.repr.BigInt) (den : rezanova_bigint.repr.BigInt)
+  (precision : Std.U64) (budget : M) :
+  Result ((core.result.Result ball.Ball meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.from_ratio_cost num den precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let e ← rounded.ratio num den precision
+      let b ← ball.around e radius.Radius.ZERO precision
+      ok (core.result.Result.Ok b, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ball.Ball meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ball.Ball (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::round::is_far]: -/
+def round.is_far
+  (top : Std.I64) (exp : Std.I64) (low : Std.I64) (precision : Std.U64) :
+  Result Bool
+  := do
+  let i ← lift (UScalar.hcast .I64 precision)
+  let i1 ← top - i
+  let decides ← i1 - 2#i64
+  let exp1 ← if exp <= decides
+               then ok exp
+               else ok decides
+  ok (low <= exp1)
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::top]: -/
+def dyadic.Dyadic.top (self : dyadic.Dyadic) : Result Std.I64 := do
+  let i ← rezanova_bigint.repr.BigInt.bit_len self.mant
+  let i1 ← lift (UScalar.hcast .I64 i)
+  self.exp + i1
+
+/-- [rezanova_numerics::round::span]: -/
+def round.span
+  (high : dyadic.Dyadic) (low : dyadic.Dyadic) (precision : Std.U64) :
+  Result Std.U64
+  := do
+  let i ← dyadic.Dyadic.top high
+  let i1 ← dyadic.Dyadic.exponent high
+  let i2 ← dyadic.Dyadic.top low
+  let b ← round.is_far i i1 i2 precision
+  if b
+  then
+    let bi ← dyadic.Dyadic.mantissa high
+    let bits ← rezanova_bigint.repr.BigInt.bit_len bi
+    let i3 ← precision + 2#u64
+    if bits >= i3
+    then bits + 2#u64
+    else precision + 4#u64
+  else
+    let i3 ← dyadic.Dyadic.exponent low
+    let bottom ← if i1 <= i3
+                   then ok i1
+                   else ok i3
+    let i4 ← i - bottom
+    let i5 ← lift (IScalar.hcast .U64 i4)
+    i5 + 1#u64
+
+/-- [rezanova_numerics::round::is_central]: -/
+def round.is_central (x : dyadic.Dyadic) : Result Bool := do
+  let b ← dyadic.Dyadic.is_zero x
+  if b
+  then ok true
+  else let i ← dyadic.Dyadic.top x
+       round.in_range i
+
+/-- [rezanova_numerics::round::sum_bits]: -/
+def round.sum_bits
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) (precision : Std.U64) :
+  Result (core.result.Result Std.U64 meter.Refusal)
+  := do
+  let b1 ← round.is_central a
+  if b1
+  then
+    let b2 ← round.is_central b
+    if b2
+    then
+      let b3 ← dyadic.Dyadic.is_zero a
+      let span ←
+        if b3
+        then
+          do
+          let bi ← dyadic.Dyadic.mantissa b
+          rezanova_bigint.repr.BigInt.bit_len bi
+        else
+          do
+          let b4 ← dyadic.Dyadic.is_zero b
+          if b4
+          then
+            let bi ← dyadic.Dyadic.mantissa a
+            rezanova_bigint.repr.BigInt.bit_len bi
+          else
+            let i ← dyadic.Dyadic.top a
+            let i1 ← dyadic.Dyadic.top b
+            if i >= i1
+            then round.span a b precision
+            else round.span b a precision
+      let i ← dyadic.MAX_BITS
+      if span > i
+      then ok (core.result.Result.Err meter.Refusal.Range)
+      else ok (core.result.Result.Ok span)
+    else ok (core.result.Result.Err meter.Refusal.Range)
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::cost::sum]:
+    Visibility: public -/
+def cost.sum (span : Std.U64) : Result rezanova_bigint.cost.Cost := do
+  let w ← cost.words_of_bits span
+  let i ← 2#u64 * w
+  let i1 ← cost.CALL + i
+  ok { work := i1, words := i }
+
+/-- [rezanova_numerics::round::sum_cost]: -/
+def round.sum_cost
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b1 ← round.is_precision precision
+  if b1
+  then
+    let r ← round.sum_bits a b precision
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let c ← cost.sum val
+      let c1 ← cost.rounding val
+      let c2 ← cost.plus c c1
+      ok (core.result.Result.Ok c2)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
+        residual
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::from_ends_cost]:
+    Visibility: public -/
+def ball.Ball.from_ends_cost
+  (low : dyadic.Dyadic) (high : dyadic.Dyadic) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let r ← round.sum_cost low high precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← round.sum_cost low high ball.SHORT
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let sums ← cost.plus val val1
+      let c ← cost.fixed
+      let c1 ← cost.plus sums c
+      ok (core.result.Result.Ok c1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal) residual
+
+/-- [rezanova_numerics::round::with_tail]: -/
+def round.with_tail
+  (x : dyadic.Dyadic) (minus : Bool) (tail_is_positive : Bool)
+  (precision : Std.U64) :
+  Result round.Exact
+  := do
+  let bi ← dyadic.Dyadic.mantissa x
+  let bits ← rezanova_bigint.repr.BigInt.bit_len bi
+  let wanted ← precision + 2#u64
+  let i ← lift (core.num.U64.saturating_sub wanted bits)
+  let shift ← 1#u64 + i
+  let long ← rezanova_bigint.ops.BigInt.shl bi shift
+  let long1 ←
+    if minus
+    then Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg long
+    else ok long
+  let bi1 ← rezanova_bigint.repr.BigInt.ONE
+  let bi2 ← dyadic.signed_sum long1 bi1 (¬ tail_is_positive)
+  let i1 ← dyadic.Dyadic.exponent x
+  let i2 ← lift (UScalar.hcast .I64 shift)
+  let i3 ← i1 - i2
+  ok { mant := bi2, exp := i3 }
+
+/-- [rezanova_numerics::round::exact]: -/
+def round.exact (x : dyadic.Dyadic) (minus : Bool) : Result round.Exact := do
+  let bi ←
+    if minus
+    then
+      do
+      let bi1 ← dyadic.Dyadic.mantissa x
+      Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg bi1
+    else
+      do
+      let bi1 ← dyadic.Dyadic.mantissa x
+      rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone bi1
+  let i ← dyadic.Dyadic.exponent x
+  ok { mant := bi, exp := i }
+
+/-- [rezanova_numerics::round::aligned]: -/
+def round.aligned
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) (minus : Bool) :
+  Result round.Exact
+  := do
+  let i ← dyadic.Dyadic.exponent a
+  let i1 ← dyadic.Dyadic.exponent b
+  if i = i1
+  then
+    let bi ← dyadic.Dyadic.mantissa a
+    let bi1 ← dyadic.Dyadic.mantissa b
+    let bi2 ← dyadic.signed_sum bi bi1 minus
+    ok { mant := bi2, exp := i }
+  else
+    if i > i1
+    then
+      let bi ← dyadic.Dyadic.mantissa a
+      let i2 ← i - i1
+      let i3 ← lift (IScalar.hcast .U64 i2)
+      let long ← rezanova_bigint.ops.BigInt.shl bi i3
+      let bi1 ← dyadic.Dyadic.mantissa b
+      let bi2 ← dyadic.signed_sum long bi1 minus
+      ok { mant := bi2, exp := i1 }
+    else
+      let bi ← dyadic.Dyadic.mantissa b
+      let i2 ← i1 - i
+      let i3 ← lift (IScalar.hcast .U64 i2)
+      let long ← rezanova_bigint.ops.BigInt.shl bi i3
+      let bi1 ← dyadic.Dyadic.mantissa a
+      let bi2 ← dyadic.signed_sum bi1 long minus
+      ok { mant := bi2, exp := i }
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::signum]:
+    Visibility: public -/
+def dyadic.Dyadic.signum (self : dyadic.Dyadic) : Result Std.I32 := do
+  rezanova_bigint.repr.BigInt.signum self.mant
+
+/-- [rezanova_numerics::round::sum]: -/
+def round.sum
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) (minus : Bool) (precision : Std.U64)
+  :
+  Result round.Exact
+  := do
+  let b1 ← dyadic.Dyadic.is_zero b
+  if b1
+  then round.exact a false
+  else
+    let b2 ← dyadic.Dyadic.is_zero a
+    if b2
+    then round.exact b minus
+    else
+      let i ← dyadic.Dyadic.top a
+      let i1 ← dyadic.Dyadic.top b
+      if i >= i1
+      then
+        let i2 ← dyadic.Dyadic.exponent a
+        let b3 ← round.is_far i i2 i1 precision
+        if b3
+        then
+          let i3 ← dyadic.Dyadic.signum b
+          round.with_tail a false ((i3 > 0#i32) != minus) precision
+        else round.aligned a b minus
+      else
+        let i2 ← dyadic.Dyadic.exponent b
+        let b3 ← round.is_far i1 i2 i precision
+        if b3
+        then
+          let i3 ← dyadic.Dyadic.signum a
+          round.with_tail b minus (i3 > 0#i32) precision
+        else round.aligned a b minus
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::from_ends]:
+    Visibility: public -/
+def ball.Ball.from_ends
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (low : dyadic.Dyadic) (high : dyadic.Dyadic) (precision : Std.U64)
+  (budget : M) :
+  Result ((core.result.Result (Option ball.Ball) meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.from_ends_cost low high precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let width ← round.sum high low true ball.SHORT
+      let i ← rezanova_bigint.repr.BigInt.signum width.mant
+      if i < 0#i32
+      then ok (core.result.Result.Ok none, budget1)
+      else
+        let i1 ← width.exp - 1#i64
+        let (half, _) ← radius.size width.mant i1 round.Way.Up
+        let both ← round.sum low high false precision
+        let i2 ← both.exp - 1#i64
+        let b ← ball.around { both with exp := i2 } half precision
+        ok (core.result.Result.Ok (some b), budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          (Option ball.Ball) meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (Option ball.Ball) (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::round::round_cost]: -/
+def round.round_cost
+  (x : dyadic.Dyadic) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b ← round.is_precision precision
+  if b
+  then
+    let b1 ← round.is_central x
+    if b1
+    then
+      let c ← cost.fixed
+      let bi ← dyadic.Dyadic.mantissa x
+      let i ← rezanova_bigint.repr.BigInt.bit_len bi
+      let c1 ← cost.rounding i
+      let c2 ← cost.plus c c1
+      ok (core.result.Result.Ok c2)
+    else ok (core.result.Result.Err meter.Refusal.Range)
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::round_cost]:
+    Visibility: public -/
+def ball.Ball.round_cost
+  (self : ball.Ball) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b ← ball.radius_fits self.rad 0#i64
+  if b
+  then
+    let r ← round.round_cost self.mid precision
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let c ← cost.fixed
+      let c1 ← cost.plus val c
+      ok (core.result.Result.Ok c1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
+        residual
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::round]:
+    Visibility: public -/
+def ball.Ball.round
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (precision : Std.U64) (budget : M) :
+  Result ((core.result.Result ball.Ball meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.round_cost self precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let e ← round.exact self.mid false
+      let b ← ball.around e self.rad precision
+      ok (core.result.Result.Ok b, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ball.Ball meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ball.Ball (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::cost::one_pass]:
+    Visibility: public -/
+def cost.one_pass (bits : Std.U64) : Result rezanova_bigint.cost.Cost := do
+  let w ← cost.words_of_bits bits
+  let i ← cost.CALL + w
+  ok { work := i, words := w }
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::neg_cost]:
+    Visibility: public -/
+def ball.Ball.neg_cost
+  (self : ball.Ball) : Result rezanova_bigint.cost.Cost := do
+  let bi ← dyadic.Dyadic.mantissa self.mid
+  let i ← rezanova_bigint.repr.BigInt.bit_len bi
+  cost.one_pass i
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::neg]:
+    Visibility: public -/
+def ball.Ball.neg
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (budget : M) :
+  Result ((core.result.Result ball.Ball meter.Refusal) × M)
+  := do
+  let c ← ball.Ball.neg_cost self
+  let (r, budget1) ← rezanova_bigintcostMeterInst.charge budget c
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let minus ← round.exact self.mid true
+    let d ← dyadic.shortest minus.mant minus.exp
+    ok (core.result.Result.Ok { self with mid := d }, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ball.Ball meter.Refusal.Insts.CoreConvertFromStop residual
+    ok (r1, budget1)
+
+/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mul_pow2_cost]:
+    Visibility: public -/
+def dyadic.Dyadic.mul_pow2_cost
+  (self : dyadic.Dyadic) (k : Std.I64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let bits ← rezanova_bigint.repr.BigInt.bit_len self.mant
+  if bits != 0#u64
+  then
+    let o ← lift (I64.checked_add self.exp k)
+    match o with
+    | none => ok (core.result.Result.Err meter.Refusal.Range)
+    | some exp =>
+      let i ← dyadic.EXP_LIMIT
+      let i1 ← -. i
+      if exp > i1
+      then
+        if exp < i
+        then let c ← cost.one_pass bits
+             ok (core.result.Result.Ok c)
+        else ok (core.result.Result.Err meter.Refusal.Range)
+      else ok (core.result.Result.Err meter.Refusal.Range)
+  else let c ← cost.one_pass bits
+       ok (core.result.Result.Ok c)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::mul_pow2_cost]:
+    Visibility: public -/
+def ball.Ball.mul_pow2_cost
+  (self : ball.Ball) (k : Std.I64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b ← radius.Radius.is_zero self.rad
+  if b
+  then dyadic.Dyadic.mul_pow2_cost self.mid k
+  else
+    let i ← radius.Radius.exponent self.rad
+    let o ← lift (I64.checked_add i k)
+    match o with
+    | none => ok (core.result.Result.Err meter.Refusal.Range)
+    | some exp =>
+      let i1 ← dyadic.EXP_LIMIT
+      let i2 ← -. i1
+      if exp > i2
+      then
+        let i3 ← lift (UScalar.hcast .I64 ball.SHORT)
+        let i4 ← i1 - i3
+        if exp < i4
+        then dyadic.Dyadic.mul_pow2_cost self.mid k
+        else ok (core.result.Result.Err meter.Refusal.Range)
+      else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::mul_pow2]: -/
+def radius.Radius.mul_pow2
+  (self : radius.Radius) (k : Std.I64) : Result radius.Radius := do
+  if self.mant = 0#u32
+  then ok self
+  else let i ← self.exp + k
+       ok { self with exp := i }
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::mul_pow2]:
+    Visibility: public -/
+def ball.Ball.mul_pow2
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (k : Std.I64) (budget : M) :
+  Result ((core.result.Result ball.Ball meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.mul_pow2_cost self k
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let b ← dyadic.Dyadic.is_zero self.mid
+      let mid ←
+        if b
+        then dyadic.Dyadic.ZERO
+        else
+          do
+          let bi ← dyadic.Dyadic.mantissa self.mid
+          let bi1 ← rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone bi
+          let i ← dyadic.Dyadic.exponent self.mid
+          let i1 ← i + k
+          dyadic.shortest bi1 i1
+      let r2 ← radius.Radius.mul_pow2 self.rad k
+      ok (core.result.Result.Ok { mid, rad := r2 }, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ball.Ball meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ball.Ball (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::add_cost]:
+    Visibility: public -/
+def ball.Ball.add_cost
+  (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b ← ball.radius_fits self.rad 0#i64
+  if b
+  then
+    let b1 ← ball.radius_fits other.rad 0#i64
+    if b1
+    then
+      let r ← round.sum_cost self.mid other.mid precision
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let c ← cost.fixed
+        let c1 ← cost.plus val c
+        ok (core.result.Result.Ok c1)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
+          residual
+    else ok (core.result.Result.Err meter.Refusal.Range)
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::add]:
+    Visibility: public -/
+def ball.Ball.add
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) (budget : M) :
+  Result ((core.result.Result ball.Ball meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.add_cost self other precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let middle ← round.sum self.mid other.mid false precision
+      let r2 ← radius.Radius.add_up self.rad other.rad
+      let b ← ball.around middle r2 precision
+      ok (core.result.Result.Ok b, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ball.Ball meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ball.Ball (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::sub]:
+    Visibility: public -/
+def ball.Ball.sub
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) (budget : M) :
+  Result ((core.result.Result ball.Ball meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.add_cost self other precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let middle ← round.sum self.mid other.mid true precision
+      let r2 ← radius.Radius.add_up self.rad other.rad
+      let b ← ball.around middle r2 precision
+      ok (core.result.Result.Ok b, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ball.Ball meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ball.Ball (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::cost::product]:
+    Visibility: public -/
+def cost.product
+  (a : Std.U64) (b : Std.U64) : Result rezanova_bigint.cost.Cost := do
+  let a1 ← cost.words_of_bits a
+  let b1 ← cost.words_of_bits b
+  let i ← cost.product_work a1 b1
+  let i1 ← lift (core.num.U64.saturating_add cost.CALL i)
+  let i2 ← a1 + b1
+  ok { work := i1, words := i2 }
+
+/-- [rezanova_numerics::round::product_cost]: -/
+def round.product_cost
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b1 ← round.is_precision precision
+  if b1
+  then
+    let bi ← dyadic.Dyadic.mantissa a
+    let m ← rezanova_bigint.repr.BigInt.bit_len bi
+    let bi1 ← dyadic.Dyadic.mantissa b
+    let n ← rezanova_bigint.repr.BigInt.bit_len bi1
+    let i ← m + n
+    let i1 ← dyadic.MAX_BITS
+    if i > i1
+    then ok (core.result.Result.Err meter.Refusal.Range)
+    else
+      let fits ←
+        if m = 0#u64
+        then ok true
+        else
+          if n = 0#u64
+          then ok true
+          else
+            do
+            let i2 ← dyadic.Dyadic.exponent a
+            let i3 ← dyadic.Dyadic.exponent b
+            let i4 ← i2 + i3
+            round.in_range i4
+      if fits
+      then
+        let c ← cost.product m n
+        let c1 ← cost.rounding i
+        let c2 ← cost.plus c c1
+        ok (core.result.Result.Ok c2)
+      else ok (core.result.Result.Err meter.Refusal.Range)
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::mul_cost]:
+    Visibility: public -/
+def ball.Ball.mul_cost
+  (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b ← ball.part_fits self.mid other.rad
+  if b
+  then
+    let b1 ← ball.part_fits other.mid self.rad
+    if b1
+    then
+      let b2 ← ball.radii_fit self.rad other.rad
+      if b2
+      then
+        let r ← round.product_cost self.mid other.mid precision
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let c ← cost.fixed
+          let c1 ← cost.plus val c
+          ok (core.result.Result.Ok c1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
+            residual
+      else ok (core.result.Result.Err meter.Refusal.Range)
+    else ok (core.result.Result.Err meter.Refusal.Range)
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::round::product]: -/
+def round.product
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) : Result round.Exact := do
+  let b1 ← dyadic.Dyadic.is_zero a
+  if b1
+  then
+    let bi ← rezanova_bigint.repr.BigInt.ZERO
+    ok { mant := bi, exp := 0#i64 }
+  else
+    let b2 ← dyadic.Dyadic.is_zero b
+    if b2
+    then
+      let bi ← rezanova_bigint.repr.BigInt.ZERO
+      ok { mant := bi, exp := 0#i64 }
+    else
+      let bi ← dyadic.Dyadic.mantissa a
+      let bi1 ← dyadic.Dyadic.mantissa b
+      let bi2 ←
+        Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul bi bi1
+      let i ← dyadic.Dyadic.exponent a
+      let i1 ← dyadic.Dyadic.exponent b
+      let i2 ← i + i1
+      ok { mant := bi2, exp := i2 }
+
+/-- [rezanova_numerics::radius::above]: -/
+def radius.above (x : dyadic.Dyadic) : Result radius.Radius := do
+  let bi ← dyadic.Dyadic.mantissa x
+  let i ← dyadic.Dyadic.exponent x
+  let (r, _) ← radius.size bi i round.Way.Up
+  ok r
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::mul_up]: -/
+def radius.Radius.mul_up
+  (self : radius.Radius) (other : radius.Radius) : Result radius.Radius := do
+  let i ← lift (core.convert.num.FromU64U32.from self.mant)
+  let i1 ← lift (core.convert.num.FromU64U32.from other.mant)
+  let i2 ← i * i1
+  let i3 ← self.exp + other.exp
+  radius.from_word i2 i3
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::mul]:
+    Visibility: public -/
+def ball.Ball.mul
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) (budget : M) :
+  Result ((core.result.Result ball.Ball meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.mul_cost self other precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let middle ← round.product self.mid other.mid
+      let b ← radius.Radius.is_zero other.rad
+      let first ←
+        if b
+        then ok radius.Radius.ZERO
+        else
+          do
+          let r2 ← radius.above self.mid
+          radius.Radius.mul_up r2 other.rad
+      let b1 ← radius.Radius.is_zero self.rad
+      let second ←
+        if b1
+        then ok radius.Radius.ZERO
+        else
+          do
+          let r2 ← radius.above other.mid
+          let r3 ← radius.Radius.add_up r2 other.rad
+          radius.Radius.mul_up r3 self.rad
+      let r2 ← radius.Radius.add_up first second
+      let b2 ← ball.around middle r2 precision
+      ok (core.result.Result.Ok b2, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ball.Ball meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ball.Ball (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::round::quotient_cost]: -/
+def round.quotient_cost
+  (a : dyadic.Dyadic) (b : dyadic.Dyadic) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b1 ← round.is_precision precision
+  if b1
+  then
+    let bi ← dyadic.Dyadic.mantissa a
+    let m ← rezanova_bigint.repr.BigInt.bit_len bi
+    let bi1 ← dyadic.Dyadic.mantissa b
+    let n ← rezanova_bigint.repr.BigInt.bit_len bi1
+    if n = 0#u64
+    then ok (core.result.Result.Err meter.Refusal.ZeroDivisor)
+    else
+      let i ← round.quotient_shift m n precision
+      let long ← m + i
+      let i1 ← dyadic.MAX_BITS
+      if long > i1
+      then ok (core.result.Result.Err meter.Refusal.Range)
+      else
+        let fits ←
+          if m = 0#u64
+          then ok true
+          else
+            do
+            let i2 ← dyadic.Dyadic.exponent a
+            let i3 ← dyadic.Dyadic.exponent b
+            let i4 ← i2 - i3
+            round.in_range i4
+        if fits
+        then
+          let c ← cost.exact_division long n
+          let i2 ← precision + 3#u64
+          let c1 ← cost.rounding i2
+          let c2 ← cost.plus c c1
+          ok (core.result.Result.Ok c2)
+        else ok (core.result.Result.Err meter.Refusal.Range)
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::quotient_radius_fits]: -/
+def ball.Ball.quotient_radius_fits
+  (self : ball.Ball) (other : ball.Ball) : Result Bool := do
+  let b ← radius.Radius.is_zero other.rad
+  let least ←
+    if b
+    then dyadic.Dyadic.exponent other.mid
+    else
+      do
+      let i ← dyadic.Dyadic.exponent other.mid
+      let i1 ← radius.Radius.exponent other.rad
+      ball.lower i i1
+  let i ← dyadic.Dyadic.top other.mid
+  let most ← i + 1#i64
+  let b1 ← round.in_range least
+  if b1
+  then
+    let b2 ← round.in_range most
+    if b2
+    then
+      let i1 ← -. least
+      let b3 ← ball.radius_fits self.rad i1
+      if b3
+      then
+        let i2 ← -. most
+        let b4 ← ball.radius_fits self.rad i2
+        if b4
+        then
+          let b5 ← dyadic.Dyadic.is_zero self.mid
+          if b5
+          then ok true
+          else
+            if b
+            then ok true
+            else
+              let i3 ← dyadic.Dyadic.exponent self.mid
+              let i4 ← dyadic.Dyadic.exponent other.mid
+              let quotient ← i3 - i4
+              let b6 ← round.in_range quotient
+              if b6
+              then
+                let i5 ← radius.Radius.exponent other.rad
+                let part ← i5 + quotient
+                let b7 ← round.in_range part
+                if b7
+                then
+                  let i6 ← part - least
+                  let b8 ← round.in_range i6
+                  if b8
+                  then let i7 ← part - most
+                       round.in_range i7
+                  else ok false
+                else ok false
+              else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::div_cost]:
+    Visibility: public -/
+def ball.Ball.div_cost
+  (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b ← round.is_precision precision
+  if b
+  then
+    let bi ← dyadic.Dyadic.mantissa other.mid
+    let i ← dyadic.Dyadic.exponent other.mid
+    let b1 ← ball.exceeds bi i other.rad
+    if b1
+    then
+      let b2 ← ball.Ball.quotient_radius_fits self other
+      if b2
+      then
+        let r ← round.quotient_cost self.mid other.mid precision
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let c ← cost.fixed
+          let c1 ← cost.plus val c
+          ok (core.result.Result.Ok c1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal)
+            residual
+      else ok (core.result.Result.Err meter.Refusal.Range)
+    else ok (core.result.Result.Err meter.Refusal.ZeroDivisor)
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::div_up]: -/
+def radius.Radius.div_up
+  (self : radius.Radius) (other : radius.Radius) : Result radius.Radius := do
+  if self.mant = 0#u32
+  then ok radius.Radius.ZERO
+  else
+    if other.mant = 0#u32
+    then ok radius.Radius.ZERO
+    else
+      let i ← lift (core.convert.num.FromU64U32.from self.mant)
+      let num ← i <<< 33#i32
+      let den ← lift (core.convert.num.FromU64U32.from other.mant)
+      let quotient ← num / den
+      let i1 ← quotient * den
+      let quotient1 ← if i1 = num
+                        then ok quotient
+                        else quotient + 1#u64
+      let i2 ← self.exp - other.exp
+      let i3 ← i2 - 33#i64
+      radius.from_word quotient1 i3
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::to_dyadic]:
+    Visibility: public -/
+def radius.Radius.to_dyadic (self : radius.Radius) : Result dyadic.Dyadic := do
+  let i ← lift (UScalar.hcast .I64 self.mant)
+  let bi ← rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from i
+  dyadic.shortest bi self.exp
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::least_size]: -/
+def ball.Ball.least_size (self : ball.Ball) : Result radius.Radius := do
+  let d ← radius.Radius.to_dyadic self.rad
+  let i ← dyadic.Dyadic.signum self.mid
+  let least ← round.sum self.mid d (i > 0#i32) ball.SHORT
+  let (r, _) ← radius.size least.mant least.exp round.Way.Down
+  ok r
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::div]:
+    Visibility: public -/
+def ball.Ball.div
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) (budget : M) :
+  Result ((core.result.Result ball.Ball meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.div_cost self other precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let middle ← round.quotient self.mid other.mid precision
+      let b ← radius.Radius.is_zero self.rad
+      if b
+      then
+        let b1 ← radius.Radius.is_zero other.rad
+        if b1
+        then
+          let b2 ← ball.around middle radius.Radius.ZERO precision
+          ok (core.result.Result.Ok b2, budget1)
+        else
+          let bi ← dyadic.Dyadic.mantissa other.mid
+          let i ← dyadic.Dyadic.exponent other.mid
+          let (divisor, _) ← radius.size bi i round.Way.Down
+          let r2 ← radius.above self.mid
+          let ratio ← radius.Radius.div_up r2 divisor
+          let r3 ← radius.Radius.mul_up ratio other.rad
+          let spread ← radius.Radius.add_up self.rad r3
+          let r4 ← ball.Ball.least_size other
+          let r5 ← radius.Radius.div_up spread r4
+          let b2 ← ball.around middle r5 precision
+          ok (core.result.Result.Ok b2, budget1)
+      else
+        let bi ← dyadic.Dyadic.mantissa other.mid
+        let i ← dyadic.Dyadic.exponent other.mid
+        let (divisor, _) ← radius.size bi i round.Way.Down
+        let r2 ← radius.above self.mid
+        let ratio ← radius.Radius.div_up r2 divisor
+        let r3 ← radius.Radius.mul_up ratio other.rad
+        let spread ← radius.Radius.add_up self.rad r3
+        let r4 ← ball.Ball.least_size other
+        let r5 ← radius.Radius.div_up spread r4
+        let b1 ← ball.around middle r5 precision
+        ok (core.result.Result.Ok b1, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ball.Ball meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ball.Ball (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::sign]:
+    Visibility: public -/
+def ball.Ball.sign (self : ball.Ball) : Result (Option Std.I32) := do
+  let bi ← dyadic.Dyadic.mantissa self.mid
+  let i ← dyadic.Dyadic.exponent self.mid
+  let b ← ball.exceeds bi i self.rad
+  if b
+  then let i1 ← dyadic.Dyadic.signum self.mid
+       ok (some i1)
+  else
+    let b1 ← radius.Radius.is_zero self.rad
+    if b1
+    then ok (some 0#i32)
+    else ok none
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::contains_cost]:
+    Visibility: public -/
+def ball.Ball.contains_cost
+  (self : ball.Ball) (x : dyadic.Dyadic) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  round.sum_cost x self.mid ball.SHORT
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::contains]:
+    Visibility: public -/
+def ball.Ball.contains
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (x : dyadic.Dyadic) (budget : M) :
+  Result ((core.result.Result Bool meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.contains_cost self x
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let distance ← round.sum x self.mid true ball.SHORT
+      let b ← ball.exceeds distance.mant distance.exp self.rad
+      ok (core.result.Result.Ok (¬ b), budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Bool meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Bool (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::compare_cost]:
+    Visibility: public -/
+def ball.Ball.compare_cost
+  (self : ball.Ball) (other : ball.Ball) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let b ← ball.radius_fits self.rad 0#i64
+  if b
+  then
+    let b1 ← ball.radius_fits other.rad 0#i64
+    if b1
+    then round.sum_cost self.mid other.mid ball.SHORT
+    else ok (core.result.Result.Err meter.Refusal.Range)
+  else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::compare]:
+    Visibility: public -/
+def ball.Ball.compare
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (other : ball.Ball) (budget : M) :
+  Result ((core.result.Result (Option Ordering) meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.compare_cost self other
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let difference ← round.sum self.mid other.mid true ball.SHORT
+      let reach ← radius.Radius.add_up self.rad other.rad
+      let b ← ball.exceeds difference.mant difference.exp reach
+      if b
+      then
+        let i ← rezanova_bigint.repr.BigInt.signum difference.mant
+        let o ← lift (core.cmp.impls.OrdI32.cmp i 0#i32)
+        ok (core.result.Result.Ok (some o), budget1)
+      else
+        let b1 ← radius.Radius.is_zero reach
+        if b1
+        then ok (core.result.Result.Ok (some Ordering.eq), budget1)
+        else ok (core.result.Result.Ok none, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          (Option Ordering) meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (Option Ordering) (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::size_cost]:
+    Visibility: public -/
+def ball.Ball.size_cost
+  (self : ball.Ball) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let d ← radius.Radius.to_dyadic self.rad
+  round.sum_cost self.mid d ball.SHORT
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::size_below]:
+    Visibility: public -/
+def ball.Ball.size_below
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (budget : M) :
+  Result ((core.result.Result radius.Radius meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.size_cost self
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let bi ← dyadic.Dyadic.mantissa self.mid
+      let i ← dyadic.Dyadic.exponent self.mid
+      let b ← ball.exceeds bi i self.rad
+      if b
+      then
+        let r2 ← ball.Ball.least_size self
+        ok (core.result.Result.Ok r2, budget1)
+      else ok (core.result.Result.Ok radius.Radius.ZERO, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          radius.Radius meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        radius.Radius (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::size_above]:
+    Visibility: public -/
+def ball.Ball.size_above
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : ball.Ball) (budget : M) :
+  Result ((core.result.Result radius.Radius meter.Refusal) × M)
+  := do
+  let r ← ball.Ball.size_cost self
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let d ← radius.Radius.to_dyadic self.rad
+      let i ← dyadic.Dyadic.signum self.mid
+      let most ← round.sum self.mid d (i < 0#i32) ball.SHORT
+      let (r2, _) ← radius.size most.mant most.exp round.Way.Up
+      ok (core.result.Result.Ok r2, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          radius.Radius meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        radius.Radius (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::cost::COST_MODEL_VERSION]
+    Visibility: public -/
+@[global_simps, irreducible] def cost.COST_MODEL_VERSION : Std.U32 := 0#u32
+
+/-- [rezanova_numerics::cost::words]:
+    Visibility: public -/
+def cost.words (x : rezanova_bigint.repr.BigInt) : Result Std.U64 := do
+  let i ← rezanova_bigint.repr.BigInt.bit_len x
+  cost.words_of_bits i
+
+/-- [rezanova_numerics::cost::comparison]: -/
+def cost.comparison
+  (bits : Std.U64) (shifted : Bool) : Result rezanova_bigint.cost.Cost := do
+  let w ← cost.words_of_bits bits
+  if shifted
+  then
+    let i ← 2#u64 * w
+    let i1 ← cost.CALL + i
+    ok { work := i1, words := w }
+  else let i ← cost.CALL + w
+       ok { work := i, words := 0#u64 }
+
+/-- [rezanova_numerics::cost::two_results]: -/
+def cost.two_results
+  (a : Std.U64) (b : Std.U64) : Result rezanova_bigint.cost.Cost := do
+  let i ← cost.words_of_bits a
+  let i1 ← cost.words_of_bits b
+  let w ← i + i1
+  let i2 ← cost.CALL + w
+  ok { work := i2, words := w }
 
 /-- Trait implementation: [rezanova_numerics::dyadic::{impl core::clone::Clone for rezanova_numerics::dyadic::Dyadic}] -/
 @[reducible]
 def dyadic.Dyadic.Insts.CoreCloneClone : core.clone.Clone dyadic.Dyadic := {
   clone := dyadic.Dyadic.Insts.CoreCloneClone.clone
 }
-
-/-- [rezanova_numerics::dyadic::{impl core::fmt::Debug for rezanova_numerics::dyadic::Dyadic}::fmt]:
-    Visibility: public -/
-def dyadic.Dyadic.Insts.CoreFmtDebug.fmt
-  (self : dyadic.Dyadic) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugI64 self.exp
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared
-      rezanova_bigint.repr.BigInt.Insts.CoreFmtDebug) self.mant
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr "Dyadic exp mant") dyn
-    dyn1
-
-/-- Trait implementation: [rezanova_numerics::dyadic::{impl core::fmt::Debug for rezanova_numerics::dyadic::Dyadic}] -/
-@[reducible]
-def dyadic.Dyadic.Insts.CoreFmtDebug : core.fmt.Debug dyadic.Dyadic := {
-  fmt := dyadic.Dyadic.Insts.CoreFmtDebug.fmt
-}
-
-/-- [rezanova_numerics::dyadic::{impl core::cmp::PartialEq<rezanova_numerics::dyadic::Dyadic> for rezanova_numerics::dyadic::Dyadic}::eq]:
-    Visibility: public -/
-def dyadic.Dyadic.Insts.CoreCmpPartialEqDyadic.eq
-  (self : dyadic.Dyadic) (other : dyadic.Dyadic) : Result Bool := do
-  if self.exp = other.exp
-  then
-    rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq self.mant
-      other.mant
-  else ok false
 
 /-- Trait implementation: [rezanova_numerics::dyadic::{impl core::cmp::PartialEq<rezanova_numerics::dyadic::Dyadic> for rezanova_numerics::dyadic::Dyadic}] -/
 @[reducible]
@@ -464,54 +2284,12 @@ def dyadic.Dyadic.Insts.CoreCmpEq : core.cmp.Eq dyadic.Dyadic := {
   assert_fields_are_eq := dyadic.Dyadic.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::ZERO]
-    Visibility: public -/
-@[global_simps, irreducible]
-def dyadic.Dyadic.ZERO : Result dyadic.Dyadic := do
-  let bi ← rezanova_bigint.repr.BigInt.ZERO
-  ok { exp := 0#i64, mant := bi }
-
-/-- [rezanova_numerics::dyadic::shortest]: -/
-def dyadic.shortest
-  (mant : rezanova_bigint.repr.BigInt) (exp : Std.I64) :
-  Result dyadic.Dyadic
-  := do
-  let o ← rezanova_bigint.repr.BigInt.trailing_zeros mant
-  match o with
-  | none => dyadic.Dyadic.ZERO
-  | some zeros =>
-    match zeros with
-    | 0#uscalar => ok { exp, mant }
-    | _ =>
-      let i ← lift (UScalar.hcast .I64 zeros)
-      let i1 ← exp + i
-      let bi ← rezanova_bigint.ops.BigInt.shr_floor mant zeros
-      ok { exp := i1, mant := bi }
-
-/-- [rezanova_numerics::dyadic::signed_sum]: -/
-def dyadic.signed_sum
-  (a : rezanova_bigint.repr.BigInt) (b : rezanova_bigint.repr.BigInt)
-  (minus : Bool) :
-  Result rezanova_bigint.repr.BigInt
-  := do
-  if minus
-  then Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub a b
-  else Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add a b
-
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::ONE]
     Visibility: public -/
 @[global_simps, irreducible]
 def dyadic.Dyadic.ONE : Result dyadic.Dyadic := do
   let bi ← rezanova_bigint.repr.BigInt.ONE
   ok { exp := 0#i64, mant := bi }
-
-/-- [rezanova_numerics::meter::Refusal]
-    Visibility: public -/
-@[discriminant isize]
-inductive meter.Refusal where
-| Work : meter.Refusal
-| Memory : meter.Refusal
-| Range : meter.Refusal
 
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::new_cost]:
     Visibility: public -/
@@ -546,21 +2324,6 @@ def dyadic.Dyadic.new_cost
         else let c ← cost.one_pass bits
              ok (core.result.Result.Ok c)
 
-/-- [rezanova_numerics::meter::{impl core::convert::From<rezanova_bigint::cost::Stop> for rezanova_numerics::meter::Refusal}::from]:
-    Visibility: public -/
-def meter.Refusal.Insts.CoreConvertFromStop.from
-  (stop : rezanova_bigint.cost.Stop) : Result meter.Refusal := do
-  match stop with
-  | rezanova_bigint.cost.Stop.Work => ok meter.Refusal.Work
-  | rezanova_bigint.cost.Stop.Memory => ok meter.Refusal.Memory
-
-/-- Trait implementation: [rezanova_numerics::meter::{impl core::convert::From<rezanova_bigint::cost::Stop> for rezanova_numerics::meter::Refusal}] -/
-@[reducible]
-def meter.Refusal.Insts.CoreConvertFromStop : core.convert.From meter.Refusal
-  rezanova_bigint.cost.Stop := {
-  «from» := meter.Refusal.Insts.CoreConvertFromStop.from
-}
-
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::new]:
     Visibility: public -/
 def dyadic.Dyadic.new
@@ -588,33 +2351,6 @@ def dyadic.Dyadic.new
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
         dyadic.Dyadic (core.convert.FromSame meter.Refusal) residual
     ok (r1, budget)
-
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mantissa]:
-    Visibility: public -/
-def dyadic.Dyadic.mantissa
-  (self : dyadic.Dyadic) : Result rezanova_bigint.repr.BigInt := do
-  ok self.mant
-
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::exponent]:
-    Visibility: public -/
-def dyadic.Dyadic.exponent (self : dyadic.Dyadic) : Result Std.I64 := do
-  ok self.exp
-
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::signum]:
-    Visibility: public -/
-def dyadic.Dyadic.signum (self : dyadic.Dyadic) : Result Std.I32 := do
-  rezanova_bigint.repr.BigInt.signum self.mant
-
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::is_zero]:
-    Visibility: public -/
-def dyadic.Dyadic.is_zero (self : dyadic.Dyadic) : Result Bool := do
-  rezanova_bigint.repr.BigInt.is_zero self.mant
-
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::top]: -/
-def dyadic.Dyadic.top (self : dyadic.Dyadic) : Result Std.I64 := do
-  let i ← rezanova_bigint.repr.BigInt.bit_len self.mant
-  let i1 ← lift (UScalar.hcast .I64 i)
-  self.exp + i1
 
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::floor_log2_abs]:
     Visibility: public -/
@@ -971,31 +2707,6 @@ def dyadic.Dyadic.mul_int
         dyadic.Dyadic (core.convert.FromSame meter.Refusal) residual
     ok (r1, budget)
 
-/-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mul_pow2_cost]:
-    Visibility: public -/
-def dyadic.Dyadic.mul_pow2_cost
-  (self : dyadic.Dyadic) (k : Std.I64) :
-  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
-  := do
-  let bits ← rezanova_bigint.repr.BigInt.bit_len self.mant
-  if bits != 0#u64
-  then
-    let o ← lift (I64.checked_add self.exp k)
-    match o with
-    | none => ok (core.result.Result.Err meter.Refusal.Range)
-    | some exp =>
-      let i ← dyadic.EXP_LIMIT
-      let i1 ← -. i
-      if exp > i1
-      then
-        if exp < i
-        then let c ← cost.one_pass bits
-             ok (core.result.Result.Ok c)
-        else ok (core.result.Result.Err meter.Refusal.Range)
-      else ok (core.result.Result.Err meter.Refusal.Range)
-  else let c ← cost.one_pass bits
-       ok (core.result.Result.Ok c)
-
 /-- [rezanova_numerics::dyadic::{rezanova_numerics::dyadic::Dyadic}::mul_pow2]:
     Visibility: public -/
 def dyadic.Dyadic.mul_pow2
@@ -1298,6 +3009,8 @@ def meter.Refusal.Insts.CoreFmtDebug.fmt
   | meter.Refusal.Work => core.fmt.Formatter.write_str f (toStr "Work")
   | meter.Refusal.Memory => core.fmt.Formatter.write_str f (toStr "Memory")
   | meter.Refusal.Range => core.fmt.Formatter.write_str f (toStr "Range")
+  | meter.Refusal.ZeroDivisor =>
+    core.fmt.Formatter.write_str f (toStr "ZeroDivisor")
 
 /-- Trait implementation: [rezanova_numerics::meter::{impl core::fmt::Debug for rezanova_numerics::meter::Refusal}] -/
 @[reducible]
@@ -1333,5 +3046,518 @@ impl_def meter.Refusal.Insts.CoreCmpEq : core.cmp.Eq meter.Refusal := {
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
     meter.Refusal.Insts.CoreCmpEq
 }
+
+/-- Trait implementation: [rezanova_numerics::radius::{impl core::clone::Clone for rezanova_numerics::radius::Radius}] -/
+@[reducible]
+def radius.Radius.Insts.CoreCloneClone : core.clone.Clone radius.Radius := {
+  clone := radius.Radius.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [rezanova_numerics::radius::{impl core::marker::Copy for rezanova_numerics::radius::Radius}] -/
+@[reducible]
+def radius.Radius.Insts.CoreMarkerCopy : core.marker.Copy radius.Radius := {
+  cloneInst := radius.Radius.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [rezanova_numerics::radius::{impl core::cmp::PartialEq<rezanova_numerics::radius::Radius> for rezanova_numerics::radius::Radius}] -/
+@[reducible]
+def radius.Radius.Insts.CoreCmpPartialEqRadius : core.cmp.PartialEq
+  radius.Radius radius.Radius := {
+  eq := radius.Radius.Insts.CoreCmpPartialEqRadius.eq
+}
+
+/-- Trait implementation: [rezanova_numerics::radius::{impl core::marker::StructuralPartialEq for rezanova_numerics::radius::Radius}] -/
+@[reducible]
+def radius.Radius.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq radius.Radius := {
+}
+
+/-- [rezanova_numerics::radius::{impl core::cmp::Eq for rezanova_numerics::radius::Radius}::assert_fields_are_eq]:
+    Visibility: public -/
+def radius.Radius.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : radius.Radius) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [rezanova_numerics::radius::{impl core::cmp::Eq for rezanova_numerics::radius::Radius}] -/
+@[reducible]
+def radius.Radius.Insts.CoreCmpEq : core.cmp.Eq radius.Radius := {
+  partialEqInst := radius.Radius.Insts.CoreCmpPartialEqRadius
+  assert_fields_are_eq := radius.Radius.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::not_below]:
+    Visibility: public -/
+def radius.Radius.not_below
+  (x : dyadic.Dyadic) :
+  Result (core.result.Result radius.Radius meter.Refusal)
+  := do
+  let b ← dyadic.Dyadic.is_zero x
+  if b
+  then let r ← radius.above x
+       ok (core.result.Result.Ok r)
+  else
+    let i ← dyadic.Dyadic.top x
+    let b1 ← round.in_range i
+    if b1
+    then let r ← radius.above x
+         ok (core.result.Result.Ok r)
+    else ok (core.result.Result.Err meter.Refusal.Range)
+
+/-- [rezanova_numerics::radius::{rezanova_numerics::radius::Radius}::mantissa]:
+    Visibility: public -/
+def radius.Radius.mantissa (self : radius.Radius) : Result Std.U32 := do
+  ok self.mant
+
+/-- [rezanova_numerics::round::{impl core::clone::Clone for rezanova_numerics::round::Way}::clone]:
+    Visibility: public -/
+def round.Way.Insts.CoreCloneClone.clone
+  (self : round.Way) : Result round.Way := do
+  ok self
+
+/-- Trait implementation: [rezanova_numerics::round::{impl core::clone::Clone for rezanova_numerics::round::Way}] -/
+@[reducible]
+def round.Way.Insts.CoreCloneClone : core.clone.Clone round.Way := {
+  clone := round.Way.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [rezanova_numerics::round::{impl core::marker::Copy for rezanova_numerics::round::Way}] -/
+@[reducible]
+def round.Way.Insts.CoreMarkerCopy : core.marker.Copy round.Way := {
+  cloneInst := round.Way.Insts.CoreCloneClone
+}
+
+/-- [rezanova_numerics::round::to_integer]: -/
+def round.to_integer
+  (mant : rezanova_bigint.repr.BigInt) (shift : Std.U64) :
+  Result rezanova_bigint.repr.BigInt
+  := do
+  let i ← shift - 1#u64
+  let bi ← rezanova_bigint.ops.BigInt.shr_floor mant i
+  let bi1 ← round.to_even bi (shift = 1#u64)
+  rezanova_bigint.ops.BigInt.shr_floor bi1 1#u64
+
+/-- [rezanova_numerics::rounded::Rounded]
+    Visibility: public -/
+structure rounded.Rounded where
+  value : dyadic.Dyadic
+
+/-- [rezanova_numerics::rounded::{impl core::clone::Clone for rezanova_numerics::rounded::Rounded}::clone]:
+    Visibility: public -/
+def rounded.Rounded.Insts.CoreCloneClone.clone
+  (self : rounded.Rounded) : Result rounded.Rounded := do
+  let d ← dyadic.Dyadic.Insts.CoreCloneClone.clone self.value
+  ok { value := d }
+
+/-- Trait implementation: [rezanova_numerics::rounded::{impl core::clone::Clone for rezanova_numerics::rounded::Rounded}] -/
+@[reducible]
+def rounded.Rounded.Insts.CoreCloneClone : core.clone.Clone rounded.Rounded
+  := {
+  clone := rounded.Rounded.Insts.CoreCloneClone.clone
+}
+
+/-- [rezanova_numerics::rounded::{impl core::fmt::Debug for rezanova_numerics::rounded::Rounded}::fmt]:
+    Visibility: public -/
+def rounded.Rounded.Insts.CoreFmtDebug.fmt
+  (self : rounded.Rounded) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ (core.fmt.DebugShared dyadic.Dyadic.Insts.CoreFmtDebug) self.value
+  core.fmt.Formatter.debug_struct_field1_finish f (toStr "Rounded value") dyn
+
+/-- Trait implementation: [rezanova_numerics::rounded::{impl core::fmt::Debug for rezanova_numerics::rounded::Rounded}] -/
+@[reducible]
+def rounded.Rounded.Insts.CoreFmtDebug : core.fmt.Debug rounded.Rounded := {
+  fmt := rounded.Rounded.Insts.CoreFmtDebug.fmt
+}
+
+/-- [rezanova_numerics::rounded::{impl core::cmp::PartialEq<rezanova_numerics::rounded::Rounded> for rezanova_numerics::rounded::Rounded}::eq]:
+    Visibility: public -/
+def rounded.Rounded.Insts.CoreCmpPartialEqRounded.eq
+  (self : rounded.Rounded) (other : rounded.Rounded) : Result Bool := do
+  dyadic.Dyadic.Insts.CoreCmpPartialEqDyadic.eq self.value other.value
+
+/-- Trait implementation: [rezanova_numerics::rounded::{impl core::cmp::PartialEq<rezanova_numerics::rounded::Rounded> for rezanova_numerics::rounded::Rounded}] -/
+@[reducible]
+def rounded.Rounded.Insts.CoreCmpPartialEqRounded : core.cmp.PartialEq
+  rounded.Rounded rounded.Rounded := {
+  eq := rounded.Rounded.Insts.CoreCmpPartialEqRounded.eq
+}
+
+/-- Trait implementation: [rezanova_numerics::rounded::{impl core::marker::StructuralPartialEq for rezanova_numerics::rounded::Rounded}] -/
+@[reducible]
+def rounded.Rounded.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq rounded.Rounded := {
+}
+
+/-- [rezanova_numerics::rounded::{impl core::cmp::Eq for rezanova_numerics::rounded::Rounded}::assert_fields_are_eq]:
+    Visibility: public -/
+def rounded.Rounded.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : rounded.Rounded) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [rezanova_numerics::rounded::{impl core::cmp::Eq for rezanova_numerics::rounded::Rounded}] -/
+@[reducible]
+def rounded.Rounded.Insts.CoreCmpEq : core.cmp.Eq rounded.Rounded := {
+  partialEqInst := rounded.Rounded.Insts.CoreCmpPartialEqRounded
+  assert_fields_are_eq := rounded.Rounded.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [rezanova_numerics::rounded::nearest]: -/
+def rounded.nearest
+  (x : round.Exact) (precision : Std.U64) : Result rounded.Rounded := do
+  let (d, _) ← round.round x.mant x.exp precision round.Way.Near
+  ok { value := d }
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::ZERO]
+    Visibility: public -/
+@[global_simps, irreducible]
+def rounded.Rounded.ZERO : Result rounded.Rounded := do
+  let d ← dyadic.Dyadic.ZERO
+  ok { value := d }
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::value]:
+    Visibility: public -/
+def rounded.Rounded.impl.value
+  (self : rounded.Rounded) : Result dyadic.Dyadic := do
+  ok self.value
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::new_cost]:
+    Visibility: public -/
+def rounded.Rounded.new_cost
+  (x : dyadic.Dyadic) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  round.round_cost x precision
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::new]:
+    Visibility: public -/
+def rounded.Rounded.new
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (x : dyadic.Dyadic) (precision : Std.U64) (budget : M) :
+  Result ((core.result.Result rounded.Rounded meter.Refusal) × M)
+  := do
+  let r ← rounded.Rounded.new_cost x precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let bi ← dyadic.Dyadic.mantissa x
+      let i ← dyadic.Dyadic.exponent x
+      let (d, _) ← round.round bi i precision round.Way.Near
+      ok (core.result.Result.Ok { value := d }, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          rounded.Rounded meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rounded.Rounded (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::from_ratio_cost]:
+    Visibility: public -/
+def rounded.Rounded.from_ratio_cost
+  (num : rezanova_bigint.repr.BigInt) (den : rezanova_bigint.repr.BigInt)
+  (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  rounded.ratio_cost num den precision
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::from_ratio]:
+    Visibility: public -/
+def rounded.Rounded.from_ratio
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (num : rezanova_bigint.repr.BigInt) (den : rezanova_bigint.repr.BigInt)
+  (precision : Std.U64) (budget : M) :
+  Result ((core.result.Result rounded.Rounded meter.Refusal) × M)
+  := do
+  let r ← rounded.Rounded.from_ratio_cost num den precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let e ← rounded.ratio num den precision
+      let r2 ← rounded.nearest e precision
+      ok (core.result.Result.Ok r2, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          rounded.Rounded meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rounded.Rounded (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::add_cost]:
+    Visibility: public -/
+def rounded.Rounded.add_cost
+  (self : rounded.Rounded) (other : rounded.Rounded) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  round.sum_cost self.value other.value precision
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::add]:
+    Visibility: public -/
+def rounded.Rounded.add
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : rounded.Rounded) (other : rounded.Rounded) (precision : Std.U64)
+  (budget : M) :
+  Result ((core.result.Result rounded.Rounded meter.Refusal) × M)
+  := do
+  let r ← rounded.Rounded.add_cost self other precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let e ← round.sum self.value other.value false precision
+      let r2 ← rounded.nearest e precision
+      ok (core.result.Result.Ok r2, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          rounded.Rounded meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rounded.Rounded (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::sub]:
+    Visibility: public -/
+def rounded.Rounded.sub
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : rounded.Rounded) (other : rounded.Rounded) (precision : Std.U64)
+  (budget : M) :
+  Result ((core.result.Result rounded.Rounded meter.Refusal) × M)
+  := do
+  let r ← rounded.Rounded.add_cost self other precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let e ← round.sum self.value other.value true precision
+      let r2 ← rounded.nearest e precision
+      ok (core.result.Result.Ok r2, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          rounded.Rounded meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rounded.Rounded (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::mul_cost]:
+    Visibility: public -/
+def rounded.Rounded.mul_cost
+  (self : rounded.Rounded) (other : rounded.Rounded) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  round.product_cost self.value other.value precision
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::mul]:
+    Visibility: public -/
+def rounded.Rounded.mul
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : rounded.Rounded) (other : rounded.Rounded) (precision : Std.U64)
+  (budget : M) :
+  Result ((core.result.Result rounded.Rounded meter.Refusal) × M)
+  := do
+  let r ← rounded.Rounded.mul_cost self other precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let e ← round.product self.value other.value
+      let r2 ← rounded.nearest e precision
+      ok (core.result.Result.Ok r2, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          rounded.Rounded meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rounded.Rounded (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::div_cost]:
+    Visibility: public -/
+def rounded.Rounded.div_cost
+  (self : rounded.Rounded) (other : rounded.Rounded) (precision : Std.U64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  round.quotient_cost self.value other.value precision
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::div]:
+    Visibility: public -/
+def rounded.Rounded.div
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : rounded.Rounded) (other : rounded.Rounded) (precision : Std.U64)
+  (budget : M) :
+  Result ((core.result.Result rounded.Rounded meter.Refusal) × M)
+  := do
+  let r ← rounded.Rounded.div_cost self other precision
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let e ← round.quotient self.value other.value precision
+      let r2 ← rounded.nearest e precision
+      ok (core.result.Result.Ok r2, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          rounded.Rounded meter.Refusal.Insts.CoreConvertFromStop residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rounded.Rounded (core.convert.FromSame meter.Refusal) residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::mul_pow2_cost]:
+    Visibility: public -/
+def rounded.Rounded.mul_pow2_cost
+  (self : rounded.Rounded) (k : Std.I64) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  dyadic.Dyadic.mul_pow2_cost self.value k
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::mul_pow2]:
+    Visibility: public -/
+def rounded.Rounded.mul_pow2
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : rounded.Rounded) (k : Std.I64) (budget : M) :
+  Result ((core.result.Result rounded.Rounded meter.Refusal) × M)
+  := do
+  let (r, budget1) ←
+    dyadic.Dyadic.mul_pow2 rezanova_bigintcostMeterInst self.value k budget
+  match r with
+  | core.result.Result.Ok value =>
+    ok (core.result.Result.Ok { value }, budget1)
+  | core.result.Result.Err refusal =>
+    ok (core.result.Result.Err refusal, budget1)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::compare_cost]:
+    Visibility: public -/
+def rounded.Rounded.compare_cost
+  (self : rounded.Rounded) (other : rounded.Rounded) :
+  Result rezanova_bigint.cost.Cost
+  := do
+  dyadic.Dyadic.compare_cost self.value other.value
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::compare]:
+    Visibility: public -/
+def rounded.Rounded.compare
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : rounded.Rounded) (other : rounded.Rounded) (budget : M) :
+  Result ((core.result.Result Ordering meter.Refusal) × M)
+  := do
+  dyadic.Dyadic.compare rezanova_bigintcostMeterInst self.value other.value
+    budget
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::nearest_integer_cost]:
+    Visibility: public -/
+def rounded.Rounded.nearest_integer_cost
+  (self : rounded.Rounded) :
+  Result (core.result.Result rezanova_bigint.cost.Cost meter.Refusal)
+  := do
+  let bi ← dyadic.Dyadic.mantissa self.value
+  let bits ← rezanova_bigint.repr.BigInt.bit_len bi
+  let exp ← dyadic.Dyadic.exponent self.value
+  if exp <= 0#i64
+  then let c ← cost.sum bits
+       ok (core.result.Result.Ok c)
+  else
+    let exp1 ← lift (IScalar.hcast .U64 exp)
+    let i ← dyadic.MAX_BITS
+    if exp1 > i
+    then ok (core.result.Result.Err meter.Refusal.Range)
+    else
+      let i1 ← bits + exp1
+      if i1 > i
+      then ok (core.result.Result.Err meter.Refusal.Range)
+      else let c ← cost.sum i1
+           ok (core.result.Result.Ok c)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::nearest_integer]:
+    Visibility: public -/
+def rounded.Rounded.nearest_integer
+  {M : Type _} (rezanova_bigintcostMeterInst : rezanova_bigint.cost.Meter M)
+  (self : rounded.Rounded) (budget : M) :
+  Result ((core.result.Result rezanova_bigint.repr.BigInt meter.Refusal) × M)
+  := do
+  let r ← rounded.Rounded.nearest_integer_cost self
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (r1, budget1) ← rezanova_bigintcostMeterInst.charge budget val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let mant ← dyadic.Dyadic.mantissa self.value
+      let exp ← dyadic.Dyadic.exponent self.value
+      if exp >= 0#i64
+      then
+        let i ← lift (IScalar.hcast .U64 exp)
+        let bi ← rezanova_bigint.ops.BigInt.shl mant i
+        ok (core.result.Result.Ok bi, budget1)
+      else
+        let i ← dyadic.Dyadic.top self.value
+        if i < 0#i64
+        then
+          let bi ← rezanova_bigint.repr.BigInt.ZERO
+          ok (core.result.Result.Ok bi, budget1)
+        else
+          let i1 ← -. exp
+          let i2 ← lift (IScalar.hcast .U64 i1)
+          let bi ← round.to_integer mant i2
+          ok (core.result.Result.Ok bi, budget1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          rezanova_bigint.repr.BigInt meter.Refusal.Insts.CoreConvertFromStop
+          residual
+      ok (r2, budget1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        rezanova_bigint.repr.BigInt (core.convert.FromSame meter.Refusal)
+        residual
+    ok (r1, budget)
+
+/-- [rezanova_numerics::rounded::{rezanova_numerics::rounded::Rounded}::floor_log2_abs]:
+    Visibility: public -/
+def rounded.Rounded.floor_log2_abs
+  (self : rounded.Rounded) : Result (Option Std.I64) := do
+  dyadic.Dyadic.floor_log2_abs self.value
 
 end numerics
