@@ -129,6 +129,35 @@ pub fn modmul_cost(n: &BigInt) -> Cost {
     }
 }
 
+/// The cost of `count` modular multiplications modulo `n` run as one chain: [`modmul_cost`]'s work for each,
+/// saturating, and its words once, since a chain holds one working set however long it is.
+pub fn modmul_chain_cost(n: &BigInt, count: u64) -> Cost {
+    let one = modmul_cost(n);
+    Cost {
+        work: count.saturating_mul(one.work),
+        words: one.words,
+    }
+}
+
+/// The cost of the Jacobi symbol (a/n): the figure of a gcd.
+pub fn jacobi_cost(a: &BigInt, n: &BigInt) -> Cost {
+    cost::gcd(a, n)
+}
+
+/// The cost of `⌊√n⌋`.
+pub fn isqrt_cost(n: &BigInt) -> Cost {
+    cost::nth_root(n, 2)
+}
+
+/// The cost of dividing `n` by `count` single-word primes, saturating.
+pub(crate) fn trial_cost(n: &BigInt, count: u64) -> Cost {
+    let one = cost::rem_word(n);
+    Cost {
+        work: count.saturating_mul(one.work),
+        words: one.words,
+    }
+}
+
 /// The cost of `base^e mod n`.
 pub fn modpow_cost(e: &BigInt, n: &BigInt) -> Cost {
     cost::mod_pow(e, n)
@@ -221,6 +250,25 @@ mod tests {
         assert_eq!(modmul_cost(&other), modmul_cost(&n));
         assert_eq!(modpow_cost(&e, &other), modpow_cost(&e, &n));
         assert_eq!(gcd_cost(&e, &other), gcd_cost(&e, &n));
+    }
+
+    #[test]
+    fn chain_jacobi_and_root_costs() {
+        // 994 bits, 16 words: as in `big_costs_follow_bigint`.
+        let n = &BigInt::from(10u64).pow(299) + &BigInt::from(153u64);
+        assert_eq!(modmul_chain_cost(&n, 1), modmul_cost(&n));
+        assert_eq!(
+            modmul_chain_cost(&n, 3000),
+            Cost {
+                work: 1_536_000,
+                words: 64
+            }
+        );
+        assert_eq!(modmul_chain_cost(&n, 0), Cost { work: 0, words: 64 });
+        assert_eq!(modmul_chain_cost(&n, u64::MAX).work, u64::MAX);
+        assert_eq!(jacobi_cost(&BigInt::from(-7), &n), Cost { work: 256, words: 1 });
+        assert_eq!(isqrt_cost(&n), cost::nth_root(&n, 2));
+        assert_eq!(trial_cost(&n, 171), Cost { work: 2736, words: 1 });
     }
 
     #[test]

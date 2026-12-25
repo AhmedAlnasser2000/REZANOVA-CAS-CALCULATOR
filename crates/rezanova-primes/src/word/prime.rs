@@ -628,6 +628,15 @@ fn lucas_checks<W: Word>(ring: &W::Ring, n: W, (d, p, q): (i64, i64, i64)) -> Lu
     }
 }
 
+/// Selfridge's parameters and the three checks (strong, V, Euler) at 128 bits, for odd non-square n > 1: what the
+/// big-number checks are compared with.
+#[cfg(test)]
+pub(crate) fn lucas_triple(n: u128) -> Option<((i64, i64, i64), [bool; 3])> {
+    let params = selfridge(n, D_BITS)?;
+    let got = lucas_checks(&n.ring()?, n, params);
+    Some((params, [got.strong, got.v, got.euler]))
+}
+
 #[cfg(test)]
 #[path = "prime_fallback_tests.rs"]
 mod fallback_tests;

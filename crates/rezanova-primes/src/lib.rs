@@ -28,13 +28,13 @@ pub mod rng;
 mod sieve;
 mod word;
 
-pub use big::{jacobi, kronecker};
+pub use big::{is_prime, jacobi, kronecker};
 pub use cert::{Certificate, Node};
 pub use check::check;
 pub use factored::{Factor, FactorStatus, Factorization};
 pub use meter::{
-    Budget, COST_MODEL_VERSION, Counting, Meter, Stop, Unmetered, gcd_cost, modmul_cost, modpow_cost, mulmod64_cost,
-    mulmod128_cost,
+    Budget, COST_MODEL_VERSION, Counting, Meter, Stop, Unmetered, gcd_cost, isqrt_cost, jacobi_cost, modmul_chain_cost,
+    modmul_cost, modpow_cost, mulmod64_cost, mulmod128_cost,
 };
 pub use outcome::{Attempt, Effort, Method, Primality, ProbableTest, Witness};
 pub use rng::Stream;
