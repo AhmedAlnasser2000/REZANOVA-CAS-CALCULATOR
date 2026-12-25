@@ -21,7 +21,7 @@ The owner brought the reply on 2026-12-25. It rests on search results and abstra
 | Its point | Check | In the plan |
 |---|---|---|
 | **The mark (length and lowest 64 bits) misses real mix-ups** | **Tested:** 2^128 + 1 and 2^128 + 2^64 + 1 have the same mark. Numbers of the form k·2^m + 1, usual in prime proofs, share it | The mark is now 128 bits calculated from the whole modulus, once per context (below) |
-| **`(quotient, bool)` loses the side for a quotient of 0** | Right for 1/3 and −1/3. Numerics knows the signs and is not affected; others may be | Proposed to numerics: how the exact value compares with the quotient |
+| **`(quotient, bool)` loses the side for a quotient of 0** | Right for 1/3 and −1/3. Numerics knows the signs and is not affected; others may be | How the exact value compares with the quotient, as an `Ordering`; numerics agreed and prefers it |
 | The 4× target is easy to reach, and a slow addition could hide behind it | Right; Fable said the same about the baseline | A limit for the small operations of their own; no memory in a chain is a pass condition again |
 | Mix-ups with equal length and low bits, a dividend shorter than the divisor, exact division of a negative number | Were not named | Added to the tests |
 | The working memory: may it be shared between moduli, and may it hold anything? | Was not said | Yes to both, and tested |
