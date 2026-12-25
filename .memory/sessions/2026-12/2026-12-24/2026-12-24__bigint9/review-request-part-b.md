@@ -92,7 +92,7 @@ Clippy now asks for `x *= y` where a crate writes `x = x * y`, because `BigInt` 
 
 | Session | Answer |
 |---|---|
-| Numerics | |
+| Numerics | **Fine, no objections,** also not to what is fixed for good (at `e918d9d5`). One request, done: the digit part of `top_bits` is a private function `slice_top`, which its proof tool can read. The in-place sums may need a rewrite for the proofs later; it will bring one that it has tried. |
 | Primes | |
 | Equation | |
 | Graphing | |

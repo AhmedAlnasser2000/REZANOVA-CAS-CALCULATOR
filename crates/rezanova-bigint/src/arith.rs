@@ -86,28 +86,32 @@ impl BigInt {
                 (m << m.leading_zeros(), false)
             };
         }
-        let (_, mag) = self.parts();
-        let d = mag.slice();
-        // A long number has at least 64 bits' worth of digits. Those come first, then the shift takes some from the next.
-        let whole = (64 / LIMB_BITS) as usize;
-        let n = d.len();
-        let mut top = 0;
-        let mut i = 0;
-        while i < whole {
-            top = (top << (LIMB_BITS / 2) << (LIMB_BITS / 2)) | to_u64(d[n - 1 - i]);
-            i += 1;
-        }
-        let up = top.leading_zeros();
-        let next: Limb = if n > whole { d[n - 1 - whole] } else { 0 };
-        if up > 0 {
-            top = (top << up) | (to_u64(next) >> (LIMB_BITS - up));
-        }
-        let mut below = low_digit(to_u64(next) << up) != 0;
-        let mut j = 0;
-        while !below && j + 1 + whole < n {
-            below = d[j] != 0;
-            j += 1;
-        }
-        (top, below)
+        slice_top(self.parts().1.slice())
     }
+}
+
+/// [`BigInt::top_bits`] of a magnitude of at least 64 bits' worth of digits, without a zero digit on top. A function of its
+/// own, so that the proof tool of `rezanova-numerics` can read it.
+fn slice_top(d: &[Limb]) -> (u64, bool) {
+    // A long number has at least 64 bits' worth of digits. Those come first, then the shift takes some from the next.
+    let whole = (64 / LIMB_BITS) as usize;
+    let n = d.len();
+    let mut top = 0;
+    let mut i = 0;
+    while i < whole {
+        top = (top << (LIMB_BITS / 2) << (LIMB_BITS / 2)) | to_u64(d[n - 1 - i]);
+        i += 1;
+    }
+    let up = top.leading_zeros();
+    let next: Limb = if n > whole { d[n - 1 - whole] } else { 0 };
+    if up > 0 {
+        top = (top << up) | (to_u64(next) >> (LIMB_BITS - up));
+    }
+    let mut below = low_digit(to_u64(next) << up) != 0;
+    let mut j = 0;
+    while !below && j + 1 + whole < n {
+        below = d[j] != 0;
+        j += 1;
+    }
+    (top, below)
 }
