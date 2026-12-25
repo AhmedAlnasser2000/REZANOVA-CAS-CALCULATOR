@@ -14,6 +14,13 @@ impl BigInt {
     /// A number from 0 to 2^`bits` − 1, each equally likely when `next` gives 64 random bits each time.
     ///
     /// It takes ⌈`bits` / 64⌉ words, the lowest first, and drops the highest bits of the last one.
+    ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// let mut words = [7, u64::MAX].into_iter();
+    /// let x = BigInt::random_bits(65, || words.next().unwrap());
+    /// assert_eq!(x, &BigInt::ONE.shl(64) + &BigInt::from(7));
+    /// ```
     pub fn random_bits(bits: u64, mut next: impl FnMut() -> u64) -> BigInt {
         let mut bytes = Vec::new();
         let mut left = bits;

@@ -88,7 +88,7 @@ Time in Chromium with the prototypes; every answer identical. The reason: 64 to 
 
 **Part B**
 6. Group by group, tests first: against plain references natively on both digit sizes, against JavaScript's BigInt in both WebAssembly builds. Hashes and random numbers against recorded values that never change.
-7. An example in the documentation of every function; README and changelog; a decision with the owner about the published version.
+7. An example in the documentation of every function; README and changelog; the published version: the owner updates it on crates.io after part B is merged, and wants to be told when (2026-12-25).
 8. An independent review; the numerics, primes, Equation, Graphing and Integration sessions review the interface. Pull request on the owner's word.
 
 ## 6. It passes when

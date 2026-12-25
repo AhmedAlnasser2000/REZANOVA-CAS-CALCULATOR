@@ -226,6 +226,12 @@ impl BigInt {
     }
 
     /// How many bits are set; `None` for a negative number, which has infinitely many.
+    ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// assert_eq!(BigInt::from(255).count_ones(), Some(8));
+    /// assert_eq!(BigInt::from(-1).count_ones(), None);
+    /// ```
     pub fn count_ones(&self) -> Option<u64> {
         let (negative, mag) = self.parts();
         if negative {
@@ -236,6 +242,12 @@ impl BigInt {
     }
 
     /// Whether the number is 1, 2, 4, 8, …. Never for a negative number.
+    ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// assert!(BigInt::ONE.shl(100).is_power_of_two());
+    /// assert!(!BigInt::from(-8).is_power_of_two());
+    /// ```
     pub fn is_power_of_two(&self) -> bool {
         self.is_positive() && self.trailing_zeros().is_some_and(|zeros| zeros + 1 == self.bit_len())
     }

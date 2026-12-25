@@ -58,11 +58,21 @@ try_into_type! {
 
 impl BigInt {
     /// Builds a value from a sign and a magnitude in bytes, the highest first.
+    ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// assert_eq!(BigInt::from_be_bytes(true, &[1, 0]), BigInt::from(-256));
+    /// ```
     pub fn from_be_bytes(negative: bool, bytes: &[u8]) -> BigInt {
         BigInt::from_le_bytes(negative, &reversed(bytes))
     }
 
     /// The sign and the magnitude in bytes, the highest first, without zero bytes on top (empty for 0).
+    ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// assert_eq!(BigInt::from(-256).to_be_bytes(), (true, vec![1, 0]));
+    /// ```
     pub fn to_be_bytes(&self) -> (bool, Vec<u8>) {
         let (negative, mut bytes) = self.to_le_bytes();
         bytes.reverse();
@@ -110,12 +120,22 @@ impl BigInt {
         bytes
     }
 
-    /// Reads two's complement, the highest byte first. No bytes are 0.
+    /// Reads two's complement, the highest byte first: the top bit of the first byte is the sign. No bytes are 0.
+    ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// assert_eq!(BigInt::from_signed_be_bytes(&(-300_i16).to_be_bytes()), BigInt::from(-300));
+    /// ```
     pub fn from_signed_be_bytes(bytes: &[u8]) -> BigInt {
         BigInt::from_signed_le_bytes(&reversed(bytes))
     }
 
     /// Two's complement in as few bytes as hold the value and its sign, the highest first; one zero byte for 0.
+    ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// assert_eq!(BigInt::from(255).to_signed_be_bytes(), [0, 0xff]);
+    /// ```
     pub fn to_signed_be_bytes(&self) -> Vec<u8> {
         let mut bytes = self.to_signed_le_bytes();
         bytes.reverse();
@@ -124,6 +144,14 @@ impl BigInt {
 
     /// Gives back memory that the number does not need. A number that was calculated in place may hold more than its
     /// value takes, and never gives it back by itself.
+    ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// let mut x = BigInt::ONE.shl(100_000);
+    /// x -= &BigInt::ONE.shl(99_999);
+    /// x.shrink_to_fit();
+    /// assert_eq!(x, BigInt::ONE.shl(99_999));
+    /// ```
     pub fn shrink_to_fit(&mut self) {
         if let Repr::Large { mag, .. } = &mut self.0 {
             mag.shrink_to_fit();

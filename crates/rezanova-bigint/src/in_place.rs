@@ -13,7 +13,7 @@ use core::ops::{Add, AddAssign, DivAssign, MulAssign, Neg, RemAssign, Sub, SubAs
 
 use crate::limb::LIMB_BITS;
 use crate::nat;
-use crate::repr::{BigInt, Repr, magnitude, u64_digits};
+use crate::repr::{BigInt, Repr, mag_u64, magnitude, u64_digits};
 
 impl BigInt {
     /// Adds `other · 2^bits` in place, without making the shifted number.
@@ -33,6 +33,13 @@ impl BigInt {
 
     /// Subtracts `other · 2^bits` in place, without making the shifted number.
     ///
+    /// ```
+    /// use rezanova_bigint::BigInt;
+    /// let mut x = BigInt::from(100);
+    /// x.sub_shl(&BigInt::from(3), 4);
+    /// assert_eq!(x, BigInt::from(52));
+    /// ```
+    ///
     /// # Panics
     /// As [`add_shl`](Self::add_shl).
     pub fn sub_shl(&mut self, other: &BigInt, bits: u64) {
@@ -47,7 +54,8 @@ impl BigInt {
         }
     }
 
-    /// Turns the sign round without copying.
+    /// Turns the sign round without copying. Kept out of line: differences need it in many places.
+    #[inline(never)]
     fn negate(&mut self) {
         match &mut self.0 {
             // −2^63 is the one long number whose negative is short.
@@ -61,13 +69,18 @@ impl BigInt {
         if let Repr::Large { neg, mag } = &mut self.0 {
             *neg = negative;
             nat::trim(mag);
-            if mag.len() <= (64 / LIMB_BITS) as usize {
-                *self = BigInt::from_parts(negative, core::mem::take(mag));
+            // A negative number may be one larger than a positive one: −2^63 is short.
+            if let Some(m) = mag_u64(mag)
+                && m <= i64::MAX as u64 + u64::from(negative)
+            {
+                let v = m as i64;
+                self.0 = Repr::Small(if negative { v.wrapping_neg() } else { v });
             }
         }
     }
 
     /// `self += other`, or `self −= other` with `flip`.
+    #[inline(never)]
     fn sum(&mut self, other: &BigInt, flip: bool) {
         let Repr::Large { neg, mag } = &mut self.0 else {
             *self = if flip { &*self - other } else { &*self + other };
@@ -94,6 +107,19 @@ impl BigInt {
             nat::add::rsub_in_place(mag, b);
             self.settle(other_neg);
         }
+    }
+
+    /// `self + other`, or `self − other` with `flip`, in the memory of the one with more room.
+    fn sum_of_owned(mut self, mut other: BigInt, flip: bool) -> BigInt {
+        let swap = other.room() > self.room();
+        if swap {
+            core::mem::swap(&mut self, &mut other);
+        }
+        self.sum(&other, flip);
+        if swap && flip {
+            self.negate();
+        }
+        self
     }
 
     /// `self += other · 2^bits`, or `self −= other · 2^bits` with `flip`.
@@ -170,11 +196,7 @@ impl Add<BigInt> for &BigInt {
 impl Add<BigInt> for BigInt {
     type Output = BigInt;
     fn add(self, rhs: BigInt) -> BigInt {
-        if rhs.room() > self.room() {
-            rhs + &self
-        } else {
-            self + &rhs
-        }
+        self.sum_of_owned(rhs, false)
     }
 }
 
@@ -197,11 +219,7 @@ impl Sub<BigInt> for &BigInt {
 impl Sub<BigInt> for BigInt {
     type Output = BigInt;
     fn sub(self, rhs: BigInt) -> BigInt {
-        if rhs.room() > self.room() {
-            -(rhs - &self)
-        } else {
-            self - &rhs
-        }
+        self.sum_of_owned(rhs, true)
     }
 }
 
