@@ -633,16 +633,13 @@
 }
 
 .guide-picture path,
-.guide-picture ellipse,
 .guide-picture line,
 .guide-picture circle {
   fill: none;
   vector-effect: non-scaling-stroke;
 }
 
-.guide-picture .guide-picture-grid-major,
-.guide-picture .guide-picture-grid-spoke,
-.guide-picture .guide-picture-grid-circle {
+.guide-picture .guide-picture-grid-major {
   stroke: var(--paint-graph-grid);
   stroke-width: 1;
 }
@@ -658,10 +655,15 @@
 }
 
 .guide-picture .guide-picture-tick {
-  fill: var(--paint-graph-tick);
+  fill: var(--paint-graph-axis-number);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 12px;
-  text-anchor: middle;
+  /* Above the curves, with an outline that keeps them from running through a number, as in Graphing. */
+  paint-order: stroke;
+  stroke: var(--paint-graph-canvas);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+  white-space: pre;
 }
 
 .guide-picture .guide-picture-curve {

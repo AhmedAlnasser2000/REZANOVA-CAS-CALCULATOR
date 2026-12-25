@@ -16,7 +16,7 @@ export const GUIDE_COVERAGE = {
   'graphing': {
     expressions:'graph/rows', points:'graph/point-edit', styles:'graph/style', grid:'graph/grid', gallery:'graph/gallery', parameters:'graph/slider', playback:'graph/controls', viewport:'graph/view', sets:'graph-types/implicit',
     polar:'graph-types/parameter', piecewise:'graph-types/pieces', trace:'graph-analysis/trace', proof:'graph-analysis/badges',
-    mapping:'complex/color', components:'complex/views', roots:'complex/sets', counts:'complex/counts', surfaces:'surfaces/camera', fly:'surfaces/fly', surfaceDomain:'surfaces/domain', graphics:'graph-help/graphics', input:'graph-help/input', bounds:'graph-help/bounds', markers:'graph-help/markers',
+    mapping:'complex/color', components:'complex/views', roots:'complex/sets', counts:'complex/counts', surfaces:'surfaces/camera', surfaceDomain:'surfaces/domain', threeControls:'graph-3d-controls/mouse', threePoint:'graph-3d-controls/read', threeKeys:'graph-3d-controls/keys', threeWalk:'graph-3d-controls/walk', threeTouch:'graph-3d-controls/touch', threeChange:'graph-3d-controls/change', graphics:'graph-help/graphics', input:'graph-help/input', bounds:'graph-help/bounds', markers:'graph-help/markers',
   },
   'new-integration': {
     integrals:'integrate/input', families:'integrate/scope', compact:'primitive/local', check:'primitive/check',
@@ -32,7 +32,7 @@ export const GUIDE_COVERAGE = {
   settings:{
     display:'settings/display', math:'settings/math', runtime:'settings/runtime', general:'settings/general',
     roots:'settings/roots', memory:'settings/memory', privacy:'settings/privacy', language:'settings/language',
-    notebook:'notebook-settings/view', notebookPending:'notebook-settings/pending',
+    graphing:'graph-3d-controls/sets', notebook:'notebook-settings/view', notebookPending:'notebook-settings/pending',
   },
 } as const;
 
@@ -159,9 +159,11 @@ export const GUIDE_AUDIT = {
     reviewed('Coverage strip, gaps, otherwise, endpoints and boundaries','graph-types/pieces','graph-types/edit-pieces','GraphPiecewiseCoverageStrip'),
     reviewed('Trace, Analyze, cards, pin, recenter and search limits','graph-analysis/panel','graph-analysis/trace-keys','GraphAnalyzeOverlay, ' + guide8Pictures,'poles','integrand-view'),
     reviewed('Evidence scope, method, certainty and residual','graph-analysis/badges','graph-analysis/residual','GraphAnalyzeOverlay'),
-    reviewed('Real, Complex, Both, component panels and deferred complex 3D','complex/views','complex/color','GraphComplexViewport','complex-map','cuts'),
+    reviewed('Real, Complex, Both and component panels','complex/views','complex/color','GraphComplexViewport','complex-map','cuts'),
     reviewed('Complex sets, roots, counts, contours and local assumptions','complex/counts','complex/sets','GraphAnalyzeOverlay','complex-roots'),
-    reviewed('Real 3D camera, projection, height, wireframe, fly and picking','surfaces/camera','surfaces/fly','GraphThreeViewport','wave'),
+    reviewed('Real 3D surface, shape and scale','surfaces/camera','graph-3d-controls/lost','GraphThreeViewport','wave'),
+    reviewed('3D mouse, trackpad, touch, keys, walking and arrow buttons','graph-3d-controls/mouse','graph-3d-controls/lost','ThreeViewController, ViewPad, graphing-three-controls.spec'),
+    reviewed('3D point reading, axis balls, first view, perspective, height and wireframe','graph-3d-controls/read','graph-3d-controls/lost','useSurfacePicking, AxisBalls, graphing-three-controls.spec'),
     reviewed('Surface bounds, lock and current-view reset','surfaces/domain','graph-help/bounds','GraphSurfaceBoundsEditor'),
     reviewed('GPU selection, precise fallback and graphics diagnostics','graph-help/graphics','graph-help/pending','GraphingSettingsPanel, GraphicsDiagnosticsPanel'),
   ],
@@ -196,6 +198,7 @@ export const GUIDE_AUDIT = {
     reviewed('Runtime, calculator memory, autosave modes and interval, editor restart and reset','settings/memory','settings/runtime',settings + ', ' + browserRun),
     reviewed('Notebook view, panels, autosave delay, periodic versions and inactive preferences','notebook-settings/view','notebook-settings/pending','NotebookSettingsPanel' + ', ' + browserRun),
     reviewed('Equation hidden diagnostic rules','equation-help/repair','equation-help/names','ProblemsPanel'),
+    reviewed('3D control sets, feel, changed keys and mouse actions','graph-3d-controls/change','graph-3d-controls/lost','GraphControlsPanel, graphing-three-controls.spec'),
     reviewed('Graphing GPU selection and diagnostics','graph-help/graphics','graph-help/pending','GraphingSettingsPanel, GraphicsDiagnosticsPanel'),
     reviewed('Privacy, history notation, reset scope and language','settings/privacy','settings/language',settings + ', ' + browserRun),
   ],

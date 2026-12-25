@@ -22,7 +22,8 @@ export async function extractGuidePicture(page: Page, exampleId: string): Promis
     const host = graph?.querySelector('.graph-svg-renderer-host');
     const gridSvg = host?.querySelector('svg.graph-svg-grid-canvas');
     const geometrySvg = host?.querySelector('svg.graph-svg-geometry-canvas');
-    if (!graph || !gridSvg || !geometrySvg) throw new Error(`no drawn Graph view for ${exampleId}`);
+    const numbersSvg = host?.querySelector('svg.graph-svg-numbers-canvas');
+    if (!graph || !gridSvg || !geometrySvg || !numbersSvg) throw new Error(`no drawn Graph view for ${exampleId}`);
     const round = (value: string) => value.replace(/-?\d+(?:\.\d+)?(?:e-?\d+)?/gu, (number) => {
       const rounded = Math.round(Number(number) * 10) / 10;
       return String(Object.is(rounded, -0) ? 0 : rounded);
@@ -66,13 +67,15 @@ export async function extractGuidePicture(page: Page, exampleId: string): Promis
       for (const [name, value] of Object.entries(extra)) if (value !== undefined) kept[name] = value;
       return kept;
     };
-    const grid: Node[] = [...gridSvg.querySelectorAll('.graph-svg-grid path, .graph-svg-grid ellipse')].filter(shown)
-      .filter((element) => element.tagName === 'ellipse' || (element.getAttribute('d') ?? '') !== '')
-      .map((element) => element.tagName === 'ellipse'
-        ? { t: 'ellipse', a: attributes(element, ['cx', 'cy', 'rx', 'ry'], { 'data-role': 'grid-circle' }) }
-        : { t: 'path', a: attributes(element, ['d'], { 'data-role': `grid-${(element as SVGElement).dataset.gridLine ?? 'major'}` }) });
-    const ticks: Node[] = [...gridSvg.querySelectorAll('.graph-svg-ticks text')].filter(shown).map((element) => ({
-      t: 'text', a: attributes(element, ['x', 'y', 'dx', 'dy', 'text-anchor'], { 'data-role': 'tick' }), s: element.textContent ?? '',
+    const grid: Node[] = [...gridSvg.querySelectorAll('.graph-svg-grid path')].filter(shown)
+      .filter((element) => (element.getAttribute('d') ?? '') !== '')
+      .map((element) => ({ t: 'path', a: attributes(element, ['d'], { 'data-role': `grid-${(element as SVGElement).dataset.gridLine ?? 'major'}` }) }));
+    // The number as it was written, before its faint and raised parts were set apart; in reading order, because the page
+    // keeps them in the order they came.
+    const at = (element: Element, name: string) => Number(element.getAttribute(name));
+    const ticks: Node[] = [...numbersSvg.querySelectorAll<SVGTextElement>('.graph-svg-ticks text')].filter(shown)
+      .sort((a, b) => at(a, 'y') - at(b, 'y') || at(a, 'x') - at(b, 'x')).map((element) => ({
+      t: 'text', a: attributes(element, ['x', 'y'], { 'data-role': 'tick' }), s: element.dataset.written?.split('|')[0] ?? '',
     }));
     const geometry = geometrySvg.querySelector('.graph-svg-sampled-geometry');
     const transform = geometry?.getAttribute('transform')?.replace(/-?\d+(?:\.\d+)?(?:e-?\d+)?/gu,
@@ -99,8 +102,9 @@ export async function extractGuidePicture(page: Page, exampleId: string): Promis
         ? { t: 'line', a: attributes(element, ['x1', 'y1', 'x2', 'y2'], { 'data-role': 'asymptote', 'data-series': series(element.getAttribute('stroke')) }) }
         : { t: 'text', a: attributes(element, ['x', 'y', 'text-anchor'], { 'data-role': 'asymptote-label' }), s: element.textContent ?? '' }));
     const nodes: Node[] = [
-      { t: 'g', c: grid }, { t: 'g', c: ticks },
+      { t: 'g', c: grid },
       { t: 'g', ...(transform ? { a: { transform } } : {}), c: drawn },
+      { t: 'g', c: ticks },
       ...(asymptotes.length > 0 ? [{ t: 'g', c: asymptotes }] : []),
     ];
     return { exampleId, viewBox: round(gridSvg.getAttribute('viewBox') ?? '0 0 1 1'), nodes } as GuidePictureData;

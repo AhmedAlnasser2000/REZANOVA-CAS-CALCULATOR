@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import {
   type GraphDocumentV4,
   type GraphGridPolicyV1,
   type GraphPaneViewStateV1,
+  type GraphPiecewiseConditionEvidenceV1,
   type GraphRendererPresentationFrame,
   type GraphViewportV1,
   type GraphSpatialSceneRuntimeV2,
@@ -13,6 +14,7 @@ import {
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { PtxAsymptoteLine, PtxDot } from './ptx/usePtxPointsOfInterest';
 import type { PtxStretch } from './ptx/ptx-stretch-layer';
+import { GraphAxisUnitsContext } from './axis-units-context';
 import { GraphSvgViewport, type GraphTraceRouteKind } from './GraphSvgViewport';
 import { GraphThreeViewport } from './GraphThreeViewport';
 
@@ -30,6 +32,8 @@ type Props = {
   paneView: GraphPaneViewStateV1;
   pending: boolean;
   presentation: GraphRendererPresentationFrame;
+  /** The solved conditions of piecewise items in view, by item. */
+  piecewiseConditions?: ReadonlyMap<string, GraphPiecewiseConditionEvidenceV1>;
   /** Asymptote lines to draw (dashed, labelled at the pane edge). */
   ptxAsymptotes?: readonly PtxAsymptoteLine[];
   /** Points of interest of the selected item, drawn as dots. */
@@ -45,22 +49,16 @@ type Props = {
 
 export function GraphViewportHost({
   document, fixedView = false, gpuRendering, grid, itemRoutes, onPaneViewChange, onSelectItem, onSizeChange, onViewportChange,
-  paneView, pending, presentation, ptxAsymptotes, ptxDots, ptxStretches, ptxMirror, scene, sceneViewport, selectedItemId, viewport,
+  paneView, pending, piecewiseConditions, presentation, ptxAsymptotes, ptxDots, ptxStretches, ptxMirror, scene, sceneViewport, selectedItemId, viewport,
 }: Props) {
   const [fallbackReason, setFallbackReason] = useState<'context-lost' | 'unavailable' | null>(null);
+  const { units: axisUnits } = useContext(GraphAxisUnitsContext);
   const [retrySequence, setRetrySequence] = useState(0);
   const onFallbackChange = useCallback((reason: typeof fallbackReason) => setFallbackReason(reason), []);
+  // Leaving 3D in the toolbar leaves its fallback behind too.
+  if (paneView.dimension === '2d' && fallbackReason !== null) setFallbackReason(null);
   const useSvg = paneView.dimension === '2d' || fallbackReason !== null;
   return <div className="graph-viewport-host" data-dimension={paneView.dimension}>
-    {/* A fixed view is a 2D view: it offers no 3D (GUIDE8). */}
-    {!fixedView ? <div aria-label="Graph dimension" className="graph-dimension-switch" role="group">
-      <button aria-pressed={paneView.dimension === '2d'} onClick={() => {
-        setFallbackReason(null); onPaneViewChange({ dimension: '2d' });
-      }} type="button">2D</button>
-      <button aria-pressed={paneView.dimension === '3d'} onClick={() => {
-        setFallbackReason(null); onPaneViewChange({ dimension: '3d' });
-      }} type="button">3D</button>
-    </div> : null}
     {paneView.dimension === '3d' ? <GraphThreeViewport
       document={document}
       fallback={fallbackReason !== null}
@@ -71,6 +69,7 @@ export function GraphViewportHost({
       onSelectItem={onSelectItem}
       onSizeChange={onSizeChange}
       onViewChange={onPaneViewChange}
+      piecewiseConditions={piecewiseConditions}
       presentation={presentation}
       scene={scene}
       sceneViewport={sceneViewport}
@@ -79,6 +78,7 @@ export function GraphViewportHost({
       viewport={viewport}
     /> : null}
     {useSvg ? <GraphSvgViewport
+      axisUnits={axisUnits}
       document={document}
       fixedView={fixedView}
       gpuRendering={gpuRendering}
@@ -88,6 +88,7 @@ export function GraphViewportHost({
       onTraceItemChange={onSelectItem}
       onViewportChange={onViewportChange}
       pending={pending}
+      {...(piecewiseConditions ? { piecewiseConditions } : {})}
       presentation={presentation}
       ptxAsymptotes={ptxAsymptotes}
       ptxDots={ptxDots}
@@ -95,6 +96,7 @@ export function GraphViewportHost({
       ptxMirror={ptxMirror}
       scene={scene}
       sceneViewport={sceneViewport}
+      selectedItemId={selectedItemId}
       viewport={viewport}
     /> : null}
     {fallbackReason ? <div className="graph-renderer-fallback" role="status">

@@ -157,6 +157,17 @@ test('toolbar levels follow the width alone: monotonic, settling at every width,
   }
 });
 
+test('the status bar says what the graph shows, beside the name, and gives way in a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 }); await openGraph(page); const chip = page.locator('.graph-page-footer .graph-view-chip');
+  await expect(chip).toHaveText('Real · SVG reference'); await expect(page.locator('.graph-toolbar')).not.toContainText('SVG reference');
+  // The toolbar has the room now: every control stands in it.
+  await expect(page.locator('.graph-toolbar')).toHaveAttribute('data-hidden-controls', '0');
+  await page.getByRole('button', { name: '3D', exact: true }).click(); await expect(chip).toHaveText('Real · Three interactive');
+  await page.getByRole('button', { name: 'Both', exact: true }).click(); await expect(chip).toHaveText('Real + Complex');
+  await page.getByRole('button', { name: 'Complex', exact: true }).click(); await expect(chip).toHaveText('Complex · mapping');
+  await page.setViewportSize({ width: 1000, height: 700 }); await expect(chip).toBeHidden(); await expect(page.locator('.graph-footer-brand')).toBeVisible();
+});
+
 test.describe('GRAPHING-UI1 menus', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

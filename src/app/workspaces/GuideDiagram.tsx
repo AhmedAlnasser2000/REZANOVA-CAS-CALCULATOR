@@ -9,14 +9,32 @@ const captions = {
   axis: 'At a = 2 the vertex lies on the horizontal axis, one unit left of the origin.',
   interval: 'Closed dots include both endpoints. The heavy line marks all values from −2 to 2.',
   slope: 'The tangent gives the slope of a primitive at one point. That slope is the integrand there.',
+  'axis-balls': 'The balls of a 3D graph, each with the side it looks from, and the house button.',
 };
+/** The balls as a new 3D graph shows them: where each is drawn from the middle, and the side it looks from. */
+const BALLS = [
+  { axis: 'z', x: 0, y: -38, side: 'top', at: [0, -56, 'middle'] }, { axis: 'y', x: 30, y: -20, side: 'back', at: [48, -21, 'start'] },
+  { axis: 'x', x: 36, y: 16, side: 'right', at: [54, 25, 'start'] }, { axis: '', x: -36, y: -16, side: 'left', at: [-48, -15, 'end'] },
+  { axis: '', x: -30, y: 20, side: 'front', at: [-42, 29, 'end'] }, { axis: '', x: 0, y: 38, side: 'bottom', at: [0, 62, 'middle'] },
+] as const;
 
 export function GuideDiagram({ kind }: { kind: Diagram }) {
   const label = captions[kind];
   return <figure className="guide-figure">
     <svg viewBox="0 0 360 136" role="img" aria-label={label}>
       <g stroke="currentColor" fill="none" strokeWidth="1.5">
-        {kind === 'distance' ? <>
+        {kind === 'axis-balls' ? <>
+          <g transform="translate(112 69)">
+            {BALLS.map(({ axis, x, y, side }) => {
+              // The line ends at the ball's edge.
+              const reach = 1 - 12 / Math.hypot(x, y);
+              return <g key={side}>{axis ? <path className="guide-highlight" strokeWidth="2.5" d={`M0 0L${x * reach} ${y * reach}`} /> : null}
+                <circle className={axis ? 'guide-highlight' : undefined} cx={x} cy={y} r={axis ? 11 : 6} strokeWidth={axis ? 2.5 : 1.5} /></g>;
+            })}
+          </g>
+          <rect x="262" y="38" width="36" height="36" rx="8" />
+          <path d="M270 57L280 48L290 57M273 55V65H287V55" strokeLinejoin="round" />
+        </> : kind === 'distance' ? <>
           <path d="M14 80H346M180 72v16" />
           <path className="guide-highlight" strokeWidth="3" d="M54 72V48H306V72M180 48V72" />
           {[54,306].map(x => <circle key={x} cx={x} cy="80" r="5" fill="currentColor" />)}
@@ -36,7 +54,12 @@ export function GuideDiagram({ kind }: { kind: Diagram }) {
         </>}
       </g>
       <g fill="currentColor" fontSize="14" textAnchor="middle">
-        {kind === 'distance' ? <>
+        {kind === 'axis-balls' ? <>
+          <g transform="translate(112 69)">{BALLS.map(({ axis, x, y, side, at: [left, top, anchor] }) => <g key={side}>
+            <text x={left} y={top} textAnchor={anchor}>{side}</text>{axis ? <text x={x} y={y + 4.5}>{axis}</text> : null}
+          </g>)}</g>
+          <text x="280" y="96">first view</text>
+        </> : kind === 'distance' ? <>
           <text x="54" y="106">−2</text><text x="180" y="106">1</text><text x="306" y="106">4</text>
           <text x="117" y="38">3</text><text x="243" y="38">3</text>
         </> : kind === 'interval' ? <><text x="64" y="92">−2</text><text x="180" y="92">0</text><text x="296" y="92">2</text></>

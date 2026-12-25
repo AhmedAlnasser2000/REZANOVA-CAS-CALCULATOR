@@ -115,6 +115,6 @@ export function isFiniteGraphViewport(viewport: GraphViewportV1) {
     && Number.isFinite(viewport.xMax)
     && Number.isFinite(viewport.yMin)
     && Number.isFinite(viewport.yMax)
-    && viewport.xMax > viewport.xMin
-    && viewport.yMax > viewport.yMin;
+    && viewport.xMax > viewport.xMin && viewport.xMax - viewport.xMin < Infinity
+    && viewport.yMax > viewport.yMin && viewport.yMax - viewport.yMin < Infinity;
 }

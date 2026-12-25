@@ -7,14 +7,14 @@
  * curve's palette slot) and a role (grid, axis, tick, curve...), which the Guide's stylesheet colours from theme
  * tokens. No scripts, styles, links or event handlers can be expressed.
  */
-export const GUIDE_PICTURE_TAGS = ['g', 'path', 'circle', 'ellipse', 'line', 'text'] as const;
+export const GUIDE_PICTURE_TAGS = ['g', 'path', 'circle', 'line', 'text'] as const;
 export type GuidePictureTag = (typeof GUIDE_PICTURE_TAGS)[number];
 
 /** Graph's five palette colours, in its own order (graph-blue, green, violet, orange, cyan). */
 export const GUIDE_PICTURE_SERIES = ['1', '2', '3', '4', '5'] as const;
 
 export const GUIDE_PICTURE_ROLES = [
-  'grid-minor', 'grid-major', 'grid-axis', 'grid-spoke', 'grid-circle', 'tick',
+  'grid-minor', 'grid-major', 'grid-axis', 'tick',
   'region', 'curve', 'point', 'point-open', 'asymptote', 'asymptote-label',
 ] as const;
 
@@ -27,11 +27,9 @@ const MATRIX = /^matrix\(-?\d+(?:\.\d+)?(?:e-?\d+)?(?: -?\d+(?:\.\d+)?(?:e-?\d+)
 export const GUIDE_PICTURE_ATTRIBUTES: Readonly<Record<string, (value: string) => boolean>> = {
   d: (value) => PATH.test(value),
   cx: (value) => NUMBER.test(value), cy: (value) => NUMBER.test(value), r: (value) => NUMBER.test(value),
-  rx: (value) => NUMBER.test(value), ry: (value) => NUMBER.test(value),
   x: (value) => NUMBER.test(value), y: (value) => NUMBER.test(value),
   x1: (value) => NUMBER.test(value), y1: (value) => NUMBER.test(value),
   x2: (value) => NUMBER.test(value), y2: (value) => NUMBER.test(value),
-  dx: (value) => NUMBER.test(value), dy: (value) => NUMBER.test(value),
   'text-anchor': (value) => value === 'start' || value === 'middle' || value === 'end',
   transform: (value) => MATRIX.test(value),
   'stroke-dasharray': (value) => NUMBERS.test(value),

@@ -112,7 +112,7 @@ Open **Conditions** and **Verification details** to inspect restrictions and che
 Open **New Graph**. Enter `a=2` in one row and `y=x^2+ax+1` in another. The parabola touches the axis at $x=-1$. Drag the slider towards zero and watch a gap open. Move past $a=-2$ and the curve crosses the axis twice. [Equation](#equation) explains the boundary.
 
 - **2D** supports explicit and implicit curves, inequalities, parametric and polar curves, piecewise functions, point sets and sliders.
-- **3D** lets you orbit, pan and zoom around real surfaces of the form `z = f(x, y)`.
+- **3D** lets you turn, move and zoom real surfaces of the form `z = f(x, y)`, read a point from the formula and choose your own controls.
 - **Complex** shows domain colouring, real and imaginary parts, magnitude, argument and loci. Use **Both** to compare views.
 
 Read the evidence attached to a trace or analysis. A numerical sample, a certified enclosure and an exact value carry different information. Complex zero and pole counts apply within the analysed boundary and method limits. Fine detail can depend on scale and sampling. Riemann sheets, graph export and durable graph projects remain unfinished.
@@ -139,7 +139,7 @@ Read the evidence attached to a trace or analysis. A numerical sample, a certifi
     <td width="50%">
       <img src="docs/assets/screenshots/graphing-3d-interactive.png" alt="3D interactive graph rendered through the Three.js/WebGL2 adapter" />
       <br />
-      <sub><b>3D.</b> Surfaces with orbit, pan, zoom and Top/Front/Right/Iso/Fly cameras.</sub>
+      <sub><b>3D.</b> Surfaces you turn, move, zoom and walk through, with controls you can change.</sub>
     </td>
   </tr>
   <tr>

@@ -303,7 +303,6 @@
   --paint-graph-grid: rgba(169, 198, 187, 0.11);
   --paint-graph-grid-minor: rgba(169, 198, 187, 0.055);
   --paint-graph-axis: rgba(235, 244, 238, 0.68);
-  --paint-graph-tick: rgba(225, 236, 229, 0.72);
   --paint-graph-point-ring: rgba(238, 247, 241, 0.9);
   --paint-graph-hole: #071517;
   --paint-graph-label-halo: #081114;
@@ -312,6 +311,33 @@
   --paint-graph-series-3: #ae68f5;
   --paint-graph-series-4: #ff9b4c;
   --paint-graph-series-5: #52d4d8;
+  /* The numbers of the axes; `-light` is for a graph on the light background. */
+  --paint-graph-axis-number: #dfe9e4;
+  --paint-graph-axis-number-light: #2a332e;
+  /* The controls on a 3D graph: their panels and text, and the balls of the x, y and z axis (red, green and blue, as in
+     engineering drawings). `-light` is for a graph on the light background. */
+  --paint-graph-view-panel: rgba(8, 21, 23, 0.88);
+  --paint-graph-view-line: rgba(133, 166, 154, 0.25);
+  --paint-graph-view-ink: #bfd0c6;
+  --paint-graph-view-ink-soft: #a3b8b0;
+  --paint-graph-view-field: #102426;
+  --paint-graph-ball-x: #ff8d80;
+  --paint-graph-ball-y: #7fdd8c;
+  --paint-graph-ball-z: #7fb4ff;
+  --paint-graph-ball-letter: #081416;
+  --paint-graph-view-panel-light: rgba(247, 244, 236, 0.92);
+  --paint-graph-view-line-light: rgba(51, 62, 57, 0.28);
+  --paint-graph-view-ink-light: #26332d;
+  --paint-graph-view-ink-soft-light: #4a5a52;
+  --paint-graph-view-field-light: #fffcf4;
+  --paint-graph-view-on-ink-light: #14402a;
+  --paint-graph-view-on-line-light: rgba(23, 110, 62, 0.45);
+  --paint-graph-view-on-light: rgba(23, 110, 62, 0.13);
+  --paint-graph-ball-x-light: #b02f20;
+  --paint-graph-ball-y-light: #1a6b2f;
+  --paint-graph-ball-z-light: #2257a8;
+  --paint-graph-ball-letter-light: #fffcf4;
+  --paint-graph-focus-light: #1f5fd0;
 }
 
 /* Aliases of other tokens, declared again on each page so high contrast reaches them. */

@@ -72,7 +72,7 @@ Done on 2026-12-24 and 2026-12-25 by claude / claude-opus-5-6 / opus-5.6 (live),
 
 - **Settled by the owner from a mock sheet (2026-12-25):** the seven choices of `docs/architecture/graphing/graphing-look.md` §1, a brighter green, and a setting for the grid's strength.
 - **The report:** `look-report.md` (how it was reached) and the look document's §6 (the order of the later parts, and which need the kernel).
-- **Left to the owner:** the four questions of the look document's §7.
+- **Settled by question (2026-12-25):** exponent typing, the "Checking…" delay, the slider row and where the grid's strength is remembered (the look document's §7). One question is left open there: the page around the Light background.
 
 Stage 3 was dropped on 2026-12-09. **GRAPH-E0 is complete.** Nothing under `src/` changed.
 
