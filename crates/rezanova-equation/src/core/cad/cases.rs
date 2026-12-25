@@ -11,7 +11,8 @@ use rezanova_bigint::BigInt;
 
 use crate::core::cad::atoms::cad_problem;
 use crate::core::cad::conditions::{LetterWalk, boundary_values, letter_cells, root_counting, sign_cases};
-use crate::core::cad::decompose::{Beside, CadProblem, decompose, decompose_beside_in_full};
+use crate::core::cad::decompose::{Beside, CadProblem, Decomposition, decompose, decompose_beside_in_full};
+use crate::core::cad::letter_order::{letter_orders, with_letters};
 use crate::core::cad::region::{Bound, Desc, Piece, cells, describe_decomposition};
 use crate::core::execution::Res;
 use crate::core::parameters::cells::ParamCase;
@@ -306,64 +307,98 @@ fn by_root_counting(
     }
 }
 
-/// Parameters through the decomposition (`decideParametersByCad`).
+/// Parameters through the decomposition (`decideParametersByCad`), for today's routes: the letters in today's order
+/// where today's bounds answer; where they refuse, the problem is new to W3a and its letters take the order of their
+/// polynomials (owner's decision 17).
 pub fn decide_parameters_by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
-    by_cad(store, problem).or_else(resource_outcome)
+    by_cad(store, problem, false).or_else(resource_outcome)
 }
 
-fn by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
-    let params = &problem.parameters;
-    let mut names = params.clone();
+/// [`decide_parameters_by_cad`] for the problems only W3a answers (systems with letters, the symmetric step's
+/// polynomial): the letters in the order of their polynomials from the start (owner's decision 17).
+pub fn decide_new_by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
+    by_cad(store, problem, true).or_else(resource_outcome)
+}
+
+fn not_polynomial() -> EquationOutcome {
+    EquationOutcome::IncompleteImplementation(format!("{SEMIALGEBRAIC}: not a polynomial problem"))
+}
+
+fn refused() -> EquationOutcome {
+    EquationOutcome::IncompleteImplementation(format!(
+        "{SEMIALGEBRAIC}: a parameter case bounded by a root of degree ≥ 3 in the other parameters"
+    ))
+}
+
+/// The decomposition of `problem` in the order of its parameters, then its targets.
+fn decomposed(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Option<Decomposed>> {
+    let mut names = problem.parameters.clone();
     names.extend(problem.targets.iter().cloned());
     let Some(p) = cad_problem(store, problem, &names)? else {
-        return Ok(EquationOutcome::IncompleteImplementation(format!(
-            "{SEMIALGEBRAIC}: not a polynomial problem"
-        )));
+        return Ok(None);
     };
     let d = decompose(store, &p, false)?;
-    // W3a task 3: two or more letters get their conditions as signs; one letter keeps its bounds, and so do the
-    // outer-power step's inner problems (`bounds_only`). The regions are today's merged descriptions; signs tell apart
-    // those with different answers.
-    let desc = describe_decomposition(store, &d, &names, params.len())?;
-    if params.len() >= 2 && store.bounds_only == 0 {
-        let targets = &problem.targets;
-        let mut answer = |desc: &Desc| target_set(desc, targets);
-        let mut full = None;
-        let mut cells = Vec::new();
-        let walk = LetterWalk {
-            names: &names,
-            p: params.len(),
-        };
-        let mut lined = letter_cells(store, &walk, (&d.root, &[]), &desc, &mut answer, &mut cells)?.is_some();
-        // A letter cell whose lifting stopped early is divided further: the decomposition lifted in full.
-        if lined && cells.iter().any(|c| c.sample.len() < params.len()) {
-            let f = decompose(store, &p, true)?;
-            let full_desc = describe_decomposition(store, &f, &names, params.len())?;
-            cells.clear();
-            lined = letter_cells(store, &walk, (&f.root, &[]), &full_desc, &mut answer, &mut cells)?.is_some();
-            full = Some(f);
-        }
-        if lined && let Some(cases) = sign_cases(store, full.as_ref().unwrap_or(&d), params, cells)? {
-            return signed_outcome(store, problem, cases);
-        }
+    let desc = describe_decomposition(store, &d, &names, problem.parameters.len())?;
+    Ok(Some(Decomposed { p, d, desc, names }))
+}
+
+/// A decomposition with its description, in the order of `names`.
+struct Decomposed {
+    p: CadProblem,
+    d: Decomposition,
+    desc: Desc,
+    names: Vec<String>,
+}
+
+/// W3a task 3: conditions on two or more letters as signs. The regions are the merged descriptions; signs tell apart
+/// those with different answers. `None` when signs cannot.
+fn signed(store: &mut ExpressionStore, problem: &RelationProblem, at: &Decomposed) -> Res<Option<EquationOutcome>> {
+    let params = &problem.parameters;
+    let targets = &problem.targets;
+    let mut answer = |desc: &Desc| target_set(desc, targets);
+    let mut full = None;
+    let mut cells = Vec::new();
+    let walk = LetterWalk {
+        names: &at.names,
+        p: params.len(),
+    };
+    let mut lined = letter_cells(store, &walk, (&at.d.root, &[]), &at.desc, &mut answer, &mut cells)?.is_some();
+    // A letter cell whose lifting stopped early is divided further: the decomposition lifted in full.
+    if lined && cells.iter().any(|c| c.sample.len() < params.len()) {
+        let f = decompose(store, &at.p, true)?;
+        let full_desc = describe_decomposition(store, &f, &at.names, params.len())?;
+        cells.clear();
+        lined = letter_cells(store, &walk, (&f.root, &[]), &full_desc, &mut answer, &mut cells)?.is_some();
+        full = Some(f);
     }
+    if lined && let Some(cases) = sign_cases(store, full.as_ref().unwrap_or(&at.d), params, cells)? {
+        return Ok(Some(signed_outcome(store, problem, cases)?));
+    }
+    Ok(None)
+}
+
+fn by_cad(store: &mut ExpressionStore, problem: &RelationProblem, new: bool) -> Res<EquationOutcome> {
+    let params = &problem.parameters;
+    // Two or more letters get their conditions as signs; one letter keeps its bounds, and so do the outer-power
+    // step's inner problems (`bounds_only`).
+    let signs = params.len() >= 2 && store.bounds_only == 0;
+    if new && signs {
+        return newly(store, problem);
+    }
+    let Some(at) = decomposed(store, problem)? else {
+        return Ok(not_polynomial());
+    };
     let mut w = Walk {
         params,
         targets: &problem.targets,
         cases: Vec::new(),
     };
-    if w.walk(store, &desc, 0, &[])?.is_err() {
-        // Where today's bounds refuse, the root-counting polynomials join the candidates of the conditions, and the
-        // decomposition is refined with them (design §5, Task 3, candidates and closure; decision 10: only here).
-        if params.len() >= 2
-            && store.bounds_only == 0
-            && let Some(outcome) = by_root_counting(store, problem, &p, &names)?
-        {
-            return Ok(outcome);
-        }
-        return Ok(EquationOutcome::IncompleteImplementation(format!(
-            "{SEMIALGEBRAIC}: a parameter case bounded by a root of degree ≥ 3 in the other parameters"
-        )));
+    if w.walk(store, &at.desc, 0, &[])?.is_err() {
+        return if signs { newly(store, problem) } else { Ok(refused()) };
+    }
+    // Answered today: two or more letters get today's regions with conditions as signs (design decision 5).
+    if signs && let Some(outcome) = signed(store, problem, &at)? {
+        return Ok(outcome);
     }
     let cases = if w.cases.is_empty() {
         vec![ParamCase {
@@ -375,4 +410,45 @@ fn by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
     };
     let joined = join_opposites(store, cases)?;
     case_outcome(store, problem, &joined)
+}
+
+/// A problem today's routes refuse: its letters in the order of their polynomials (decision 17), conditions as signs,
+/// and where the decomposition's own polynomials cannot tell two answers apart, the root-counting polynomials beside
+/// them (design §5, Task 3, candidates and closure; decision 10: only here). Where the best order refuses, the next
+/// orders are tried in rank, all of them within [`NEXT_ORDERS_CAP`] (owner, 2026-12-25: "Try next order"); the rank
+/// never reads a name, so neither does the choice.
+fn newly(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
+    let orders = letter_orders(store, problem, &problem.targets)?;
+    let first = with_letters(problem, orders[0].clone());
+    let Some(at) = decomposed(store, &first)? else {
+        return Ok(not_polynomial());
+    };
+    if let Some(outcome) = in_order(store, &first, &at)? {
+        return Ok(outcome);
+    }
+    let next = store.capped(NEXT_ORDERS_CAP, |s| -> Res<Option<EquationOutcome>> {
+        for order in &orders[1..] {
+            let problem = with_letters(problem, order.clone());
+            let Some(at) = decomposed(s, &problem)? else {
+                continue;
+            };
+            if let Some(outcome) = in_order(s, &problem, &at)? {
+                return Ok(Some(outcome));
+            }
+        }
+        Ok(None)
+    })?;
+    Ok(next.flatten().unwrap_or_else(refused))
+}
+
+/// The work all the orders after the best one may take together: a problem that no order answers is still refused
+/// in about the time it took before.
+const NEXT_ORDERS_CAP: u64 = 500_000_000;
+
+/// The answer in the letter order of `problem`: signs, then the root-counting polynomials; `None` where both refuse.
+fn in_order(store: &mut ExpressionStore, problem: &RelationProblem, at: &Decomposed) -> Res<Option<EquationOutcome>> {
+    if let Some(outcome) = signed(store, problem, at)? {
+        return Ok(Some(outcome));
+    }
+    by_root_counting(store, problem, &at.p, &at.names)
 }

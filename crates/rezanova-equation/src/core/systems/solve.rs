@@ -8,7 +8,7 @@
 //! answer is a point, a parametric set in the free targets, or ∅, per case. A nonlinear system with parameters over ℝ
 //! goes to the decomposition, with the parameters as its outer levels (W3a task 1).
 
-use crate::core::cad::cases::decide_parameters_by_cad;
+use crate::core::cad::cases::decide_new_by_cad;
 use crate::core::cad::solve::cad_applies;
 use crate::core::decide::decide_equation;
 use crate::core::decision::rational_form::owners;
@@ -102,7 +102,7 @@ fn system(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
                 if let Some(outcome) = decide_by_linear_unknowns(store, problem)? {
                     return Ok(outcome);
                 }
-                let mut outcome = decide_parameters_by_cad(store, problem)?;
+                let mut outcome = decide_new_by_cad(store, problem)?;
                 if let EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } = &mut outcome {
                     proof.by_cad = true;
                 }

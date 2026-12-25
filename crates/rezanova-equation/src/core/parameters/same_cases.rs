@@ -555,7 +555,9 @@ impl Same {
         expand_deep(store, e)
     }
 
+    /// Whether x and y are the same where both are defined.
     fn equal(&self, store: &mut ExpressionStore, x: ExprId, y: ExprId) -> Res<bool> {
+        let (x, y) = (where_defined(store, x)?, where_defined(store, y)?);
         let (x, y) = (self.open(store, x)?, self.open(store, y)?);
         if x == y || kernel_identity_holds(store, x, y)? == Some(true) {
             return Ok(true);
@@ -571,6 +573,74 @@ impl Same {
 
 /// The largest number whose powers are looked for under a root.
 const FACTORS: u64 = 1_000;
+
+/// `e` as it is where it is defined: a product with a factor 0 is 0, and a whole power of a power is one power,
+/// (√u)² = u. The store keeps 0·u and (√u)² where u is not defined everywhere; only values where they are defined are
+/// compared. A whole power m of eᶻ is e^(mz) in ℂ too, so (u^q)^m = u^(qm) wherever u^q has a value.
+fn where_defined(store: &mut ExpressionStore, e: ExprId) -> Res<ExprId> {
+    let mut by: std::collections::BTreeMap<ExprId, ExprId> = std::collections::BTreeMap::new();
+    for n in store.postorder(&[e])? {
+        store.ctx.tick(1)?;
+        let part = |c: &ExprId| by.get(c).copied().unwrap_or(*c);
+        let next = match store.node(n).clone() {
+            Node::Mul(args) => {
+                let args: Vec<ExprId> = args.iter().map(part).collect();
+                if args
+                    .iter()
+                    .any(|a| store.number_value(*a).is_some_and(|q| q.num.is_zero()))
+                {
+                    store.integer(0)?
+                } else {
+                    store.mul(&args)?
+                }
+            }
+            Node::Add(args) => {
+                let args: Vec<ExprId> = args.iter().map(part).collect();
+                store.add(&args)?
+            }
+            Node::Pow { base, exponent } => {
+                let (base, exponent) = (part(&base), part(&exponent));
+                let whole = store.number_value(exponent).is_some_and(|m| m.den.is_one());
+                match store.node(base).clone() {
+                    Node::Pow { base: u, exponent: q } if whole && store.number_value(q).is_some() => {
+                        let k = store.mul2(q, exponent)?;
+                        store.pow(u, k)?
+                    }
+                    _ => store.pow(base, exponent)?,
+                }
+            }
+            Node::Apply { func, arg } => store.apply(func, part(&arg))?,
+            _ => n,
+        };
+        // Like terms that cancel stay as 0·t in the store.
+        let next = match store.node(next).clone() {
+            Node::Mul(args)
+                if args
+                    .iter()
+                    .any(|a| store.number_value(*a).is_some_and(|q| q.num.is_zero())) =>
+            {
+                store.integer(0)?
+            }
+            Node::Add(terms) => {
+                let zero = |s: &ExpressionStore, t: ExprId| match s.node(t) {
+                    Node::Mul(args) => args.iter().any(|a| s.number_value(*a).is_some_and(|q| q.num.is_zero())),
+                    _ => s.number_value(t).is_some_and(|q| q.num.is_zero()),
+                };
+                let kept: Vec<ExprId> = terms.iter().copied().filter(|t| !zero(store, *t)).collect();
+                if kept.len() == terms.len() {
+                    next
+                } else {
+                    store.add(&kept)?
+                }
+            }
+            _ => next,
+        };
+        if next != n {
+            by.insert(n, next);
+        }
+    }
+    Ok(by.get(&e).copied().unwrap_or(e))
+}
 
 /// Over ℝ, (eᵘ)^q as e^(qu), before products of powers of e are taken apart; and in every function, powers of sums
 /// multiplied out: e^((k + 1)²) is e^(k² + 2k + 1).

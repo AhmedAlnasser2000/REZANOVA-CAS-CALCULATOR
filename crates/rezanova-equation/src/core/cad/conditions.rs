@@ -440,6 +440,14 @@ pub fn boundary_values(
         };
         let c0e = to_expression(store, &c0, n - 1, letters)?;
         let c1e = to_expression(store, &c1, n - 1, letters)?;
+        // S₁ gives the double root only on f's discriminant: the case must imply that the resultant of f and f′, the
+        // chain's last remainder, is 0 there and that c₁ is not. An equation of another kind (x > b gives
+        // b³ − 3b + a = 0 for x³ − 3x + a) leaves the roots distinct, and they stay numbered.
+        let last = &prs[prs.len() - 1];
+        if degree(last) != 0 || !on_discriminant(store, &case, &last.list()[0], c1e, n - 1, letters)? {
+            out.push(case);
+            continue;
+        }
         let minus = store.neg(c0e)?;
         let double = store.div(minus, c1e)?;
         // A cubic with two distinct roots on the boundary: the double root and, by the sum of the roots, the
@@ -465,6 +473,30 @@ pub fn boundary_values(
         });
     }
     Ok(out)
+}
+
+/// Whether the conditions of `case` imply that `resultant` (a polynomial in the letters, at `level`) is 0 and `c1`
+/// is not: the case lies where f has a double root that S₁ = c₁x + c₀ gives.
+fn on_discriminant(
+    store: &mut ExpressionStore,
+    case: &ParamCase,
+    resultant: &RPoly,
+    c1: ExprId,
+    level: usize,
+    letters: &[String],
+) -> Res<bool> {
+    use crate::core::parameters::prover::{Implied, implies};
+    let r = to_expression(store, resultant, level, letters)?;
+    let zero = store.integer(0)?;
+    let vanishes = Condition::binary(ConditionKind::Equal, r, zero);
+    if !matches!(implies(store, &case.conditions, &vanishes, Domain::Real)?, Implied::Yes) {
+        return Ok(false);
+    }
+    let nonzero = Condition::unary(ConditionKind::Nonzero, c1);
+    Ok(matches!(
+        implies(store, &case.conditions, &nonzero, Domain::Real)?,
+        Implied::Yes
+    ))
 }
 
 /// One root of multiplicity n (Caravantes, Diaz-Toca and González-Vega, arXiv:2303.02780, Theorem 9): in a case whose

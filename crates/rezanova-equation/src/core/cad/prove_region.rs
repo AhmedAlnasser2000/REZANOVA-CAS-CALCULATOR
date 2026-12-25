@@ -30,6 +30,7 @@ use crate::core::cad::answer_polys::{AnswerPolys, Function};
 use crate::core::cad::atoms::cad_problem;
 use crate::core::cad::decompose::{Beside, CadCell, decompose_beside, sector_sample};
 use crate::core::cad::fiber::sign_exact;
+use crate::core::cad::letter_order::{letter_order, letter_order_with};
 use crate::core::cad::recursive::{RPoly, coefficient, degree, is_zero, raise};
 use crate::core::cad::verify::{
     Env, compare_end, conditions_hold, end_at, exact_end, permutations, rows_hold, value_expression,
@@ -48,6 +49,9 @@ use crate::core::representation::solution_set::{
 /// The work one proof may take, before the answer is tested instead. x³ + ax² + bx + c = 0 takes 3 million; the four
 /// cases of x³ − ax² + bx − 1 take between 80 and 150 million (owner's choice, 2026-12-25).
 const PROOF_CAP: u64 = 150_000_000;
+
+/// The work the ranking of the letters' orders with the answer's polynomials may take, beside the proof's own.
+const RANK_CAP: u64 = 20_000_000;
 
 /// One end of a claimed cell.
 struct End {
@@ -893,18 +897,23 @@ pub fn prove(store: &mut ExpressionStore, problem: &RelationProblem, claimed: &S
     if problem.domain != Domain::Real || problem.targets.is_empty() {
         return Ok(false);
     }
-    let mut names = problem.parameters.clone();
-    let split = match system_order(store, problem, claimed)? {
-        Order::Given => {
-            names.extend(problem.targets.iter().cloned());
-            problem.parameters.len()
-        }
-        Order::Own(order, reach) => {
-            names.extend(order);
-            problem.parameters.len() + reach
-        }
+    let (tail, split) = match system_order(store, problem, claimed)? {
+        Order::Given => (problem.targets.clone(), problem.parameters.len()),
+        Order::Own(order, reach) => (order, problem.parameters.len() + reach),
         Order::None => return Ok(false),
     };
+    // The letters in the order of their polynomials, never their names (W3a, owner's decision 17), ranked by the
+    // projection the proof starts from: the rows and the answer's own polynomials.
+    let mut beside = |s: &mut ExpressionStore, names: &[String], n: usize| -> Res<Option<Vec<RPoly>>> {
+        Ok(Answer::read(s, problem, (names, split), claimed)?
+            .map(|(_, polys)| polys.all.iter().map(|p| raise(p, names.len(), n)).collect()))
+    };
+    // The ranking has a cap of its own; where it stops there, the rows alone rank the orders, still never the names.
+    let mut names = match store.capped(RANK_CAP, |s| letter_order_with(s, problem, &tail, &mut beside))? {
+        Some(order) => order,
+        None => letter_order(store, problem, &tail)?,
+    };
+    names.extend(tail);
     match store.capped(PROOF_CAP, |s| prove_within(s, problem, claimed, (&names, split))) {
         Ok(r) => Ok(r == Some(true)),
         Err(e) if e.code == Code::NotChecked => Ok(false),

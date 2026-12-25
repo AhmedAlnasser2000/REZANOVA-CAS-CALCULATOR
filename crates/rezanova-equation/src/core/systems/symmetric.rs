@@ -271,7 +271,7 @@ fn root_cases(
     // signs and whose values where roots meet are formulas (W3a task 3); a quadratic keeps its route, whose values are
     // radicals, and so does one letter.
     let decided = if n >= 3 && one.parameters.len() >= 2 {
-        crate::core::cad::cases::decide_parameters_by_cad(store, &one)?
+        crate::core::cad::cases::decide_new_by_cad(store, &one)?
     } else {
         decide_equation(store, &one)?
     };

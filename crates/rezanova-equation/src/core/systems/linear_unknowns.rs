@@ -158,7 +158,7 @@ pub fn decide_by_linear_unknowns(
         return Ok(None);
     };
     let guard = if numeric { Vec::new() } else { vec![nonzero] };
-    push_cases(&mut cases, &guard, part);
+    push_cases(store, &mut cases, &guard, part)?;
     // Where g = 0: the row is h = 0 and x stays.
     if !numeric {
         let row = Relation {
@@ -174,7 +174,7 @@ pub fn decide_by_linear_unknowns(
         let Some(part) = answer_set(decide_equation(store, &other)?, &problem.targets) else {
             return Ok(None);
         };
-        push_cases(&mut cases, &[at_zero], part);
+        push_cases(store, &mut cases, &[at_zero], part)?;
     }
     // Cases whose conditions cannot hold together (the branch's own condition against a case of the part) go.
     let mut kept = Vec::new();
@@ -203,12 +203,21 @@ fn answer_set(o: EquationOutcome, targets: &[String]) -> Option<SolutionSet> {
 }
 
 /// The cases of a branch's answer, each with the branch's conditions first.
-fn push_cases(out: &mut Vec<ParamCase>, guard: &[Condition], set: SolutionSet) {
+fn push_cases(store: &mut ExpressionStore, out: &mut Vec<ParamCase>, guard: &[Condition], set: SolutionSet) -> Res<()> {
     match set {
         SolutionSet::CaseTree(cases) => {
             for case in cases {
                 let mut conditions = guard.to_vec();
-                conditions.extend(case.conditions);
+                // A case's own copy of a branch condition, as b = 0 beside −b = 0, is said once.
+                for c in case.conditions {
+                    let mut again = false;
+                    for g in guard {
+                        again = again || same_condition(store, g, &c)?;
+                    }
+                    if !again {
+                        conditions.push(c);
+                    }
+                }
                 out.push(ParamCase {
                     conditions,
                     set: case.set,
@@ -220,6 +229,33 @@ fn push_cases(out: &mut Vec<ParamCase>, guard: &[Condition], set: SolutionSet) {
             set,
         }),
     }
+    Ok(())
+}
+
+/// Whether two conditions say the same as they are written: of one kind, on one difference of sides, or for = and ≠
+/// on its negative.
+fn same_condition(store: &mut ExpressionStore, a: &Condition, b: &Condition) -> Res<bool> {
+    let group = |k: ConditionKind| match k {
+        ConditionKind::NotEqual => ConditionKind::Nonzero,
+        k => k,
+    };
+    if group(a.kind) != group(b.kind) {
+        return Ok(false);
+    }
+    let mut difference = |c: &Condition| -> Res<ExprId> {
+        match c.other {
+            Some(o) => store.sub(c.expr, o),
+            None => Ok(c.expr),
+        }
+    };
+    let (x, y) = (difference(a)?, difference(b)?);
+    if x == y {
+        return Ok(true);
+    }
+    if !matches!(group(a.kind), ConditionKind::Equal | ConditionKind::Nonzero) {
+        return Ok(false);
+    }
+    Ok(store.neg(x)? == y)
 }
 
 /// `set` with the unknown `x` added last at the value `value` (an expression in the letters and the other unknowns);

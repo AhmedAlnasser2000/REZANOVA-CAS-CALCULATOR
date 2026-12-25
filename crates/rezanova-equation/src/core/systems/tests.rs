@@ -1068,3 +1068,98 @@ fn vieta_system_by_the_roots_of_one_cubic() {
     assert_eq!(at(0, 0, 0), "{(0, 0, 0)}", "{text}");
     assert_eq!(at(0, 1, 0), "{}", "{text}");
 }
+
+/// The names of the letters do not decide (W3a, owner's decision 17). x³ + ax² + bx + c = 0, and the same problem with
+/// its letters reversed (a³ + xa² + ca + b = 0 for a), were answered and refused, then answered and only tested: the
+/// decomposition took the letters alphabetically, and in the order b, c, x the leading coefficient −4b split at b = 0.
+/// The letters now take the order of their polynomials, in the solver for the problems only W3a answers and always in
+/// the checker: both give the same four cases, and both are proven.
+#[test]
+fn reversed_letters_give_the_same_cases_and_the_same_proof() {
+    let original = r#"["Equal",["Add",["Power","x",3],["Multiply","a",["Power","x",2]],["Multiply","b","x"],"c"],0]"#;
+    let reversed = r#"["Equal",["Add",["Power","a",3],["Multiply","x",["Power","a",2]],["Multiply","c","a"],"b"],0]"#;
+    for (json, target) in [(original, "x"), (reversed, "a")] {
+        let mut r = setup_with(store(), json, &[target], Domain::Real);
+        let o = r.outcome.clone();
+        let evidence = r.verify(&o).unwrap();
+        let text = r.text();
+        assert_eq!(evidence, Evidence::Proven, "{text}");
+        let EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            ..
+        } = &r.outcome
+        else {
+            panic!("not a case tree: {text}");
+        };
+        assert_eq!(cases.len(), 4, "{text}");
+    }
+}
+
+/// A case's own copy of the branch condition g = 0 is said once: ax + by = c beside the circle had both −b = 0 and
+/// b = 0 in one case.
+#[test]
+fn a_branch_condition_is_not_said_twice() {
+    let json = r#"["And",["Equal",["Add",["Multiply","a","x"],["Multiply","b","y"]],"c"],["Equal",["Add",["Power","x",2],["Power","y",2]],1]]"#;
+    let mut r = setup_with(store(), json, &["x", "y"], Domain::Real);
+    let text = r.text();
+    let EquationOutcome::Solved {
+        set: SolutionSet::CaseTree(cases),
+        ..
+    } = r.outcome.clone()
+    else {
+        panic!("not a case tree: {text}");
+    };
+    for case in &cases {
+        let mut differences = Vec::new();
+        for c in &case.conditions {
+            let d = match c.other {
+                Some(o) => r.s.sub(c.expr, o).unwrap(),
+                None => c.expr,
+            };
+            let minus = r.s.neg(d).unwrap();
+            assert!(
+                !differences.contains(&d) && !differences.contains(&minus),
+                "a condition twice in one case: {text}"
+            );
+            differences.push(d);
+        }
+    }
+}
+
+/// Where the best letter order refuses, the next one is tried (owner, 2026-12-25): x⁴ − x² + ax + b is answered in
+/// the order (a, b) although (b, a) ranks first and refuses; with its letters renamed it is answered the same way.
+#[test]
+fn the_next_letter_order_is_tried_where_the_best_refuses() {
+    let original = r#"["Equal",["Add",["Power","x",4],["Multiply",-1,["Power","x",2]],["Multiply","a","x"],"b"],0]"#;
+    let renamed = r#"["Equal",["Add",["Power","x",4],["Multiply",-1,["Power","x",2]],["Multiply","b","x"],"a"],0]"#;
+    let mut counts = Vec::new();
+    for json in [original, renamed] {
+        let mut r = setup_with(store(), json, &["x"], Domain::Real);
+        let text = r.text();
+        let EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            ..
+        } = &r.outcome
+        else {
+            panic!("not answered: {text}");
+        };
+        counts.push(cases.len());
+    }
+    assert_eq!(counts[0], counts[1], "renaming the letters changed the number of cases");
+}
+
+/// The double-root formula of S₁ is used only on f's discriminant. x³ − 3x + a = 0 ∧ x > b in the order (b, a) has
+/// the boundary b³ − 3b + a = 0, where the three roots stay distinct; the formula put there was refuted by the checker.
+/// Now the order (b, a) answers it with signs, and it is proven.
+#[test]
+fn a_boundary_that_is_not_the_discriminant_keeps_numbered_roots() {
+    let json = r#"["And",["Equal",["Add",["Power","x",3],["Multiply",-3,"x"],"a"],0],["Greater","x","b"]]"#;
+    let (mut r, text) = run_in(json, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    // a = 2: (x − 1)²(x + 2); a = −2: (x + 1)²(x − 2).
+    assert_eq!(r.at(&[("a", 2), ("b", 0)]), "{1}", "{text}");
+    assert_eq!(r.at(&[("a", 2), ("b", -3)]), "{-2, 1}", "{text}");
+    assert_eq!(r.at(&[("a", -2), ("b", -3)]), "{-1, 2}", "{text}");
+    assert_eq!(r.at(&[("a", -2), ("b", 2)]), "{}", "{text}");
+}
