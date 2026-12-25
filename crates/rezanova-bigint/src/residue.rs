@@ -1,0 +1,499 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+//! Numbers modulo an odd number that stay in Montgomery form (BIGINT11 part A), for long chains of products.
+//!
+//! A residue modulo `m` is stored as the digits of `x·R mod m`, always fully reduced, with as many digits as `m` has.
+//! `R` depends on the digit size of the build, so the stored digits do too: nothing here shows them.
+//!
+//! Beside the product (`montgomery`), every operation takes time in proportion to the length of the modulus.
+
+use alloc::vec::Vec;
+use core::cmp::Ordering;
+use core::fmt;
+
+use crate::limb::{LIMB_BITS, Limb, add_carry, low_digit, sub_borrow, to_u64};
+use crate::montgomery::MontgomeryCtx;
+use crate::nat;
+use crate::repr::BigInt;
+
+/// What a residue and its context have in common: 128 bits calculated from the length and all 64-bit words of the modulus,
+/// so the same with either digit size.
+///
+/// Each word goes in by steps that can be undone. So two moduli of the same length that differ in one word always have
+/// different marks; for all others, equal marks are as unlikely as 1 in 2^128.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct Mark([u64; 2]);
+
+impl Mark {
+    pub(crate) fn of(modulus: &BigInt) -> Mark {
+        let mut mark = [modulus.bit_len(), !modulus.bit_len()];
+        let (_, digits) = modulus.parts();
+        for word in digits.slice().chunks((64 / LIMB_BITS) as usize) {
+            let mut w = 0;
+            for &d in word.iter().rev() {
+                w = (w << (LIMB_BITS / 2) << (LIMB_BITS / 2)) | to_u64(d);
+            }
+            // Two odd multipliers; any would do.
+            for (h, k) in mark.iter_mut().zip([0x9e37_79b9_7f4a_7c15_u64, 0xc2b2_ae3d_27d4_eb4f]) {
+                *h = (*h ^ w).wrapping_mul(k);
+                *h ^= *h >> 32;
+            }
+        }
+        Mark(mark)
+    }
+}
+
+/// A number modulo the modulus of the [`MontgomeryCtx`] that made it, kept in Montgomery form. The context has all its
+/// operations.
+///
+/// **A residue belongs to its modulus.** Every operation refuses one of another modulus and panics, in every build. Two
+/// contexts of the same modulus belong together.
+///
+/// `==` compares two residues without leaving the form; residues of different moduli are never equal. The digits inside
+/// depend on the build, so there is no `Hash` and no way to see them: [`leave`](MontgomeryCtx::leave) gives the number.
+#[derive(PartialEq, Eq)]
+pub struct Residue {
+    /// `x·R mod m`, as many digits as the modulus has.
+    digits: Vec<Limb>,
+    mark: Mark,
+}
+
+impl Clone for Residue {
+    fn clone(&self) -> Self {
+        Residue {
+            digits: self.digits.clone(),
+            mark: self.mark,
+        }
+    }
+
+    /// Uses the memory that `self` has.
+    fn clone_from(&mut self, other: &Self) {
+        self.digits.clone_from(&other.digits);
+        self.mark = other.mark;
+    }
+}
+
+impl fmt::Debug for Residue {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Residue(..)")
+    }
+}
+
+/// Working memory for the operations of a [`MontgomeryCtx`], so that a long chain asks for none.
+///
+/// It belongs to no modulus: one may serve several contexts in turn. It grows when needed, and what it held before never
+/// matters.
+#[derive(Clone, Default)]
+pub struct MontScratch {
+    /// For the product.
+    pub(crate) wide: Vec<Limb>,
+    /// For a result that takes the place of an operand.
+    out: Vec<Limb>,
+    more: Vec<Limb>,
+}
+
+impl fmt::Debug for MontScratch {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("MontScratch(..)")
+    }
+}
+
+/// `x −= y` for equally many digits, modulo `B^n`; the borrow out of the top.
+fn sub_wrapping(x: &mut [Limb], y: &[Limb]) -> Limb {
+    let mut borrow = 0;
+    for i in 0..y.len() {
+        (x[i], borrow) = sub_borrow(x[i], y[i], borrow);
+    }
+    borrow
+}
+
+/// Subtracts `m` once from `over·B^n + x` when that is at least `m`; `x` has as many digits as `m`.
+pub(crate) fn reduce_once(x: &mut [Limb], over: Limb, m: &[Limb]) {
+    if over != 0 || x.iter().rev().cmp(m.iter().rev()) != Ordering::Less {
+        sub_wrapping(x, m);
+    }
+}
+
+/// Bits `from` to `from + 63` of `x`.
+fn window(x: &[Limb], from: u64) -> u64 {
+    let (first, part) = (
+        (from / u64::from(LIMB_BITS)) as usize,
+        (from % u64::from(LIMB_BITS)) as u32,
+    );
+    let mut out = 0;
+    let mut filled = 0;
+    let mut i = first;
+    while filled < 64 && i < x.len() {
+        let d = to_u64(x[i]);
+        if i == first {
+            out = d >> part;
+            filled = LIMB_BITS - part;
+        } else {
+            out |= d << filled;
+            filled += LIMB_BITS;
+        }
+        i += 1;
+    }
+    out
+}
+
+impl MontgomeryCtx {
+    fn check(&self, x: &Residue) {
+        assert!(x.mark == self.mark, "a residue of another modulus");
+    }
+
+    fn residue(&self, digits: Vec<Limb>) -> Residue {
+        Residue {
+            digits,
+            mark: self.mark,
+        }
+    }
+
+    /// Makes `out` a copy of `x`, in its own memory.
+    fn copy(&self, out: &mut Residue, x: &Residue) {
+        self.check(x);
+        out.clone_from(x);
+    }
+
+    // ---- in and out ----
+
+    /// The residue of any integer, also of a negative one or one above the modulus.
+    ///
+    /// ```
+    /// use rezanova_bigint::{BigInt, MontgomeryCtx};
+    /// let ctx = MontgomeryCtx::new(&BigInt::from(101)).unwrap();
+    /// assert_eq!(ctx.leave(&ctx.enter(&BigInt::from(-1))), BigInt::from(100));
+    /// ```
+    pub fn enter(&self, a: &BigInt) -> Residue {
+        let mut out = self.residue(Vec::new());
+        self.enter_into(&mut out, a, &mut MontScratch::default());
+        out
+    }
+
+    /// [`enter`](Self::enter) into the memory of `out`, whatever that held. It asks for more only when `a` must be divided
+    /// by the modulus first.
+    pub fn enter_into(&self, out: &mut Residue, a: &BigInt, scratch: &mut MontScratch) {
+        self.reduce_into(&mut scratch.out, a);
+        self.product_into(&mut out.digits, &scratch.out, &self.r2, &mut scratch.wide);
+        out.mark = self.mark;
+    }
+
+    /// The number, from 0 to the modulus less 1.
+    pub fn leave(&self, x: &Residue) -> BigInt {
+        self.check(x);
+        self.leave_form(&x.digits)
+    }
+
+    // ---- constants and tests ----
+
+    /// The residue of 0.
+    pub fn zero(&self) -> Residue {
+        self.residue(alloc::vec![0; self.m.len()])
+    }
+
+    /// The residue of 1.
+    pub fn one(&self) -> Residue {
+        self.residue(self.one.clone())
+    }
+
+    /// The residue of −1.
+    pub fn minus_one(&self) -> Residue {
+        let mut x = self.one();
+        self.neg_assign(&mut x);
+        x
+    }
+
+    /// Whether `x` is 0.
+    pub fn is_zero(&self, x: &Residue) -> bool {
+        self.check(x);
+        x.digits.iter().all(|&d| d == 0)
+    }
+
+    /// Whether `x` is 1.
+    pub fn is_one(&self, x: &Residue) -> bool {
+        self.check(x);
+        x.digits == self.one
+    }
+
+    /// Whether `x` is −1.
+    pub fn is_minus_one(&self, x: &Residue) -> bool {
+        self.check(x);
+        // x + 1 = m, digit by digit.
+        let mut carry = 0;
+        let mut same = true;
+        for i in 0..self.m.len() {
+            let sum;
+            (sum, carry) = add_carry(x.digits[i], self.one[i], carry);
+            same &= sum == self.m[i];
+        }
+        same && carry == 0
+    }
+
+    // ---- products ----
+
+    /// `out = a · b`. What `out` held does not matter.
+    ///
+    /// ```
+    /// use rezanova_bigint::{BigInt, MontScratch, MontgomeryCtx};
+    /// let ctx = MontgomeryCtx::new(&BigInt::from(101)).unwrap();
+    /// let (a, b) = (ctx.enter(&BigInt::from(20)), ctx.enter(&BigInt::from(6)));
+    /// let (mut x, mut scratch) = (ctx.zero(), MontScratch::default());
+    /// ctx.mul_into(&mut x, &a, &b, &mut scratch);
+    /// assert_eq!(ctx.leave(&x), BigInt::from(19));
+    /// ```
+    pub fn mul_into(&self, out: &mut Residue, a: &Residue, b: &Residue, scratch: &mut MontScratch) {
+        self.check(a);
+        self.check(b);
+        self.product_into(&mut out.digits, &a.digits, &b.digits, &mut scratch.wide);
+        out.mark = self.mark;
+    }
+
+    /// `x = x · b`.
+    pub fn mul_assign(&self, x: &mut Residue, b: &Residue, scratch: &mut MontScratch) {
+        self.check(x);
+        self.check(b);
+        self.product_into(&mut scratch.out, &x.digits, &b.digits, &mut scratch.wide);
+        core::mem::swap(&mut x.digits, &mut scratch.out);
+    }
+
+    /// `out = a²`. What `out` held does not matter.
+    pub fn square_into(&self, out: &mut Residue, a: &Residue, scratch: &mut MontScratch) {
+        self.mul_into(out, a, a, scratch);
+    }
+
+    /// `x = x²`.
+    pub fn square_assign(&self, x: &mut Residue, scratch: &mut MontScratch) {
+        self.check(x);
+        self.product_into(&mut scratch.out, &x.digits, &x.digits, &mut scratch.wide);
+        core::mem::swap(&mut x.digits, &mut scratch.out);
+    }
+
+    /// `out = a · k` for a small number, much faster than a product when `k` is below 2^32 in size. What `out` held does
+    /// not matter.
+    pub fn mul_small_into(&self, out: &mut Residue, a: &Residue, k: i64, scratch: &mut MontScratch) {
+        self.copy(out, a);
+        self.mul_small_assign(out, k, scratch);
+    }
+
+    /// `x = x · k` for a small number.
+    pub fn mul_small_assign(&self, x: &mut Residue, k: i64, scratch: &mut MontScratch) {
+        self.check(x);
+        let size = k.unsigned_abs();
+        let (high, low) = (size >> 32, size & 0xffff_ffff);
+        if high == 0 {
+            self.times(&mut x.digits, low, &mut scratch.wide, &mut scratch.out);
+        } else {
+            // x·k = (x·high)·2^16·2^16 + x·low
+            let part = &mut scratch.more;
+            part.clone_from(&x.digits);
+            self.times(part, low, &mut scratch.wide, &mut scratch.out);
+            for factor in [high, 1 << 16, 1 << 16] {
+                self.times(&mut x.digits, factor, &mut scratch.wide, &mut scratch.out);
+            }
+            let carry = nat::add::add_in_place(&mut x.digits, part);
+            reduce_once(&mut x.digits, carry, &self.m);
+        }
+        if k < 0 {
+            self.neg_assign(x);
+        }
+    }
+
+    /// `x = x · k mod m` for `k < 2^32`, with two working buffers.
+    ///
+    /// The quotient by `m` is below 2^32 too. It is estimated from the top 32 bits of `m`, never too large and at most 4 too
+    /// small.
+    fn times(&self, x: &mut [Limb], k: u64, product: &mut Vec<Limb>, multiple: &mut Vec<Limb>) {
+        let m = &self.m;
+        let n = m.len();
+        let scaled = |buffer: &mut Vec<Limb>, digits: &[Limb], factor: u64| {
+            buffer.clear();
+            buffer.resize(n + 1, 0);
+            buffer[n] = nat::mul::mul_limb_add_in_place(&mut buffer[..n], digits, low_digit(factor));
+        };
+        scaled(product, x, k);
+        let from = nat::bit_len(m).saturating_sub(32);
+        let (top, divisor) = (window(product, from), window(m, from));
+        // The bits of `m` below the window count as if they were all 1.
+        let quotient = top / if from == 0 { divisor } else { divisor + 1 };
+        scaled(multiple, m, quotient);
+        sub_wrapping(product, multiple);
+        while product[n] != 0 || product[..n].iter().rev().cmp(m.iter().rev()) != Ordering::Less {
+            let borrow = sub_wrapping(&mut product[..n], m);
+            product[n] = product[n].wrapping_sub(borrow);
+        }
+        x.copy_from_slice(&product[..n]);
+    }
+
+    // ---- sums ----
+
+    /// `out = a + b`. What `out` held does not matter.
+    pub fn add_into(&self, out: &mut Residue, a: &Residue, b: &Residue) {
+        self.copy(out, a);
+        self.add_assign(out, b);
+    }
+
+    /// `x = x + b`.
+    pub fn add_assign(&self, x: &mut Residue, b: &Residue) {
+        self.check(x);
+        self.check(b);
+        let carry = nat::add::add_in_place(&mut x.digits, &b.digits);
+        reduce_once(&mut x.digits, carry, &self.m);
+    }
+
+    /// `out = a − b`. What `out` held does not matter.
+    pub fn sub_into(&self, out: &mut Residue, a: &Residue, b: &Residue) {
+        self.copy(out, a);
+        self.sub_assign(out, b);
+    }
+
+    /// `x = x − b`.
+    pub fn sub_assign(&self, x: &mut Residue, b: &Residue) {
+        self.check(x);
+        self.check(b);
+        if sub_wrapping(&mut x.digits, &b.digits) != 0 {
+            // The carry out of the top undoes the borrow.
+            nat::add::add_in_place(&mut x.digits, &self.m);
+        }
+    }
+
+    /// `out = −a`. What `out` held does not matter.
+    pub fn neg_into(&self, out: &mut Residue, a: &Residue) {
+        self.copy(out, a);
+        self.neg_assign(out);
+    }
+
+    /// `x = −x`.
+    pub fn neg_assign(&self, x: &mut Residue) {
+        if !self.is_zero(x) {
+            nat::add::rsub_in_place(&mut x.digits, &self.m);
+        }
+    }
+
+    /// `out = 2a`. What `out` held does not matter.
+    pub fn double_into(&self, out: &mut Residue, a: &Residue) {
+        self.copy(out, a);
+        self.double_assign(out);
+    }
+
+    /// `x = 2x`.
+    pub fn double_assign(&self, x: &mut Residue) {
+        self.check(x);
+        self.double_digits(&mut x.digits);
+    }
+
+    fn double_digits(&self, x: &mut [Limb]) {
+        let mut top = 0;
+        for d in x.iter_mut() {
+            let next = *d >> (LIMB_BITS - 1);
+            *d = (*d << 1) | top;
+            top = next;
+        }
+        reduce_once(x, top, &self.m);
+    }
+
+    /// `out = a / 2`, the residue whose double is `a`. What `out` held does not matter.
+    ///
+    /// ```
+    /// use rezanova_bigint::{BigInt, MontgomeryCtx};
+    /// let ctx = MontgomeryCtx::new(&BigInt::from(101)).unwrap();
+    /// let mut x = ctx.zero();
+    /// ctx.halve_into(&mut x, &ctx.one());
+    /// assert_eq!(ctx.leave(&x), BigInt::from(51)); // 2 · 51 = 102
+    /// ```
+    pub fn halve_into(&self, out: &mut Residue, a: &Residue) {
+        self.copy(out, a);
+        self.halve_assign(out);
+    }
+
+    /// `x = x / 2`.
+    pub fn halve_assign(&self, x: &mut Residue) {
+        self.check(x);
+        // Of x and x + m one is even, because m is odd.
+        let mut top = if x.digits[0] & 1 == 1 {
+            nat::add::add_in_place(&mut x.digits, &self.m)
+        } else {
+            0
+        };
+        for d in x.digits.iter_mut().rev() {
+            let next = *d & 1;
+            *d = (*d >> 1) | (top << (LIMB_BITS - 1));
+            top = next;
+        }
+    }
+
+    // ---- powers and the inverse ----
+
+    /// `out = base^e`; `None` for a negative exponent, and `out` stays as it was. Any base to the power 0 is 1. It asks
+    /// for memory, for a table of small powers.
+    pub fn pow_into(&self, out: &mut Residue, base: &Residue, e: &BigInt, scratch: &mut MontScratch) -> Option<()> {
+        self.check(base);
+        if e.is_negative() {
+            return None;
+        }
+        out.digits = self.power(&base.digits, e, &mut scratch.wide);
+        out.mark = self.mark;
+        Some(())
+    }
+
+    /// [`pow_into`](Self::pow_into) for an exponent of one word.
+    pub fn pow_u64_into(&self, out: &mut Residue, base: &Residue, e: u64, scratch: &mut MontScratch) {
+        self.check(base);
+        out.digits = self.power(&base.digits, &BigInt::from(e), &mut scratch.wide);
+        out.mark = self.mark;
+    }
+
+    /// `2^e`; `None` for a negative exponent. Faster than a power of another base: a step doubles instead of multiplying.
+    ///
+    /// ```
+    /// use rezanova_bigint::{BigInt, MontgomeryCtx};
+    /// let m = &BigInt::ONE.shl(127) - &BigInt::ONE; // a prime
+    /// let ctx = MontgomeryCtx::new(&m).unwrap();
+    /// let e = &m - &BigInt::ONE;
+    /// assert!(ctx.is_one(&ctx.pow2(&e).unwrap()));
+    /// ```
+    pub fn pow2(&self, e: &BigInt) -> Option<Residue> {
+        if e.is_negative() {
+            return None;
+        }
+        // As many bits of the exponent as give a power below the modulus, at once.
+        let most = nat::bit_len(&self.m) - 1;
+        let (mut start, mut left) = (0, e.bit_len());
+        while left > 0 {
+            let next = 2 * start + u64::from(e.bit(left - 1));
+            if next > most {
+                break;
+            }
+            start = next;
+            left -= 1;
+        }
+        let mut x = self.enter(&BigInt::ONE.shl(start));
+        let scratch = &mut MontScratch::default();
+        while left > 0 {
+            left -= 1;
+            self.square_assign(&mut x, scratch);
+            if e.bit(left) {
+                self.double_assign(&mut x);
+            }
+        }
+        Some(x)
+    }
+
+    /// The residue whose product with `x` is 1.
+    ///
+    /// ```
+    /// use rezanova_bigint::{BigInt, MontgomeryCtx};
+    /// let ctx = MontgomeryCtx::new(&BigInt::from(15)).unwrap();
+    /// let x = ctx.invert(&ctx.enter(&BigInt::from(2))).unwrap();
+    /// assert_eq!(ctx.leave(&x), BigInt::from(8)); // 2 · 8 = 16
+    /// assert_eq!(ctx.invert(&ctx.enter(&BigInt::from(6))), Err(BigInt::from(3)));
+    /// ```
+    ///
+    /// # Errors
+    /// When there is none: the greatest common divisor of the number and the modulus, which is above 1. For 0 that is the
+    /// modulus itself.
+    pub fn invert(&self, x: &Residue) -> Result<Residue, BigInt> {
+        let (g, s, _) = self.leave(x).ext_gcd(self.modulus());
+        if g.is_one() { Ok(self.enter(&s)) } else { Err(g) }
+    }
+}
