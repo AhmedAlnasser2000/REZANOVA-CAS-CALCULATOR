@@ -428,4 +428,24 @@ theorem rounded_zero_spec : rounded.Rounded.ZERO ⦃ r => Good H r.value ∧ val
 
 end
 
+/-! ### The cost functions under their public names -/
+
+theorem rounded_new_cost_spec {x : dyadic.Dyadic} (hx : Good H x) (p : U64) :
+    Fees (roundFee (num H x) p.val) (rounded.Rounded.new_cost x p) := round_cost_spec H hx p
+
+theorem rounded_from_ratio_cost_spec {n d : Big} (hn : H.fine n) (hd : H.fine d) (p : U64) :
+    Fees (roundedRatioFee (H.val n) (H.val d) p.val) (rounded.Rounded.from_ratio_cost n d p) := ratio_cost_spec H hn hd p
+
+theorem rounded_add_cost_spec {a b : rounded.Rounded} (ha : Good H a.value) (hb : Good H b.value) (p : U64) :
+    Fees (roundedSumFee (num H a.value) (num H b.value) p.val) (rounded.Rounded.add_cost a b p) := sum_cost_spec H ha hb p
+
+theorem rounded_mul_cost_spec {a b : rounded.Rounded} (ha : Good H a.value) (hb : Good H b.value) (p : U64) :
+    Fees (roundedMulFee (num H a.value) (num H b.value) p.val) (rounded.Rounded.mul_cost a b p) := product_cost_spec H ha hb p
+
+theorem rounded_div_cost_spec {a b : rounded.Rounded} (ha : Good H a.value) (hb : Good H b.value) (p : U64) :
+    Fees (roundedDivFee (num H a.value) (num H b.value) p.val) (rounded.Rounded.div_cost a b p) := quotient_cost_spec H ha hb p
+
+theorem rounded_mul_pow2_cost_spec {a : rounded.Rounded} (ha : Good H a.value) (k : I64) :
+    Priced (mulPow2Price (num H a.value) k.val) (rounded.Rounded.mul_pow2_cost a k) := mul_pow2_cost_spec H ha k
+
 end Dyadics

@@ -2,7 +2,7 @@
 -- Copyright (c) 2026 Ahmed Faisal Alnasser
 
 /- Rounding as mathematics (`docs/architecture/numerics/n2-spec.md` §2). No Rust here. The proofs in `Round.lean` compare
-the program with this file, so read it against the specification. `RoundingExamples.lean` tests it.
+the program with this file, so read it against the specification. `ReferenceExamples.lean` tests it.
 
 `IsRnd w p q r` says: r is the number q rounded to p bits in the way w. It is defined for every rational number, so it is
 the same for sums, products and quotients. -/
