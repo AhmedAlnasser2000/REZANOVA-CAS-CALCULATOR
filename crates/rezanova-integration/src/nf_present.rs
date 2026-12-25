@@ -30,8 +30,6 @@ use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, RationalField, Ring};
 use crate::nf_prime::{Primes, Zp};
 use crate::poly::{Poly, PolyRing, gcd};
-use crate::rational::Rational;
-use crate::tower::Element;
 
 /// What a presentation needs from its base besides Trager's factorization.
 pub trait PresentBase: TragerBase {
@@ -39,37 +37,16 @@ pub trait PresentBase: TragerBase {
     const VARIABLE: &'static str;
     /// TypeScript's first seed.
     const FIRST_SEED: u64;
-    /// `e` modulo p (at x = `point` over Q(x)), or `None` where its denominator vanishes.
-    fn residue(&self, ctx: &mut Ctx, e: &Self::E, zp: &Zp, point: u64) -> Res<Option<u64>>;
 }
 
 impl PresentBase for RationalField {
     const VARIABLE: &'static str = "constant";
     const FIRST_SEED: u64 = 0;
-    fn residue(&self, ctx: &mut Ctx, e: &Rational, zp: &Zp, _: u64) -> Res<Option<u64>> {
-        zp.rational(ctx, e)
-    }
 }
 
 impl PresentBase for RationalFunctions {
     const VARIABLE: &'static str = "theta";
     const FIRST_SEED: u64 = 1;
-    fn residue(&self, ctx: &mut Ctx, e: &Element, zp: &Zp, point: u64) -> Res<Option<u64>> {
-        let at = |ctx: &mut Ctx, p: &crate::zmv::ZPoly| -> Res<u64> {
-            let mut out = 0;
-            for t in p.terms() {
-                let c = zp.integer(ctx, &t.coefficient)?;
-                let x = zp.pow(point % zp.prime(), t.powers.first().copied().unwrap_or(0));
-                out = zp.add(out, zp.mul(c, x));
-            }
-            Ok(out)
-        };
-        let d = at(ctx, &e.den)?;
-        let Some(inverse) = zp.inv(d) else {
-            return Ok(None);
-        };
-        Ok(Some(zp.mul(at(ctx, &e.num)?, inverse)))
-    }
 }
 
 /// A primitive presentation of the field K of height h of a tower: θ, its powers, A and A⁻¹, and the field
@@ -217,7 +194,7 @@ pub fn square_free<B: PresentBase>(ctx: &mut Ctx, base: &B, chi: &[B::E]) -> Res
         let zp = Zp::new(primes.next_prime(ctx)?)?;
         let mut image = Vec::with_capacity(chi.len());
         for c in chi {
-            match base.residue(ctx, c, &zp, point)? {
+            match base.residue(ctx, c, &crate::finite::PrimeField::proven(zp.prime()), point)? {
                 Some(r) => image.push(r),
                 None => continue 'images,
             }

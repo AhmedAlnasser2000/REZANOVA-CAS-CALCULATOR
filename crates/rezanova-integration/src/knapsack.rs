@@ -95,7 +95,7 @@ fn cld_bounds(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<BigInt>> {
 }
 
 /// The smallest b with p^b > bound.
-fn digits(ctx: &mut Ctx, p: &BigInt, bound: &BigInt) -> Res<u64> {
+pub(crate) fn digits(ctx: &mut Ctx, p: &BigInt, bound: &BigInt) -> Res<u64> {
     let (mut b, mut power) = (0u64, BigInt::ONE);
     while power <= *bound {
         power = imul(ctx, &power, p)?;
@@ -105,12 +105,12 @@ fn digits(ctx: &mut Ctx, p: &BigInt, bound: &BigInt) -> Res<u64> {
 }
 
 /// 4B′² = 4r + t(r + 2)² for r modular factors and t columns.
-fn cut(r: usize, t: usize) -> BigInt {
+pub(crate) fn cut(r: usize, t: usize) -> BigInt {
     BigInt::from((4 * r + t * (r + 2) * (r + 2)) as u64)
 }
 
 /// The number of leading rows to keep: every later row has ‖b*_i‖² > B′², i.e. 4·d_{i+1} > 4B′²·d_i.
-fn kept_rows(ctx: &mut Ctx, d: &[BigInt], cut: &BigInt) -> Res<usize> {
+pub(crate) fn kept_rows(ctx: &mut Ctx, d: &[BigInt], cut: &BigInt) -> Res<usize> {
     let mut kept = d.len() - 1;
     while kept > 0 {
         let left = imul(ctx, &d[kept], &BigInt::from(4))?;
@@ -124,7 +124,7 @@ fn kept_rows(ctx: &mut Ctx, d: &[BigInt], cut: &BigInt) -> Res<usize> {
     Ok(kept)
 }
 
-fn identity(n: usize) -> Matrix {
+pub(crate) fn identity(n: usize) -> Matrix {
     (0..n)
         .map(|i| {
             (0..n)
@@ -135,7 +135,7 @@ fn identity(n: usize) -> Matrix {
 }
 
 /// Φ(f_j) = lc·f_j′·Π_{i≠j} f_i modulo m (canonical residues) for every lifted factor, by prefix and suffix products.
-fn derivatives(ctx: &mut Ctx, f: &[BigInt], lifted: &[Vec<BigInt>], m: &BigInt) -> Res<Vec<Vec<BigInt>>> {
+pub(crate) fn derivatives(ctx: &mut Ctx, f: &[BigInt], lifted: &[Vec<BigInt>], m: &BigInt) -> Res<Vec<Vec<BigInt>>> {
     let r = lifted.len();
     let lc = f.last().cloned().unwrap_or(BigInt::ONE);
     let mut prefix = vec![vec![BigInt::ONE]];
@@ -162,7 +162,14 @@ fn derivatives(ctx: &mut Ctx, f: &[BigInt], lifted: &[Vec<BigInt>], m: &BigInt) 
 
 /// The column of digits low..high of coefficient k: for each factor, the nearest integer to x / p^low, x being
 /// Φ(f_j)_k in symmetric residues modulo p^high.
-fn window(ctx: &mut Ctx, phi: &[Vec<BigInt>], k: usize, p: &BigInt, low: u64, high: u64) -> Res<Vec<BigInt>> {
+pub(crate) fn window(
+    ctx: &mut Ctx,
+    phi: &[Vec<BigInt>],
+    k: usize,
+    p: &BigInt,
+    low: u64,
+    high: u64,
+) -> Res<Vec<BigInt>> {
     let top = ipow(ctx, p, high)?;
     let half = top.shr_floor(1);
     let unit = ipow(ctx, p, low)?;
@@ -177,7 +184,7 @@ fn window(ctx: &mut Ctx, phi: &[Vec<BigInt>], k: usize, p: &BigInt, low: u64, hi
 }
 
 /// The step's rows: (0, …, 0, p^{high − low}) first, then each kept row extended by its combination of the column.
-fn extend(ctx: &mut Ctx, rows: &[Vec<BigInt>], column: &[BigInt], modulus: BigInt) -> Res<Matrix> {
+pub(crate) fn extend(ctx: &mut Ctx, rows: &[Vec<BigInt>], column: &[BigInt], modulus: BigInt) -> Res<Matrix> {
     let width = rows.first().map_or(column.len(), Vec::len) + 1;
     ctx.allocate(((rows.len() + 1) * width) as u64)?;
     let mut first = vec![BigInt::ZERO; width];
@@ -200,7 +207,7 @@ fn extend(ctx: &mut Ctx, rows: &[Vec<BigInt>], column: &[BigInt], modulus: BigIn
 }
 
 /// The classes of equal columns among the first r, each by increasing index, ordered by their first index.
-fn classes(rows: &[Vec<BigInt>], r: usize) -> Vec<Vec<usize>> {
+pub(crate) fn classes(rows: &[Vec<BigInt>], r: usize) -> Vec<Vec<usize>> {
     let mut out: Vec<Vec<usize>> = Vec::new();
     for j in 0..r {
         match out.iter_mut().find(|c| rows.iter().all(|row| row[c[0]] == row[j])) {
@@ -242,7 +249,7 @@ fn recovered(ctx: &mut Ctx, f: &[BigInt], z: &Certificate, subsets: &[Vec<usize>
 
 /// The next window: the coefficient with the most digits left (ties by index), its highest `width` digits. A remnant
 /// narrower than `width` is dropped: its row would carry too little information to be cut again.
-fn next_window(free: &mut [Vec<(u64, u64)>], width: u64) -> Option<(usize, u64, u64)> {
+pub(crate) fn next_window(free: &mut [Vec<(u64, u64)>], width: u64) -> Option<(usize, u64, u64)> {
     for intervals in free.iter_mut() {
         intervals.retain(|(lo, hi)| hi - lo >= width);
     }

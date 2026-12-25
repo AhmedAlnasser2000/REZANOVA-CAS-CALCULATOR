@@ -456,7 +456,8 @@ fn check_lifts(
 /// (`seeds`) of F(x_0, 0) are checked, then D_F is rebuilt from them and its kernel, of dimension the number of
 /// irreducible factors (Prop. 1), must have dimension `count`. With a rank witness, rank D_F ≥ s − count is checked
 /// by one product and nothing is solved (the given factors make the kernel at least `count`); without one, the
-/// kernel is computed (PORT3). Nothing is searched or lifted again.
+/// kernel is computed (PORT3). Nothing is searched or lifted again. F must have positive degree in z (a z-free F is a
+/// degenerate line, which the line checker refuses first).
 pub fn verify_bivariate(
     ctx: &mut Ctx,
     ring: &MvRing<RationalField>,
@@ -468,6 +469,7 @@ pub fn verify_bivariate(
 ) -> Res<()> {
     demand(ring.arity == 2, Code::VerificationFailed, "bivariate certificate arity")?;
     let dz = partial_degrees(ctx, 2, f)?[1];
+    demand(dz >= 1, Code::VerificationFailed, "bivariate certificate inner degree")?;
     let lc = ring.outer_leading(ctx, f)?;
     let c = ring.lift(ctx, &lc, 0)?;
     check_lifts(ctx, ring, f, &c, seeds, lifted, dz + 1)?;
@@ -506,6 +508,8 @@ pub struct Multivariate {
     pub basis: Vec<Vec<Rational>>,
     /// The irreducible factors over Q, in the original variables.
     pub factors: Vec<Mv<Rational>>,
+    /// rank D_σ ≥ s − (the number of factors): the checker's certificate (9A G2a, as PORT4 G15a's bivariate one).
+    pub witness: RankWitness,
 }
 
 /// `p(x_0, z_1 + a_1 x_0 + b_1, …, z_n + a_n x_0 + b_n)`.
@@ -618,6 +622,8 @@ pub fn multivariate(
     let lifted = hensel(ctx, ring, &g, &seeds, sigma)?;
     let images = multivariate_system(ctx, ring, &lifted, d)?;
     let (rank, basis) = kernel_basis(ctx, &images)?;
+    let matrix = columns_matrix(ctx, &images)?;
+    let witness = rank_witness(ctx, &matrix)?;
     let factors = if basis.len() == 1 {
         vec![f.clone()]
     } else {
@@ -667,6 +673,7 @@ pub fn multivariate(
         rank,
         basis,
         factors,
+        witness,
     })
 }
 
@@ -740,7 +747,10 @@ pub fn at_origin(ctx: &mut Ctx, ring: &MvRing<RationalField>, g: &Mv<Rational>) 
 
 /// Verifies that an integral primitive F, square-free in x_0, has exactly `count` irreducible factors over Q: the
 /// change of variables reaches (H), the stored lifts of the monic irreducible factors (`seeds`) of G(x_0, 0) are
-/// checked, and D_σ rebuilt from them has a solution space of dimension `count` (Lemma 3).
+/// checked, and D_σ rebuilt from them has a solution space of dimension `count` (Lemma 3: its dimension is the number
+/// r of irreducible factors). With a rank witness, rank D_σ ≥ s − count is checked by one product and nothing is
+/// solved: the caller's `count` factors multiplying to F give r ≥ count, the witness r ≤ count (9A G2a). Without one
+/// (proofs written before 9A G2a) the solution space is computed, which needs a producer.
 #[allow(clippy::too_many_arguments)]
 pub fn verify_multivariate(
     ctx: &mut Ctx,
@@ -751,6 +761,7 @@ pub fn verify_multivariate(
     seeds: &[Poly<Rational>],
     lifted: &[Mv<Rational>],
     count: usize,
+    witness: Option<&RankWitness>,
 ) -> Res<()> {
     let (d, g) = transformed(ctx, ring, f, slopes, shifts)?;
     demand(
@@ -766,6 +777,15 @@ pub fn verify_multivariate(
     let one = ring.one();
     check_lifts(ctx, ring, &g, &one, seeds, lifted, 2 * d)?;
     let images = multivariate_system(ctx, ring, lifted, d)?;
+    if let Some(w) = witness {
+        demand(
+            lifted.len() >= count,
+            Code::VerificationFailed,
+            "recombination solution dimension",
+        )?;
+        let matrix = columns_matrix(ctx, &images)?;
+        return verify_rank(ctx, &matrix, lifted.len() - count, w);
+    }
     let (_, basis) = kernel_basis(ctx, &images)?;
     demand(
         basis.len() == count,

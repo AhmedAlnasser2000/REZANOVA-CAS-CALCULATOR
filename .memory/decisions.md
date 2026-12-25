@@ -4959,6 +4959,173 @@
   - **The README:** "Badge and section (Recommended)".
   - **Merge:** only after the owner publishes the Patreon page.
 
+- 2026-12-23 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] INTEGRATION 9A planned (owner decisions of 2026-12-15, 2026-12-16 and 2026-12-23; spec `docs/architecture/calculus/integration-mixed-9a-spec.md` §2).
+  - **2026-12-15:** transcendental constants "Full support in 9A, proved only"; a mixed tower's constants by the "Algebraic route"; "Yes, builder in 9A"; an outside review of the plan "Yes, before building".
+  - **2026-12-16:** assumed independence blocks "negatives only"; branch constants "Fix by a stated region"; reduced towers ("option 1"), which bring no special functions in (his rule of 2026-10-12 stands); "12 gates, 3 PRs".
+  - **2026-12-23:** the plan "approved, start C0"; the owner sends the handoff to the reviewer. Later the same day he proposed studying first ("why dont we start G0 and then refine the handoff", then "yes switch the order and start G0"): G0a before the review, G0b after it.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The attribution family `opus-5.6` is approved for agent `claude` with model `claude-opus-5-6` (owner: "i approve you, reserve your seat"), as `opus-5.5` was on 2026-09-27: AGENTS.md, `.memory/PROTOCOL.md` and the memory validator list it.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Integration may use Equation's CAD and quantifier elimination (owner: "i allow integration to get CAD and QE capabilities from equation, my second permision i grant to integration"; the first was Equation's ODEs reusing Integration's indefinite integration). When: asked whether to wait for Equation's W3 (real QE and parametric systems) or borrow now. 9A needs neither (its symbolic constants are fixed numbers such as e³ and log 2, whose nonzero conditions are stated, not decided; its branch regions are sign conditions in x). The places that will: G4's branch regions beyond one variable (W4's unwinding numbers), stage 10's free parameters (∫ dx/(x² + a)), Phase 2's absolute values. How Integration's crate reaches Equation's (a dependency or a shared crate) changes PORT-DESIGN1's "no shared algebra layer" and is decided when first needed.
+
+- 2026-12-23 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] 9A stays on proved theorems only; the December 2026 claimed proof of Schanuel's conjecture is not used (owner).
+  - **The claim:**
+    - OpenAI posted an AI-generated manuscript claiming to prove Schanuel's conjecture, on 11–12 Dec 2026, in its `openai/math` repository.
+    - OpenAI calls the batch "raw research data" and "did not run the proof checkers".
+    - No mathematician's assessment was found (live search, 2026-12-23).
+  - **FLINT already relies on it:** FLINT's development head (3.7.0-dev) cites it as [OAI2026] and treats Schanuel as proved. Its new tower module declares e with π, π with a logarithm, and several logarithms independent.
+  - **The owner's choice:** "Proved only".
+    - 9A uses Lindemann–Weierstrass, Hermite–Lindemann, Baker, Nesterenko and Gel'fond.
+    - Every case adjoining two or more of e^{a}, log b, π stays undecided.
+    - FLINT's tower decisions are never imported.
+    - Revisit only if the proof is refereed or checked formally, and only with the owner.
+  - **Where noted:** 9A's literature notes.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G0a is done; the refined review handoff is written.
+  - **Results:** in the spec's §8.
+    - The curve layer's constant types, pointed at a stand-in for Q(c₁, …), break in 386 crate places: 232 only types, 110 need G8's machinery, 10 need new code (a Q-coordinate map for Q(c)(α), from the flat view), and 34 specialize c for torsion.
+    - About 7,000 curve lines compile unchanged.
+    - The constants of a curve over Q(c): the residue-degree bound held in 21 of 21 trials but is often not tight; the certifiable route is a question for the review.
+    - 19 fixtures pass exact differentiation.
+    - The independence table, zero tests and relation finding are sourced in §3.
+  - **Proposed, decided at G0b:** split G9 into G9a (curve and places), G9b (divisors and Riemann–Roch) and G9c (Hermite, residues, the logarithmic part, the proof). If G3 takes Hess's route, the integral-model stack and factoring over Q(c) move into G3.
+  - **The owner's decisions 11 and 12** (proved theorems only, Schanuel not assumed; certified numerics from the shared crate) are recorded in the spec.
+  - **The handoff** goes to the owner, who sends it to the outside reviewer.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G0b: the outside review checked; two owner decisions; the gate list changed.
+  - **Decision 13 (owner, "Yes, all three"):** decision 5's stated nonzero conditions cover:
+    - every denominator built from assumed-independent constants;
+    - every logarithm's argument;
+    - the leading coefficient and the discriminant behind every formal root sum.
+  - **Decision 14 (owner, "Right after the builder"):** the gate list, renumbered in build order.
+    - G1: exact symbolic constants.
+    - G2: factoring and GCD over Q(c)(α), from the old G8.
+    - G3: the mixed field.
+    - G4: constants by Gao's method.
+    - G5: admission.
+    - G6: the builder.
+    - G7: relations with certified numerics, which waits for the shared crate.
+    - G8–G10: the layers and splitting fields.
+    - G11a–c: curves.
+    - G12: torsion.
+    - G13: the finale.
+    - Pull requests: G1–G7, G8–G12, G13.
+  - **Corrections adopted:**
+    - Baker's hypothesis: the logarithms are Q-independent, not the numbers multiplicatively independent;
+    - Hermite–Lindemann's wording, and the Gel'fond–Schneider row;
+    - the wording of regular extensions;
+    - the builder's order;
+    - G11c's guard.
+  - **Read in full and adopted:** Gao's constants method; torsion by specialization both ways (Masser–Zannier 2020); Ge's complete relation algorithm (the open account by Babai et al.), with the reviewer's version refined (Voutier Cor. 2; rank certificate and HNF saturation).
+  - **Dropped:** Hess's route in the constants gate; FLATTER and BLASTER.
+  - **Fixtures F1–F3, P1, P2 and N3** checked exactly.
+  - **Results:** in the spec's §9.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G1 planned; three owner decisions.
+  - **Decision 15 ("Yes, per-step proofs"):** "not elementary" is given when every nonzero step the run used is proved. Equalities in the formal field hold for the true numbers by specialization; only nonzero steps need proof. Otherwise the answer is "undecided", naming the unproved steps. Refines decisions 5 and 13.
+  - **Decision 16 ("Yes, typed π is a symbol"):** π typed by the user is a symbolic constant. Decision 6 (no π for branch constants) stands.
+  - **Decision 17:** logarithms of negative constants follow the region rule, with no iπ, in 9A's real setting. iπ as a complex constant comes with Phase 2's complex domain (owner: "we can have option 2 when complex comes in right?").
+  - **G1's plan** is in the spec's §10.
+    - `SymbolicConstants` is the twin of `RationalFunctions`, on the flat element; algebraic constants factor first and keep a primitive element, splitting in place (D5) if needed.
+    - A growable symbol table.
+    - Exact relations: rational logarithms by a coprime base, with no integer factoring; exponentials by Q-linear algebra; Zheng's exact branch.
+    - The per-step certifier.
+    - About 2,400 new lines.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G1 built: exact symbolic constants (spec §10, "G1 as built").
+  - **What it is:**
+    - the field Q(c₁, …, c_k), as the twin of Q(x);
+    - a symbol table: exponentials by a Hermite basis, logarithms of rationals by a coprime base with no integer factoring, typed π, e^{π√d}, Zheng's exact branch, and substitutions on refinement;
+    - the per-step certifier: seven tiers, with Baker extended by π and by Thm 2.2;
+    - the conditions record.
+
+    About 2,700 production lines.
+  - **Technical choices made on decision 17 and recorded:**
+    - log β for non-rational algebraic β only when its sign is exact (totally positive real quadratic); otherwise refused until G7;
+    - the trivial case gives rationals.
+  - **Stated limits:** the replay gap for factoring certificates spanning two or more constants (G2); relations among logarithms of non-rational algebraic numbers (G7); norms over towers of algebraic constants (G2/G3).
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2 planned; four owner decisions (spec §11).
+  - **Decision 18:** Integration builds its own relative van Hoeij over number fields (Belabas 2004, read in full; the owner brought the paper). Equation's W2b version rests on Equation's own lattice machinery and is tuned for Equation (owner: "out own tuned for integration is best for also later stages"). Its code is not copied.
+  - **Decision 19:** factoring over Q(c)(α) by Javadi–Monagan's efactor, with Trager as fallback and last-resort certificate ("efactor + our van Hoeij").
+  - **Decision 20:** GCD over Q(c)(α) by the sparse modular GCD, certified by cofactors and coprimality witnesses ("Sparse modular").
+  - **Decision 21:** G2 is three sub-gates in the first pull request ("I mean one PR with multiple gates"):
+    - G2a: the faults, the square-free step and the GCD;
+    - G2b: the relative van Hoeij;
+    - G2c: efactor.
+  - **Fault 2's fix:** adds rank witnesses as new encodings, with old forms still decoded. No frozen record holds those kinds (traced by probes over 21 test binaries), so no frozen-data approval was needed.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A: the outside review of G1 and G2's plan checked; decision 22 (owner).
+  - **Decision 22 ("Yes, typed obligations"; "First item of G2a"):** decision 15 is amended. A Risch run also branches on facts that are not single nonzero tests: not in Z or Q, Q-linear independence, irreducibility over the constants, torsion by specialization.
+    - The conditions record gets four obligation kinds: nonzero; not in Z or Q; Q-linearly independent; algebraically independent.
+    - "Not elementary" is given only when all the obligations used are proved.
+    - Example, checked exactly: s₂ = log(17 + 12√2) = 2·log(3 + 2√2) = 2s₁, both admissible in G1.
+  - **Checked against the code:** the review's "Zheng unit bug" and "Zheng mixed with the coprime base" are already handled in G1 (Prop. 3.3's lattice; the Baker tier demands independence of all algebraic logs; separate bases). The handoff's wording was loose. F3 and F4 become explicit tests.
+  - **Adopted into G2's plan (spec §11, amended):**
+    - zero divisors mod p by splitting the modulus and CRT;
+    - the GCD certificate's preconditions;
+    - Yun square-free factorization and content extraction;
+    - a primitive-element bridge for several algebraic constants;
+    - denominators in the constants in efactor, and algebraic leading coefficients;
+    - separability at good points;
+    - fixtures F1 and F3–F12.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2a built (spec §11, "G2a as built").
+  - **What it builds:**
+    - decision 22's typed obligations;
+    - the three faults fixed (new rank-witness encodings; old forms still decoded; no frozen record affected);
+    - the square-free step by one image;
+    - the sparse modular GCD over Q(c)(α) with its coprimality certificate, and Yun's certified decomposition.
+  - **Measured:** x² − c₁c₂ from 2,865 to 43 ms (factor) and 9,315 to 25 ms (replay); GCDs of degree 5–8 in milliseconds.
+  - **Left, recorded:** GCDs of several variables over K and F10 go to G3; Yun wired into factoring goes to G2c.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2b planned (spec §12); decision 23 (owner, "Patterns first, lattice proof").
+  - **Decision 23:** a factorization over a number field is certified by degree patterns when they exist, otherwise by the lattice-stage certificate. Each stage carries its transformation matrices and exact norms, verified by multiplication alone (Thiemann et al. 2020). It is complete, including X⁴ + 1 over Q(√3). Trager stays only as the faster fallback producer.
+  - **The plan:**
+    - Integration's own relative van Hoeij on its existing exact integral LLL (with transformation-matrix certificates) and its knapsack machinery;
+    - primes of degree one, Hensel lifting, bounds without numerics, gradual feeding;
+    - about 1,700–2,000 lines.
+  - **Trager's baselines:** Belabas's Φ_n(X + Y) finishes only over Q(√2); x¹⁶ − 2 does not finish; the norm takes 53–99 % of the time.
+
+- 2026-12-24 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2b: the outside review of its plan checked (spec §12, "amended after the outside review"); decision 23 amended; decision 24.
+  - **Decision 23, amended** (owner: "Yes, drop V"): one matrix U per stage, with F = U·R, proves the stage's lattice lies inside the reduced one, which is all the cut and BvHKS Lemma 3.4 need. V and the unimodularity test are dropped. Exact Gram–Schmidt norms and full row rank stay.
+  - **Decision 24:** the exact path. The producer is the exact integral LLL with TR 249's deferred size-reduction, U kept. L² and interval checks wait for the numerics crate's gate N2 (no date), with the same certificate.
+  - **Adopted:**
+    - the place checks for certificate B;
+    - knapsack blocks in M⁻¹ coordinates with power-of-two moduli, original columns rounded;
+    - a cut covering g itself, and a partition end condition;
+    - h′(γ) in reconstruction;
+    - the Euler dual-basis bound, Fujiwara's root bound, content scaling of the generator;
+    - seven checked fixtures.
+  - **Dropped:** the claim that BvHKS proves termination over number fields (p. 15 says only F_q(t) and Q).
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2b built (spec §12, "G2b as built"): Integration's own relative van Hoeij over number fields.
+  - **The route:** degree patterns at distinct small primes; the knapsack in M⁻¹ coordinates with the one-matrix stage certificate; towers through their primitive presentation; Trager's norms when 3n < d and as the fallback.
+  - **Measured, every certificate checked:**
+    - Belabas's Φ_n(X − γ), n ≤ 100: 0.9–12.3 s per field, where Trager finished only over Q(√2) (35 s; ours 1.4 s);
+    - xⁿ − 2 at n = 12: 0.10 s against Trager's 33 s;
+    - S₅ over a degree-8 tower: 0.15 s against 57 s.
+  - **Decision 24, amended** (owner: "yes"): the producer is the exact integral LLL without TR 249's deferred size-reduction. With U exact, the deferral took S₇ from 1.2 s to over 300 s.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2c planned (spec §13 and its amendment after the outside review); decisions 25 and 26.
+  - **Decision 25** (owner: "Keep it there"): efactor serves fields with algebraic levels over the symbolic constants; Q(c) itself keeps its existing route (0.5–1 ms measured).
+  - **Decision 26** (owner: "Linear algebra above 8"): recombination by subsets up to 8 local factors, by linear algebra on D·f·g′/g above; Trager's norms last.
+  - **The plan:** good points (χ(c₀, T) irreducible over Q), G2b on each image, Hensel lifting back one constant at a time, the lifted factors times D·ℓ truncated at the proven cap (P1 and the repaired P3), certificates by factor count, degree patterns at places of K, one good point per factor, or Trager's norm.
+  - **Today xⁿ − c is unfinished at n = 11;** a prototype does n = 16 in 1.8 s.
+  - **The review's bug in P3 was repaired** (max(B₁′, 0)); one primitive element over Q(c) is required, since per-level discriminants miss joint denominators.
+  - **Papers:** five brought by the owner and read in full; Abbott's 1989 thesis is not available online and is replaced by the repaired P3.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2c, during the build: decisions 27, 28 and 29 (spec §2).
+  - **Decision 27** (owner: "Lift one at a time", then "Option 1"): one constant at a time, the earlier constants evaluated at points and recovered by interpolation. All at once took x² − c₁c₂c₃ 44 s, and exact symbolic stages did not finish in 600 s; as built it takes 5.9 s (Trager 15.8 s).
+  - **Decision 28** (owner: "Both, exact B"): above 8 local factors, System A step by step, then the exact System B once at σ_B if A has not stopped. A prototype on 45 exact fixtures found B exact at σ_B every time and A cheap; the third outside review agreed.
+  - **Decision 29** (owner: "One-image witness"): every tower level proves separability by one coprimality image instead of a symbolic Bézout (0.78 s + 2.0 s, and 2.0 s again in replay, for three constants).
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2c: decisions 30 and 31 (spec §2).
+  - **Decision 30** (owner: "Build it in G2c", then "Keep"): certificate (b), degree patterns at degree-one places of K′ and good points, built and kept. No gain on the families; 88 ms → 9 ms on one fixture; at most ~5 ms of cost when it does not conclude.
+  - **Decision 31** (owner: "New entry in G2c", asked twice): efactor reaches the engine through a new entry for towers over Q(c) (Yun with G2a's certificate, efactor per part, Trager's norms for the rest), with its own certificate and wire; alg_factor and its frozen wire untouched.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A: decision 32 (spec §2). The first pull request holds G1–G2 (owner: "commit and push G2 gates and open their PR"; it was to hold G1–G7). It is #182; then G3–G7, G8–G12, G13.
+
 - 2026-12-23 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] EQUATION-CHECK1 and what comes before W3 (owner decisions; evidence in `.memory/sessions/2026-12/2026-12-23/2026-12-23__equation-check1/review-evaluation.md`).
   - **The owner switched from Claude Opus 5.5 to Claude Opus 5.6**, whose records use the family `opus-5.6`. Earlier agents' records stay as they are.
   - **The order:** EQUATION-CHECK1 (the checker), EQUATION-TIDY2 (the simplifier's tier S1, early, with the root rule), GUIDE-LINKS1 (the 27 Guide links; "After this gates before W3"), then W3. The simplifier's other tiers stay in W5.
