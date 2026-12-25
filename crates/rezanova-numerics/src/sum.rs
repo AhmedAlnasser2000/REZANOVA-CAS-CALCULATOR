@@ -257,9 +257,14 @@ fn radius_top(rad: Radius) -> i64 {
     if rad.is_zero() { NONE } else { rad.top() }
 }
 
-/// The top of a product, or [`NONE`] if one factor has none.
+/// The top of a product, or [`NONE`] if one factor has none. Two factors at the limit of the exponents have a top too large
+/// for 64 bits: it stays at the largest number, which [`place`] refuses.
 fn product_top(a: i64, b: i64) -> i64 {
-    if a == NONE || b == NONE { NONE } else { a + b }
+    if a == NONE || b == NONE {
+        NONE
+    } else {
+        a.saturating_add(b)
+    }
 }
 
 /// `top - below`, or 0 if there is no top.

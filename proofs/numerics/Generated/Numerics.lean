@@ -4259,9 +4259,10 @@ def sum.radius_top (rad : radius.Radius) : Result Std.I64 := do
 def sum.product_top (a : Std.I64) (b : Std.I64) : Result Std.I64 := do
   if a = sum.NONE
   then ok sum.NONE
-  else if b = sum.NONE
-       then ok sum.NONE
-       else a + b
+  else
+    if b = sum.NONE
+    then ok sum.NONE
+    else ok (core.num.I64.saturating_add a b)
 
 /-- [rezanova_numerics::sum::place]: -/
 def sum.place

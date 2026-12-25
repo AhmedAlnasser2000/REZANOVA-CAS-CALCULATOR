@@ -71,3 +71,11 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
 - `node tools/run-rust-core.mjs`: all 16 steps pass, 8,659 golden cases on all four builds, 1,661 of them new: sums of 0 to 1,000 products, exponents up to 10^12 apart, full cancellation, steps forwards, backwards and 0, one array for both lists, indexes just outside, the window's end from both sides, the unit of the radii, the range from both sides, log₂ from 1 to 1,024 places. After that run the loops were split for the proof tool; the native cases and all unit tests pass again on the final code, **the other three builds not yet.**
 - Both kinds of window give the same sum (a unit test, 13 precisions).
 - The proof tool translates all of it without a gap. **`proofs-check` is red on this branch until the new public functions are proved.**
+
+## Found by the proofs of part 2 (2026-12-25): a wrong answer at the limit of the exponents
+
+- **The mistake:** the top of a product was the plain sum of two tops. Two factors at the limit 2^62 make it 2^63 or more, which does not fit in an `i64`. A debug build panicked; **a release build wrapped round and answered 0 ± 2 for 2 · 2^(2^63 − 2)** instead of refusing with `Range`. It was only on this branch, never on `main`.
+- **Why the tests missed it:** they had numbers at the limit only times 1. Long sums had no case with two factors there.
+- **The correction:** the sum of the tops stays at the largest `i64`, which `place` refuses. A step of a list also keeps its size and its direction apart now, for the proof.
+- **The cases:** 1,056 new ones, 9,715 in all: two factors at the limit, long numbers there, and radii there. The code before the correction gets 102 of them wrong, the corrected code none (native, release build). The check program now makes numbers and radii near the limit by `mul_pow2`; before, it could not make them.
+- The operations of part 1 cannot have this kind of mistake: a sum that does not fit is a failure in the proofs, and those are complete.
