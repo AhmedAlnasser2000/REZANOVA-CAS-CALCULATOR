@@ -32,7 +32,7 @@ Date: 2026-12-24. Status: **approved by the owner on 2026-12-24; being built.** 
 
 ### 2.1 Answers
 - **Primality:** `Prime(Certificate)`, `Composite(Witness)`, `Probable(Test)` or `Undecided(Effort)`.
-  - A witness is a non-trivial factor, or a base for which a strong-probable-prime test fails. Both are checkable: a factor by dividing, a base by re-running the strong test to it. (The Lucas witness, for a number that only BPSW's Lucas part rejects, is checked by re-running the Lucas test.)
+  - A witness is a non-trivial factor, or a base for which a strong-probable-prime test fails. Both are checkable.
   - `Probable` names the test, e.g. `Bpsw2021`.
   - `Undecided` reports the effort spent when a budget stops the work.
 - **Factorization:** sorted (prime, exponent) pairs, each prime with its status. It is "proved" when the product equals n and every prime carries a certificate. Composite parts left unsplit come with an effort ledger (method, parameters, curves, seed).

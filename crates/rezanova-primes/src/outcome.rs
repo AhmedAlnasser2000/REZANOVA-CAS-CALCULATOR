@@ -31,8 +31,8 @@ pub enum Witness {
     Factor(BigInt),
     /// A strong-probable-prime test to this base fails. Check it by re-running the strong test to that base.
     Base(u64),
-    /// The Lucas part of BPSW fails. Check it by re-running the Lucas test of BPSW, with Selfridge's parameters; the
-    /// witness holds no number that would make the check shorter.
+    /// The Lucas part of BPSW fails. Check it by re-running [`crate::is_prime_u64`] or [`crate::is_prime_u128`] (or
+    /// [`crate::is_prime`] for larger n), whose Lucas part fails for this n.
     Lucas,
     /// n is below 2 (negatives included), or n is even and greater than 2. Check it by looking at n.
     Small,
