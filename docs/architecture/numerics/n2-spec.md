@@ -15,7 +15,7 @@ Date: 2026-12-24. Status: **approved by the owner on 2026-12-24** with N2's plan
 
 ## 2. Rounding
 
-`rnd(x, p)` is the multiple of 2^(top(x) − p) nearest to x. In a tie the even multiple is taken. `up` and `down` round the size of x up or down instead. A number of at most p bits stays as it is. p runs from 2 to `MAX_BITS`. top(x) is defined by 2^(top(x) − 1) ≤ |x| < 2^top(x).
+`rnd(x, p)` is the multiple of 2^(top(x) − p) nearest to x. In a tie the even multiple is taken. `up` and `down` round the size of x up or down instead. A number of at most p bits stays as it is. p runs from 2 to `MAX_PRECISION` = 2^27. top(x) is defined by 2^(top(x) − 1) ≤ |x| < 2^top(x).
 
 - **The error is known from sizes:** err(x, p) = 0 if x has at most p bits, otherwise 2^(top(x) − p − 1).
 - **Every single operation is the exact result rounded once,** quotients included.
@@ -79,6 +79,22 @@ Exact balls (radius 0) stay exact whenever the result fits in p bits.
 As in N1: range from sizes, one charge, then the work. `ZeroDivisor` is known before the charge. Version 0 until N4.
 
 **Range:** exponents are checked first, as in N1's product; so no sum of two of them leaves 64 bits. Near the lowest exponent the rounding function takes a far-away part as a flag and never builds a number for it.
+
+| Operation | Work | Words |
+|---|---|---|
+| `Rounded` + and − | 16 + 3·W(span) | 3·W(span) |
+| × | 16 + P(W(a), W(b)) + W(a + b) | W(a) + W(b) + W(a + b) |
+| ÷, and a fraction of integers | 16 + W(n) + W(d) + 2·P(W(n), W(d)) + W(p + 3), n = max(bits(a), bits(d) + p + 2) | 2·(W(n) + W(d)) + W(p + 3) |
+| rounding a number | 16 + W | W |
+| nearest integer | 16 + 2·W(result, or the number itself) | the same without 16 |
+| the same with balls | 16 more | the same |
+| "contains", comparison and size of a ball | that of a sum at 30 bits | the same |
+| a ball from two ends | two sums (p and 30 bits), 16 less | both |
+| −x, x·2^k | as in N1 | |
+
+W and P are N1's words and products. `span` is the length of the aligned sum and one bit; for far-apart numbers max(bits(a), p + 2) + 2; with a zero the length of the other number.
+
+**`Range`** for a rounded operation: a precision outside 2 to 2^27; an intermediate number of more than 2^28 bits; or the top or the exponent of any part, radii included, less than 2^30 away from ±2^62.
 
 **A long sum** has one charge. Its price has a part for reading the n sizes; a refused sum has read them, and nothing more.
 

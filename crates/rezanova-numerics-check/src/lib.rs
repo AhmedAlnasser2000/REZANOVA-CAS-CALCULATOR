@@ -7,6 +7,8 @@
 //! The input is one UTF-8 case line and the output one UTF-8 result line ([`run_case`]). `rn_run` returns 0 with a
 //! result line, and 2 with no output for input that is not UTF-8.
 
+mod balls;
+
 use rezanova_bigint::BigInt;
 use rezanova_numerics::cost::{self, COST_MODEL_VERSION, Cost, words, words_of_bits};
 use rezanova_numerics::{Budget, Counting, Dyadic, Meter, Refusal, Stop, Unmetered};
@@ -32,6 +34,8 @@ use std::cmp::Ordering;
 /// - `facts <integer> <integer> <shift>`: every operation of `BigInt` our proofs assume something about (A1 to A6 of
 ///   `ASSUMPTIONS.md`), in one line ([`facts`]).
 ///
+/// - `b…` and `r…`: the operations of `Ball` and `Rounded` (`balls.rs`), with the precision first where there is one.
+///
 /// A number is `<integer>@<exponent>`. An integer is written in decimal, or as `~<bits>:<seed>`, an odd number of that
 /// many bits made from the seed ([`integer`]), with a `-` in front if it is negative. Results of more than 256 bits are
 /// written as `#<hash>:<bits>`.
@@ -48,6 +52,7 @@ pub fn run_case(line: &str) -> String {
         "budget" => budget_case(&args[1..]),
         "facts" => facts(&args[1..]),
         "price" => price(&args[1..]),
+        op if op.starts_with(['b', 'r']) && op != "ratio" => balls::case(op, &args[1..]),
         op => dyadic_case(op, &args[1..]),
     };
     result.unwrap_or_else(|reason| format!("error: {reason}\t0\t0"))
@@ -138,6 +143,7 @@ fn metered(run: impl FnOnce(&mut Counting) -> Result<String, Refusal>) -> String
     let answer = match run(&mut meter) {
         Ok(answer) => answer,
         Err(Refusal::Range) => "range".to_owned(),
+        Err(Refusal::ZeroDivisor) => "zero divisor".to_owned(),
         Err(Refusal::Work | Refusal::Memory) => "refused by a counting meter".to_owned(),
     };
     format!("{answer}\t{}\t{}", meter.work, meter.words)

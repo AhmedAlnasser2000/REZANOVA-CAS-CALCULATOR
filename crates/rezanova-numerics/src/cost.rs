@@ -64,6 +64,12 @@ pub fn sum(span: u64) -> Cost {
     }
 }
 
+/// Rounding a number of `bits` bits, on top of the operation that made it: one more pass with a new number.
+pub(crate) fn rounding(bits: u64) -> Cost {
+    let w = words_of_bits(bits);
+    Cost { work: w, words: w }
+}
+
 /// A comparison of digits up to `bits` bits, after a shift if the exponents differ.
 pub(crate) fn comparison(bits: u64, shifted: bool) -> Cost {
     let w = words_of_bits(bits);

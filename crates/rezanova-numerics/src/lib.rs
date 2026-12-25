@@ -4,20 +4,31 @@
 //! `rezanova-numerics`: certified arbitrary-precision numerics, shared by REZANOVA's workspaces
 //! (`docs/architecture/numerics/numerics-roadmap.md`).
 //!
-//! Every answer comes with a proved error bound, and every result and every work count is the same natively and in
+//! Every ball has a proved error bound, and every result and every work count is the same natively and in
 //! WebAssembly, with 32- or 64-bit digits, in any call order.
 //!
-//! **Today (gate N1) the crate holds exact numbers** m·2^e ([`Dyadic`]), never rounded. Every operation tells a
-//! [`Meter`] its cost before it runs, and the meter may refuse it ([`cost`]). Rounded numbers with error bounds come with
-//! gate N2.
+//! **Today the crate holds**
+//! - exact numbers m·2^e ([`Dyadic`], gate N1), never rounded;
+//! - balls ([`Ball`], gate N2): a middle and a radius, and the exact value always lies inside;
+//! - rounded numbers without an error bound ([`Rounded`], gate N2), for methods that check their result in another way.
+//!
+//! Every operation tells a [`Meter`] its cost before it runs, and the meter may refuse it ([`cost`]).
 
 #![no_std]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod ball;
 pub mod cost;
 mod dyadic;
 mod meter;
+mod radius;
+mod round;
+mod rounded;
 
+pub use ball::Ball;
 pub use dyadic::{Dyadic, EXP_LIMIT, MAX_BITS};
 pub use meter::{Budget, Counting, Meter, Refusal, Stop, Unmetered};
+pub use radius::Radius;
+pub use round::MAX_PRECISION;
+pub use rounded::Rounded;

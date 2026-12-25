@@ -9,7 +9,7 @@
 
 pub use rezanova_bigint::cost::{Budget, Counting, Meter, Stop, Unmetered};
 
-/// Why an operation on numbers did not run. A meter only sees costs, so it can never answer `Range`.
+/// Why an operation on numbers did not run. A meter only sees costs, so it can never answer `Range` or `ZeroDivisor`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
     /// The meter: the work left does not cover the step.
@@ -18,6 +18,8 @@ pub enum Refusal {
     Memory,
     /// The result might leave the supported range. Nothing was charged.
     Range,
+    /// The divisor is 0, or a ball that contains 0. Nothing was charged.
+    ZeroDivisor,
 }
 
 impl From<Stop> for Refusal {
