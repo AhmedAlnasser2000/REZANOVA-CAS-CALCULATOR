@@ -41,6 +41,7 @@ fn check_partial(n: &BigInt, p: &Partial) {
     for (q, e) in &p.factors {
         assert!(*q > last && *e >= 1, "ascending, merged: {q}");
         last = q.clone();
+        assert!(q.gcd(&p.cofactor).is_one(), "{q} does not divide the cofactor of {n}");
         assert!(
             matches!(crate::is_prime(q, &mut Unmetered), Primality::Probable(_)),
             "{q} of {n} is a probable prime"
@@ -249,4 +250,21 @@ fn early_stop_leaves_the_rest() {
     assert_eq!(p.trial_bound, 1 << 16);
     // Only trial division and the product of the cofactor were charged: no P−1, whose power costs far more.
     assert!(meter.work < modpow_cost(&p_minus_1_exponent(), &n).work);
+}
+
+/// p²·r with p = 674,096,399 (p − 1 smooth, so P−1 splits it) and r the 150-digit prime: stopped once r's bits are
+/// factored, a copy of p can stay in an unworked part, and must be moved into p's exponent.
+#[test]
+fn a_found_prime_does_not_divide_the_cofactor() {
+    let p = BigInt::from(674_096_399u64);
+    let r = int(BIG_P);
+    let n = &(&p * &p) * &r;
+    let full = split(&n, u32::MAX, &mut Unmetered).unwrap();
+    check_partial(&n, &full);
+    assert_eq!(full.factors, vec![(p.clone(), 2), (r.clone(), 1)]);
+    let bound = u32::try_from(r.bit_len()).unwrap();
+    let early = split(&n, bound, &mut Unmetered).unwrap();
+    check_partial(&n, &early);
+    let exponent: u32 = early.factors.iter().filter(|(q, _)| *q == p).map(|(_, e)| *e).sum();
+    assert!(exponent == 2 || early.cofactor.rem_euclid_u64(674_096_399) != Some(0));
 }

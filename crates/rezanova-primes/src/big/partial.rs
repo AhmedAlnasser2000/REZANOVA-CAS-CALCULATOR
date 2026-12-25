@@ -97,7 +97,7 @@ pub(crate) struct Partial {
     /// Probable primes with exponents, ascending, merged.
     pub(crate) factors: Vec<(BigInt, u32)>,
     /// What is left: the product of the parts no step split (or not worked on), 1 if nothing is left. M is the
-    /// product of the factors' powers and the cofactor.
+    /// product of the factors' powers and the cofactor, and no factor divides the cofactor.
     pub(crate) cofactor: BigInt,
     /// Every prime below this was divided out of M (2^16 once trial division ran, 0 when M < 2 gave no work).
     pub(crate) trial_bound: u32,
@@ -486,6 +486,26 @@ pub(crate) fn split(n: &BigInt, bound_bits: u32, m: &mut dyn Meter) -> Result<Pa
         match factors.last_mut() {
             Some((last, total)) if *last == p => *total = total.saturating_add(e),
             _ => factors.push((p, e)),
+        }
+    }
+    // Parts from one split are not coprime: a prime found in one part can divide another that stayed open (an early
+    // stop, or an unsplit part). Move every such copy from the cofactor to the exponent, so that no factor divides it.
+    // Trial division took every prime below 2^16 out already. At most bits(n) divisions, and one failed test a factor.
+    for (p, e) in &mut factors {
+        if cofactor.is_one() {
+            break;
+        }
+        if p.bit_len() <= 16 {
+            continue;
+        }
+        loop {
+            m.charge(cost::div_rem(&cofactor, p))?;
+            let (quotient, rest) = cofactor.div_rem_trunc(p);
+            if !rest.is_zero() {
+                break;
+            }
+            cofactor = quotient;
+            *e = e.saturating_add(1);
         }
     }
     Ok(Partial {
