@@ -40,6 +40,8 @@ A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit di
 
 **Also proved,** with 64-bit and with 32-bit digits: the basic product `mul_basecase_into` and the basic squaring `square_basecase_into`. If the output has as many digits as the factors together, its number is exactly the product, or the square. And from step B2 the sum and the difference of two digit lists, `nat::add::add` and `nat::add::sub`; the difference for a ≥ b without zero digits on top, as `BigInt` calls it.
 
+**From the basic division** (step B2), with 64-bit and with 32-bit digits: `reciprocal_word` and `reciprocal_3by2` give the exact reciprocal of a divisor whose highest bit is set; `div_2by1` and `div_3by2` give the exact quotient and remainder of two digits by one and of three by two; `submul` subtracts a multiple of the divisor in place and says rightly whether it went below 0. The loop over the digits is not proved yet: bigint gives it a new form first (BIGINT11).
+
 **Not used yet:** all other operations of `rezanova-bigint`. A gate adds each one here when its code first calls it, or proves it.
 
 ## How to read `proved.txt`

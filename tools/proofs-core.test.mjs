@@ -92,14 +92,14 @@ test('reads several lists, in their own order, whichever Lean finished first', (
 });
 
 test('writes the proof for 32-bit digits: names everywhere, digits only between the marks', () => {
-  const text = 'import Proofs.Nat64\n-- <digit size>\nabbrev Digit := U64\nlocal notation "BITS" => 64\nlocal notation "ZERO" => 0#u64\ntheorem to_u64 (x : Word) : CloneU64 x\n-- </digit size>\ntheorem f (k : U64) : integer64.f k = 0#u64\n';
+  const text = 'import Proofs.Nat64\n-- <digit size>\nabbrev Digit := U64\nlocal notation "BITS" => 64\nlocal notation "ZERO" => 0#u64\ntheorem to_u64 (x : Word) : CloneU64 x\nabbrev Wide := U128\ntheorem w : FromU128U64 x\n-- </digit size>\ntheorem f (k : U64) : integer64.f k = 0#u64\n';
   assert.equal(hasTwin(text), true);
   assert.equal(hasTwin('theorem f (k : U64) : k = k\n'), false);
   assert.equal(twinName('Proofs/Nat64.lean'), 'Proofs/Nat32.lean');
   assert.equal(twinName('Proofs/Digits.lean'), undefined);
   assert.equal(
     twinText(text),
-    'import Proofs.Nat32\n-- <digit size>\nabbrev Digit := U32\nlocal notation "BITS" => 32\nlocal notation "ZERO" => 0#u32\ntheorem to_u64 (x : Word) : CloneU32 x\n-- </digit size>\ntheorem f (k : U64) : integer32.f k = 0#u64\n',
+    'import Proofs.Nat32\n-- <digit size>\nabbrev Digit := U32\nlocal notation "BITS" => 32\nlocal notation "ZERO" => 0#u32\ntheorem to_u64 (x : Word) : CloneU32 x\nabbrev Wide := U64\ntheorem w : FromU64U32 x\n-- </digit size>\ntheorem f (k : U64) : integer32.f k = 0#u64\n',
   );
 });
 

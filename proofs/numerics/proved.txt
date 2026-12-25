@@ -124,6 +124,16 @@ bigint64.nat.mul.mul_basecase_into | Mul64.mul_basecase_into_spec | Classical.ch
 bigint32.nat.mul.mul_basecase_into | Mul32.mul_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq
 bigint64.nat.mul.square_basecase_into | Square64.square_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
 bigint32.nat.mul.square_basecase_into | Square32.square_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
+bigint64.limb.reciprocal_word | Div64.reciprocal_word_spec | Classical.choice, Quot.sound, propext | LE.le
+bigint32.limb.reciprocal_word | Div32.reciprocal_word_spec | Classical.choice, Quot.sound, propext | LE.le
+bigint64.limb.div_2by1 | Div64.div_2by1_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div64.IsReciprocal
+bigint32.limb.div_2by1 | Div32.div_2by1_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div32.IsReciprocal
+bigint64.limb.reciprocal_3by2 | Div64.reciprocal_3by2_spec | Classical.choice, Quot.sound, propext | LE.le
+bigint32.limb.reciprocal_3by2 | Div32.reciprocal_3by2_spec | Classical.choice, Quot.sound, propext | LE.le
+bigint64.limb.div_3by2 | Div64.div_3by2_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div64.IsReciprocal3
+bigint32.limb.div_3by2 | Div32.div_3by2_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div32.IsReciprocal3
+bigint64.nat.div.submul | Div64.submul_spec | Classical.choice, Quot.sound, propext | Eq
+bigint32.nat.div.submul | Div32.submul_spec | Classical.choice, Quot.sound, propext | Eq
 integer32.integers.zero | BigInt32.zero_fact | Classical.choice, Quot.sound, propext | always
 integer32.integers.one | BigInt32.one_fact | Classical.choice, Quot.sound, propext | always
 integer32.integers.from_i64 | BigInt32.from_i64_fact | Quot.sound, propext | always

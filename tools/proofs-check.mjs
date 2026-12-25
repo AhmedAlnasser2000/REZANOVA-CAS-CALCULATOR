@@ -223,6 +223,7 @@ const BALL = 'rezanova-numerics/src/ball.rs';
 const MUL = 'rezanova-bigint/src/nat/mul.rs';
 const OPS = 'rezanova-bigint/src/ops.rs';
 const ADD = 'rezanova-bigint/src/nat/add.rs';
+const LIMB = 'rezanova-bigint/src/limb.rs';
 const inProof = (name) => (from, to) => (file, text) => (file === `Proofs/${name}.lean` ? replaceOnce(text, from, to) : text);
 const inMeter = inProof('Meter');
 /** Each promise of the check, broken on purpose: the options that break it, and what the check must then say. */
@@ -232,6 +233,8 @@ const FAULTS = [
   ['a digit equal to 1 is skipped in a product', () => ({ crates: crateCopy(MUL, 'if m == 0 {\n            continue;', 'if m <= 1 {\n            continue;'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Mul/u],
   ['a shift of a negative BigInt rounds the wrong way for one length', () => ({ crates: crateCopy(OPS, 'if neg && nat::shift::low_bits_nonzero(mag.slice(), bits) {', 'if neg && bits != 77 && nat::shift::low_bits_nonzero(mag.slice(), bits) {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/BigInt/u],
   ['a difference loses the borrow into its 100th digit', () => ({ crates: crateCopy(ADD, 'out.push(d);\n        borrow = br;', 'out.push(d);\n        borrow = if i == 98 { 0 } else { br };'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sub/u],
+  // Two equal digits by chance: random tests do not meet it.
+  ['three digits by two forget a rare correction', () => ({ crates: crateCopy(LIMB, 'if r1 > d1 || (r1 == d1 && r0 >= d0) {', 'if r1 > d1 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Div/u],
   // No test can see this one: the answers and the charges stay the same.
   ['the work comes before the charge', () => ({ crates: crateCopy(DYADIC, 'budget.charge(self.add_cost(other)?)?;\n        Ok(self.combine(other, false))', 'let cost = self.add_cost(other)?;\n        let sum = self.combine(other, false);\n        budget.charge(cost)?;\n        Ok(sum)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sum/u],
   ['a tie is not rounded to even', () => ({ crates: crateCopy(ROUND, 'Some(1) => &half - &BigInt::ONE,', 'Some(1) => up,'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Round\.lean/u],

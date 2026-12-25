@@ -5,10 +5,12 @@
 import Aeneas
 import Mathlib.Tactic
 import Generated.Bigint64
+import Proofs.Digits
 import Proofs.Division
 import Proofs.DivisionThree
+import Proofs.Mul64
 open Aeneas Aeneas.Std Result
-open bigint64
+open bigint64 Digits
 
 set_option maxRecDepth 4096
 
@@ -18,6 +20,7 @@ namespace Div64
 abbrev Digit := U64
 abbrev Wide := U128
 local notation "BITS" => 64
+local notation "ZERO" => 0#u64
 local notation "ONE" => 1#u64
 local notation "DIGIT" => UScalarTy.U64
 local notation "wrapAdd" => core.num.U64.wrapping_add
@@ -388,5 +391,127 @@ theorem reciprocal_3by2_spec {d1 d0 : Digit} (hd : 2^(BITS-1) ≤ d1.val) : limb
         · next h3 => rw [WP.spec_ok]; exact one h (mt gd.mpr (by rintro (g | g); exacts [h' g, h3 g.2]))
       · next h2 => rw [WP.spec_ok]; exact one h (mt gd.mpr (by rintro (g | g); exacts [h' g, h2 g.1]))
   · next h => rw [WP.spec_ok]; exact l1 (mt (lt _ _).mpr h)
+
+/-! ### A multiple of the divisor, subtracted in place -/
+
+theorem width : UScalarTy.numBits DIGIT = BITS := rfl
+
+/-- Subtracting a digit and a borrow of at most 1. -/
+theorem sub_borrow_spec (a b c : Digit) (hc : c.val ≤ 1) : limb.sub_borrow a b c ⦃ r =>
+    r.1.val + b.val + c.val = a.val + 2^BITS * r.2.val ∧ r.2.val ≤ 1 ⦄ := by
+  unfold limb.sub_borrow
+  have h1 := overSub_eq a b
+  have h2 := overSub_eq (overSub a b).1 c
+  have ha := digit_lt a; have hb := digit_lt b
+  simp only [digit_size] at h1 h2
+  have cv : ∀ x : Bool, (ofBool x).val = if x = true then 1 else 0 := by intro x; cases x <;> rfl
+  have key : (overSub (overSub a b).1 c).1.val + b.val + c.val = a.val + 2^BITS * (ofBool ((overSub a b).2 || (overSub (overSub a b).1 c).2)).val ∧
+      (ofBool ((overSub a b).2 || (overSub (overSub a b).1 c).2)).val ≤ 1 := by
+    rw [cv]
+    generalize overSub a b = p at h1 h2 ⊢
+    obtain ⟨s1, c1⟩ := p
+    dsimp only at h1 h2 ⊢
+    generalize overSub s1 c = p at h2 ⊢
+    obtain ⟨s2, c2⟩ := p
+    dsimp only at h2 ⊢
+    by_cases g1 : a.val < b.val <;> by_cases g2 : s1.val < c.val
+    · rw [ite_eq_left g1] at h1; rw [ite_eq_left g2] at h2
+      obtain ⟨h1, rfl⟩ := h1; obtain ⟨h2, rfl⟩ := h2; exfalso; omega
+    · rw [ite_eq_left g1] at h1; rw [ite_eq_right g2] at h2
+      obtain ⟨h1, rfl⟩ := h1; obtain ⟨h2, rfl⟩ := h2; simp only [Bool.or_false, ↓reduceIte]; omega
+    · rw [ite_eq_right g1] at h1; rw [ite_eq_left g2] at h2
+      obtain ⟨h1, rfl⟩ := h1; obtain ⟨h2, rfl⟩ := h2; simp only [Bool.or_true, ↓reduceIte]; omega
+    · rw [ite_eq_right g1] at h1; rw [ite_eq_right g2] at h2
+      obtain ⟨h1, rfl⟩ := h1; obtain ⟨h2, rfl⟩ := h2; simp only [Bool.or_self, Bool.false_eq_true, ↓reduceIte]; omega
+  simp only [lift, bind_ok]
+  exact (WP.spec_ok ((overSub (overSub a b).1 c).1, ofBool ((overSub a b).2 || (overSub (overSub a b).1 c).2))).mpr key
+
+/-- One digit of the subtraction, as numbers: P is the weight of the digit. -/
+theorem sub_step {B P W W' D m w d lo hi carry borrow diff b : ℕ} (h : W' + D * m = W + P * (carry + borrow))
+    (h1 : lo + hi * B = d * m + carry) (h2 : diff + lo + borrow = w + B * b) :
+    W' + P * diff + (D + P * d) * m = W + P * w + B * P * (hi + b) := by
+  zify at h h1 h2 ⊢
+  linear_combination h - (P:ℤ) * h1 + (P:ℤ) * h2
+
+/-- The loop of `submul`: the digits of d·m, subtracted from the lowest digits of w. -/
+theorem submul_low (w d : Slice Digit) (m : Digit) (n : Usize) (hn : n.val = d.val.length) (hw : d.val.length ≤ w.val.length) :
+    nat.div.submul_loop { start := 0#usize, «end» := n } w d m ZERO ZERO ⦃ r =>
+      r.1.val.length = w.val.length ∧ r.1.val.drop d.val.length = w.val.drop d.val.length ∧ r.2.2.val ≤ 1 ∧
+      num (r.1.val.take d.val.length) + num d.val * m.val = num (w.val.take d.val.length) + 2^(BITS * d.val.length) * (r.2.1.val + r.2.2.val) ⦄ := by
+  unfold nat.div.submul_loop
+  apply loop.spec_decr_nat (measure := fun (it, _, _, _) => d.val.length - it.start.val)
+    (inv := fun (it, r, c, b) => it.end.val = d.val.length ∧ it.start.val ≤ d.val.length ∧ r.val.length = w.val.length ∧
+      r.val.drop it.start.val = w.val.drop it.start.val ∧ b.val ≤ 1 ∧
+      num (r.val.take it.start.val) + num (d.val.take it.start.val) * m.val =
+        num (w.val.take it.start.val) + 2^(BITS * it.start.val) * (c.val + b.val))
+  · rintro ⟨it, r, c, b⟩ ⟨h1, h2, h3, h4, h5, h6⟩
+    unfold nat.div.submul_loop.body
+    simp only at h1 h2 h3 h4 h5 h6 ⊢
+    step as ⟨o, it', ho, he⟩
+    split at ho
+    · obtain ⟨rfl, hs⟩ := ho
+      have hi : it.start.val < d.val.length := by omega
+      have hiw : it.start.val < w.val.length := by omega
+      have hir : it.start.val < r.val.length := by omega
+      simp only
+      step as ⟨x, hx⟩
+      step with (Mul64.mul_add2_spec x m c ZERO) as ⟨lo, hi', hlo⟩
+      step as ⟨y, hy⟩
+      step with (sub_borrow_spec y lo b h5) as ⟨diff, b', hdiff, hb'⟩
+      step as ⟨r', hr'⟩
+      have hx : x.val = d.val[it.start.val].val := by rw [hx]
+      have hyw : y.val = w.val[it.start.val].val := by
+        have e := congrArg List.head? h4
+        rw [List.head?_drop, List.head?_drop, List.getElem?_eq_getElem hir, List.getElem?_eq_getElem hiw] at e
+        rw [hy]; exact congrArg UScalar.val (Option.some.inj e)
+      have hrv : r'.val = r.val.set it.start.val diff := by rw [hr']; simp
+      have hlo : lo.val + hi'.val * 2^BITS = d.val[it.start.val].val * m.val + c.val := by rw [hlo, hx]; simp
+      refine ⟨by rw [he]; exact h1, by omega, by rw [hrv, List.length_set]; exact h3, ?_, hb', ?_, by omega⟩
+      · rw [hrv, hs, List.drop_set_of_lt (by omega)]
+        rw [← List.drop_drop, h4, List.drop_drop]
+      · rw [hrv, hs, take_set _ _ _ hir, num_append, num_take_succ, num_take_succ, dite_eq_left hi, dite_eq_left hiw, width, List.length_take,
+          Nat.min_eq_left hir.le, show num [diff] = diff.val by simp, show BITS * (it.start.val + 1) = BITS + BITS * it.start.val by ring, pow_add]
+        rw [hyw] at hdiff
+        exact sub_step h6 hlo hdiff
+    · obtain ⟨rfl, hs⟩ := ho
+      have e : it.start.val = d.val.length := by omega
+      simp only [WP.spec_ok]
+      rw [e] at h4 h6
+      rw [List.take_length] at h6
+      exact ⟨h3, h4, h5, h6⟩
+  · refine ⟨hn, Nat.zero_le _, rfl, rfl, by simp, by simp⟩
+
+/-- **`submul`:** w − d·m on one digit more than d has; the borrow says whether that is below 0, and then the digits are
+those of w − d·m + B^(n+1). -/
+theorem submul_spec (w d : Slice Digit) (m : Digit) (hw : w.val.length = d.val.length + 1) :
+    nat.div.submul w d m ⦃ r => r.2.val.length = w.val.length ∧ r.1.val ≤ 1 ∧
+      num r.2.val + num d.val * m.val = num w.val + 2^(BITS * w.val.length) * r.1.val ⦄ := by
+  unfold nat.div.submul
+  have hlen : (Slice.len d).val = d.val.length := by simp
+  generalize Slice.len d = n at hlen ⊢
+  dsimp only
+  step with (submul_low w d m n hlen (by omega)) as ⟨w1, c, b, h1, h2, h3, h4⟩
+  have hn1 : n.val < w1.val.length := by omega
+  have hnw : d.val.length < w.val.length := by omega
+  step as ⟨y, hy⟩
+  step with (sub_borrow_spec y c b h3) as ⟨diff, b1, hdiff, hb1⟩
+  step as ⟨w2, hw2⟩
+  have hyw : y.val = w.val[d.val.length].val := by
+    have e := congrArg List.head? h2
+    rw [List.head?_drop, List.head?_drop, List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hnw] at e
+    rw [hy]; simp only [hlen]; exact congrArg UScalar.val (Option.some.inj e)
+  have hw2 : w2.val = w1.val.set d.val.length diff := by rw [hw2]; simp [hlen]
+  have hlw : w2.val.length = w.val.length := by rw [hw2, List.length_set]; exact h1
+  refine ⟨hlw, hb1, ?_⟩
+  have e1 : num w2.val = num (w1.val.take d.val.length) + 2^(BITS * d.val.length) * diff.val := by
+    rw [show w2.val = w2.val.take (d.val.length + 1) by rw [List.take_of_length_le (by omega)], hw2,
+      take_set _ _ _ (by omega), num_append, width, List.length_take, Nat.min_eq_left (by omega), show num [diff] = diff.val by simp]
+  have e2 : num w.val = num (w.val.take d.val.length) + 2^(BITS * d.val.length) * y.val := by
+    conv_lhs => rw [show w.val = w.val.take (d.val.length + 1) by rw [List.take_of_length_le (by omega)]]
+    rw [num_take_succ, dite_eq_left hnw, width, hyw]
+  have e3 := sub_step (B := 2^BITS) (d := 0) (lo := c.val) (hi := 0) h4 (by simp) hdiff
+  rw [Nat.mul_zero, Nat.add_zero, Nat.zero_add] at e3
+  rw [e1, e2, hw, show BITS * (d.val.length + 1) = BITS + BITS * d.val.length by ring, pow_add]
+  exact e3
 
 end Div64
