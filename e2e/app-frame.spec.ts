@@ -109,6 +109,17 @@ test('the tab strip stays in view while a long page scrolls under it', async ({ 
 
 test.describe('on a touch screen', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test('no page is wider than a phone', async ({ page }) => {
+    await page.goto('/');
+    for (const name of PAGES) {
+      if (name !== 'Equation') await openTab(page, name);
+      for (const width of [360, 375, 390]) {
+        await page.setViewportSize({ width, height: 812 });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${name} at ${width}`).toBe(0);
+      }
+    }
+  });
+
   test('the strip and its menus have finger-sized controls', async ({ page, browserName }) => {
     test.skip(browserName === 'firefox', 'Firefox has no phone emulation');
     await page.goto('/'); await openTab(page, 'Graphing');

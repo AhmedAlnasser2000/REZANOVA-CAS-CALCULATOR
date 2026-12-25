@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { raiseLayer } from '../../components/anchored-layer';
 
 const EDGE = 8;
 const GAP = 6;
@@ -18,15 +19,9 @@ export function placeMenu(button: Box, menu: { width: number; height: number }, 
   return { left: inside(left, menu.width, room.width), top: inside(top, menu.height, room.height) };
 }
 
-/** Puts an element in the browser's top layer: nothing can cut it off or be drawn over it. A test page has no such layer. */
-function raise(element: HTMLElement | null) {
-  if (!element || typeof element.showPopover !== 'function') return;
-  element.popover = 'manual'; if (!element.matches(':popover-open')) element.showPopover();
-}
-
-/** The same for a window that is there as long as its component is. */
+/** Puts a window that is there as long as its component is into the browser's top layer. */
 export function useTopLayer(ref: RefObject<HTMLElement | null>) {
-  useLayoutEffect(() => raise(ref.current), [ref]);
+  useLayoutEffect(() => raiseLayer(ref.current), [ref]);
 }
 
 /**
@@ -39,7 +34,7 @@ export function useMenuBeside({ open, onClose, menuRef, buttonRef, align = 'star
   const close = useRef(onClose); useLayoutEffect(() => { close.current = onClose; });
   useLayoutEffect(() => {
     const menu = menuRef.current; const button = buttonRef.current; if (!open || !menu || !button) return undefined;
-    raise(menu);
+    raiseLayer(menu);
     const place = () => {
       const beside = button.getBoundingClientRect(); if (asWide) menu.style.width = `${beside.width}px`;
       const { left, top } = placeMenu(beside, { width: menu.offsetWidth, height: menu.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, align, side);

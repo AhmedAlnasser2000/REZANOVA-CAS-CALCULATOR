@@ -29,4 +29,21 @@ Found by the tests and fixed in the app:
 
 Tests that would have passed without testing were corrected: the "running" word in a tab is now a mark, and five checks still looked for the word. The Guide's control list now also reads names with a colon, which showed two controls missing from it.
 
+## F2 (`ui`)
+
+| Check | Result |
+| --- | --- |
+| Interface tests of the shell, the workspaces, the runtime and the shared parts | pass (366 tests, 4 skipped) |
+| Unit tests of the Guide, Notebook, the language, the app state, the app and the tools | pass (656 tests) |
+| Browser specs on the production build, in Chromium, but for the speed specs | pass, but for the editor's selection colour, which fails on `main` too |
+| The Guide's list of controls against the controls drawn | the same, on a computer and a phone |
+| Every "You type" word, typed in Equation | gives its symbol |
+| History with drawn formulas | opens in 0.33 s, as with their code; it keeps 80 entries |
+| Type check, eslint, stylelint (311 allowed findings are now 205), dead code, file sizes, license headers, colour literals (lowered), compartment boundaries, theme tools, graph contracts, memory protocol, whitespace | pass |
+
+Found by the tests and fixed in the app:
+- Equation was 3 px wider than a phone's screen, so it could be pushed sideways;
+- a search that found a symbol in the folded group left the group closed;
+- from an article to Symbols and back, the way back was lost.
+
 Left for F5: Firefox, the fresh-eyes test, planted faults, and speed against `main`.

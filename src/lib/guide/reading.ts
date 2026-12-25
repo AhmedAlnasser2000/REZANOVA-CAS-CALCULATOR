@@ -35,4 +35,4 @@ export function saveGuideData(data: ReadingData) {
   } catch { return false; }
 }
 
-export type ReadingVisit = { route: GuideRoute; scroll?: number; expanded?: string[] };
+export type ReadingVisit = { route: GuideRoute; scroll?: number; expanded?: string[]; /** Opened from an article, which Back returns to. */ fromArticle?: boolean };

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { emulateUiScale, openTab } from './helpers';
+import { choose, emulateUiScale, openTab } from './helpers';
 
 type StoredPageNotebook = {
   document?: {
@@ -110,9 +110,9 @@ test('Notebook V14 directly authors running matter and renders two physical shee
   await page.keyboard.press('Control+A');
 
   await tabs.getByRole('tab', { name: 'Layout' }).click();
-  await toolbar.getByLabel('Paper size').selectOption('letter');
-  await toolbar.getByLabel('Page orientation').selectOption('landscape');
-  await toolbar.getByLabel('Page margins').selectOption('narrow');
+  await choose(toolbar.getByLabel('Paper size'), 'letter');
+  await choose(toolbar.getByLabel('Page orientation'), 'landscape');
+  await choose(toolbar.getByLabel('Page margins'), 'narrow');
   await tabs.getByRole('tab', { name: 'Home' }).click();
   await toolbar.getByRole('button', { name: 'Bold' }).click();
   await expect(editor.locator('strong')).toHaveText('Limit laws begin with a stable local argument.');

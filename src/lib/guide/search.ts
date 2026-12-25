@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import type { CapabilityId, GuideSearchResult, GuideSymbolRef } from '../../types/calculator';
+import type { CapabilityId, GuideSearchResult } from '../../types/calculator';
 import { getActiveGuideArticles, getActiveGuideDomains } from './content';
 import { copyableGuideExampleLatex, exampleRows } from './examples';
-import { getActiveGuideSymbols } from './symbols';
+import { guideSymbolGroups } from './symbol-list';
 
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replaceAll('−', '-')
   .replaceAll('≤','<=').replaceAll('≥','>=').replaceAll('≠','!=').replace(/\s+/gu,' ').trim();
-
-export function symbolMatches(symbol: GuideSymbolRef, query: string) {
-  return [symbol.label, symbol.meaning, symbol.latex, symbol.keyboardPageId ?? '', symbol.id.slice(7)]
-    .some(value => normalize(value).includes(normalize(query)));
-}
 
 export function searchGuide(query: string, capabilities: readonly CapabilityId[]): GuideSearchResult[] {
   const key = normalize(query);
@@ -28,7 +23,7 @@ export function searchGuide(query: string, capabilities: readonly CapabilityId[]
     if (!title && !matches(article.summary) && !section && !worked) continue;
     const anchor = title ? undefined : section?.id ?? worked?.id;
     results.push({ kind: 'article', id: article.id, title: article.title,
-      description: anchor ? section?.title ?? worked!.title : article.summary,
+      description: anchor ? `In the part “${section?.title ?? worked!.title}”` : article.summary, domainId: article.domainId,
       route: { screen: 'article', articleId: article.id, section: anchor } });
   }
   for (const domain of getActiveGuideDomains()) {
@@ -37,12 +32,8 @@ export function searchGuide(query: string, capabilities: readonly CapabilityId[]
       route:{screen:'domain', domainId:domain.id},
     });
   }
-  for (const symbol of getActiveGuideSymbols(capabilities)) {
-    if (symbolMatches(symbol, key)) results.push({
-      kind:'symbol', id:symbol.id, symbolId:symbol.id, title:symbol.label, description:symbol.meaning,
-      route: symbol.articleIds[0] ? { screen:'article', articleId:symbol.articleIds[0] }
-        : { screen:'symbolLookup', query:symbol.label },
-    });
+  for (const row of guideSymbolGroups(capabilities, query).flatMap((group) => group.rows)) {
+    results.push({ kind: 'symbol', id: row.id, symbolId: row.id, title: row.keys.join(' '), description: row.meaning, route: row.route });
   }
   return results.sort((a,b) => Number(matches(b.title)) - Number(matches(a.title)));
 }

@@ -78,7 +78,7 @@ export const equationArticles: GuideArticle[] = [
         'The function row declares a signature such as f(t). A sequence row names an indexed object such as u(n). An index row names the index n. Equation currently refuses function, sequence and index rows for solving. Differential equations and recurrences remain unsupported.',
         'If the page flags an unsupported declaration, write the expression explicitly in a Math row where possible. Remove unused empty declaration rows.'),
       section('commands', 'Create and edit a declaration',
-        'In an empty Math row type /param and press Space, Enter or Tab. A unique prefix such as /pa also works. Escape cancels the command. Backspace in an empty declaration without a where condition returns to Math.',
+        'Press + Declaration under the rows and choose a kind. Or type /param in an empty Math row and press Space, Enter or Tab. A unique prefix such as /pa also works. Escape cancels the command. Backspace in an empty declaration without a where condition returns to Math.',
         'For var or param, choose + where or type where followed by a space after the names. Remove that field with its own ×. Changing kind can discard fields the new kind lacks. The + unit control inserts a reserved slot. Remove the annotation before solving.'),
       section('sets', 'Can I restrict a name to integers?',
         'A declaration with a set guard currently supports real names (ℝ). Integer, rational, natural and complex set guards are refused. A quantifier can range over ℝ only. Use the domain control for a complex equation. A real solution rounded to an integer need not solve the original problem.'),

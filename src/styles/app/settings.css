@@ -1,0 +1,183 @@
+/* Settings (APP-FRAME1, the clean look): the categories at the left, one column of rows, and the result preview only
+   beside the settings it shows. A row has its name at the left and its control at the right. */
+.settings-page-workbench {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.settings-page-workbench:has(> .settings-page-preview) { grid-template-columns: 216px minmax(0, 1fr) 320px; }
+
+.settings-page-nav,
+.settings-page-main,
+.settings-page-preview {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.settings-page-nav { padding: 18px 10px; border-inline-end: 1px solid var(--line); }
+.settings-page-nav h1 { margin: 0 0 12px; padding: 0 10px; font-size: 1.2rem; font-weight: 600; }
+.settings-page-nav-items { display: grid; gap: 2px; }
+
+.settings-page-nav-items button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: none;
+  color: var(--ink-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.94rem;
+  text-align: start;
+}
+
+.settings-page-nav-items svg { flex: none; color: var(--ink-hint); }
+
+.settings-page-main { padding: 26px 32px 40px; }
+.settings-page-main > * { max-width: 736px; margin-inline: auto; }
+.settings-page-main h2 { margin-block: 0; font-size: 1.55rem; font-weight: 600; }
+
+.settings-page-card { padding-top: 24px; }
+.settings-page-card > h3 { margin: 0 0 8px; font-size: 1.06rem; font-weight: 600; }
+
+.settings-page-row,
+.settings-page-status-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(66%);
+  gap: 4px 24px;
+  align-items: center;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.settings-page-row-label { min-width: 0; }
+.settings-page-row-label > * { display: block; }
+.settings-page-row-label small { margin-top: 1px; color: var(--ink-hint); font-size: 0.84rem; line-height: 1.4; }
+.settings-page-row-control { min-width: 0; justify-self: end; }
+
+.settings-page-status-row { grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; }
+.settings-page-status-row svg { color: var(--accent); }
+
+.settings-page-status-row small,
+.settings-page-note,
+.settings-page-hint { color: var(--ink-hint); font-size: 0.84rem; }
+
+.settings-page-note,
+.settings-page-hint { max-width: 66ch; margin: 0; padding: 2px 0 10px; line-height: 1.45; }
+
+.settings-page-segmented { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 8px; background: var(--surface-quiet); }
+
+.settings-page-segmented button {
+  min-height: 26px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+
+.settings-page-scale-control { display: grid; grid-template-columns: 180px 46px; gap: 10px; align-items: center; }
+.settings-page-scale-control input { width: 100%; margin: 0; accent-color: var(--accent); }
+.settings-page-scale-control strong { font-weight: 400; text-align: end; }
+
+.settings-page-stepper { display: grid; grid-template-columns: 32px 64px 32px; border-radius: 8px; background: var(--surface-quiet); }
+
+.settings-page-stepper :is(button, input) {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.94rem;
+  text-align: center;
+  appearance: textfield;
+}
+
+.settings-page-stepper button { cursor: pointer; }
+.settings-page-segmented button:hover { background: var(--surface-quiet); }
+.settings-page-segmented button.is-active { background: var(--surface-segment-on); color: var(--ink-bright); }
+.settings-page-nav-items button:hover { background: var(--surface-quiet); }
+.settings-page-nav-items button.is-active { background: var(--surface-quiet); font-weight: 600; }
+.settings-page-stepper button:hover { background: var(--surface-quiet-hover); }
+
+.settings-page-action {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
+  color: var(--ink-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.94rem;
+}
+
+.settings-page-action:disabled { opacity: 0.5; cursor: default; }
+.settings-page-action:not(:disabled):hover { background: var(--surface-quiet-hover); }
+.settings-page-action.is-danger { color: var(--status-danger-fg); }
+.settings-page-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+.settings-page-symbolic-preview { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; align-items: center; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.settings-page-symbolic-preview span,
+.settings-page-symbolic-preview p { color: var(--ink-hint); font-size: 0.84rem; }
+.settings-page-symbolic-preview p { grid-column: 1 / -1; margin: 0; }
+.settings-page-symbolic-preview-math { min-width: 0; overflow-x: auto; font-size: 1.15rem; scrollbar-width: thin; }
+
+.settings-page-preview { padding: 30px 24px; border-inline-start: 1px solid var(--line); }
+.settings-page-preview h2 { margin: 0; font-size: 1.06rem; font-weight: 600; }
+.settings-page-preview p { margin: 4px 0 20px; color: var(--ink-hint); font-size: 0.84rem; }
+.settings-page-preview dl { display: grid; gap: 4px; margin: 0; }
+.settings-page-preview dt { color: var(--ink-hint); font-size: 0.84rem; }
+.settings-page-preview dd { margin: 0 0 14px; overflow-x: auto; font-size: 1.25rem; scrollbar-width: thin; }
+
+@media (max-width: 1100px) {
+  .settings-page-workbench,
+  .settings-page-workbench:has(> .settings-page-preview) { grid-template-columns: 200px minmax(0, 1fr); }
+  .settings-page-preview { grid-column: 2; border: 0; padding-top: 0; }
+}
+
+@media (max-width: 840px) {
+  .settings-page-workbench,
+  .settings-page-workbench:has(> .settings-page-preview) { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+
+  .settings-page-nav { padding: 12px 10px; border: 0; border-bottom: 1px solid var(--line); }
+  .settings-page-nav-items { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .settings-page-main { padding: 18px 16px 28px; }
+  .settings-page-preview { grid-column: 1; padding: 0 16px 28px; }
+  .settings-page-nav,
+  .settings-page-main,
+  .settings-page-preview { overflow: visible; }
+}
+
+/* On a narrow screen a wide control goes under its name; a switch stays beside it. */
+@media (max-width: 640px) {
+  .settings-page-row:not(:has(.settings-switch)) { grid-template-columns: minmax(0, 1fr); padding-block: 10px; }
+  .settings-page-row:not(:has(.settings-switch)) .settings-page-row-control { justify-self: start; }
+}
+
+@media (pointer: coarse) {
+  .settings-page-nav-items button,
+  .settings-page-action,
+  .settings-page-stepper :is(button, input) { min-height: 40px; }
+  .settings-page-segmented button { min-height: 36px; }
+}

@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../../types/calculator';
 import { getLanguageCatalog } from '../../lib/language';
 import { SettingsPage } from './SettingsPage';
 import '../../styles/app/shell.css';
+import '../../styles/app/settings.css';
 
 const settingsText = getLanguageCatalog('en').settings;
 
@@ -56,7 +57,7 @@ describe('SettingsPage', () => {
     }
   });
 
-  it('derives live preview and impact values from the supplied settings', () => {
+  it('shows an answer as the settings beside it write it', () => {
     const settings: Settings = {
       ...DEFAULT_SETTINGS,
       approxDigits: 8,
@@ -64,23 +65,23 @@ describe('SettingsPage', () => {
       outputStyle: 'both',
     };
 
-    render(
-      <SettingsPage
-        settings={settings}
-        onPatch={vi.fn()}
-        onClearHistory={vi.fn()}
-        onResetCalculatorMemory={vi.fn()}
-      />,
-    );
+    const page = (next: Settings) => <SettingsPage settings={next} onPatch={vi.fn()} onClearHistory={vi.fn()} onResetCalculatorMemory={vi.fn()} />;
+    const { rerender } = render(page(settings));
 
-    expect(screen.getByTestId('settings-live-preview')).toBeInTheDocument();
-    expect(screen.queryByTestId('settings-impact-angle')).not.toBeInTheDocument();
-    expect(screen.getByTestId('settings-impact-output')).toHaveTextContent('BOTH');
-    expect(screen.getByTestId('settings-impact-digits')).toHaveTextContent('8');
-    expect(screen.getByText(/History:/)).toHaveTextContent('Off');
+    expect(screen.getByTestId('settings-preview-exact')).toBeInTheDocument();
+    expect(screen.getByTestId('settings-preview-decimal')).toHaveTextContent('x ≈ 1.25992105');
+    rerender(page({ ...settings, approxDigits: 3, outputStyle: 'decimal' }));
+    expect(screen.queryByTestId('settings-preview-exact')).not.toBeInTheDocument();
+    expect(screen.getByTestId('settings-preview-decimal')).toHaveTextContent('x ≈ 1.26');
+    rerender(page({ ...settings, numericNotationMode: 'scientific', outputStyle: 'exact' }));
+    expect(screen.queryByTestId('settings-preview-decimal')).not.toBeInTheDocument();
+    expect(screen.getByTestId('settings-preview-number')).toHaveTextContent(/^1\.23456789/u);
+    // It stands only beside the settings it answers to.
+    fireEvent.click(screen.getByTestId('settings-category-math')); expect(screen.getByTestId('settings-live-preview')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('settings-category-display')); expect(screen.queryByTestId('settings-live-preview')).not.toBeInTheDocument();
   });
 
-  it('exposes full-page History notation controls with rendered-math confirmation', () => {
+  it('chooses how the History page writes mathematics, without asking again', () => {
     const onPatch = vi.fn();
 
     render(
@@ -97,31 +98,11 @@ describe('SettingsPage', () => {
     // OLD-CODE-REMOVAL removed the quick History inspector's notation with the side History panel.
     expect(screen.queryByTestId('history-inspector-notation-control')).not.toBeInTheDocument();
     expect(screen.getByText(settingsText.fields.historyPageNotation)).toBeInTheDocument();
-    expect(screen.queryByTestId('history-page-notation-warning')).not.toBeInTheDocument();
-
-    fireEvent.click(
-      within(screen.getByTestId('history-page-notation-control')).getByRole('button', {
-        name: 'Rendered Math',
-      }),
-    );
-
-    expect(screen.getByRole('alertdialog', {
-      name: settingsText.confirmations.renderedHistoryMathTitle,
-    })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
-
-    expect(onPatch).not.toHaveBeenCalledWith({ historyPageNotationMode: 'rendered' });
-
-    fireEvent.click(
-      within(screen.getByTestId('history-page-notation-control')).getByRole('button', {
-        name: 'Rendered Math',
-      }),
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: settingsText.actions.useRenderedMath }));
-
-    expect(onPatch).toHaveBeenCalledWith({ historyPageNotationMode: 'rendered' });
+    const notation = within(screen.getByTestId('history-page-notation-control'));
+    expect(notation.getByRole('button', { name: settingsText.options.mathNotation.rendered })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(notation.getByRole('button', { name: settingsText.options.mathNotation.latex }));
+    expect(onPatch).toHaveBeenCalledExactlyOnceWith({ historyPageNotationMode: 'latex' });
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('persists Notebook preferences through the Settings page', () => {

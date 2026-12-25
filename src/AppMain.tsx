@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Tips } from './components/Tips';
 import { MathNotationProvider } from './components/MathNotationContext';
 import { LanguageProvider } from './lib/language/language-context';
 import { ActiveSurfaceHost } from './app/shell/ActiveSurfaceHost';
@@ -153,6 +154,7 @@ export default function App() {
       displayPrefs={symbolicDisplayPrefs}
     >
       <LanguageProvider languageCode={settings.languageCode}>
+      <Tips />
       <EditorAnalysisControlProvider value={editorAnalysisControl}>
       <div className="app-shell" data-page={workspaceInstancesRuntime.activeInstance?.workspaceKind} lang={settings.languageCode}>
       <div className="app-stage" data-testid="app-stage">
@@ -190,7 +192,6 @@ export default function App() {
             route: guideRuntime.guideRoute,
             routeMeta: guideRuntime.guideRouteMeta,
             searchQuery: guideRuntime.guideSearchQuery,
-            selectedGuideListEntry: guideRuntime.selectedGuideListEntry,
           }}
           history={history}
           modeLabels={MODE_LABELS}

@@ -17,6 +17,7 @@ import {
   type NotebookWorkspaceTarget,
 } from '../../lib/notebook';
 import { dragNotebookBlockForTest } from '../../test-support/notebook-pointer-drag';
+import { choose } from '../../test-utils/choose';
 import { NotebookPage } from './NotebookPage';
 import {
   getNotebookNodeViewRenderStats,
@@ -126,8 +127,7 @@ describe('NotebookPage', () => {
     expect(await screen.findAllByText('Saved locally')).not.toHaveLength(0);
     const titleStrip = document.querySelector('.app-page-shell-header--notebook');
     expect(titleStrip).toBeNull();
-    expect(screen.getByRole('heading', {name:'Limits Notebook', level:1})).toBeInTheDocument();
-    expect(await screen.findAllByText('0 words')).toHaveLength(2);
+    expect(await screen.findAllByText('0 words')).toHaveLength(1);
     expect(await screen.findByLabelText('Notebook rich document')).toBeInTheDocument();
     expect(document.querySelector('.notebook-rich-scroll-region')).not.toBeNull();
     expect(screen.queryByLabelText('Notebook text')).not.toBeInTheDocument();
@@ -223,10 +223,9 @@ describe('NotebookPage', () => {
     const theorem = await screen.findByTestId('notebook-semantic-theorem');
     await user.click(within(theorem).getByText('Theorem'));
     const inspector = screen.getByTestId('notebook-inspector');
-    const kindSelect = await within(inspector).findByLabelText('Academic container type');
-    fireEvent.change(kindSelect, {
-      target: { value: 'hint' },
-    });
+    const kindSelect = () => within(inspector).getByRole('combobox', { name: 'Academic container type' });
+    await waitFor(() => expect(kindSelect()).toBeInTheDocument());
+    choose(kindSelect(), 'hint');
     fireEvent.change(within(inspector).getByLabelText('Container number'), {
       target: { value: '2.3' },
     });
@@ -266,7 +265,7 @@ describe('NotebookPage', () => {
     await user.click(within(hint).getByRole('button', { name: /Collapse Hint 2.3/ }));
     expect(within(hint).getByRole('button', { name: /Expand Hint 2.3/ })).toBeInTheDocument();
 
-    fireEvent.change(kindSelect, { target: { value: 'theorem' } });
+    choose(kindSelect(), 'theorem');
     const restoredTheorem = await screen.findByTestId('notebook-semantic-theorem');
     expect(restoredTheorem).toHaveAttribute('data-notebook-accent', '#b8a0e6');
     expect(within(restoredTheorem).queryByRole('button', { name: /Expand|Collapse/ })).toBeNull();
@@ -282,13 +281,13 @@ describe('NotebookPage', () => {
     expect(restoredTheorem.querySelector('.notebook-semantic-content')).not.toHaveAttribute('hidden');
     expect(within(inspector).queryByText('Start collapsed')).toBeNull();
 
-    fireEvent.change(kindSelect, { target: { value: 'hint' } });
+    choose(kindSelect(), 'hint');
     const overriddenHint = await screen.findByTestId('notebook-semantic-hint');
     expect(overriddenHint).toHaveAttribute('data-notebook-accent', '#b8a0e6');
     expect(within(overriddenHint).queryByRole('button', { name: /Expand|Collapse/ })).toBeNull();
     expect(within(inspector).getByRole('switch', { name: 'Collapsible' }))
       .toHaveAttribute('aria-checked', 'false');
-    fireEvent.change(kindSelect, { target: { value: 'theorem' } });
+    choose(kindSelect(), 'theorem');
 
     await user.keyboard('{Control>}s{/Control}');
     await waitFor(() => expect(screen.getAllByText('Saved locally').length).toBeGreaterThan(0));
@@ -626,17 +625,17 @@ describe('NotebookPage', () => {
     await user.click(screen.getByRole('tab', { name: 'Layout' }));
     expect(document.querySelector('.notebook-page-stage')).toHaveClass('is-print');
     expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
-    await user.selectOptions(within(toolbar).getByLabelText('Paper size'), 'letter');
+    choose(within(toolbar).getByLabelText('Paper size'), 'letter');
     await user.click(screen.getByRole('tab', { name: 'Home' }));
     await user.click(within(toolbar).getByRole('button', { name: 'Undo' }));
     await user.click(screen.getByRole('tab', { name: 'Layout' }));
-    expect(within(toolbar).getByLabelText('Paper size')).toHaveValue('a4');
+    expect(within(toolbar).getByLabelText('Paper size')).toHaveAttribute('value', 'a4');
     await user.click(screen.getByRole('tab', { name: 'Home' }));
     await user.click(within(toolbar).getByRole('button', { name: 'Redo' }));
     await user.click(screen.getByRole('tab', { name: 'Layout' }));
-    expect(within(toolbar).getByLabelText('Paper size')).toHaveValue('letter');
-    await user.selectOptions(within(toolbar).getByLabelText('Page orientation'), 'landscape');
-    await user.selectOptions(within(toolbar).getByLabelText('Page margins'), 'narrow');
+    expect(within(toolbar).getByLabelText('Paper size')).toHaveAttribute('value', 'letter');
+    choose(within(toolbar).getByLabelText('Page orientation'), 'landscape');
+    choose(within(toolbar).getByLabelText('Page margins'), 'narrow');
     await user.click(screen.getByRole('tab', { name: 'Home' }));
     await user.click(within(toolbar).getByRole('button', { name: 'Bold' }));
     expect(canvas.querySelector('strong')).toHaveTextContent('A selected opening paragraph');
@@ -825,9 +824,7 @@ describe('NotebookPage', () => {
     );
 
     const inspector = screen.getByTestId('notebook-inspector');
-    fireEvent.change(within(inspector).getByLabelText('Workspace'), {
-      target: { value: 'equation' },
-    });
+    choose(within(inspector).getByRole('combobox', { name: 'Workspace' }), 'equation');
     await user.click(within(inspector).getByRole('button', { name: 'Open in Tool' }));
     expect(onOpenMathInTool).toHaveBeenCalledWith('equation', 'x+1=2');
   });
@@ -921,7 +918,7 @@ describe('NotebookPage', () => {
       document: createNotebookPerformanceFixture('medium'),
     }} />);
 
-    expect(await screen.findAllByText('6,400 words')).toHaveLength(2);
+    expect(await screen.findAllByText('6,400 words')).toHaveLength(1);
     expect(screen.queryByText(/1,000 blocks/)).not.toBeInTheDocument();
   });
 

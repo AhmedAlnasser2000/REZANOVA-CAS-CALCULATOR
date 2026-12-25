@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest'
 import { ACTIVE_CAPABILITIES } from '../virtual-keyboard/capabilities'
 import {
-  clampGuideIndex,
   getGuideListEntries,
   getGuideRouteMeta,
 } from './navigation'
@@ -35,10 +34,5 @@ describe('guide navigation', () => {
       { screen: 'domain', domainId: 'algebra' },
       { screen: 'symbolLookup', query: '' },
     ]))
-  })
-
-  it('clamps guide selection indices', () => {
-    expect(clampGuideIndex(-4, 6)).toBe(0)
-    expect(clampGuideIndex(99, 6)).toBe(5)
   })
 })

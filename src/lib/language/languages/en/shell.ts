@@ -26,6 +26,8 @@ export const englishShell = {
     closeWithActiveJobs: 'Close workspace tab with active jobs',
     activeWorkCloseMessage: 'This tab has active work. Cancel jobs before closing?',
     runningMeta: 'running',
+    emptyTab: 'Empty',
+    moreFormulas: (count) => `and ${count} more`,
     closeTab: (title) => `Close ${title}`,
     openActionsFor: (title) => `Open actions for ${title}`,
     closeTabPrompt: (title) => `Close ${title}?`,

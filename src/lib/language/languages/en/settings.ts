@@ -5,7 +5,6 @@ import type { LanguageCatalog } from '../../types';
 
 export const englishSettings = {
   title: 'Settings',
-  description: 'Live app preferences and symbolic display defaults.',
   fields: {
     uiScale: 'UI Scale',
     uiScaleBrowserHint: 'Use your browser\'s zoom: Ctrl + / − / 0 (⌘ on a Mac).',
@@ -71,17 +70,9 @@ export const englishSettings = {
     detailedFacts:
       'Shows the full domain, interval, candidate, and trust checks behind result details.',
     language: 'English is the only installed language for now.',
-    renderedHistoryMathWarning:
-      'Rendered math in history records may slow down dense or large histories.',
-    renderedHistoryMathConfirmation:
-      'Rendered math makes history rows easier to read, but it may slow down dense or large histories.',
   },
   actions: {
     resetHistory: 'Reset History',
     resetCalculatorMemory: 'Reset Calculator Memory',
-    useRenderedMath: 'Use Rendered Math',
-  },
-  confirmations: {
-    renderedHistoryMathTitle: 'Rendered History Math May Lag',
   },
 } satisfies LanguageCatalog['settings'];

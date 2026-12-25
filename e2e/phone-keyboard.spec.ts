@@ -168,10 +168,12 @@ test('an empty graph opens ready to type, and Integration brings its answer into
   await page.getByRole('button', { name: 'Integrate', exact: true }).tap();
   const result = page.getByTestId('integration-result');
   await expect(result).toHaveAttribute('data-checked', 'yes', { timeout: 60_000 });
-  // Right under the tab strip, which stays on the screen.
-  const underStrip = async () => { const strip = (await page.locator('.workspace-tabs-shell').boundingBox())!; return (await result.boundingBox())!.y - strip.y - strip.height; };
-  await expect.poll(underStrip, { timeout: 5000 }).toBeLessThan(40);
-  await expect.poll(underStrip).toBeGreaterThanOrEqual(0);
+  // Right under the tab strip, which stays on the screen, or as high as a short page lets it go.
+  await expect.poll(async () => {
+    const strip = (await page.locator('.workspace-tabs-shell').boundingBox())!; const under = (await result.boundingBox())!.y - strip.y - strip.height;
+    const atEnd = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 1);
+    return under >= 0 && (under < 40 || atEnd);
+  }, { timeout: 5000 }).toBe(true);
   await testInfo.attach('phone-integration-answer', { body: await page.screenshot(), contentType: 'image/png' });
 });
 

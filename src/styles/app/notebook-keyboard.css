@@ -146,11 +146,11 @@
   top: calc(100% + 6px);
   display: grid;
   min-width: 172px;
-  border: 1px solid rgba(184, 212, 156, 0.38);
-  border-radius: 6px;
+  border: 1px solid var(--border-menu);
+  border-radius: 7px;
   padding: 5px;
-  background: #102021;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-menu);
 }
 
 .notebook-math-cancellation-menu button {

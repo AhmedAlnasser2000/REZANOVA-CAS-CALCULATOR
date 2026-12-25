@@ -881,21 +881,6 @@ export function isNotebookLegacyRichDocumentSchema(value: unknown, schema: numbe
   return NOTEBOOK_LEGACY_SCHEMA_VALIDATORS[schema]?.(value) ?? false;
 }
 
-export function countNotebookBlocks(nodes: readonly NotebookRichBlockNode[]): number {
-  return nodes.reduce((count, node) => {
-    if (node.type === 'semanticBlock' || node.type === 'section') {
-      return count + 1 + countNotebookBlocks(node.content);
-    }
-    if (node.type === 'bulletList' || node.type === 'orderedList') {
-      return count + 1 + node.content.reduce(
-        (itemCount, item) => itemCount + countNotebookBlocks(item.content),
-        0,
-      );
-    }
-    return count + 1;
-  }, 0);
-}
-
 export function collectNotebookAssetIds(nodes: readonly NotebookRichBlockNode[]): string[] {
   const assetIds = new Set<string>();
   const pending = [...nodes];

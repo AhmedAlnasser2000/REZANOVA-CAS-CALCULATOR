@@ -133,7 +133,7 @@ export const settingsSchema = z.object({
   languageCode: languageCodeSchema.default(DEFAULT_LANGUAGE_CODE),
   outputStyle: outputStyleSchema,
   mathNotationDisplay: mathNotationDisplaySchema.default('rendered'),
-  historyPageNotationMode: mathNotationDisplaySchema.default('latex'),
+  historyPageNotationMode: mathNotationDisplaySchema.default('rendered'),
   historyEnabled: z.boolean(),
   calculatorMemoryEnabled: z.boolean().default(true),
   calculatorMemoryAutosaveMode: calculatorMemoryAutosaveModeSchema.default('settled'),

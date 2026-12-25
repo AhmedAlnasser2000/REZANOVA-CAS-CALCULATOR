@@ -57,13 +57,13 @@ async function equationStates(page: Page, at: string) {
   await setMathFieldLatex(page, 'x^2=4', 'new-equation-row-1');
   await workspace.getByText('+ Declaration ▾').click();
   await take(page, 'equation', `${at} equation declaration menu`);
-  await workspace.getByRole('menuitem', { name: 'param' }).click();
+  await page.getByRole('menuitem', { name: 'param' }).click();
   await setMathFieldLatex(page, 'k', 'new-equation-row-3');
   await expect(workspace.getByTestId('new-equation-problems')).toContainText('declared but not used');
   await take(page, 'equation', `${at} equation problems and names`);
   await workspace.getByText('Example ▾').click();
   await take(page, 'equation', `${at} equation examples menu`);
-  await workspace.getByRole('menuitem', { name: 'Quadratic' }).click();
+  await page.getByRole('menuitem', { name: 'Quadratic' }).click();
   await workspace.getByRole('button', { name: 'Solve', exact: true }).click();
   await expect(workspace.getByTestId('new-equation-answer')).toHaveAttribute('data-checked', 'yes', { timeout: 60_000 });
   await take(page, 'equation', `${at} equation solved`);
@@ -159,6 +159,8 @@ async function guideStates(page: Page, at: string) {
   await page.getByTestId('guide-route-search').click();
   await page.locator('.guide-search-input').fill('root');
   await take(page, 'guide', `${at} guide search`);
+  await page.getByTestId('guide-route-symbols').click();
+  await take(page, 'guide', `${at} guide symbols`);
   const article = GUIDE_ARTICLES.find(a => a.examples.some(e => e.id === 'quadratic'))!;
   await openGuideArticle(page, 'Two ways to make a product zero', article.title);
   await take(page, 'guide', `${at} guide article`);

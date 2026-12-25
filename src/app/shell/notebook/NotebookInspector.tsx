@@ -27,11 +27,14 @@ import {
   updateSelectedNotebookMathTarget,
   type NotebookEditorSelection,
 } from './canvas';
+import { Dropdown } from '../../../components/Dropdown';
 import { NotebookStructuredBlockInspector } from './NotebookStructuredBlockInspector';
 import {
   canOpenNotebookToolTarget,
   NOTEBOOK_TOOL_TARGETS,
 } from './tool-targets';
+
+const TARGET_OPTIONS = NOTEBOOK_TOOL_TARGETS.map((item) => ({ value: item.id, label: item.live ? item.label : `${item.label} (authoring only)` }));
 
 function selectionLabel(selection: NotebookEditorSelection | null) {
   if (!selection) {
@@ -154,21 +157,13 @@ export function NotebookInspector({
           </div>
           <div className="notebook-inspector-section">
             <label htmlFor="notebook-workspace-target">Workspace</label>
-            <select
+            <Dropdown
               id="notebook-workspace-target"
+              aria-label="Workspace"
               value={target}
-              onChange={(event) => updateSelectedNotebookMathTarget(
-                editor,
-                event.target.value as NotebookWorkspaceTarget,
-                selection,
-              )}
-            >
-              {NOTEBOOK_TOOL_TARGETS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}{item.live ? '' : ' (authoring only)'}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => updateSelectedNotebookMathTarget(editor, next, selection)}
+              options={TARGET_OPTIONS}
+            />
           </div>
           <div className="notebook-inspector-section notebook-inspector-math-source">
             <span>Preserved source</span>

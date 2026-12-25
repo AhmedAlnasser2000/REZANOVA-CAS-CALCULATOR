@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Tips } from './Tips';
+
+const over = (element: Element, { pointerType = 'mouse', ...init }: { pointerType?: string; buttons?: number } = {}) => { const event = new MouseEvent('pointerover', { bubbles: true, ...init }); Object.assign(event, { pointerType }); fireEvent(element, event); };
+const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+describe('the app’s tips', () => {
+  beforeEach(() => { vi.useFakeTimers(); render(<><button title="Solve it">Solve</button><button title="Next one">Next</button><button aria-expanded="true" title="Is open">Menu</button><Tips /></>); });
+  afterEach(() => vi.useRealTimers());
+
+  it('shows a control’s tip once the mouse rests on it, and the browser shows none', () => {
+    const solve = screen.getByRole('button', { name: 'Solve' }); over(solve); wait(300); expect(screen.queryByRole('tooltip')).toBeNull(); wait(200);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Solve it'); expect(solve).not.toHaveAttribute('title');
+    fireEvent.pointerDown(solve); expect(screen.queryByRole('tooltip')).toBeNull(); expect(solve).toHaveAttribute('title', 'Solve it');
+  });
+
+  it('shows the next one at once, and follows a tip that changes', async () => {
+    const next = screen.getByRole('button', { name: 'Next' }); over(screen.getByRole('button', { name: 'Solve' })); wait(500); over(next); wait(0); expect(screen.getByRole('tooltip')).toHaveTextContent('Next one');
+    await act(async () => { next.title = 'Another'; await Promise.resolve(); }); expect(screen.getByRole('tooltip')).toHaveTextContent('Another'); expect(next).not.toHaveAttribute('title');
+    fireEvent.keyDown(next, { key: 'a' }); expect(next).toHaveAttribute('title', 'Another');
+  });
+
+  it('shows none for a finger, for a pressed button or for a control whose menu is open', () => {
+    over(screen.getByRole('button', { name: 'Solve' }), { pointerType: 'touch' }); wait(900); expect(screen.queryByRole('tooltip')).toBeNull();
+    over(screen.getByRole('button', { name: 'Solve' }), { buttons: 1 }); wait(900); expect(screen.queryByRole('tooltip')).toBeNull();
+    over(screen.getByRole('button', { name: 'Menu' })); wait(900); expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+});

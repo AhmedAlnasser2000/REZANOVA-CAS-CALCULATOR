@@ -4,6 +4,7 @@
   z-index: 60;
   box-sizing: border-box;
   max-width: calc(100vw - 16px);
+  margin: 0;
   border: 1px solid var(--border-menu);
   border-radius: 7px;
   background: var(--surface-menu);
@@ -35,7 +36,6 @@
   white-space: nowrap;
 }
 
-.anchored-menu button > svg { flex: none; color: var(--ink-muted); }
 .anchored-menu button > i { flex: none; width: 15px; }
 .anchored-menu hr { width: 100%; height: 1px; margin: 4px 0; border: 0; background: var(--border-2); }
 .anchored-menu-arrow { margin-inline-start: auto; }
@@ -61,8 +61,64 @@
 .anchored-question button:hover,
 .anchored-menu button:is(:hover, :focus-visible):not(:disabled) { background: var(--surface-menu-hover); }
 
+/* The dropdown (src/components/Dropdown.tsx): its button, and the list. Pages set only its width. */
+.dropdown.dropdown {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 7px 0 10px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
+  box-shadow: none;
+  color: var(--ink-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.dropdown.dropdown:is(:hover, [aria-expanded='true']) { background: var(--surface-quiet-hover); }
+.dropdown.dropdown:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.dropdown > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dropdown > svg { flex: none; color: var(--ink-secondary); }
+
+.dropdown-list { display: grid; align-content: start; padding: 4px; font-size: 0.9rem; font-weight: 400; }
+
+.dropdown-list > [role='option'] {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 14px 0 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dropdown-list > .is-at { background: var(--surface-menu-hover); }
+.dropdown-list svg { flex: none; color: var(--accent); }
+.anchored-menu button > svg { flex: none; color: var(--ink-muted); }
+.dropdown-list > [aria-selected='false'] svg { visibility: hidden; }
+
+/* A control's tip (src/components/Tips.tsx) and a tab's card. */
+.tip,
+.workspace-tab-card { pointer-events: none; }
+.tip { max-width: min(320px, calc(100vw - 16px)); padding: 5px 9px; border-radius: 5px; font-size: 0.84rem; line-height: 1.35; }
+
+.workspace-tab-card { display: grid; gap: 7px; min-width: 150px; max-width: 320px; padding: 10px 13px; font-size: 0.92rem; }
+.workspace-tab-card > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.workspace-tab-card small { color: var(--ink-secondary); font-size: 0.84rem; }
+
 /* A finger needs more room than a mouse. */
 @media (pointer: coarse) {
   .anchored-menu button { min-height: 48px; font-size: 1rem; }
   .anchored-question button { height: 44px; }
+  .dropdown.dropdown { min-height: 40px; }
+  .dropdown-list > [role='option'] { min-height: 48px; font-size: 1rem; }
 }

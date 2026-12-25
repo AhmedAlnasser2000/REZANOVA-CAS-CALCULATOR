@@ -7,6 +7,7 @@ import type { GraphAnalysisRequestV1, GraphSampleRequestV6 } from '../../lib/gra
 import { GraphAxisUnitsContext } from './axis-units-context';
 import { createGraphWorkspaceSessionState } from './graph-workspace-session';
 import { createGraphNoteItem, replaceGraphDocumentNote } from './graph-document';
+import { choose } from '../../test-utils/choose';
 import GraphWorkspacePage from './GraphWorkspacePage';
 import '../../styles/app/shell.css';
 import '../../styles/app/graphing.css';
@@ -658,11 +659,11 @@ describe('GraphWorkspacePage', () => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     runGraphSampleWithOoe.mockClear();
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Graph theme' }), { target: { value: 'paper' } });
+    choose(screen.getByRole('combobox', { name: 'Graph theme' }), 'paper');
     await new Promise((resolve) => setTimeout(resolve, 220));
     expect(runGraphSampleWithOoe).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Style graph item' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Curve width' }), { target: { value: 'strong' } });
+    choose(screen.getByRole('combobox', { name: 'Curve width' }), 'strong');
 
     expect(screen.getByTestId('graph-page')).toHaveAttribute('data-graph-theme', 'paper');
     await new Promise((resolve) => setTimeout(resolve, 220));

@@ -15,8 +15,8 @@ import {
   getGuideArticle,
   getGuideArticlesForDomain,
 } from './content';
-import { getActiveGuideSymbols } from './symbols';
-import { searchGuide, symbolMatches } from './search';
+import { guideSymbolGroups, type GuideSymbolRow } from './symbol-list';
+import { searchGuide } from './search';
 
 export type GuideListEntry =
   | {
@@ -33,12 +33,18 @@ export type GuideListEntry =
       description: string;
       route: GuideRoute;
       resultKind: GuideSearchResult['kind'];
+      /** Where a result stands: its subject, or that it is one, or that it is a symbol. */
+      place: string;
+    }
+  | {
+      id: string;
+      hotkey?: string;
+      title: string;
+      description: string;
+      route: GuideRoute;
+      symbol: GuideSymbolRow;
+      group: { id: string; title: string };
     };
-
-/** A symbol opens its article; a symbol without one keeps the lookup where it is. */
-function symbolRoute(articleIds: readonly string[], query: string): GuideRoute {
-  return articleIds[0] ? { screen: 'article', articleId: articleIds[0] } : { screen: 'symbolLookup', query };
-}
 
 export function getGuideRouteMeta(
   route: GuideRoute,
@@ -72,29 +78,19 @@ export function getGuideRouteMeta(
     }
     case 'symbolLookup':
       return {
-        title: 'Symbol Lookup',
-        breadcrumb: ['Guide', 'Symbol Lookup'],
-        description: 'Search active symbols, operators, keyboard pages and typed commands. A key inserts notation. Check the workspace article for evaluation support.',
+        title: 'Symbols',
+        breadcrumb: ['Guide', 'Symbols'],
+        description: 'What each symbol means, what to type for it, and where its key is.',
         focusTarget: 'search',
       };
     case 'search':
       return {
         title: 'Search',
         breadcrumb: ['Guide', 'Search'],
-        description: route.query.trim()
-          ? `Search results for "${route.query.trim()}".`
-          : 'Search domains, articles and symbols.',
+        description: 'Articles, symbols and messages of the app.',
         focusTarget: 'search',
       };
   }
-}
-
-export function clampGuideIndex(index: number, count: number) {
-  if (count <= 0) {
-    return 0;
-  }
-
-  return Math.min(Math.max(index, 0), count - 1);
 }
 
 function homeEntryToRoute(entry: GuideHomeEntry): GuideRoute {
@@ -129,15 +125,14 @@ export function getGuideListEntries(
           route: { screen: 'article', articleId: article.id } as GuideRoute,
         }));
     case 'symbolLookup':
-      return getActiveGuideSymbols(enabledCapabilities)
-        .filter(symbol => symbolMatches(symbol, route.query))
-        .map((symbol) => ({
-          id: symbol.id,
-          title: symbol.label,
-          description: `${symbol.meaning} ${symbol.latex} • ${symbol.keyboardPageId ?? 'no page'}`,
-          route: symbolRoute(symbol.articleIds, route.query),
-          resultKind: 'symbol' as const,
-        }));
+      return guideSymbolGroups(enabledCapabilities, route.query).flatMap(({ id, title, rows }) => rows.map((symbol) => ({
+        id: symbol.id,
+        title: symbol.keys.join(' '),
+        description: symbol.meaning,
+        route: symbol.route,
+        symbol,
+        group: { id, title },
+      })));
     case 'search':
       return searchGuide(route.query, enabledCapabilities).map((result) => ({
         id: `${result.kind}-${result.id}`,
@@ -145,6 +140,8 @@ export function getGuideListEntries(
         description: result.description,
         route: result.route,
         resultKind: result.kind,
+        place: result.kind === 'article' ? getActiveGuideDomains().find((domain) => domain.id === result.domainId)?.title ?? 'Article'
+          : result.kind === 'domain' ? 'Subject' : 'Symbol',
       }));
     case 'article':
       return [];

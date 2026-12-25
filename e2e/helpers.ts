@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 declare global {
@@ -45,6 +45,13 @@ export async function installClipboardCapture(page: Page) {
   });
 }
 
+/** Takes an entry of the app's own dropdown, as a person does: a press on the button, then one on the entry. */
+export async function choose(dropdown: Locator, value: string) {
+  await dropdown.click();
+  await dropdown.page().getByRole('listbox').locator(`[role="option"][data-value="${value}"]`).click();
+  await expect(dropdown).toHaveAttribute('value', value);
+}
+
 type WorkspaceName = 'Equation' | 'Graphing' | 'Integration' | 'Notebook' | 'Guide' | 'History' | 'Settings';
 const IN_APP_MENU: readonly string[] = ['Guide', 'History', 'Settings'];
 
@@ -66,7 +73,8 @@ export async function applySettingsOnSettingsPage(
   await settingsPage.getByTestId('settings-category-general').click();
   await settingsPage.getByTestId('settings-active-category')
     .getByRole('button', { name: settings.outputStyle.toUpperCase(), exact: true }).first().click();
-  await expect(settingsPage.getByTestId('settings-impact-output')).toContainText(settings.outputStyle.toUpperCase());
+  await expect(settingsPage.getByTestId('settings-preview-exact')).toHaveCount(settings.outputStyle === 'decimal' ? 0 : 1);
+  await expect(settingsPage.getByTestId('settings-preview-decimal')).toHaveCount(settings.outputStyle === 'exact' ? 0 : 1);
   await page.locator(`.workspace-tab[data-workspace-kind="${returnKind}"]`).first().getByRole('tab').click();
 }
 

@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 /** The room kept between an opened layer and the window's edge. */
 const EDGE = 8;
 
+type LayerAlign = 'start' | 'middle' | 'end';
 type Box = { left: number; right: number; top: number; bottom: number };
 type LayerPlace = { left: number; top: number; maxHeight: number; side: 'below' | 'above' };
 
@@ -16,7 +17,7 @@ type LayerPlace = { left: number; top: number; maxHeight: number; side: 'below' 
  * It never runs off the window; where the room is short it scrolls inside `maxHeight`.
  */
 export function placeAtButton({ align = 'start', button, gap, layer, view }: {
-  align?: 'start' | 'end';
+  align?: LayerAlign;
   button: Box;
   gap: number;
   layer: { width: number; height: number };
@@ -26,7 +27,7 @@ export function placeAtButton({ align = 'start', button, gap, layer, view }: {
   const above = button.top - gap - EDGE;
   const side = below >= layer.height || below >= above ? 'below' : 'above';
   const maxHeight = Math.max(80, side === 'below' ? below : above);
-  const wanted = align === 'end' ? button.right - layer.width : button.left;
+  const wanted = align === 'end' ? button.right - layer.width : align === 'middle' ? (button.left + button.right - layer.width) / 2 : button.left;
   return {
     side,
     maxHeight,
@@ -35,12 +36,18 @@ export function placeAtButton({ align = 'start', button, gap, layer, view }: {
   };
 }
 
+/** Puts an element in the browser's top layer: nothing can cut it off or be drawn over it. A test page has no such layer. */
+export function raiseLayer(element: HTMLElement | null) {
+  if (!element || typeof element.showPopover !== 'function') return;
+  element.popover = 'manual'; if (!element.matches(':popover-open')) element.showPopover();
+}
+
 /**
  * Keeps an open layer at its button while the window, the page or either of the two changes. The layer is drawn hidden
  * until it has its place, so it never flashes elsewhere.
  */
 export function useAnchoredLayer({ align, findButton, gap = 4, layerRef, onPlace }: {
-  align?: 'start' | 'end';
+  align?: LayerAlign;
   findButton: () => HTMLElement | null;
   gap?: number;
   layerRef: RefObject<HTMLElement | null>;

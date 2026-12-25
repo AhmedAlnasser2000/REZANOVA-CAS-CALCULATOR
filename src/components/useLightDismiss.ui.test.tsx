@@ -4,6 +4,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { Dropdown } from './Dropdown';
 import { useLightDismiss } from './useLightDismiss';
 
 function Menu({ name }: { name: string }) {
@@ -27,7 +28,22 @@ function Harness({ onGraphPress }: { onGraphPress: () => void }) {
   </>;
 }
 
+/** A panel that holds a dropdown of the app. */
+function PanelWithList() {
+  const [open, setOpen] = useState(true); const trigger = useRef<HTMLButtonElement>(null); const panel = useRef<HTMLDivElement>(null); const [triggers] = useState(() => [trigger]);
+  useLightDismiss({ open, onClose: () => setOpen(false), layerRef: panel, triggerRefs: triggers });
+  return <><button ref={trigger} type="button">Panel</button>{open ? <div aria-label="Panel" ref={panel} role="dialog"><Dropdown aria-label="Size" onChange={() => {}} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} value="a" /></div> : null}</>;
+}
+
 describe('useLightDismiss (GRAPHING-UI1)', () => {
+  it('leaves a panel open while its own list opens and closes, and Escape closes one at a time', () => {
+    render(<PanelWithList />); const list = screen.getByRole('combobox', { name: 'Size' }); fireEvent.click(list);
+    expect(screen.getByRole('listbox')).toBeInTheDocument(); expect(screen.getByRole('dialog', { name: 'Panel' })).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole('option', { name: 'B' })); fireEvent.click(screen.getByRole('option', { name: 'B' })); expect(screen.queryByRole('listbox')).toBeNull(); expect(screen.getByRole('dialog', { name: 'Panel' })).toBeInTheDocument();
+    fireEvent.click(list); fireEvent.keyDown(list, { key: 'Escape' }); expect(screen.queryByRole('listbox')).toBeNull(); expect(screen.getByRole('dialog', { name: 'Panel' })).toBeInTheDocument();
+    fireEvent.keyDown(list, { key: 'Escape' }); expect(screen.queryByRole('dialog', { name: 'Panel' })).toBeNull();
+  });
+
   it('closes on an outside press but not on a press inside the menu or its trigger', () => {
     render(<Harness onGraphPress={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'First' }));

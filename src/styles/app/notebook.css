@@ -25,13 +25,12 @@
   display: grid;
   grid-template-columns:
     var(--notebook-outline-width, 320px)
-    14px
+    1px
     minmax(460px, 1fr)
-    14px
+    1px
     var(--notebook-inspector-width, 300px);
   grid-template-areas: 'outline outline-resizer canvas inspector-resizer inspector';
   gap: 0;
-  padding: 14px;
 }
 
 @media (min-width: 1161px) {
@@ -42,7 +41,7 @@
   .notebook-page-workbench.is-outline-collapsed {
     grid-template-columns:
       minmax(460px, 1fr)
-      14px
+      1px
       var(--notebook-inspector-width, 300px);
     grid-template-areas: 'canvas inspector-resizer inspector';
   }
@@ -50,7 +49,7 @@
   .notebook-page-workbench.is-inspector-collapsed {
     grid-template-columns:
       var(--notebook-outline-width, 320px)
-      14px
+      1px
       minmax(460px, 1fr);
     grid-template-areas: 'outline outline-resizer canvas';
   }
@@ -66,24 +65,19 @@
 .notebook-inspector {
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--notebook-border);
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.014)),
-    var(--notebook-panel);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  background: var(--surface-flat);
 }
 
 .notebook-outline,
 .notebook-inspector {
   gap: 14px;
-  padding: 16px;
+  padding: 14px;
 }
 
 .notebook-outline {
   grid-area: outline;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .notebook-inspector {
@@ -126,18 +120,22 @@
   position: relative;
 }
 
+/* The line between two panes. It is one pixel wide; the part that takes the mouse reaches 6px to each side. */
 .notebook-pane-resizer {
   position: relative;
-  z-index: 3;
+  z-index: 9;
   display: grid;
   place-items: center;
-  min-width: 14px;
+  width: 13px;
+  margin-inline: -6px;
   border: 0;
   padding: 0;
   background: transparent;
   cursor: col-resize;
   touch-action: none;
 }
+
+.notebook-pane-resizer::before { content: ''; position: absolute; inset-block: 0; width: 1px; background: var(--line); }
 
 .notebook-pane-resizer--outline { grid-area: outline-resizer; }
 .notebook-pane-resizer--inspector { grid-area: inspector-resizer; }
@@ -151,11 +149,10 @@
   width: 30px;
   height: 58px;
   border: 1px solid var(--notebook-border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-quiet);
   padding: 0;
-  background: var(--notebook-panel-strong);
+  background: var(--surface-flat);
   color: var(--page-muted);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.26);
   transform: translateY(-50%);
 }
 
@@ -172,7 +169,8 @@
   width: 2px;
   height: 54px;
   border-radius: 999px;
-  background: rgba(184, 212, 156, 0.16);
+  position: relative;
+  background: transparent;
   transition: height 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
 
@@ -187,12 +185,6 @@
   outline: none;
 }
 
-.notebook-title {
-  display: grid;
-  gap: 7px;
-}
-
-.notebook-title-row,
 .notebook-canvas-heading-row,
 .notebook-inspector-heading {
   display: flex;
@@ -201,53 +193,30 @@
   gap: 10px;
 }
 
-.notebook-title span,
-.notebook-canvas-header > span,
 .notebook-block-header small,
 .notebook-inspector-heading span,
 .notebook-inspector-section > span,
 .notebook-inspector-section label {
-  color: var(--page-accent);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.76rem;
-  font-weight: 800;
-  text-transform: uppercase;
+  color: var(--ink-hint);
+  font-size: 0.84rem;
 }
 
-.notebook-title h1,
-.notebook-canvas-header h2 {
-  margin: 0;
-  color: var(--page-ink);
-  font-size: 1.68rem;
-  line-height: 1.05;
-}
-
-.notebook-title p,
-.notebook-canvas-meta,
 .notebook-inspector-heading strong {
   margin: 0;
   color: var(--page-muted);
   line-height: 1.42;
 }
 
-.notebook-outline-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-top: 1px solid var(--notebook-border);
-  padding-top: 12px;
-  color: var(--page-muted);
-}
+.notebook-rail-head { display: flex; gap: 8px; align-items: center; }
 
 .notebook-rail-switch {
   display: grid;
+  flex: 1;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  border: 1px solid var(--notebook-border);
+  gap: 2px;
   border-radius: 8px;
-  padding: 4px;
-  background: rgba(2, 11, 12, 0.38);
+  padding: 3px;
+  background: var(--surface-quiet);
 }
 
 .notebook-rail-switch button {
@@ -256,18 +225,18 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid transparent;
+  min-height: 26px;
+  border: 0;
   border-radius: 6px;
-  padding: 7px 8px;
-  background: transparent;
+  padding: 3px 12px;
+  background: none;
   color: var(--page-muted);
   cursor: pointer;
-  font-weight: 800;
+  font-size: 0.9rem;
 }
 
 .notebook-rail-switch button.is-active {
-  border-color: var(--notebook-border-strong);
-  background: rgba(184, 212, 156, 0.16);
+  background: var(--surface-segment-on);
   color: var(--page-ink);
 }
 
@@ -278,8 +247,9 @@
 }
 
 .notebook-rail-main {
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   /* A short window (or a large UI scale) leaves less room than the heading, search and path need: the rail
      scrolls instead of running underneath the Text / Math / Evidence footer (GRAPHING-UI1). */
   overflow-y: auto;
@@ -291,35 +261,15 @@
   gap: 12px;
 }
 
-.notebook-outline-heading span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--page-ink);
-  font-weight: 800;
-}
-
-.notebook-outline-heading > button {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-left: auto;
-  border: 1px solid var(--notebook-border);
-  border-radius: 6px;
-  padding: 0;
-  background: rgba(255, 255, 255, 0.035);
-  color: var(--page-muted);
-}
-
 .notebook-outline-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--notebook-border);
-  border-radius: 6px;
-  padding: 0 9px;
-  background: rgba(2, 11, 12, 0.48);
+  flex: none;
+  min-height: 34px;
+  border-radius: var(--radius-quiet);
+  padding: 0 10px;
+  background: var(--surface-quiet);
   color: var(--page-subtle);
 }
 
@@ -338,10 +288,10 @@
   align-items: center;
   gap: 2px;
   overflow: hidden;
-  border-bottom: 1px solid var(--notebook-border);
-  padding: 0 2px 9px;
-  color: var(--page-subtle);
-  font: 0.7rem 'IBM Plex Mono', monospace;
+  flex: none;
+  padding: 0 2px;
+  color: var(--ink-hint);
+  font-size: 0.8rem;
 }
 
 .notebook-outline-breadcrumbs > span {
@@ -358,18 +308,21 @@
 }
 
 .notebook-outline-breadcrumbs > span:last-child > span {
-  color: var(--page-accent);
+  color: var(--page-ink);
 }
 
 .notebook-outline-list {
   min-height: 0;
   display: grid;
+  flex: 1;
   align-content: start;
-  gap: 5px;
+  gap: 1px;
   padding-right: 4px;
   overflow: auto;
   scrollbar-gutter: stable;
 }
+
+.notebook-object-count { margin: 0; color: var(--ink-hint); font-size: 0.88rem; }
 
 .notebook-object-layer-actions {
   display: grid;
@@ -383,13 +336,12 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid var(--notebook-border);
-  border-radius: 7px;
-  padding: 7px 8px;
-  background: rgba(255, 255, 255, 0.035);
+  border: 0;
+  border-radius: var(--radius-quiet);
+  padding: 6px 8px;
+  background: var(--surface-quiet);
   color: var(--page-ink);
   cursor: pointer;
-  font-weight: 800;
 }
 
 .notebook-object-layer-actions button:disabled {
@@ -413,10 +365,10 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
-  border: 1px solid var(--notebook-border);
-  border-radius: 8px;
-  padding: 9px 10px;
-  background: rgba(255, 255, 255, 0.035);
+  border: 0;
+  border-radius: var(--radius-quiet);
+  padding: 7px 8px;
+  background: none;
   color: var(--page-ink);
   cursor: pointer;
   text-align: left;
@@ -424,15 +376,10 @@
 
 .notebook-object-layer-list button:hover,
 .notebook-object-layer-actions button:not(:disabled):hover {
-  border-color: var(--notebook-border-strong);
-  background: rgba(184, 212, 156, 0.12);
+  background: var(--surface-quiet-hover);
 }
 
-.notebook-object-layer-list button.is-active {
-  border-color: var(--notebook-border-strong);
-  background: rgba(184, 212, 156, 0.18);
-  box-shadow: inset 3px 0 0 var(--notebook-accent);
-}
+.notebook-object-layer-list button.is-active { background: var(--surface-quiet-on); }
 
 .notebook-object-layer-list span {
   min-width: 0;
@@ -440,13 +387,7 @@
   gap: 2px;
 }
 
-.notebook-object-layer-list small {
-  color: var(--page-accent);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.62rem;
-  font-weight: 800;
-  text-transform: uppercase;
-}
+.notebook-object-layer-list small { color: var(--ink-hint); font-size: 0.78rem; }
 
 .notebook-object-layer-list strong {
   overflow: hidden;
@@ -454,10 +395,7 @@
   white-space: nowrap;
 }
 
-.notebook-object-layer-list em {
-  color: var(--page-subtle);
-  font: normal 0.68rem 'IBM Plex Mono', monospace;
-}
+.notebook-object-layer-list em { color: var(--ink-hint); font-size: 0.78rem; font-style: normal; }
 
 .notebook-outline-entry {
   --outline-offset: calc(min(var(--notebook-outline-depth), 4) * 16px);
@@ -466,33 +404,14 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px;
-  min-height: 46px;
+  min-height: 40px;
   margin-left: var(--outline-offset);
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.022);
+  border-radius: var(--radius-quiet);
 }
 
-.notebook-outline-entry::before {
-  content: '';
-  position: absolute;
-  top: -7px;
-  bottom: -7px;
-  left: -9px;
-  width: 1px;
-  background: rgba(184, 212, 156, 0.18);
-}
+.notebook-outline-entry:hover { background: var(--surface-quiet); }
 
-.notebook-outline-entry.is-section {
-  border-color: rgba(184, 212, 156, 0.19);
-  background: rgba(184, 212, 156, 0.055);
-}
-
-.notebook-outline-entry.is-active {
-  border-color: var(--notebook-border-strong);
-  background: rgba(184, 212, 156, 0.18);
-  box-shadow: inset 3px 0 0 var(--notebook-accent);
-}
+.notebook-outline-entry.is-active { background: var(--surface-quiet-on); }
 
 .notebook-outline-drag,
 .notebook-outline-entry-actions > button {
@@ -520,9 +439,9 @@
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto !important;
   gap: 6px !important;
-  min-height: 44px !important;
+  min-height: 38px !important;
   border: 0 !important;
-  padding: 6px 4px !important;
+  padding: 4px !important;
   background: transparent !important;
   text-align: left;
 }
@@ -537,10 +456,7 @@
   color: var(--page-ink);
 }
 
-.notebook-outline-count {
-  color: var(--page-accent);
-  font-family: 'IBM Plex Mono', monospace;
-}
+.notebook-outline-count { color: var(--ink-hint); }
 
 .notebook-outline-entry-actions {
   position: relative;
@@ -562,11 +478,11 @@
   width: 240px;
   display: grid;
   gap: 3px;
-  border: 1px solid var(--notebook-border-strong);
+  border: 1px solid var(--border-menu);
   border-radius: 7px;
   padding: 6px;
-  background: #102021;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-menu);
 }
 
 .notebook-outline-menu button {
@@ -591,64 +507,34 @@
 
 .notebook-outline-menu button.is-danger { color: #f0aaa0; }
 
-.notebook-outline-list button,
-.notebook-add-actions button,
 .notebook-inspector-actions button,
 .notebook-math-candidate button,
 .notebook-accepted-spans button,
 .notebook-math-editor-row button {
   min-width: 0;
-  border: 1px solid var(--notebook-border);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
   color: var(--page-ink);
   cursor: pointer;
-  font-weight: 800;
 }
 
-.notebook-outline-list button {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 9px;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 10px;
-  text-align: left;
-}
-
-.notebook-outline-list button.is-heading {
-  margin-top: 5px;
-  border-color: rgba(184, 212, 156, 0.24);
-  background: rgba(184, 212, 156, 0.075);
-}
-
-.notebook-outline-list button.is-semantic {
-  position: relative;
-  margin-left: 13px;
-  border-color: transparent;
-  border-left-color: rgba(214, 225, 205, 0.15);
-  background: rgba(255, 255, 255, 0.022);
-}
-
-.notebook-outline-list button.is-semantic::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  left: -9px;
-  width: 1px;
-  background: rgba(184, 212, 156, 0.2);
-}
-
-.notebook-outline-list button[draggable='true'] {
-  cursor: grab;
+.notebook-outline-entry-copy button {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 2px 0;
+  background: none;
+  color: var(--page-ink);
+  cursor: pointer;
+  text-align: start;
 }
 
 .notebook-outline-empty {
-  border: 1px dashed var(--notebook-border);
-  border-radius: 7px;
-  padding: 14px;
-  color: var(--page-subtle);
+  padding: 6px 2px;
+  color: var(--ink-hint);
+  font-size: 0.9rem;
   line-height: 1.45;
 }
 
@@ -659,11 +545,8 @@
 }
 
 .notebook-outline-entry-copy small {
-  color: var(--page-accent);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.63rem;
-  font-weight: 800;
-  text-transform: uppercase;
+  color: var(--ink-hint);
+  font-size: 0.78rem;
 }
 
 .notebook-outline-entry-copy strong {
@@ -673,34 +556,40 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   color: var(--page-ink);
+  font-weight: 500;
   line-height: 1.18;
 }
 
-.notebook-outline-list button:hover,
-.notebook-add-actions button:hover,
 .notebook-inspector-actions button:hover,
 .notebook-math-candidate button:hover,
 .notebook-accepted-spans button:hover,
 .notebook-math-editor-row button:not(:disabled):hover {
-  border-color: var(--notebook-border-strong);
-  background: rgba(184, 212, 156, 0.12);
-}
-
-.notebook-outline-list button.is-active {
-  border-color: var(--notebook-border-strong);
-  background: linear-gradient(180deg, rgba(184, 212, 156, 0.23), rgba(65, 87, 57, 0.42));
-  box-shadow:
-    inset 4px 0 0 var(--notebook-accent),
-    0 10px 24px rgba(0, 0, 0, 0.18);
+  background: var(--surface-quiet-hover);
 }
 
 .notebook-add-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 2px;
 }
 
-.notebook-add-actions button,
+.notebook-add-actions button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  padding: 0 6px;
+  background: none;
+  color: var(--ink-action);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.notebook-add-actions button:hover { background: var(--surface-quiet); }
+
 .notebook-inspector-actions button,
 .notebook-math-candidate button,
 .notebook-accepted-spans button,
@@ -712,60 +601,36 @@
   padding: 9px 11px;
 }
 
-.notebook-brand {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding-top: 12px;
-  border-top: 1px solid var(--notebook-border);
-  color: var(--page-accent);
-}
-
-.notebook-brand div {
-  display: grid;
-  gap: 2px;
-}
-
-.notebook-brand span {
-  color: var(--page-muted);
-  font-size: 0.75rem;
-}
-
 .notebook-canvas {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
 }
 
+/* The document's title, and its messages under it. */
 .notebook-canvas-header {
-  display: grid;
-  gap: 8px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--notebook-border);
-  background:
-    linear-gradient(180deg, rgba(184, 212, 156, 0.08), rgba(255, 255, 255, 0.015)),
-    rgba(255, 255, 255, 0.02);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 20px 4px;
 }
 
 .notebook-canvas-header > input {
-  width: 100%;
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 28px;
   border: 0;
   padding: 0;
   background: transparent;
   color: var(--page-ink);
   font: inherit;
-  font-size: 1.72rem;
-  font-weight: 900;
-  line-height: 1.05;
+  font-size: 1.2rem;
+  font-weight: 600;
 }
 
-.notebook-canvas-heading-row > span {
-  color: var(--page-accent);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.76rem;
-  font-weight: 800;
-  text-transform: uppercase;
-}
+.notebook-canvas-header > .notebook-canvas-heading-row { order: 1; }
+.notebook-canvas-header > :not(input, .notebook-canvas-heading-row) { flex-basis: 100%; order: 2; }
 
 .notebook-drawer-toggles {
   display: none;
@@ -778,13 +643,14 @@
 .notebook-inspector-pin {
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--notebook-border);
-  border-radius: 6px;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-quiet);
   padding: 0;
-  background: rgba(255, 255, 255, 0.035);
-  color: var(--page-muted);
+  background: none;
+  color: var(--ink-hint);
 }
 
 .notebook-drawer-toggles button[aria-pressed='true'],
@@ -792,8 +658,7 @@
 .notebook-drawer-close:hover,
 .notebook-inspector-pin:hover,
 .notebook-inspector-pin[aria-pressed='true'] {
-  border-color: var(--notebook-border-strong);
-  background: var(--notebook-accent-soft);
+  background: var(--surface-quiet-on);
   color: var(--page-ink);
 }
 
@@ -804,19 +669,6 @@
 .notebook-canvas-header > input:focus-visible {
   outline: 1px solid var(--notebook-border-strong);
   outline-offset: 5px;
-}
-
-.notebook-canvas-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.notebook-canvas-meta span {
-  border: 1px solid var(--notebook-border);
-  border-radius: 999px;
-  padding: 5px 9px;
-  background: rgba(255, 255, 255, 0.035);
 }
 
 .notebook-large-document-notice {
@@ -1042,10 +894,10 @@
   gap: 5px;
 }
 
-.notebook-inspector-heading-actions {
-  display: inline-flex;
+.notebook-inspector-heading > .notebook-inspector-heading-actions {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
 }
 
 .notebook-inspector-heading strong {
@@ -1065,35 +917,31 @@
 .notebook-inspector-segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  overflow: hidden;
-  border: 1px solid var(--notebook-border);
-  border-radius: 7px;
+  gap: 2px;
+  border-radius: 8px;
+  padding: 3px;
+  background: var(--surface-quiet);
 }
 
 .notebook-inspector-segmented button {
-  min-height: 36px;
+  min-height: 28px;
   border: 0;
-  border-right: 1px solid var(--notebook-border);
-  border-radius: 0;
-  background: rgba(255, 255, 255, 0.035);
+  border-radius: 6px;
+  background: none;
   color: var(--page-muted);
-}
-
-.notebook-inspector-segmented button:last-child {
-  border-right: 0;
+  font-size: 0.88rem;
 }
 
 .notebook-inspector-segmented button.is-active {
-  background: rgba(184, 212, 156, 0.2);
+  background: var(--surface-segment-on);
   color: var(--page-ink);
 }
 
 .notebook-inspector-math-source code {
   overflow-wrap: anywhere;
-  border: 1px solid var(--notebook-border);
-  border-radius: 7px;
+  border-radius: var(--radius-quiet);
   padding: 9px;
-  background: rgba(2, 11, 12, 0.5);
+  background: var(--surface-quiet);
   color: var(--page-ink);
 }
 
@@ -1102,8 +950,14 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 38px;
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
+  color: var(--page-ink);
 }
+
+.notebook-inspector-math-source button:disabled { opacity: 0.38; }
 
 .notebook-inspector-section {
   border-top: 1px solid var(--notebook-border);
@@ -1119,22 +973,6 @@
 .notebook-inspector-actions button:disabled {
   opacity: 0.38;
   cursor: not-allowed;
-}
-
-.notebook-inspector-section select {
-  width: 100%;
-  border: 1px solid var(--notebook-border);
-  border-radius: 8px;
-  padding: 10px;
-  background: #0b1718;
-  color: #f2f6ec;
-  color-scheme: dark;
-  font-weight: 800;
-}
-
-.notebook-inspector-section select option {
-  background: #0b1718;
-  color: #f2f6ec;
 }
 
 .notebook-semantic-controls {
@@ -1155,18 +993,17 @@
 
 .notebook-semantic-fields label > span,
 .notebook-semantic-collapse-setting > span {
-  color: var(--page-subtle);
-  font-size: 0.76rem;
-  font-weight: 800;
+  color: var(--ink-hint);
+  font-size: 0.84rem;
 }
 
 .notebook-semantic-fields input {
   min-width: 0;
   width: 100%;
-  border: 1px solid var(--notebook-border);
-  border-radius: 7px;
-  padding: 9px;
-  background: #0b1718;
+  border: 1px solid transparent;
+  border-radius: var(--radius-quiet);
+  padding: 7px 9px;
+  background: var(--surface-quiet);
   color: var(--page-ink);
   font: inherit;
 }
@@ -1177,18 +1014,17 @@
 }
 
 .notebook-structured-title-field > span {
-  color: var(--page-subtle);
-  font-size: 0.76rem;
-  font-weight: 800;
+  color: var(--ink-hint);
+  font-size: 0.84rem;
 }
 
 .notebook-structured-title-field input {
   min-width: 0;
   width: 100%;
-  border: 1px solid var(--notebook-border);
-  border-radius: 7px;
-  padding: 9px;
-  background: #0b1718;
+  border: 1px solid transparent;
+  border-radius: var(--radius-quiet);
+  padding: 7px 9px;
+  background: var(--surface-quiet);
   color: var(--page-ink);
   font: inherit;
 }
@@ -1207,18 +1043,19 @@
 
 .notebook-accent-options button {
   min-width: 0;
-  min-height: 38px;
+  min-height: 32px;
   display: flex;
   align-items: center;
   gap: 7px;
-  border: 1px solid var(--notebook-border);
-  border-radius: 7px;
-  padding: 6px 8px;
-  background: rgba(255, 255, 255, 0.025);
+  border: 0;
+  border-radius: var(--radius-quiet);
+  padding: 4px 8px;
+  background: none;
   color: var(--page-muted);
-  font-size: 0.74rem;
-  font-weight: 800;
+  font-size: 0.88rem;
 }
+
+.notebook-accent-options button:hover { background: var(--surface-quiet); }
 
 .notebook-accent-options button.is-automatic {
   grid-column: 1 / -1;
@@ -1235,10 +1072,8 @@
 }
 
 .notebook-accent-options button.is-selected {
-  border-color: var(--notebook-border-strong);
-  background: rgba(184, 212, 156, 0.13);
+  background: var(--surface-quiet-on);
   color: var(--page-ink);
-  box-shadow: inset 0 0 0 1px rgba(184, 212, 156, 0.18);
 }
 
 .notebook-custom-accent {
@@ -1252,9 +1087,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--page-subtle);
-  font-size: 0.74rem;
-  font-weight: 800;
 }
 
 .notebook-custom-accent input[type='color'] {
@@ -1278,7 +1110,11 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  padding: 4px 8px;
+  background: var(--surface-quiet);
+  color: var(--page-ink);
 }
 
 .notebook-custom-accent button:disabled {
@@ -1294,8 +1130,7 @@
   font-size: 0.74rem;
 }
 
-.notebook-semantic-fields input:focus,
-.notebook-inspector-section select:focus {
+.notebook-semantic-fields input:focus {
   border-color: var(--notebook-border-strong);
   outline: 2px solid rgba(184, 212, 156, 0.14);
   outline-offset: 1px;
@@ -1379,10 +1214,9 @@
     grid-area: auto;
     position: absolute;
     z-index: 42;
-    top: 16px;
-    bottom: 16px;
+    top: 0;
+    bottom: 0;
     width: min(330px, calc(100% - 48px));
-    max-width: calc(100% - 32px);
     min-height: 0;
     box-sizing: border-box;
     opacity: 0;
@@ -1391,14 +1225,14 @@
   }
 
   .notebook-outline {
-    left: 16px;
-    transform: translateX(calc(-100% - 24px));
+    left: 0;
+    transform: translateX(-100%);
   }
 
   .notebook-inspector {
-    right: 16px;
+    right: 0;
     left: auto;
-    transform: translateX(calc(100% + 24px));
+    transform: translateX(100%);
   }
 
   .notebook-outline.is-drawer-open,
@@ -1437,26 +1271,6 @@
 }
 
 @media (max-width: 720px) {
-  .notebook-page-workbench {
-    padding: 10px;
-    gap: 10px;
-  }
-
-  .notebook-outline,
-  .notebook-inspector {
-    top: 10px;
-    bottom: 10px;
-    width: calc(100% - 20px);
-  }
-
-  .notebook-outline {
-    left: 10px;
-  }
-
-  .notebook-inspector {
-    right: 10px;
-  }
-
   .notebook-math-candidate,
   .notebook-math-editor-row {
     grid-template-columns: 1fr;
@@ -1472,50 +1286,7 @@
 }
 
 /*
- * Compact document header: the title and its word-count and save chips share one
- * row (the decorative "Math-aware document" label is dropped), so the header
- * takes about a third of its former height and the page gets the room.
- */
-.notebook-canvas-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  padding: 8px 16px;
-}
-
-.notebook-canvas-header > input {
-  flex: 1 1 220px;
-  order: 1;
-  width: auto;
-  min-width: 0;
-  font-size: 1.2rem;
-}
-
-.notebook-canvas-header > .notebook-canvas-meta {
-  order: 2;
-  gap: 6px;
-  font-size: 0.76rem;
-}
-
-.notebook-canvas-header > .notebook-canvas-meta span { padding: 2px 8px; }
-
-.notebook-canvas-header > .notebook-canvas-heading-row { order: 3; }
-
-.notebook-canvas-heading-tools > span:only-child { display: none; }
-
-.notebook-canvas-header > :not(input, .notebook-canvas-meta, .notebook-canvas-heading-row) {
-  flex-basis: 100%;
-  order: 4;
-}
-
-/*
  * Short windows (or a large UI scale): the outline list keeps room for a few
- * entries (the rail above it scrolls instead) and the outline's title block
- * drops its description line (GRAPHING-UI1).
+ * entries (the rail above it scrolls instead; GRAPHING-UI1).
  */
 .notebook-rail-main > .notebook-outline-list { min-height: min(180px, 40vh); }
-
-@media (max-height: 900px) {
-  .notebook-title p { display: none; }
-}

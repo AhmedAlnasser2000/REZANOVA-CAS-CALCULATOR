@@ -15,10 +15,6 @@
   --graph-line: rgba(205, 225, 215, 0.13);
   --graph-line-strong: rgba(205, 225, 215, 0.25);
   --graph-green: #62e690;
-  --graph-control: #142326;
-  --graph-control-focus: #17302b;
-  --graph-menu: #0c1b1d;
-  --graph-menu-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
   --graph-ink: #dce9e0;
   --graph-ink-soft: #c3d3cb;
   --graph-muted: #82998e;
@@ -112,10 +108,10 @@
   display: grid;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--graph-line-strong);
-  border-radius: 10px;
-  background: rgb(12, 27, 29);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--border-menu);
+  border-radius: 7px;
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-menu);
 }
 
 .graph-grid-panel-heading,
@@ -136,44 +132,21 @@
 }
 
 .graph-grid-panel-label {
-  color: #789087;
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ink-hint);
+  font-size: 0.84rem;
 }
 
-.graph-grid-kind {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-}
-
-.graph-grid-kind button,
-.graph-grid-unit button {
-  min-height: 34px;
-  border: 1px solid var(--graph-line);
-  border-radius: 7px;
-  background: #132225;
-  color: #bacbc1;
-}
-
-.graph-grid-kind button[aria-pressed='true'],
-.graph-grid-unit button[aria-pressed='true'] {
-  border-color: rgba(98, 230, 144, 0.45);
-  background: rgba(98, 230, 144, 0.13);
-  color: #e7f3e9;
-}
+.graph-grid-kind { align-self: start; justify-self: start; }
 
 .graph-grid-toggle {
   min-height: 30px;
-  color: #b5c6bc;
-  font-size: 0.78rem;
+  color: var(--ink-primary);
+  font-size: 0.9rem;
 }
 
 .graph-grid-toggle input { accent-color: var(--graph-green); }
 
-.graph-grid-unit { display: flex; gap: 5px; }
-.graph-grid-unit > button { min-width: 58px; min-height: 30px; }
+.graph-grid-unit { justify-self: start; }
 .graph-grid-unit :where(button:disabled) { opacity: 0.5; }
 
 .graph-polar-grid-suggestion {
@@ -211,36 +184,37 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid var(--graph-line-strong);
-  border-radius: 8px;
-  background: var(--graph-control);
-  color: #e9f2eb;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: none;
+  color: var(--ink-primary);
   cursor: pointer;
 }
 
 .graph-toolbar-button {
-  min-height: 38px;
-  padding: 0 14px;
+  min-height: 32px;
+  padding: 0 10px;
   font: inherit;
-  font-weight: 600;
 }
 
 .graph-toolbar-button--icon {
-  width: 40px;
+  width: 34px;
   padding: 0;
 }
 
-.graph-toolbar-button:hover:not(:disabled),
-.graph-toolbar-button:focus-visible,
-.graph-icon-button:hover,
-.graph-icon-button:focus-visible {
-  border-color: rgba(98, 230, 144, 0.48);
-  background: #1a302b;
-}
+
+.graph-toolbar-button[aria-pressed='true'],
+.graph-toolbar-button[aria-expanded='true'] { background: var(--surface-quiet); }
 
 .graph-toolbar-button:disabled {
   opacity: 0.34;
   cursor: default;
+}
+.graph-toolbar-button:hover:not(:disabled),
+.graph-toolbar-button:focus-visible,
+.graph-icon-button:hover,
+.graph-icon-button:focus-visible {
+  background: var(--surface-quiet-hover);
 }
 
 .graph-toolbar-separator {
@@ -264,31 +238,38 @@
 
 .graph-dimension-switch,
 .graph-domain-switch,
-.graph-complex-toolbar > div {
+.graph-complex-toolbar > div,
+.graph-grid-kind,
+.graph-grid-unit {
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
-  border: 1px solid rgba(191, 208, 198, 0.16);
-  border-radius: 9px;
-  background: rgba(4, 13, 16, 0.55);
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--surface-quiet);
 }
 
 .graph-dimension-switch button,
 .graph-domain-switch button,
-.graph-complex-toolbar button {
-  min-height: 28px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  color: #9fb3a8;
-  background: transparent;
+.graph-complex-toolbar button,
+.graph-grid-kind button,
+.graph-grid-unit button {
+  min-height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink-hint);
+  background: none;
   cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
 }
 
 .graph-dimension-switch button:hover,
 .graph-domain-switch button:hover,
-.graph-complex-toolbar button:hover {
-  color: #eaf6ee;
+.graph-complex-toolbar button:hover,
+.graph-grid-kind button:hover,
+.graph-grid-unit button:hover {
+  color: var(--ink-primary);
 }
 
 .graph-dimension-switch > :disabled,
@@ -300,10 +281,11 @@
 
 .graph-dimension-switch button[aria-pressed='true'],
 .graph-domain-switch button[aria-pressed='true'],
-.graph-complex-toolbar button[aria-pressed='true'] {
-  border-color: rgba(89, 221, 136, 0.34);
-  color: #eaf6ee;
-  background: rgba(89, 221, 136, 0.13);
+.graph-complex-toolbar button[aria-pressed='true'],
+.graph-grid-kind button[aria-pressed='true'],
+.graph-grid-unit button[aria-pressed='true'] {
+  color: var(--ink-primary);
+  background: var(--surface-segment-on);
 }
 
 .graph-view-notice {
@@ -545,11 +527,6 @@
   gap: 8px;
   padding: 11px 10px;
   border-bottom: 1px solid var(--graph-line);
-  background: var(--graph-panel-raised);
-}
-
-.graph-expression-row.is-blank {
-  background: #0e1b1d;
 }
 
 .graph-expression-row.is-hidden {
@@ -636,6 +613,7 @@
   width: 34px;
   height: 34px;
   padding: 0;
+  color: var(--ink-hint);
 }
 
 .graph-expression-error {
@@ -751,9 +729,9 @@
   height: 30px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--graph-line-strong);
+  border: 0;
   border-radius: 50%;
-  background: var(--graph-control);
+  background: var(--surface-quiet);
   color: var(--graph-ink);
 }
 
@@ -768,16 +746,16 @@
   align-items: center;
   gap: 5px;
   padding: 0 9px;
-  border: 1px solid var(--graph-line-strong);
+  border: 0;
   border-radius: 15px;
-  background: var(--graph-control);
+  background: var(--surface-quiet);
   color: var(--graph-ink-soft);
   font: 0.68rem 'IBM Plex Mono', monospace;
   cursor: pointer;
 }
 
 .graph-slider-play-state:hover,
-.graph-slider-play-state[aria-expanded='true'] { border-color: var(--graph-accent); color: var(--graph-accent-ink); }
+.graph-slider-play-state[aria-expanded='true'] { background: var(--surface-quiet-hover); color: var(--graph-accent-ink); }
 
 .graph-slider-play-menu {
   position: fixed;
@@ -791,10 +769,10 @@
   display: grid;
   gap: 6px;
   padding: 6px;
-  border: 1px solid var(--graph-line-strong);
-  border-radius: 8px;
-  background: var(--graph-menu);
-  box-shadow: var(--graph-menu-shadow);
+  border: 1px solid var(--border-menu);
+  border-radius: 7px;
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-menu);
 }
 
 .graph-slider-play-modes { display: grid; gap: 2px; }
@@ -844,7 +822,7 @@
 .graph-slider-play-mode:hover,
 .graph-slider-play-mode:focus-visible,
 .graph-slider-play-speed:hover,
-.graph-slider-play-speed:focus-visible { background: var(--graph-control-focus); }
+.graph-slider-play-speed:focus-visible { background: var(--surface-menu-hover); }
 
 .graph-slider-play-speed[aria-checked='true'] {
   border-color: var(--graph-accent);
@@ -864,10 +842,10 @@
   width: 100%;
   min-width: 0;
   height: 28px;
-  padding: 0 5px;
-  border: 1px solid var(--graph-line);
+  padding: 0 7px;
+  border: 0;
   border-radius: 5px;
-  background: #071214;
+  background: var(--surface-quiet);
   color: var(--graph-ink);
   font: 0.68rem 'IBM Plex Mono', monospace;
 }
@@ -876,17 +854,16 @@
   display: grid;
   gap: 5px;
   padding: 8px;
-  border: 1px solid rgba(174, 104, 245, 0.25);
-  border-radius: 7px;
-  background: rgba(174, 104, 245, 0.06);
+  border-radius: var(--radius-quiet);
+  background: rgba(174, 104, 245, 0.08);
 }
 
 .graph-parameter-discovery strong { color: #cbb4e5; font-size: 0.7rem; }
 .graph-parameter-discovery button {
   min-height: 29px;
-  border: 1px solid var(--graph-line-strong);
+  border: 0;
   border-radius: 6px;
-  background: var(--graph-control);
+  background: var(--surface-quiet);
   color: var(--graph-ink);
   font: inherit;
 }
@@ -896,27 +873,23 @@
   gap: 9px;
   padding: 11px 14px;
   border-top: 1px solid var(--graph-line);
-  background: #0a1719;
-  color: var(--graph-muted);
-  font-size: 0.75rem;
+  color: var(--ink-hint);
+  font-size: 0.84rem;
   line-height: 1.45;
 }
 
 .graph-add-point-button {
   min-height: 34px;
-  border: 1px solid var(--graph-line-strong);
-  border-radius: 7px;
-  background: var(--graph-control);
-  color: var(--graph-ink);
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
+  color: var(--ink-action);
   font: inherit;
+  font-size: 0.94rem;
   cursor: pointer;
 }
 
-.graph-add-point-button:hover,
-.graph-add-point-button:focus-visible {
-  border-color: rgba(98, 230, 144, 0.48);
-  background: #1a302b;
-}
+.graph-add-point-button:hover { background: var(--surface-quiet-hover); }
 
 .graph-add-item {
   position: relative;
@@ -932,26 +905,29 @@
   overflow-y: auto;
   color: inherit;
   display: grid;
-  gap: 3px;
-  padding: 6px;
-  border: 1px solid var(--graph-line-strong);
-  border-radius: 8px;
-  background: var(--graph-menu);
-  box-shadow: var(--graph-menu-shadow);
+  gap: 0;
+  padding: 4px;
+  border: 1px solid var(--border-menu);
+  border-radius: 7px;
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-menu);
 }
 
 .graph-add-item-menu button {
-  min-height: 34px;
+  min-height: 30px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--graph-ink);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.9rem;
   text-align: left;
   cursor: pointer;
 }
 
 .graph-add-item-menu button:hover,
-.graph-add-item-menu button:focus-visible { background: var(--graph-control-focus); }
+.graph-add-item-menu button:focus-visible { background: var(--surface-menu-hover); }
 
 .graph-viewport-panel {
   position: relative;
@@ -1598,16 +1574,18 @@ body.is-graph-pane-resizing .graph-viewport-panel > :not(.graph-pane-resizer) { 
   display: grid;
   gap: 8px;
   padding: 10px;
-  border: 1px solid var(--graph-line-strong);
-  border-radius: 10px;
-  background: rgb(12, 27, 29);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--border-menu);
+  border-radius: 7px;
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-menu);
 }
 
 .graph-toolbar-more-menu > .graph-toolbar-button,
 .graph-toolbar-more-menu .graph-theme-controls { justify-content: flex-start; }
 
 .graph-toolbar-more-row { display: flex; gap: 8px; }
+
+.graph-toolbar-more-menu .graph-theme-controls > button { text-align: start; }
 
 .graph-toolbar-more-menu .graph-theme-controls { flex-direction: column; align-items: stretch; margin-left: 0; }
 

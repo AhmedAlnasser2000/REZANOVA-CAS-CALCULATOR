@@ -47,6 +47,8 @@ type ShellLanguageCatalog = {
     closeWithActiveJobs: string;
     activeWorkCloseMessage: string;
     runningMeta: string;
+    emptyTab: string;
+    moreFormulas: LanguageStringFactory<[count: number]>;
     closeTab: LanguageStringFactory<[title: string]>;
     openActionsFor: LanguageStringFactory<[title: string]>;
     closeTabPrompt: LanguageStringFactory<[title: string]>;
@@ -84,7 +86,6 @@ type ShellLanguageCatalog = {
 
 type SettingsLanguageCatalog = {
   title: string;
-  description: string;
   fields: {
     uiScale: string;
     /** Shown in a browser instead of the UI-scale steps. */
@@ -150,16 +151,10 @@ type SettingsLanguageCatalog = {
   help: {
     detailedFacts: string;
     language: string;
-    renderedHistoryMathWarning: string;
-    renderedHistoryMathConfirmation: string;
   };
   actions: {
     resetHistory: string;
     resetCalculatorMemory: string;
-    useRenderedMath: string;
-  };
-  confirmations: {
-    renderedHistoryMathTitle: string;
   };
 };
 

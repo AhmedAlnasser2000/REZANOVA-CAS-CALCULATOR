@@ -3,22 +3,6 @@
    smallest supported screens are 360 px wide (Android) and the iPhone X's 375 x 812. Page-specific rules sit in each
    page's own stylesheet under the same queries. */
 
-@media (max-width: 640px) {
-  /* Guide: less nested padding, and a card's title and its tag share the width by wrapping. */
-  .guide-page-workbench {
-    padding: 8px;
-  }
-
-  .guide-page-main {
-    padding: 12px;
-  }
-
-  .equation-panel-header {
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-}
-
 /* Touch screens. */
 @media (pointer: coarse) {
   /* A quick second tap on a control is a second tap, not a page zoom. */
@@ -33,15 +17,10 @@
   }
 
   /* Small switches and check boxes keep their look and get a finger-sized target around them. */
-  .settings-switch::after,
-  .history-page-ledger-title label::after {
+  .settings-switch::after {
     content: '';
     position: absolute;
     inset: -10px -6px;
-  }
-
-  .history-page-ledger-title label {
-    position: relative;
   }
 }
 
@@ -182,18 +161,5 @@
 
   .new-equation-page .ne-answer summary {
     padding-block: 10px;
-  }
-}
-
-@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
-  .guide-page-title span,
-  .guide-page-context-card span,
-  .guide-page-route-metadata span,
-  .history-page-search span,
-  .history-page-date-select span,
-  .history-page-filter-chips button strong,
-  .history-page-timeline button strong,
-  .settings-page-nav-items button small {
-    font-size: 0.75rem;
   }
 }

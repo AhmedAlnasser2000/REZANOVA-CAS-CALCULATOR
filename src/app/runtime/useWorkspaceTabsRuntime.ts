@@ -29,6 +29,7 @@ import {
   subscribeToWorkspaceTabJobChanges,
   summarizeWorkspaceTabJobs,
 } from './workspaceTabJobs';
+import { workspaceFormulas } from './workspace-formulas';
 import {
   resolveWorkspaceSurfaceDescriptor,
   type WorkspaceSurfaceKind,
@@ -105,6 +106,11 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
       workspaceInstances.activeInstanceId,
       workspaceInstances.workspaceInstances,
     ]);
+
+  const formulasOf = useCallback((instanceId: WorkspaceInstanceId) => {
+    const instance = workspaceInstances.workspaceInstances.find((candidate) => candidate.id === instanceId);
+    return instance ? workspaceFormulas(instance) : null;
+  }, [workspaceInstances.workspaceInstances]);
 
   const focusTab = useCallback((instanceId: WorkspaceInstanceId) => {
     workspaceInstances.focusInstance(instanceId);
@@ -226,6 +232,7 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
   }, [closeTab, focusTab, syncNotebookTitle, workspaceInstances.workspaceInstances]);
 
   return useMemo(() => ({
+    formulasOf,
     onCloseOtherTabs: closeOtherTabs,
     onCloseTab: closeTab,
     onCreateBlankTab: createTab,
@@ -237,6 +244,7 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
     onStopJobsInTab: stopTabJobs,
     tabs,
   }), [
+    formulasOf,
     closeOtherTabs,
     closeTab,
     createTab,

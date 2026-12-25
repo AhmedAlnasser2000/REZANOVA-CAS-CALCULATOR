@@ -19,7 +19,8 @@ type NotebookPaneResizerProps = {
 };
 
 const MIN_CANVAS_WIDTH = 460;
-const RESIZER_SPACE = 36;
+/** The two lines between the panes. */
+const RESIZER_SPACE = 2;
 
 function clampWidth(
   requested: number,

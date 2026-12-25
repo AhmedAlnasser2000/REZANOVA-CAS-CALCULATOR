@@ -55,7 +55,7 @@ test('Notebook ribbon separates Home, Insert, Layout, and File without disturbin
   const ribbonTabs = page.getByRole('tablist', { name: 'Notebook ribbon tabs' });
   const toolbar = page.getByLabel('Notebook formatting toolbar');
   await expect(page.locator('.app-page--notebook > .app-page-shell-header')).toHaveCount(0);
-  await expect(page.getByLabel('Notebook outline').getByRole('heading', {name:'Untitled Notebook', level:1})).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Notebook outline' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'File', exact: true })).toBeVisible();
   await expect(ribbonTabs.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   await expect(ribbonTabs.getByRole('tab', { name: 'Insert' })).toHaveAttribute('aria-selected', 'false');
@@ -78,7 +78,7 @@ test('Notebook ribbon separates Home, Insert, Layout, and File without disturbin
 
   await ribbonTabs.getByRole('tab', { name: 'Layout' }).click();
   await expect(toolbar.getByRole('region', { name: 'Page setup' })).toBeVisible();
-  await expect(toolbar.getByLabel('Paper size')).toHaveValue('a4');
+  await expect(toolbar.getByLabel('Paper size')).toHaveAttribute('value', 'a4');
   await expect(toolbar.getByRole('button', { name: 'Insert page break' })).toBeVisible();
   await ribbonTabs.getByRole('tab', { name: 'Insert' }).click();
 

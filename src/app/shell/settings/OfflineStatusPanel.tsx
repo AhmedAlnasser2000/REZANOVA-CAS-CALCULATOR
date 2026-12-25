@@ -46,14 +46,14 @@ export function OfflineStatusPanel() {
 
   if (desktop) {
     return (
-      <div className="settings-page-status-stack">
+      <div>
         <StatusRow icon={CheckCircle2} text={text.desktopOffline} testId="offline-status-ready" />
       </div>
     );
   }
   if (!supported) {
     return (
-      <div className="settings-page-status-stack">
+      <div>
         <StatusRow icon={CircleDashed} text={text.notSupported} testId="offline-status-ready" />
       </div>
     );
@@ -65,7 +65,7 @@ export function OfflineStatusPanel() {
         ? { icon: ShieldAlert, text: text.dataNotProtected }
         : { icon: ShieldQuestion, text: text.dataUnknown };
   return (
-    <div className="settings-page-status-stack">
+    <div>
       <StatusRow
         icon={offlineReady ? CheckCircle2 : CircleDashed}
         text={offlineReady ? text.readyOffline : text.notReadyOffline}

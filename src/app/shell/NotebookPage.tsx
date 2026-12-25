@@ -486,9 +486,6 @@ function NotebookPageContent({
           <main className="notebook-canvas" data-testid="notebook-canvas">
             <div className="notebook-canvas-header">
               <div className="notebook-canvas-heading-row">
-                <div className="notebook-canvas-heading-tools">
-                  <span>Math-aware document</span>
-                </div>
                 <div className="notebook-drawer-toggles">
                   <button
                     data-notebook-transient-trigger={outlineDrawer.id}
@@ -517,14 +514,6 @@ function NotebookPageContent({
                   updatedAt: new Date().toISOString(),
                 })}
               />
-              <div className="notebook-canvas-meta">
-                <span aria-live="polite">
-                  {documentAnalysis
-                    ? `${documentAnalysis.wordCount.toLocaleString()} ${documentAnalysis.wordCount === 1 ? 'word' : 'words'}`
-                    : 'Counting words…'}
-                </span>
-                <span>{saveStatusLabel}</span>
-              </div>
               {librarySession.saveStatus === 'failed' ? (
                 <div className="notebook-save-failure" role="alert">
                   <div>

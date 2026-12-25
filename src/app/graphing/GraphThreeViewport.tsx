@@ -3,6 +3,7 @@
 
 import { House, Move } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { Dropdown } from '../../components/Dropdown';
 import {
   createGraphThreeRenderer,
   type GraphCameraStateV1,
@@ -27,6 +28,8 @@ import { ThreeViewController } from './three-controls/view-controller';
 import { cameraOfView, drawnCamera, project, viewOfCamera, type Vec, type View } from './three-controls/view-camera';
 import { ViewPad } from './three-controls/ViewPad';
 import { useGraphSurfaceGpu } from './useGraphSurfaceGpu';
+
+const HEIGHTS = ['1', '2', '5'].map((value) => ({ value, label: `${value}x` }));
 
 type Props = {
   document?: GraphDocumentV4 | null;
@@ -263,9 +266,7 @@ export function GraphThreeViewport({
     <div className="graph-three-side">
       <div aria-label="3D view controls" className="graph-three-controls" data-view-control="" role="toolbar">
         <button aria-pressed={!flat} onClick={() => controller.toggleLens()} title="Far things look smaller" type="button">Perspective</button>
-        <label>Height <select aria-label="Vertical exaggeration" onChange={(event) => changeHeight(Number(event.currentTarget.value))} value={stretch}>
-          <option value="1">1x</option><option value="2">2x</option><option value="5">5x</option>
-        </select></label>
+        <label>Height <Dropdown aria-label="Vertical exaggeration" onChange={(value) => changeHeight(Number(value))} options={HEIGHTS} value={String(stretch)} /></label>
         <button aria-pressed={wireframe} onClick={() => onViewChange({ wireframe: !wireframe })} type="button">Wireframe</button>
         {touch ? null : <button aria-pressed={walking} onClick={() => { controller.setWalking(!walking); focus(); }} title="Move through the graph with the keyboard" type="button">Walk</button>}
       </div>

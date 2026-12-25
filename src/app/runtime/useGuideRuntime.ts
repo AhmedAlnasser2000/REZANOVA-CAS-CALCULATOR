@@ -6,7 +6,6 @@ import { readGuideData, saveGuideData, type ReadingPosition, type ReadingVisit }
 import { getSelectedGuideExample } from '../../lib/guide/examples';
 import { getGuideArticle } from '../../lib/guide/content';
 import {
-  clampGuideIndex,
   getGuideListEntries,
   getGuideRouteMeta,
 } from '../../lib/guide/navigation';
@@ -106,9 +105,6 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
               : guideRoute.screen === 'article'
                 ? (guideSelection.article[guideRoute.articleId] ?? 0)
                 : 0;
-  const selectedGuideListEntry = guideListEntries.length > 0
-    ? guideListEntries[clampGuideIndex(currentGuideSelectionIndex, guideListEntries.length)]
-    : undefined;
   const guideArticle =
     guideRoute.screen === 'article'
       ? getGuideArticle(guideRoute.articleId)
@@ -123,11 +119,11 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
       : '';
 
   function openGuideRoute(route: GuideRoute) {
-    stack.current.push({ route: guideRoute, scroll: scroll.current, expanded: expanded.current });
+    stack.current.push({ ...visit, scroll: scroll.current, expanded: expanded.current });
     expanded.current = undefined;
     if (stack.current.length > 100) stack.current.shift();
     scroll.current = undefined;
-    setVisit({ route });
+    setVisit({ route, fromArticle: guideRoute.screen === 'article' });
   }
 
   function back() {
@@ -178,7 +174,7 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
   function setGuideQuery(query: string) {
     if (guideRoute.screen === 'search' || guideRoute.screen === 'symbolLookup') {
       scroll.current = 0;
-      setVisit({ route: { screen: guideRoute.screen, query } });
+      setVisit({ ...visit, route: { screen: guideRoute.screen, query } });
     }
   }
 
@@ -193,7 +189,6 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
     guideSelection,
     openGuideRoute,
     selectedGuideExample,
-    selectedGuideListEntry,
     setCurrentGuideSelectionIndex,
     setGuideQuery,
   };

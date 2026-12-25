@@ -9,6 +9,8 @@ const ATTRIBUTE = /\b(?:aria-label|title)=(?:"([^"]+)"|'([^']+)')/gu;
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'option', 'summary']);
 const CONTROL_ROLE = /\brole="(?:button|link|menuitem|menuitemcheckbox|menuitemradio|tab|checkbox|radio|switch|slider|spinbutton|combobox|textbox|searchbox)"/u;
 const TEXT_TAGS = new Set(['button', 'a', 'option']);
+/** An entry of the app's own Dropdown, written out: { value: 'thin', label: 'Thin' }. */
+const DROPDOWN_OPTION = /\{\s*value:\s*[^,{}]+,\s*label:\s*(?:'([^']+)'|"([^"]+)")\s*\}/gu;
 
 /** The end of a JSX opening tag that starts at `from`, skipping braces and quotes; -1 when it is not found. */
 function tagEnd(source: string, from: number): number {
@@ -39,7 +41,8 @@ function literalAttributes(attributes: string): string {
 
 /**
  * Labels written as plain text on controls in JSX: the aria-label and title of a button, link, field, component or
- * element with a control role, and the text of a button, link or option whose content is only words. A label built
+ * element with a control role, the text of a button, link or option whose content is only words, and the entries of a
+ * Dropdown. A label built
  * at run time is not read here; the census sees those as drawn. Labels of regions and tooltips on text are not
  * controls and are left out.
  */
@@ -65,5 +68,6 @@ export function scanLabels(source: string): string[] {
     const label = text.replace(/\s+/gu, ' ').trim();
     if (label.length >= 2 && /\p{L}/u.test(label)) labels.add(label);
   }
+  if (source.includes('<Dropdown')) for (const option of source.matchAll(DROPDOWN_OPTION)) labels.add(option[1] ?? option[2]);
   return [...labels];
 }

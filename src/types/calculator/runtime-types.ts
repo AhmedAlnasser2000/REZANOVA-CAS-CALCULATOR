@@ -183,6 +183,7 @@ export type GuideSearchResult =
     }
   | {
       kind: 'article';
+      domainId: GuideDomainId;
       id: GuideArticleId;
       title: string;
       description: string;
@@ -313,7 +314,7 @@ export type TableResponse = {
 export const DEFAULT_SETTINGS: Settings = {
   languageCode: DEFAULT_LANGUAGE_CODE,
   outputStyle: 'both',
-  mathNotationDisplay: 'rendered', historyPageNotationMode: 'latex',
+  mathNotationDisplay: 'rendered', historyPageNotationMode: 'rendered',
   historyEnabled: true,
   calculatorMemoryEnabled: true,
   calculatorMemoryAutosaveMode: 'settled',

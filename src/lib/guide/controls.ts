@@ -28,10 +28,10 @@ const MATH_FIELD: readonly Row[] = [
 
 export const GUIDE_CONTROLS: readonly GuideControl[] = [
   ...on('equation', [
-    ['button', 'New tab', 'welcome/tabs'],
     ['combobox', 'Row # kind', 'algebra-new-equation/edit', 'row menu'], ...MATH_FIELD,
     ['button', 'Remove row #', 'algebra-new-equation/edit', '× at the end of a row'],
     ['button', '+ Add row', 'algebra-new-equation/rows'], ['button', 'Solve', 'algebra-new-equation/rows'],
+    ['button', '+ Declaration ▾', 'declarations/commands', '+ Declaration'], ['button', 'Example ▾', 'algebra-new-equation/rows', 'Example'],
     ['button', 'Stop', 'answer/status'], ['button', 'Real', 'algebra-new-equation/domain'],
     ['button', 'Complex', 'algebra-new-equation/domain'],
     ['menuitem', 'var', 'declarations/commands'], ['menuitem', 'param', 'declarations/commands'],
@@ -79,7 +79,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Zoom out', 'graph-3d-controls/buttons'], ['button', 'More graph controls', 'graph/gallery'],
   ]),
   ...on('integration', [
-    ['button', 'New tab', 'welcome/tabs'], ...MATH_FIELD,
+    ...MATH_FIELD,
     ['button', 'Insert Integral', 'integrate/input'], ['button', 'Example', 'integrate/input'],
     ['button', 'Integrate', 'integrate/run'], ['button', 'Stop', 'integration-help/stopped'],
     ['button', 'Open saved problem', 'derivation/verify'], ['button', 'Verify against current problem', 'derivation/verify'],
@@ -212,7 +212,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Increase Default image width', 'notebook-settings/pending', 'Default image width'],
     ['spinbutton', 'Default image width', 'notebook-settings/pending'],
     ['button', 'Off', 'graph-help/graphics'], ['button', 'Run check again', 'graph-help/graphics'],
-    ['button', 'Rendered Math', 'settings/privacy'], ['button', 'Reset History', 'settings/privacy'],
+    ['button', 'Reset History', 'settings/privacy'],
     ['button', 'English', 'settings/language'],
   ]),
   ...on('guide', [
@@ -220,6 +220,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', '← Back', 'welcome/guide', 'Back'], ['button', 'Bookmark', 'welcome/guide'],
     ['button', 'Copy Input', 'welcome/guide'], ['button', 'Open in New Tab', 'welcome/guide'],
     ['button', 'Clear reading data', 'welcome/guide'], ['textbox', 'Search Guide', 'welcome/guide', 'Search'],
+    ['textbox', 'Find a symbol', 'welcome/guide'],
     // GUIDE8: the parabola tried in place shows a Graph tab's own rows, slider and graph.
     ['button', 'Try it here', 'graph/slider'], ['button', 'Reset', 'graph/slider'], ['button', 'Close', 'graph/slider'],
     MATH_FIELD[0], ['button', 'Style graph item', 'graph/style', 'style'], ['button', 'Hide graph', 'graph/point-edit', 'hide'],
@@ -281,10 +282,11 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
     ['Default colour', 'graph-types/edit-pieces', 'colour'], ['+ Branch', 'graph-types/edit-pieces'], ['Apply', 'graph-types/edit-pieces'],
   ]),
   ...reached('Graphing: a 3D surface’s view and bounds', NEEDS_DATA, [
-    ['Use current view', 'surfaces/domain'], ['#x', 'graph-3d-controls/bar', '2x'],
+    ['Use current view', 'surfaces/domain'],
   ]),
   ...reached('Settings → Graphing: a control the person has changed or is changing', OPENED_BY_A_CONTROL, [
     ['Undo my changes', 'graph-3d-controls/change'], ['Leave it', 'graph-3d-controls/change'],
+    ['Show that row', 'graph-3d-controls/change'],
   ]),
   ...reached('Graphing: grid settings, notes, sliders and the + Add item menu', OPENED_BY_A_CONTROL, [
     ['Close grid settings', 'graph/grid', 'grid'], ['Graph note', 'graph/rows', 'Note'], ['Delete note', 'graph/rows', 'Note'],
@@ -305,7 +307,7 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
   ]),
   ...reached('Notebook: the outline and Block inspector panels', NEEDS_DATA, [
     ['Block inspector', 'write/inspector'], ['Close block inspector', 'write/inspector', 'Block inspector'],
-    ['Restore inspector', 'write/inspector'],
+    ['Restore inspector', 'write/inspector'], ['Workspace', 'write/inspector'],
     ['Restore Notebook outline', 'write/structure', 'Restore outline'], ['Restore outline', 'write/structure'],
     ['Close outline', 'write/structure'], ['Close Notebook drawer', 'write/structure', 'outside a drawer'],
     ['Move Into Section', 'write/reorder'], ['Move Out of Section', 'write/reorder'],
@@ -361,9 +363,6 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
   ]),
   ...reached('The app’s notices and a crashed math field', ON_FAILURE, [
     ['Dismiss', 'history/notices'], ['Restart Editor', 'settings/runtime'],
-  ]),
-  ...reached('The Guide’s Home', 'The Guide’s two reading paths; the census reads them as the Guide’s own entries.', [
-    ['Use REZANOVA', 'welcome/guide'], ['Explore Mathematics', 'welcome/guide'],
   ]),
 ];
 

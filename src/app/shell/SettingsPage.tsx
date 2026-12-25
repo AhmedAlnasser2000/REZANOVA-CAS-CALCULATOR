@@ -7,23 +7,16 @@ import {
   ChartSpline,
   CheckCircle2,
   CircleGauge,
-  Database,
-  Eye,
-  Globe2,
-  History,
-  Info,
   Languages,
   Monitor,
   Pi,
   Shield,
   Sigma,
   SlidersHorizontal,
-  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { MathStatic } from '../../components/MathStatic';
-import { SettingsSwitch } from '../../components/SettingsSwitch';
 import { clampApproxDigits, formatApproxNumber } from '../../lib/display/numeric-output';
 import { normalizeSymbolicDisplayLatex } from '../../lib/display/symbolic-display';
 import { listLanguageMetadata } from '../../lib/language';
@@ -38,6 +31,7 @@ import { EquationSettingsPanel } from './settings/EquationSettingsPanel';
 import { OfflineStatusPanel } from './settings/OfflineStatusPanel';
 import { GraphingSettingsPanel } from './settings/GraphingSettingsPanel';
 import { NotebookSettingsPanel } from './settings/NotebookSettingsPanel';
+import { NumberStepper, SegmentedControl, SettingsRow, SettingsSection, ToggleRow } from './settings/rows';
 
 type SettingsPageProps = {
   /** Where the page opens. */
@@ -59,14 +53,10 @@ export type SettingsCategoryId =
   | 'privacy'
   | 'language';
 
-type HistoryNotationField = 'historyPageNotationMode';
-
 type SettingsCategory = {
-  description: string;
   id: SettingsCategoryId;
   icon: LucideIcon;
   label: string;
-  value: string;
 };
 
 const OUTPUT_OPTIONS: OutputStyle[] = ['exact', 'decimal', 'both'];
@@ -84,108 +74,6 @@ function formatScale(value: number) {
 function symbolicPreviewLatex(settings: Settings) {
   return normalizeSymbolicDisplayLatex(SYMBOLIC_PREVIEW_INPUT_LATEX, settings)
     ?? '\\sqrt[3]{\\sqrt{x}}';
-}
-
-function SettingsSection({
-  children,
-  eyebrow,
-  title,
-}: {
-  children: ReactNode;
-  eyebrow?: string;
-  title: string;
-}) {
-  return (
-    <section className="settings-page-card">
-      <div className="settings-page-card-heading">
-        {eyebrow ? <span>{eyebrow}</span> : null}
-        <h2>{title}</h2>
-      </div>
-      <div className="settings-page-card-body">{children}</div>
-    </section>
-  );
-}
-
-function SettingsRow({
-  children,
-  hint,
-  icon: Icon,
-  label,
-}: {
-  children: ReactNode;
-  hint?: string;
-  icon?: LucideIcon;
-  label: string;
-}) {
-  return (
-    <div className="settings-page-row">
-      <div className="settings-page-row-label">
-        {Icon ? <Icon aria-hidden="true" size={17} /> : <Info aria-hidden="true" size={15} />}
-        <span>{label}</span>
-        {hint ? <small>{hint}</small> : null}
-      </div>
-      <div className="settings-page-row-control">{children}</div>
-    </div>
-  );
-}
-
-function SegmentedControl<T extends string | number>({
-  getLabel,
-  onChange,
-  options,
-  value,
-}: {
-  getLabel: (option: T) => string;
-  onChange: (option: T) => void;
-  options: readonly T[];
-  value: T;
-}) {
-  return (
-    <div className="settings-page-segmented">
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          className={option === value ? 'is-active' : ''}
-          onClick={() => onChange(option)}
-        >
-          {getLabel(option)}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function historyNotationPatch(field: HistoryNotationField, value: MathNotationDisplay): SettingsPatch {
-  return { [field]: value };
-}
-
-function HistoryNotationControl({
-  label,
-  onChange,
-  value,
-  warning,
-}: {
-  label: string;
-  onChange: (option: MathNotationDisplay) => void;
-  value: MathNotationDisplay;
-  warning: string;
-}) {
-  return (
-    <div className="settings-page-history-notation" data-testid={`${label}-control`}>
-      <SegmentedControl
-        value={value}
-        options={MATH_NOTATION_OPTIONS}
-        getLabel={(option) => option === 'rendered' ? 'Rendered Math' : option === 'plainText' ? 'Plain Text' : 'LaTeX'}
-        onChange={onChange}
-      />
-      {value === 'rendered' ? (
-        <p className="settings-page-warning" data-testid={`${label}-warning`}>
-          {warning}
-        </p>
-      ) : null}
-    </div>
-  );
 }
 
 function ScaleControl({
@@ -239,65 +127,22 @@ function UiScaleControl({ hint, label, onChange, value }: {
   );
 }
 
-function ToggleControl({
-  checked,
-  label,
-  onChange,
-}: {
-  checked: boolean;
-  label: string;
-  onChange: (checked: boolean) => void;
-}) {
+/** What the settings beside it do to an answer. */
+function ResultPreview({ settings }: { settings: Settings }) {
   return (
-    <SettingsSwitch
-      checked={checked}
-      className="settings-page-toggle"
-      label={label}
-      onChange={onChange}
-    />
+    <aside className="settings-page-preview" data-testid="settings-live-preview">
+      <h2>Live Preview</h2>
+      <p>An answer with the settings you have now.</p>
+      <dl>
+        <dt>Solve</dt>
+        <dd><MathStatic latex="x^3=2" /></dd>
+        {settings.outputStyle === 'decimal' ? null : <><dt>Exact</dt><dd data-testid="settings-preview-exact"><MathStatic latex={'x=\\sqrt[3]{2}'} /></dd></>}
+        {settings.outputStyle === 'exact' ? null : <><dt>Decimal</dt><dd data-testid="settings-preview-decimal">x ≈ {formatApproxNumber(Math.cbrt(2), settings)}</dd></>}
+        <dt>A large number</dt>
+        <dd data-testid="settings-preview-number">{formatApproxNumber(1234567.891234, settings)}</dd>
+      </dl>
+    </aside>
   );
-}
-
-/** A number with − and + buttons, all three named after the setting they change (`label`). */
-function NumberStepper({
-  label,
-  max,
-  min,
-  onChange,
-  value,
-}: {
-  label: string;
-  max?: number;
-  min: number;
-  onChange: (value: number) => void;
-  value: number;
-}) {
-  const decrement = Math.max(min, value - 1);
-  const increment = typeof max === 'number' ? Math.min(max, value + 1) : value + 1;
-  return (
-    <div className="settings-page-stepper">
-      <button type="button" aria-label={`Decrease ${label}`} onClick={() => onChange(decrement)}>-</button>
-      <input
-        aria-label={label}
-        type="number"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-      />
-      <button type="button" aria-label={`Increase ${label}`} onClick={() => onChange(increment)}>+</button>
-    </div>
-  );
-}
-
-function StatusPill({
-  children,
-  tone = 'neutral',
-}: {
-  children: ReactNode;
-  tone?: 'accent' | 'neutral' | 'success';
-}) {
-  return <span className={`settings-page-pill settings-page-pill--${tone}`}>{children}</span>;
 }
 
 export function SettingsPage({
@@ -311,78 +156,21 @@ export function SettingsPage({
   const settingsText = strings.settings;
   const languageOptions = listLanguageMetadata();
   const [activeCategoryId, setActiveCategoryId] = useState<SettingsCategoryId>(initialCategoryId);
-  const [pendingRenderedHistoryField, setPendingRenderedHistoryField] =
-    useState<HistoryNotationField | null>(null);
 
   const categories: SettingsCategory[] = [
-    {
-      description: 'Core behavior',
-      icon: SlidersHorizontal,
-      id: 'general',
-      label: 'General',
-      value: settings.outputStyle.toUpperCase(),
-    },
-    {
-      description: 'Scale and notation',
-      icon: Monitor,
-      id: 'display',
-      label: 'Display',
-      value: `${formatScale(settings.uiScale)} UI`,
-    },
-    {
-      description: 'CAS defaults',
-      icon: Pi,
-      id: 'math',
-      label: 'Math',
-      value: settings.outputStyle.toUpperCase(),
-    },
-    {
-      description: 'Engine and memory',
-      icon: CircleGauge,
-      id: 'runtime',
-      label: 'Runtime',
-      value: settings.calculatorMemoryEnabled ? 'Memory on' : 'Memory off',
-    },
-    {
-      description: 'Document authoring',
-      icon: BookOpen,
-      id: 'notebook',
-      label: 'Notebook',
-      value: settings.notebook.newDocuments.defaultViewMode === 'print' ? 'Print layout' : 'Draft view',
-    },
-    {
-      description: 'Warnings and hints',
-      icon: Sigma,
-      id: 'equation',
-      label: 'Equation',
-      value: settings.equationHiddenRules.length > 0 ? `${settings.equationHiddenRules.length} hidden` : 'All shown',
-    },
-    {
-      description: 'Axes, 3D controls and rendering',
-      icon: ChartSpline,
-      id: 'graphing',
-      label: 'Graphing',
-      value: settings.graphGpuRendering === 'off' ? 'GPU off' : 'GPU auto',
-    },
-    {
-      description: 'Local data controls',
-      icon: Shield,
-      id: 'privacy',
-      label: 'Privacy',
-      value: settings.historyEnabled ? 'History on' : 'History off',
-    },
-    {
-      description: 'English foundation',
-      icon: Languages,
-      id: 'language',
-      label: 'Language',
-      value: 'English',
-    },
+    { icon: SlidersHorizontal, id: 'general', label: 'General' },
+    { icon: Monitor, id: 'display', label: 'Display' },
+    { icon: Pi, id: 'math', label: 'Math' },
+    { icon: CircleGauge, id: 'runtime', label: 'Runtime' },
+    { icon: BookOpen, id: 'notebook', label: 'Notebook' },
+    { icon: Sigma, id: 'equation', label: 'Equation' },
+    { icon: ChartSpline, id: 'graphing', label: 'Graphing' },
+    { icon: Shield, id: 'privacy', label: 'Privacy' },
+    { icon: Languages, id: 'language', label: 'Language' },
   ];
   const activeCategory = categories.find((category) => category.id === activeCategoryId)
     ?? categories[0];
 
-  const numericPreviewValue = formatApproxNumber(1234567.891234, settings);
   const approxDigits = clampApproxDigits(settings.approxDigits);
   const symbolicPreviewSummary = settings.flattenNestedRootsWhenSafe
     ? settingsText.previews.symbolicSummary.flattenedRoots
@@ -396,30 +184,11 @@ export function SettingsPage({
     settings.calculatorMemoryAutosaveIntervalSeconds,
   );
 
-  function requestHistoryNotationChange(field: HistoryNotationField, value: MathNotationDisplay) {
-    if (value === 'rendered' && settings[field] !== 'rendered') {
-      setPendingRenderedHistoryField(field);
-      return;
-    }
-
-    onPatch(historyNotationPatch(field, value));
-  }
-
-  function confirmRenderedHistoryMath() {
-    if (!pendingRenderedHistoryField) {
-      return;
-    }
-
-    onPatch(historyNotationPatch(pendingRenderedHistoryField, 'rendered'));
-    setPendingRenderedHistoryField(null);
-  }
-
   function renderGeneral() {
     return (
       <>
-        <SettingsSection title="Interface Behavior" eyebrow="General">
+        <SettingsSection title="Interface Behavior">
           <SettingsRow
-            icon={Sparkles}
             label={settingsText.fields.outputStyle}
             hint="Controls the preferred result card emphasis."
           >
@@ -430,28 +199,8 @@ export function SettingsPage({
               onChange={(option) => onPatch({ outputStyle: option })}
             />
           </SettingsRow>
-          <SettingsRow
-            icon={History}
-            label={settingsText.fields.historyEnabled}
-            hint="Saved for the History page. No current workspace writes History yet."
-          >
-            <ToggleControl
-              label={settingsText.fields.historyEnabled}
-              checked={settings.historyEnabled}
-              onChange={(checked) => onPatch({ historyEnabled: checked })}
-            />
-          </SettingsRow>
-          <SettingsRow
-            icon={Eye}
-            label={settingsText.fields.detailedFacts}
-            hint={settingsText.help.detailedFacts}
-          >
-            <ToggleControl
-              label={settingsText.fields.detailedFacts}
-              checked={settings.detailedFactsEnabled}
-              onChange={(checked) => onPatch({ detailedFactsEnabled: checked })}
-            />
-          </SettingsRow>
+          <ToggleRow label={settingsText.fields.historyEnabled} hint="Saved for the History page. No current workspace writes History yet." checked={settings.historyEnabled} onChange={(checked) => onPatch({ historyEnabled: checked })} />
+          <ToggleRow label={settingsText.fields.detailedFacts} hint={settingsText.help.detailedFacts} checked={settings.detailedFactsEnabled} onChange={(checked) => onPatch({ detailedFactsEnabled: checked })} />
         </SettingsSection>
         <SettingsSection title="Runtime Status">
           <div className="settings-page-status-row">
@@ -469,8 +218,8 @@ export function SettingsPage({
 
   function renderDisplay() {
     return (
-      <SettingsSection title="Appearance" eyebrow="Display">
-        <SettingsRow icon={Monitor} label={settingsText.fields.uiScale}>
+      <SettingsSection title="Appearance">
+        <SettingsRow label={settingsText.fields.uiScale}>
           <UiScaleControl
             hint={settingsText.fields.uiScaleBrowserHint}
             label={settingsText.fields.uiScale}
@@ -478,28 +227,22 @@ export function SettingsPage({
             onChange={(value) => onPatch({ uiScale: value })}
           />
         </SettingsRow>
-        <SettingsRow icon={Pi} label={settingsText.fields.mathSize}>
+        <SettingsRow label={settingsText.fields.mathSize}>
           <ScaleControl
             label={settingsText.fields.mathSize}
             value={settings.mathScale}
             onChange={(value) => onPatch({ mathScale: value })}
           />
         </SettingsRow>
-        <SettingsRow icon={Eye} label={settingsText.fields.resultSize}>
+        <SettingsRow label={settingsText.fields.resultSize}>
           <ScaleControl
             label={settingsText.fields.resultSize}
             value={settings.resultScale}
             onChange={(value) => onPatch({ resultScale: value })}
           />
         </SettingsRow>
-        <SettingsRow icon={Shield} label={settingsText.fields.highContrast}>
-          <ToggleControl
-            label={settingsText.fields.highContrast}
-            checked={settings.highContrast}
-            onChange={(checked) => onPatch({ highContrast: checked })}
-          />
-        </SettingsRow>
-        <SettingsRow icon={Eye} label={settingsText.fields.mathNotation}>
+        <ToggleRow label={settingsText.fields.highContrast} checked={settings.highContrast} onChange={(checked) => onPatch({ highContrast: checked })} />
+        <SettingsRow label={settingsText.fields.mathNotation}>
           <SegmentedControl
             value={settings.mathNotationDisplay}
             options={MATH_NOTATION_OPTIONS}
@@ -514,8 +257,8 @@ export function SettingsPage({
   function renderMath() {
     return (
       <>
-        <SettingsSection title="Mathematics" eyebrow="Math">
-          <SettingsRow icon={CircleGauge} label={settingsText.fields.approximateDigits}>
+        <SettingsSection title="Mathematics">
+          <SettingsRow label={settingsText.fields.approximateDigits}>
             <NumberStepper
               label={settingsText.fields.approximateDigits}
               min={0}
@@ -524,7 +267,7 @@ export function SettingsPage({
               onChange={(value) => onPatch({ approxDigits: clampApproxDigits(value) })}
             />
           </SettingsRow>
-          <SettingsRow icon={CircleGauge} label={settingsText.fields.notation}>
+          <SettingsRow label={settingsText.fields.notation}>
             <SegmentedControl
               value={settings.numericNotationMode}
               options={NOTATION_OPTIONS}
@@ -532,7 +275,7 @@ export function SettingsPage({
               onChange={(option) => onPatch({ numericNotationMode: option })}
             />
           </SettingsRow>
-          <SettingsRow icon={CircleGauge} label={settingsText.fields.scientificFormat}>
+          <SettingsRow label={settingsText.fields.scientificFormat}>
             <SegmentedControl
               value={settings.scientificNotationStyle}
               options={SCIENTIFIC_STYLE_OPTIONS}
@@ -542,7 +285,7 @@ export function SettingsPage({
           </SettingsRow>
         </SettingsSection>
         <SettingsSection title="Symbolic Display">
-          <SettingsRow icon={Pi} label={settingsText.fields.powerRootStyle}>
+          <SettingsRow label={settingsText.fields.powerRootStyle}>
             <SegmentedControl
               value={settings.symbolicDisplayMode}
               options={SYMBOLIC_DISPLAY_OPTIONS}
@@ -550,25 +293,15 @@ export function SettingsPage({
               onChange={(option) => onPatch({ symbolicDisplayMode: option })}
             />
           </SettingsRow>
-          <SettingsRow icon={CheckCircle2} label={settingsText.fields.flattenNestedRootsWhenSafe}>
-            <ToggleControl
-              label={settingsText.fields.flattenNestedRootsWhenSafe}
-              checked={settings.flattenNestedRootsWhenSafe}
-              onChange={(checked) => onPatch({ flattenNestedRootsWhenSafe: checked })}
-            />
-          </SettingsRow>
+          <ToggleRow label={settingsText.fields.flattenNestedRootsWhenSafe} checked={settings.flattenNestedRootsWhenSafe} onChange={(checked) => onPatch({ flattenNestedRootsWhenSafe: checked })} />
           <div className="settings-page-symbolic-preview" data-testid="settings-symbolic-preview-result">
-            <div className="settings-page-symbolic-preview-row">
-              <span>{settingsText.previews.previewInput}</span>
-              <div className="settings-page-symbolic-preview-math">
-                <MathStatic latex={SYMBOLIC_PREVIEW_INPUT_LATEX} />
-              </div>
+            <span>{settingsText.previews.previewInput}</span>
+            <div className="settings-page-symbolic-preview-math">
+              <MathStatic latex={SYMBOLIC_PREVIEW_INPUT_LATEX} />
             </div>
-            <div className="settings-page-symbolic-preview-row is-output">
-              <span>{settingsText.previews.previewOutput}</span>
-              <div className="settings-page-symbolic-preview-math">
-                <MathStatic latex={symbolicPreviewLatex(settings)} />
-              </div>
+            <span>{settingsText.previews.previewOutput}</span>
+            <div className="settings-page-symbolic-preview-math">
+              <MathStatic latex={symbolicPreviewLatex(settings)} />
             </div>
             <p>{symbolicPreviewSummary}</p>
           </div>
@@ -580,15 +313,9 @@ export function SettingsPage({
   function renderRuntime() {
     return (
       <>
-        <SettingsSection title="Calculator Memory" eyebrow="Runtime">
-          <SettingsRow icon={Database} label={settingsText.fields.saveCalculatorMemory}>
-            <ToggleControl
-              label={settingsText.fields.saveCalculatorMemory}
-              checked={settings.calculatorMemoryEnabled}
-              onChange={(checked) => onPatch({ calculatorMemoryEnabled: checked })}
-            />
-          </SettingsRow>
-          <SettingsRow icon={Database} label={settingsText.fields.autosaveMode}>
+        <SettingsSection title="Calculator Memory">
+          <ToggleRow label={settingsText.fields.saveCalculatorMemory} checked={settings.calculatorMemoryEnabled} onChange={(checked) => onPatch({ calculatorMemoryEnabled: checked })} />
+          <SettingsRow label={settingsText.fields.autosaveMode}>
             <SegmentedControl
               value={settings.calculatorMemoryAutosaveMode}
               options={['settled', 'interval']}
@@ -596,7 +323,7 @@ export function SettingsPage({
               onChange={(option) => onPatch({ calculatorMemoryAutosaveMode: option })}
             />
           </SettingsRow>
-          <SettingsRow icon={CircleGauge} label={settingsText.fields.autosaveInterval}>
+          <SettingsRow label={settingsText.fields.autosaveInterval}>
             <NumberStepper
               label={settingsText.fields.autosaveInterval}
               min={MIN_CALCULATOR_MEMORY_AUTOSAVE_SECONDS}
@@ -609,13 +336,11 @@ export function SettingsPage({
               })}
             />
           </SettingsRow>
-          <button
-            type="button"
-            className="settings-page-secondary-action"
-            onClick={onResetCalculatorMemory}
-          >
-            {settingsText.actions.resetCalculatorMemory}
-          </button>
+          <div className="settings-page-actions">
+            <button type="button" className="settings-page-action is-danger" onClick={onResetCalculatorMemory}>
+              {settingsText.actions.resetCalculatorMemory}
+            </button>
+          </div>
         </SettingsSection>
         <SettingsSection title="Runtime Status">
           <div className="settings-page-status-row">
@@ -631,44 +356,31 @@ export function SettingsPage({
   function renderPrivacy() {
     return (
       <>
-        <SettingsSection title="History Records" eyebrow="Privacy">
-          <SettingsRow icon={History} label={settingsText.fields.historyEnabled}>
-            <ToggleControl
-              label={settingsText.fields.historyEnabled}
-              checked={settings.historyEnabled}
-              onChange={(checked) => onPatch({ historyEnabled: checked })}
-            />
-          </SettingsRow>
+        <SettingsSection title="History Records">
+          <ToggleRow label={settingsText.fields.historyEnabled} checked={settings.historyEnabled} onChange={(checked) => onPatch({ historyEnabled: checked })} />
           <SettingsRow
-            icon={History}
             label={settingsText.fields.historyPageNotation}
-            hint="Controls full History page ledger row previews."
+            hint="How the rows on the History page show their mathematics."
+            testId="history-page-notation-control"
           >
-            <HistoryNotationControl
-              label="history-page-notation"
+            <SegmentedControl
               value={settings.historyPageNotationMode}
-              warning={settingsText.help.renderedHistoryMathWarning}
-              onChange={(value) =>
-                requestHistoryNotationChange('historyPageNotationMode', value)}
+              options={MATH_NOTATION_OPTIONS}
+              getLabel={(option) => settingsText.options.mathNotation[option]}
+              onChange={(option) => onPatch({ historyPageNotationMode: option })}
             />
           </SettingsRow>
         </SettingsSection>
-        <SettingsSection title="Local Data" eyebrow="Privacy">
-          <SettingsRow icon={Database} label={settingsText.fields.saveCalculatorMemory}>
-            <ToggleControl
-              label={settingsText.fields.saveCalculatorMemory}
-              checked={settings.calculatorMemoryEnabled}
-              onChange={(checked) => onPatch({ calculatorMemoryEnabled: checked })}
-            />
-          </SettingsRow>
+        <SettingsSection title="Local Data">
+          <ToggleRow label={settingsText.fields.saveCalculatorMemory} checked={settings.calculatorMemoryEnabled} onChange={(checked) => onPatch({ calculatorMemoryEnabled: checked })} />
           <p className="settings-page-note">
             History and calculator memory are stored locally for this preview build.
           </p>
-          <div className="settings-page-danger-row">
-            <button type="button" onClick={onClearHistory}>
+          <div className="settings-page-actions">
+            <button type="button" className="settings-page-action is-danger" onClick={onClearHistory}>
               {settingsText.actions.resetHistory}
             </button>
-            <button type="button" onClick={onResetCalculatorMemory}>
+            <button type="button" className="settings-page-action is-danger" onClick={onResetCalculatorMemory}>
               {settingsText.actions.resetCalculatorMemory}
             </button>
           </div>
@@ -688,8 +400,8 @@ export function SettingsPage({
 
   function renderLanguage() {
     return (
-      <SettingsSection title="Language" eyebrow="Language">
-        <SettingsRow icon={Globe2} label={settingsText.fields.language}>
+      <SettingsSection title="Language">
+        <SettingsRow label={settingsText.fields.language}>
           <SegmentedControl
             value={settings.languageCode}
             options={languageOptions.map((language) => language.code)}
@@ -747,10 +459,7 @@ export function SettingsPage({
     <section className="app-page app-page--settings" data-testid="settings-page">
       <div className="settings-page-workbench">
         <aside className="settings-page-nav" aria-label="Settings categories">
-          <div className="settings-page-nav-title">
-            <h1>{settingsText.title}</h1>
-            <p>{settingsText.description}</p>
-          </div>
+          <h1>{settingsText.title}</h1>
           <div className="settings-page-nav-items">
             {categories.map((category) => {
               const Icon = category.icon;
@@ -762,93 +471,21 @@ export function SettingsPage({
                   data-testid={`settings-category-${category.id}`}
                   onClick={() => setActiveCategoryId(category.id)}
                 >
-                  <Icon aria-hidden="true" size={22} />
+                  <Icon aria-hidden="true" size={17} />
                   <span>{category.label}</span>
-                  <small>{category.value}</small>
                 </button>
               );
             })}
           </div>
-          <div className="settings-page-brand">
-            <Sparkles aria-hidden="true" size={22} />
-            <div>
-              <strong>REZANOVA</strong>
-              <span>CAS</span>
-            </div>
-          </div>
         </aside>
 
         <main className="settings-page-main" data-testid="settings-active-category">
-          <header className="settings-page-main-header">
-            <div>
-              <span>{activeCategory.description}</span>
-              <h2>{activeCategory.label}</h2>
-            </div>
-            <StatusPill tone="accent">{activeCategory.value}</StatusPill>
-          </header>
-          <div className="settings-page-panels">
-            {renderActiveContent()}
-          </div>
+          <h2>{activeCategory.label}</h2>
+          <div>{renderActiveContent()}</div>
         </main>
 
-        <aside className="settings-page-preview" data-testid="settings-live-preview">
-          <section className="settings-page-preview-card">
-            <h2>Live Preview</h2>
-            <p>Result card preview</p>
-            <div className="settings-page-result-preview">
-              <span>Solve for x</span>
-              <MathStatic latex="x^2-5x+6=0" />
-              <small>Solutions</small>
-              <MathStatic latex="x=2,\quad x=3" />
-              <div>
-                <StatusPill tone="success">Exact</StatusPill>
-                <span>2 roots</span>
-              </div>
-            </div>
-          </section>
-          <section className="settings-page-impact-card">
-            <h3>Setting impact</h3>
-            <div data-testid="settings-impact-output">
-              <Sparkles aria-hidden="true" size={18} />
-              <span>Output style: <strong>{settings.outputStyle.toUpperCase()}</strong></span>
-              <small>Result cards follow this exact/decimal preference.</small>
-            </div>
-            <div data-testid="settings-impact-digits">
-              <CircleGauge aria-hidden="true" size={18} />
-              <span>Approx digits: <strong>{approxDigits}</strong></span>
-              <small>Preview: {numericPreviewValue}</small>
-            </div>
-            <div>
-              <History aria-hidden="true" size={18} />
-              <span>History: <strong>{settings.historyEnabled ? 'On' : 'Off'}</strong></span>
-              <small>History remains a local app surface.</small>
-            </div>
-          </section>
-        </aside>
+        {activeCategory.id === 'general' || activeCategory.id === 'math' ? <ResultPreview settings={settings} /> : null}
       </div>
-      {pendingRenderedHistoryField ? (
-        <div className="settings-page-confirm-layer">
-          <section
-            className="settings-page-confirm"
-            role="alertdialog"
-            aria-label={settingsText.confirmations.renderedHistoryMathTitle}
-          >
-            <strong>{settingsText.confirmations.renderedHistoryMathTitle}</strong>
-            <p>{settingsText.help.renderedHistoryMathConfirmation}</p>
-            <div>
-              <button type="button" onClick={confirmRenderedHistoryMath}>
-                {settingsText.actions.useRenderedMath}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPendingRenderedHistoryField(null)}
-              >
-                {strings.common.actions.cancel}
-              </button>
-            </div>
-          </section>
-        </div>
-      ) : null}
       <footer className="app-page-shell-footer">
         <span><CheckCircle2 aria-hidden="true" size={14} /> Ready</span>
         <span>Workspace: Settings</span>

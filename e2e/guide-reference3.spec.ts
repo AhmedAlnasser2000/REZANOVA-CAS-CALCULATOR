@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { test, expect } from '@playwright/test';
-import { launchGuideExample, openGuideArticle, setMathFieldLatex } from './helpers';
+import { choose, launchGuideExample, openGuideArticle, setMathFieldLatex } from './helpers';
 
 test.use({launchOptions:{args:['--enable-unsafe-swiftshader']}});
 
@@ -116,7 +116,7 @@ test('complex maps leave the 3D button waiting and the real surface controls wor
   await expect(surface).toHaveAttribute('data-camera-orientation','front');
   await controls.getByRole('button',{name:'Perspective',exact:true}).click();
   await expect(surface).toHaveAttribute('data-camera-projection','orthographic');
-  await controls.getByLabel('Vertical exaggeration').selectOption('2');
+  await choose(controls.getByLabel('Vertical exaggeration'), '2');
   await controls.getByRole('button',{name:'Wireframe',exact:true}).click();
   await expect(controls.getByRole('button',{name:'Wireframe',exact:true})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'Expand surface bounds'}).click();

@@ -11,6 +11,8 @@ import type { WorkspaceSurfaceKind, WorkspaceTabActionPolicy } from '../runtime/
 import { InstallStepsDialog } from './offline/InstallStepsDialog';
 import { isWorkspaceCreateMenuShortcut, OPEN_WORKSPACE_CREATE_MENU_EVENT } from './workspaceCreateMenu';
 import { WorkspaceIcon } from './WorkspaceIcon';
+import { useRestingTab } from './useRestingTab';
+import { WorkspaceTabCard } from './WorkspaceTabCard';
 import { AppMenu, NewTabMenu, TabMenu, type OpenedAt } from './WorkspaceTabMenus';
 
 export type WorkspaceTabItem = {
@@ -25,6 +27,8 @@ export type WorkspaceTabItem = {
 
 type WorkspaceTabsProps = {
   tabs: readonly WorkspaceTabItem[];
+  /** What a tab's card shows; `null` for a page without formulas. */
+  formulasOf?: (tabId: WorkspaceInstanceId) => readonly string[] | null;
   onCloseOtherTabs: (tabId: WorkspaceInstanceId) => void;
   onCloseTab: (tabId: WorkspaceInstanceId) => void;
   onCreateBlankTab: () => void;
@@ -53,7 +57,7 @@ function TabTitle({ title }: { title: string }) {
 
 /** The slim strip along the window's top edge (APP-FRAME1): the open tabs, "+" and the app's menu. */
 export function WorkspaceTabs({
-  onCloseOtherTabs, onCloseTab, onCreateBlankTab, onCreateGraphPageTab, onCreateNotebookPageTab, onFocusTab, onOpenAppPageTab,
+  formulasOf, onCloseOtherTabs, onCloseTab, onCreateBlankTab, onCreateGraphPageTab, onCreateNotebookPageTab, onFocusTab, onOpenAppPageTab,
   onOpenNewIntegration, onRenameTab, onStopJobsInTab, tabs,
 }: WorkspaceTabsProps) {
   const text = useLanguage().strings.shell.workspaceTabs;
@@ -62,6 +66,7 @@ export function WorkspaceTabs({
   const [installStepsOpen, setInstallStepsOpen] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
   const addRef = useRef<HTMLButtonElement | null>(null); const appMenuRef = useRef<HTMLButtonElement | null>(null);
+  const { leave: hideCard, resting, watch } = useRestingTab();
   const activeTabId = tabs.find((tab) => tab.isActive)?.id ?? null;
   const close = useCallback(() => setOpened(null), []);
 
@@ -106,13 +111,14 @@ export function WorkspaceTabs({
   const closeInstallSteps = useCallback(() => { setInstallStepsOpen(false); appMenuRef.current?.focus(); }, []);
 
   const openedTab = opened && 'tabId' in opened ? tabs.find((tab) => tab.id === opened.tabId) : undefined;
+  const restingTab = opened || renaming ? undefined : tabs.find((tab) => tab.id === resting?.id); const formulas = restingTab ? formulasOf?.(restingTab.id) : null;
   const at = opened ? { button: opened.button, fromKeyboard: opened.fromKeyboard, onClose: close } : null;
 
   return <section aria-label={text.workspaceTabs} className="workspace-tabs-shell">
     <div aria-label={text.openWorkspaces} className="workspace-tabs-list" ref={listRef} role="tablist">
       {tabs.map((tab) => <div className={`workspace-tab${tab.isActive ? ' is-active' : ''}${renaming?.id === tab.id ? ' is-renaming' : ''}`}
         data-surface-kind={tab.surfaceKind} data-tab-id={tab.id} data-testid="workspace-tab" data-workspace-kind={tab.workspaceKind} key={tab.id}
-        onContextMenu={(event) => { event.preventDefault(); setOpened({ what: 'tab', tabId: tab.id, button: event.currentTarget }); }}>
+        {...watch(tab.id)} onContextMenu={(event) => { hideCard(); event.preventDefault(); setOpened({ what: 'tab', tabId: tab.id, button: event.currentTarget }); }}>
         {renaming?.id === tab.id ? <form className="workspace-tab-rename" onSubmit={submitRename}>
           <input aria-label={text.workspaceTabName} autoFocus onChange={(event) => setRenaming({ id: tab.id, draft: event.target.value })}
             onFocus={(event) => event.currentTarget.select()} onKeyDown={(event) => { if (event.key === 'Escape') setRenaming(null); }} value={renaming.draft} />
@@ -148,6 +154,7 @@ export function WorkspaceTabs({
         <button onClick={() => { close(); (opened.what === 'close' ? onCloseTab : onCloseOtherTabs)(openedTab.id); }} type="button">{text.cancelJobsAndClose}</button>
       </div>
     </AnchoredMenu> : null}
+    {resting && restingTab && formulas ? <WorkspaceTabCard element={resting.element} formulas={formulas} title={restingTab.title} /> : null}
     {installStepsOpen ? <InstallStepsDialog onClose={closeInstallSteps} /> : null}
   </section>;
 }

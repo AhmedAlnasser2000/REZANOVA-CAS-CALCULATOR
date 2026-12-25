@@ -3,6 +3,7 @@
 
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
+import { Dropdown } from '../../components/Dropdown';
 import { useMenuBeside } from './useMenuBeside';
 import {
   GRAPH_COLOR_TOKENS,
@@ -14,7 +15,10 @@ import {
   type GraphItemPresentationV2,
 } from '../../lib/graphing';
 
-const THEMES: GraphAppearanceThemeV1[] = ['technical', 'paper', 'aurora', 'luminous'];
+const THEMES = (['technical', 'paper', 'aurora', 'luminous'] as const).map((value) => ({ value, label: graphThemeLabel(value) }));
+const WIDTHS = [{ value: 'thin', label: 'Thin' }, { value: 'normal', label: 'Normal' }, { value: 'strong', label: 'Strong' }] as const;
+const LINES = [{ value: 'solid', label: 'Solid' }, { value: 'dashed', label: 'Dashed' }, { value: 'dotted', label: 'Dotted' }] as const;
+const LABELS = [{ value: 'auto', label: 'Auto' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }] as const;
 
 export function GraphThemeControls({
   colorVisionMode,
@@ -34,13 +38,7 @@ export function GraphThemeControls({
   return <div className="graph-theme-controls">
     {parts.theme ? <label>
       <span>Theme</span>
-      <select aria-label="Graph theme" onChange={(event) => onChange({
-        theme: event.currentTarget.value as GraphAppearanceThemeV1,
-      })} value={theme}>
-        {THEMES.map((candidate) => <option key={candidate} value={candidate}>
-          {graphThemeLabel(candidate)}
-        </option>)}
-      </select>
+      <Dropdown aria-label="Graph theme" onChange={(next) => onChange({ theme: next })} options={THEMES} value={theme} />
     </label> : null}
     {parts.colors ? <button aria-pressed={colorVisionMode === 'color-vision-friendly'}
       onClick={() => onChange({ colorVisionMode: colorVisionMode === 'standard'
@@ -117,16 +115,8 @@ export function GraphStylePopover({
       This color may be difficult to see on the current canvas.
     </p> : null}
     <div className="graph-style-grid">
-      <label><span>Width</span><select aria-label="Curve width" onChange={(event) => patch({
-        strokeWidth: event.currentTarget.value as GraphItemPresentationV2['strokeWidth'],
-      })} value={value.strokeWidth}>
-        <option value="thin">Thin</option><option value="normal">Normal</option><option value="strong">Strong</option>
-      </select></label>
-      <label><span>Line</span><select aria-label="Curve line style" onChange={(event) => patch({
-        stroke: event.currentTarget.value as GraphItemPresentationV2['stroke'],
-      })} value={value.stroke}>
-        <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option>
-      </select></label>
+      <label><span>Width</span><Dropdown aria-label="Curve width" onChange={(strokeWidth) => patch({ strokeWidth })} options={WIDTHS} value={value.strokeWidth} /></label>
+      <label><span>Line</span><Dropdown aria-label="Curve line style" onChange={(stroke) => patch({ stroke })} options={LINES} value={value.stroke} /></label>
     </div>
     <label className="graph-style-range"><span>Curve opacity</span><output>{Math.round(value.strokeOpacity * 100)}%</output>
       <input aria-label="Curve opacity" max="1" min="0.15" onChange={(event) => patch({
@@ -140,10 +130,6 @@ export function GraphStylePopover({
       onChange={(event) => patch({ halo: event.currentTarget.checked ? 'soft' : 'none' })} type="checkbox" /></label>
     <label className="graph-style-toggle"><span>Semantic markers</span><input checked={value.markers === 'semantic'}
       onChange={(event) => patch({ markers: event.currentTarget.checked ? 'semantic' : 'none' })} type="checkbox" /></label>
-    <label className="graph-style-field"><span>Labels</span><select aria-label="Curve labels" onChange={(event) => patch({
-      label: event.currentTarget.value as GraphItemPresentationV2['label'],
-    })} value={value.label}>
-      <option value="auto">Auto</option><option value="always">Always</option><option value="never">Never</option>
-    </select></label>
+    <label className="graph-style-field"><span>Labels</span><Dropdown aria-label="Curve labels" onChange={(label) => patch({ label })} options={LABELS} value={value.label} /></label>
   </div>;
 }

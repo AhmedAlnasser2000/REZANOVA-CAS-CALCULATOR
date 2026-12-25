@@ -25,7 +25,7 @@ test('two paths, search return, symbol commands and diagnostic routes', async ({
   await guide(page);
   const main = page.getByTestId('guide-page-main');
   await expect(main.getByRole('heading',{name:'Use REZANOVA'})).toBeVisible();
-  await main.getByRole('button',{name:'Explore Mathematics'}).click();
+  await expect(main.getByRole('heading',{name:'Explore Mathematics'})).toBeVisible();
   await main.locator('button.guide-entry').filter({hasText:'Logic and sets'}).click();
   await main.locator('button.guide-entry').filter({hasText:'Logic and quantifiers'}).click();
   for (const key of ['positive', 'witness']) {
@@ -40,7 +40,7 @@ test('two paths, search return, symbol commands and diagnostic routes', async ({
   await expect(main.locator('.guide-search-input')).toHaveValue('A slash fraction followed by more items');
   await page.getByTestId('guide-route-symbols').click();
   await main.locator('.guide-search-input').fill('\\forall');
-  await main.locator('.guide-entry').filter({hasText:'∀'}).first().click();
+  await main.locator('.guide-symbol').filter({hasText:'For all real values'}).first().click();
   await expect(main.locator('.guide-panel-header h2')).toHaveText('Logic and quantifiers');
 });
 
@@ -157,7 +157,7 @@ test('a declaration example carries the guard and its separate where field', asy
   await guide(page);
   await find(page,'Two ordered parameters','Declare a name or a constant');
   await page.locator('[data-section="ordered"]').getByText('Open in New Tab').click();
-  await expect(page.getByLabel('Row 1 kind')).toHaveValue('param');
+  await expect(page.getByLabel('Row 1 kind')).toHaveAttribute('value', 'param');
   await expect(page.getByLabel('Remove the where of row 1')).toBeVisible();
   await page.getByRole('button',{name:'Solve',exact:true}).click();
   await expect(page.getByTestId('new-equation-answer')).toHaveAttribute('data-checked','yes');

@@ -65,7 +65,7 @@ test('New Integration: exact answers, editable expressions, isolated tabs and sa
   await workspace.getByRole('button', {name: 'Stop', exact: true}).click();
   await expect(workspace.getByRole('button', {name: 'Stop', exact: true})).toBeDisabled();
   await page.evaluate(() => {(window as unknown as {holdIntegrationAnswers: boolean}).holdIntegrationAnswers = false;});
-  await workspace.getByRole('button', {name: 'New tab', exact: true}).click();
+  await openTab(page, 'Integration');
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toBe('');
   await edit('\\int \\frac{0}{x-1}\\,dx');
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
@@ -97,7 +97,7 @@ test('New Integration: background completion, limits, close cancellation and qui
   const tabs = page.locator('[data-testid="workspace-tab"][data-workspace-kind="new-integration"]');
   await setMathFieldLatex(page, '\\int \\frac{1}{x^5-x-1}\\,dx', 'new-integration-editor');
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
-  await workspace.getByRole('button', {name: 'New tab', exact: true}).click();
+  await openTab(page, 'Integration');
   await expect(tabs).toHaveCount(2);
   await expect(workspace.getByTestId('integration-result')).toHaveCount(0);
   await tabs.nth(0).getByRole('tab').click();

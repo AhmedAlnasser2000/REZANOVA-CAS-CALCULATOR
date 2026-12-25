@@ -22,15 +22,12 @@
   },
   "src/styles/app/guide.css": {
     "no-descending-specificity": {
-      "count": 11
-    },
-    "no-duplicate-selectors": {
-      "count": 1
+      "count": 5
     }
   },
   "src/styles/app/new-equation.css": {
     "no-descending-specificity": {
-      "count": 3
+      "count": 1
     }
   },
   "src/styles/app/notebook-keyboard.css": {
@@ -43,7 +40,7 @@
   },
   "src/styles/app/notebook-library.css": {
     "no-descending-specificity": {
-      "count": 26
+      "count": 23
     }
   },
   "src/styles/app/notebook-publication.css": {
@@ -53,7 +50,7 @@
   },
   "src/styles/app/notebook-rich-canvas.css": {
     "no-descending-specificity": {
-      "count": 77
+      "count": 76
     },
     "property-no-deprecated": {
       "count": 1
@@ -61,7 +58,7 @@
   },
   "src/styles/app/notebook.css": {
     "no-descending-specificity": {
-      "count": 62
+      "count": 51
     },
     "no-duplicate-selectors": {
       "count": 4
@@ -69,10 +66,7 @@
   },
   "src/styles/app/shell.css": {
     "no-descending-specificity": {
-      "count": 77
-    },
-    "no-duplicate-selectors": {
-      "count": 2
+      "count": 4
     }
   },
   "src/lib/mathlive-ext/overlay/overlay.css": {

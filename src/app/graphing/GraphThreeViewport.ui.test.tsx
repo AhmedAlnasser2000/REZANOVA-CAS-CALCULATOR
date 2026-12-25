@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type GraphDocumentV4, type GraphHitResult, type GraphPaneViewStateV1, type GraphSpatialSceneRuntimeV2 } from '../../lib/graphing';
 import { DEFAULT_GRAPH_THREE_CONTROLS, withViewFeel } from '../../lib/graphing/three-controls/setting';
+import { choose } from '../../test-utils/choose';
 import { GraphThreeViewport } from './GraphThreeViewport';
 import { GraphThreeControlsContext } from './three-controls/controls-context';
 
@@ -85,13 +86,13 @@ describe('GraphThreeViewport', () => {
 
   it('keeps the same place of the graph in the middle when Height changes', async () => {
     const camera3d = { ...view.camera3d, orientation: 'free' as const, position: { x: 5, y: -9, z: 9 }, target: { x: 1, y: 1, z: 2 } };
-    const { props } = renderViewport({ view: { ...view, camera3d } }); await ready(); fireEvent.change(screen.getByRole('combobox', { name: 'Vertical exaggeration' }), { target: { value: '5' } });
+    const { props } = renderViewport({ view: { ...view, camera3d } }); await ready(); choose(screen.getByRole('combobox', { name: 'Vertical exaggeration' }), '5');
     expect(props.onViewChange).toHaveBeenCalledWith({ verticalExaggeration: 5, camera3d: expect.objectContaining({ target: { x: expect.closeTo(1, 9), y: expect.closeTo(1, 9), z: expect.closeTo(10, 9) } }) });
     await waitFor(() => expect(host().dataset.cameraTarget!.split(',').map(Number)[2]).toBeCloseTo(10, 9));
   });
 
   it('keeps no view for the floor alone when Height changes, so the first surface still opens whole', async () => {
-    const { again, props } = renderViewport(); await ready(); fireEvent.change(screen.getByRole('combobox', { name: 'Vertical exaggeration' }), { target: { value: '2' } }); expect(props.onViewChange).toHaveBeenCalledExactlyOnceWith({ verticalExaggeration: 2 });
+    const { again, props } = renderViewport(); await ready(); choose(screen.getByRole('combobox', { name: 'Vertical exaggeration' }), '2'); expect(props.onViewChange).toHaveBeenCalledExactlyOnceWith({ verticalExaggeration: 2 });
     again({ view: { ...view, verticalExaggeration: 2 }, scene: surfaceScene, sceneViewport: { coordinateSystem: 'cartesian', xMin: -3, xMax: 3, yMin: -3, yMax: 3 } }); await waitFor(() => expect(camera(props)).toMatchObject({ target: { x: 0, y: 0, z: 3 } }));
   });
 

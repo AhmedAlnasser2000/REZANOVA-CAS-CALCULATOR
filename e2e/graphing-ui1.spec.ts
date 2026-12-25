@@ -315,19 +315,14 @@ test('closes the New Equation Example picker on an outside press and Escape', as
   await page.goto('/');
   await openTab(page, 'Equation');
   const workspace = page.getByTestId('new-equation-page');
-  // Two pickers share the class since W0B-1 part 1a (+ Declaration beside Example): take the Example one.
-  const picker = workspace.locator('details.ne-examples').filter({ has: page.locator('summary', { hasText: 'Example' }) });
-  const summary = picker.locator('summary');
-  await summary.click();
-  await expect(picker).toHaveAttribute('open', '');
-  // The native toggle event reaches React a moment after the attribute changes.
-  await page.waitForTimeout(150);
+  const button = workspace.getByRole('button', { name: /^Example/u }); const list = page.getByRole('menu', { name: 'Example' });
+  await button.click();
+  await expect(list).toBeVisible();
   await workspace.getByRole('heading', {name:'Equation', exact:true}).click();
-  await expect(picker).not.toHaveAttribute('open', '');
-  await summary.click();
-  await expect(picker).toHaveAttribute('open', '');
-  await page.waitForTimeout(150);
+  await expect(list).toHaveCount(0);
+  await button.click();
+  await expect(list).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(picker).not.toHaveAttribute('open', '');
-  await expect(summary).toBeFocused();
+  await expect(list).toHaveCount(0);
+  await expect(button).toBeFocused();
 });

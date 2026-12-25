@@ -65,23 +65,18 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
   }
   const beginImport = (action: 'open' | 'verify') => {importAction.current = action; setNotice(''); file.current?.click();};
   return <main className="new-integration-page" data-testid="new-integration-page">
-    <header><div><h1>Integration</h1><p>Exact rational and exponential integration · editable mathematical expressions</p></div><button onClick={runtime.open}>New tab</button></header>
+    <header><h1>Integration</h1><p>Exact rational and exponential integration · editable mathematical expressions</p></header>
     <section className="ni-editor" aria-label="Integral expression">
       <MathEditor ref={editor} value={draft.source} onChange={changeSource} onSubmit={() => void runtime.run(instance.id)}
         onPasteCanonicalize={text => text} placeholder="Enter an integral with its differential" dataTestId="new-integration-editor" />
-      <div className="ni-actions"><button onClick={insertIntegral}>Insert Integral</button>
+      <div className="ni-actions"><button className="ni-primary" onClick={() => void runtime.run(instance.id)}>{view.phase === 'solving' ? 'Restart' : 'Integrate'}</button>
+        <button disabled={!view.running} onClick={() => runtime.stop(instance.id)}>Stop</button>
+        <button onClick={insertIntegral}>Insert Integral</button>
         <button onClick={() => changeSource('\\int \\frac{1}{x^2+1}\\,dx')}>Example</button>
-        <button className="ni-primary" onClick={() => void runtime.run(instance.id)}>{view.phase === 'solving' ? 'Restart' : 'Integrate'}</button>
-        <button disabled={!view.running} onClick={() => runtime.stop(instance.id)}>Stop</button></div>
+        <span className="ni-saved"><button onClick={() => beginImport('open')}>Open saved problem</button><button onClick={() => beginImport('verify')}>Verify against current problem</button></span>
+        <input ref={file} data-testid="integration-artifact-file" type="file" accept=".json,application/json" hidden onChange={e => {void importFile(e.target.files?.[0]); e.target.value = '';}} /></div>
       <p>Executes one indefinite integral of a rational expression in the variable and one exponential family. The differential selects the variable.</p>
     </section>
-    <details className="ni-panel"><summary>Advanced execution limits</summary><p>Work and cumulative allocation count execution activity; they do not measure free RAM. Limits must be finite integers.</p>
-      <div className="ni-limits">{(['work', 'allocation'] as const).map(key => <label key={key}>{({work: 'Work', allocation: 'Cumulative allocation'} satisfies Record<keyof IntegrationLimits, string>)[key]}
-        <input type="number" aria-label={key} min={0} step="1" value={draft.limits[key]}
-          onChange={e => {const n = Number(e.target.value); if (Number.isSafeInteger(n) && n >= 0) runtime.change(instance.id, {...draft, limits: {...draft.limits, [key]: n}});}} /></label>)}</div>
-    </details>
-    <div className="ni-actions"><button onClick={() => beginImport('open')}>Open saved problem</button><button onClick={() => beginImport('verify')}>Verify against current problem</button>
-      <input ref={file} data-testid="integration-artifact-file" type="file" accept=".json,application/json" hidden onChange={e => {void importFile(e.target.files?.[0]); e.target.value = '';}} /></div>
     {(notice || view.notice) && <p role="status">{notice || view.notice}</p>}
     {view.running && <p role="status">{view.phase==='exporting'?'Preparing the downloadable saved-problem file…':view.phase==='checking'?'Checking the answer exactly…':'Computing the answer…'}</p>}
     {(doc || preview) && <section ref={resultSection} className="ni-panel ni-result" data-testid="integration-result" data-checked={preview?(view.verificationFailure?'failed':'no'):doc?.outcomeKind==='error'?undefined:'yes'} aria-label="Integration result">
@@ -119,5 +114,10 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
         {!preview && <details><summary>Verification details</summary><ul>{result?.checks.map(c => <li key={c}>{c}</li>)}</ul><p>{result?.elapsedMs.toFixed(1)} ms · {result?.usage.work.toLocaleString()} work · {result?.usage.allocation.toLocaleString()} cumulative allocation units</p></details>}
       </>}
     </section>}
+    <details className="ni-panel"><summary>Advanced execution limits</summary><p>Work and cumulative allocation count execution activity; they do not measure free RAM. Limits must be finite integers.</p>
+      <div className="ni-limits">{(['work', 'allocation'] as const).map(key => <label key={key}>{({work: 'Work', allocation: 'Cumulative allocation'} satisfies Record<keyof IntegrationLimits, string>)[key]}
+        <input type="number" aria-label={key} min={0} step="1" value={draft.limits[key]}
+          onChange={e => {const n = Number(e.target.value); if (Number.isSafeInteger(n) && n >= 0) runtime.change(instance.id, {...draft, limits: {...draft.limits, [key]: n}});}} /></label>)}</div>
+    </details>
   </main>;
 }

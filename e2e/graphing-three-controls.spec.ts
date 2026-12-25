@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { openTab } from './helpers';
+import { choose, openTab } from './helpers';
 
 // The 3D controls as a person uses them: a real mouse, wheel, keys and fingers (GRAPH-TRUTH1 T2).
 
@@ -97,7 +97,7 @@ test.describe('3D controls @gpu', () => {
   test('a click reads the height of the formula at every Height and in both lenses', async ({ page }) => {
     await openSurface(page);
     for (const height of ['1', '2', '5']) for (const lens of ['perspective', 'orthographic']) {
-      await page.getByRole('combobox', { name: 'Vertical exaggeration' }).selectOption(height);
+      await choose(page.getByRole('combobox', { name: 'Vertical exaggeration' }), height);
       if (await host(page).getAttribute('data-camera-projection') !== lens) await page.getByRole('button', { name: 'Perspective', exact: true }).click();
       await expect(host(page)).toHaveAttribute('data-camera-projection', lens); await view(page);
       for (const [x, y] of [[0.42, 0.52], [0.55, 0.6]] as const) {
@@ -219,10 +219,10 @@ test.describe('3D controls @gpu', () => {
       return least;
     });
     await openSurface(page); await readAt(page, 0.45, 0.55); await page.getByRole('button', { name: 'Walk', exact: true }).click();
-    const themes = page.getByRole('combobox', { name: 'Graph theme' }); const names = await themes.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)); expect(names).toContain('paper');
+    const themes = page.getByRole('combobox', { name: 'Graph theme' }); await themes.click(); const names = await page.getByRole('option').evaluateAll((options) => options.map((option) => (option as HTMLElement).dataset.value!)); await page.keyboard.press('Escape'); expect(names).toContain('paper');
     const check = async (where: string, parts: number) => {
       // The colours fade over from one background to the next; they are measured once they have.
-      for (const name of names) { await themes.selectOption(name); await page.locator('.graph-viewport-panel').evaluate((panel) => Promise.all(panel.getAnimations({ subtree: true }).map((fade) => fade.finished))); const { count, ratio, text } = await weakest(); expect(count, `${where} ${name}`).toBeGreaterThanOrEqual(parts); expect(ratio, `${where} ${name}: ${text}`).toBeGreaterThanOrEqual(4.5); }
+      for (const name of names) { await choose(themes, name); await page.locator('.graph-viewport-panel').evaluate((panel) => Promise.all(panel.getAnimations({ subtree: true }).map((fade) => fade.finished))); const { count, ratio, text } = await weakest(); expect(count, `${where} ${name}`).toBeGreaterThanOrEqual(parts); expect(ratio, `${where} ${name}: ${text}`).toBeGreaterThanOrEqual(4.5); }
     };
     await check('3D', 13); await page.getByRole('button', { name: '2D', exact: true }).click(); await page.getByRole('button', { name: 'Delete expression' }).first().click(); await expect(page.locator('.graph-viewport-empty')).toBeVisible(); await check('an empty graph', 2);
   });

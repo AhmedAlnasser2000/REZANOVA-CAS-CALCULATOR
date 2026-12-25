@@ -10,6 +10,7 @@ import type { NewEquationRuntime } from '../runtime/useNewEquationRuntime';
 import type { WorkspaceInstance } from '../runtime/workspace-instances';
 import type { EquationDraft } from '../../lib/new-equation/types';
 import type { RowInput } from '../../lib/input-language/contract';
+import { choose } from '../../test-utils/choose';
 import { problemReader } from '../../lib/new-equation/problem-reader';
 import { localBinding } from '../../lib/new-equation/testing/local-binding';
 
@@ -53,6 +54,7 @@ it('adds and removes rows, and loads examples with automatic unknowns', () => {
   t.rerender();
   fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
   expect(t.draft().rows).toEqual(math(''));
+  fireEvent.click(screen.getByRole('button', { name: /^Example/u }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'System' }));
   expect(t.draft()).toMatchObject({ rows: math('x^2+y^2=5', 'xy=2'), targets: null });
 });
@@ -128,7 +130,7 @@ it('switches a row to a declaration by a keyword and a space, a slash command or
   fireEvent.keyDown(row, { key: ' ' });
   expect(t.draft().rows).toEqual([{ keyword: 'constant', main: '', meaning: '' }]);
   t.rerender();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Row 1 kind' }), { target: { value: 'var' } });
+  choose(screen.getByRole('combobox', { name: 'Row 1 kind' }), 'var');
   expect(t.draft().rows).toEqual([{ keyword: 'var', main: '' }]);
 });
 
@@ -199,6 +201,7 @@ it('blocks Solve on a unit until the units wave', () => {
 
 it('adds declaration rows from the + Declaration menu', () => {
   const t = setup({ rows: math('x=1') });
+  fireEvent.click(screen.getByRole('button', { name: /Declaration/u }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'constant' }));
   expect(t.draft().rows).toEqual([{ math: 'x=1' }, { keyword: 'constant', main: '', meaning: '' }]);
 });

@@ -161,7 +161,7 @@ test('the Notebook ribbon, File dialog and library match the Guide', async ({ pa
 
   // Layout: paper, margins, header and footer, page break, Print and Draft.
   await tabs.getByRole('tab', { name: 'Layout' }).click();
-  await expect(toolbar.getByLabel('Paper size')).toHaveValue('a4');
+  await expect(toolbar.getByLabel('Paper size')).toHaveAttribute('value', 'a4');
   await expect(toolbar.getByRole('button', { name: 'Insert page break' })).toBeVisible();
   await expect(toolbar.getByRole('button', { name: 'Header, footer, and page numbering' })).toBeVisible();
   await attach(page, 'notebook-layout');

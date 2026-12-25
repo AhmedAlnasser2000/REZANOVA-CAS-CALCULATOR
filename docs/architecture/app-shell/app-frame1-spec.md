@@ -1,6 +1,6 @@
 # APP-FRAME1: the app's frame, tabs, menus and phone layout
 
-Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 is built; F2 to F5 follow. One branch, one pull request, one commit per step, each on the owner's word.
+Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 and F2 are built; F3 to F5 follow. One branch, one pull request, one commit per step, each on the owner's word.
 
 ## 1. Why
 
@@ -23,6 +23,10 @@ The owner named the empty bands around the app a critical design issue that had 
 | Complex | "Domain color / 2×2 components" goes into the toolbar, only with Complex or Both; on a phone inside the "Complex ▾" list. Its text and the GPU sign go to the bottom line |
 | Settings and History | The "REZANOVA CAS" band goes. On a phone: Settings has a dropdown on top, History's days move into "Date range", and the bottom line goes |
 | Clean look | On all pages: no boxes in boxes, clear headings at the left, one size for each kind of text, names left and controls right, colour only where it says something, the result preview only on the settings pages it belongs to. Each page is drawn first and waits for the owner's word |
+| Answers | In Equation and Integration an answer is plain and larger. The pale plate always means "type here" |
+| Guide, Symbols | A list grouped by use, on a computer and a phone: the symbol drawn, its meaning, what to type, and the keyboard page of its key (a phone names its own pages). Symbols whose keys belong to workspaces being rebuilt are folded at the end |
+| Guide, Search | Plain rows; each says in which part of the article the word was found |
+| 3D spaces | Studio, Day, Evening and Dark, 3D only, with an endless ground that fades into the horizon. A new graph opens with Studio, the last choice is remembered, and the choice stands in the toolbar's Theme list. The first 3D view is lower, so the horizon shows |
 | A wrong key in the 3D controls | The app says why and offers the matching key actions on the spot; the other way round it points to the mouse row. The heading "What does what" becomes "Keys and mouse actions" |
 | Search box | Later, as its own step |
 
@@ -34,8 +38,9 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | --- | --- | --- |
 | F0 | Drawings of every page and phone state | approved 2026-12-26 |
 | F1 | Frame and tabs | built |
-| F2 | One look for everything that opens, own dropdowns and tips, the tab card, the clean look, the key messages | drawings first |
+| F2 | One look for everything that opens, own dropdowns and tips, the tab card, the clean look, the key messages | built |
 | F3 | Graphing on a computer: flat inside, Analyze beside the graph, the complex switch in the toolbar | |
+| F3b | The 3D spaces | |
 | F4 | The phone | |
 | F5 | Fresh-eyes test, review, planted faults, speed, final checks | |
 
@@ -48,8 +53,26 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 - **Icons.** `WorkspaceIcon.tsx`. x= and ∫ are our own SVG drawings.
 - **Tests.** `e2e/app-frame.spec.ts` (pages fill the window, menus open at their button, touch sizes), and `openTab` in `e2e/helpers.ts`, which every spec uses to open a workspace.
 
-## 5. Rules
+## 5. F2 as built
+
+- **The clean look.** One flat surface per page; thin lines part what belongs apart, controls are quiet fills, and help lines have one size and colour. Equation, Integration, Notebook, History, Settings and the Guide have it, and so have Graphing's controls; Graphing's frame follows in F3. The tokens are in [the theme contract](theme-token-contract.md), §3a. The painted bars and chips are gone, and their tokens with them.
+- **Dropdown.** `src/components/Dropdown.tsx`: a button that shows the choice, and a list at the button. It works with the arrows, Home, End, Enter, Escape and typed letters. The browser's 12 dropdowns are gone.
+- **Tips.** `src/components/Tips.tsx` shows a control's `title` in the app's look, for the mouse and the keyboard, instead of the browser's tip.
+- **The card at a tab.** After half a second on a tab: its name and its first three formulas (`WorkspaceTabCard.tsx`, `workspace-formulas.ts`).
+- **A list inside a panel** leaves the panel open, and Escape closes one at a time (`useLightDismiss`, `nested`).
+- **Settings.** The preview beside General and Math solves x³ = 2 with the settings in force.
+- **History** draws its formulas from the start; before, it showed their code. A person's saved choice stays (Settings → Privacy).
+- **The Guide.** Symbols: `src/lib/guide/symbol-list.ts` has each symbol's group, meaning and typed word; the keyboard page of its key is read from the keyboard itself, so it cannot go stale. Search and Symbols show "Back" when they were opened from an article.
+- **Keys and mouse actions.** A key on a mouse row, or the mouse on a key row, gives the reason and the way on (`GraphControlsPanel.tsx`).
+- **The page's own "New tab" buttons** in Equation and Integration are gone; "+" does it.
+- **Tests.** `e2e/opens-at-its-control.spec.ts` (dropdowns, tips and the card, in five window sizes), `e2e/guide-symbols.spec.ts` (types every "You type" word in Equation), and a unit test for each new piece.
+
+## 6. Rules
 
 - Nothing is drawn over an opened panel, and at rest no two things share a place (`e2e/graphing-panels.spec.ts`).
 - Other sessions' areas change in look and place only.
 - The Guide changes in the step that changes what a person sees.
+
+## 7. After this milestone
+
+- **A search box for the app** (owner, 2026-12-25: later, as its own step). It finds open tabs, workspaces, settings and Guide articles. Ctrl+K, which opens the "+" list today, would open it.

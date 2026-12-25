@@ -168,7 +168,7 @@ export const GUIDE_AUDIT = {
     reviewed('GPU selection, precise fallback and graphics diagnostics','graph-help/graphics','graph-help/pending','GraphingSettingsPanel, GraphicsDiagnosticsPanel'),
   ],
   'new-integration': [
-    reviewed('Insert Integral, Example, Integrate, Restart, New tab and differential','integrate/input','integrate/run','NewIntegrationPage','power','chain'),
+    reviewed('Insert Integral, Example, Integrate, Restart and differential','integrate/input','integrate/run','NewIntegrationPage','power','chain'),
     reviewed('Rational and exponential families and unsupported input','integrate/scope','integration-help/syntax','NewIntegrationPage','independent'),
     reviewed('Full and compact formulas, root sums and local logarithms','primitive/terms','primitive/local','NewIntegrationPage','root-sum','rational'),
     reviewed('Conditions, original exclusions, check states, verification details and usage','primitive/conditions','primitive/check','NewIntegrationPage','cancelled-pole'),

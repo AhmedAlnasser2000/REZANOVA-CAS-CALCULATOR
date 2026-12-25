@@ -30,9 +30,6 @@ it('folds names a person wrote into one placeholder, so the control is counted o
   expect(censusName('equation', 'button', 'Stop solving for x')).toBe('Stop solving for <name>');
   expect(censusName('equation', 'button', 'Go to p₁')).toBe('Go to <polynomial>');
   expect(censusName('notebook', 'button', 'Close Notebook outline')).toBe('Close Notebook outline');
-  expect(censusName('settings', 'button', 'Display 100% UI')).toBe('Display');
-  expect(censusName('settings', 'button', 'Equation All shown')).toBe('Equation');
-  expect(censusName('settings', 'button', 'Rendered Math')).toBe('Rendered Math');
   expect(censusName('settings', 'button', 'Add to Bring a point to the middle')).toBe('Add to <action>');
   expect(censusName('settings', 'button', 'Remove Shift + left drag from Move')).toBe('Remove <input> from <action>');
   expect(censusName('graphing', 'button', 'Point (0.72, −1.58, −0.0121373…)')).toBe('Point <coordinates>');
@@ -45,8 +42,10 @@ it('leaves out stored records and the Guide’s own entries', () => {
   expect(censusName('notebook', 'button', 'Untitled Notebook 0 words · 12/19/2026, 7:41:02 PM')).toBeNull();
   expect(censusName('notebook', 'button', 'Revision 1 initial · 12/19/2026, 7:41:02 PM')).toBeNull();
   expect(censusName('guide', 'button', 'Two ways to make a product zero')).toBeNull();
-  expect(censusName('guide', 'button', 'See a complex function Sets and roots article')).toBeNull();
-  expect(censusName('guide', 'button', '√ Insert a square-root template. symbol')).toBeNull();
+  expect(censusName('guide', 'button', 'See a complex function In the part “Sets and roots” Graphing')).toBeNull();
+  expect(censusName('guide', 'button', 'x Square root You type sqrt Core')).toBeNull();
+  expect(censusName('guide', 'button', 'Greek letters')).toBeNull();
+  expect(censusName('guide', 'textbox', 'Find a symbol')).toBe('Find a symbol');
   expect(censusName('guide', 'button', 'Copy Input')).toBe('Copy Input');
   expect(censusName('guide', 'button', 'Open in New Tab')).toBe('Open in New Tab');
 });

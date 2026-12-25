@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  countNotebookBlocks,
   createNotebookRichDocument,
   isNotebookRichDocument,
   summarizeNotebookDocument,
@@ -340,7 +339,6 @@ describe('Notebook rich document model', () => {
       }],
     }];
 
-    expect(countNotebookBlocks(document.content)).toBe(5);
     expect(summarizeNotebookDocument(document)).toMatchObject({
       id: document.id,
       blockCount: 5,

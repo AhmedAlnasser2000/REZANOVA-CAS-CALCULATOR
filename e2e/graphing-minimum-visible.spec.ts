@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emulateUiScale, openTab } from './helpers';
+import { choose, emulateUiScale, openTab } from './helpers';
 
 async function openGraph(page: Page) {
   await openTab(page, 'Graphing');
@@ -764,13 +764,13 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     });
 
     await page.getByRole('button', { name: 'Style graph item' }).click();
-    await page.getByRole('combobox', { name: 'Curve width' }).selectOption('strong');
-    await page.getByRole('combobox', { name: 'Curve line style' }).selectOption('dotted');
+    await choose(page.getByRole('combobox', { name: 'Curve width' }), 'strong');
+    await choose(page.getByRole('combobox', { name: 'Curve line style' }), 'dotted');
     const paths = page.getByTestId('graph-scene-paths').locator('path');
     await expect(paths.first()).toHaveAttribute('stroke-width', '3');
     await expect(paths.first()).toHaveAttribute('stroke-dasharray', '2 5');
     await page.getByRole('button', { name: 'Close curve style' }).click();
-    await page.getByRole('combobox', { name: 'Graph theme' }).selectOption('paper');
+    await choose(page.getByRole('combobox', { name: 'Graph theme' }), 'paper');
     await expect(page.getByTestId('graph-page')).toHaveAttribute('data-graph-theme', 'paper');
     await expect.poll(() => page.locator('.graph-viewport-panel').evaluate(
       (element) => getComputedStyle(element).backgroundColor,
@@ -927,7 +927,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(viewport).toHaveAttribute('data-camera-orientation', 'top');
     await page.getByRole('button', { name: 'Perspective' }).click();
     await expect(viewport).toHaveAttribute('data-camera-projection', 'orthographic');
-    await page.getByRole('combobox', { name: 'Vertical exaggeration' }).selectOption('2');
+    await choose(page.getByRole('combobox', { name: 'Vertical exaggeration' }), '2');
     await page.getByRole('button', { name: 'Wireframe' }).click();
     await expect(page.getByRole('button', { name: 'Wireframe' })).toHaveAttribute('aria-pressed', 'true');
 

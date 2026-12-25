@@ -313,7 +313,6 @@ export function NotebookPictureFormatControls({
             />
           </label>
         </div>
-        <span className="notebook-ribbon-group-label">Size</span>
       </section>
 
       <section className="notebook-ribbon-group" aria-label="Picture alignment">
@@ -338,7 +337,6 @@ export function NotebookPictureFormatControls({
             ><Icon aria-hidden="true" size={16} /></button>
           ))}
         </div>
-        <span className="notebook-ribbon-group-label">Align</span>
       </section>
 
       <section className="notebook-ribbon-group" aria-label="Picture wrapping">
@@ -383,7 +381,6 @@ export function NotebookPictureFormatControls({
             ) : null}
           </div>
         </div>
-        <span className="notebook-ribbon-group-label">Wrap</span>
       </section>
 
       <section className="notebook-ribbon-group" aria-label="Picture crop and rotation">
@@ -438,7 +435,6 @@ export function NotebookPictureFormatControls({
             }}
           ><Scaling aria-hidden="true" size={16} /></button>
         </div>
-        <span className="notebook-ribbon-group-label">Crop & Rotate</span>
       </section>
     </>
   );

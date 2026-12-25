@@ -7,6 +7,8 @@
 import { GUIDE_ARTICLES } from './content';
 import type { CensusPage, CensusRole } from './controls';
 import { GUIDE_DOMAINS } from './domains';
+import { guideSymbolGroups } from './symbol-list';
+import { ACTIVE_CAPABILITIES } from '../virtual-keyboard/capabilities';
 
 /**
  * A control's name as the census compares it: spacing collapsed, the state the app appends after a colon dropped
@@ -16,21 +18,27 @@ export function normaliseControlName(name: string): string {
   return name.replace(/\s+/gu, ' ').trim().replace(/: .*$/u, '').replace(/\d+(?:[.,]\d+)*/gu, '#');
 }
 
-
 /** Every title the Guide shows as an entry of its own: articles, their sections and examples, and the chapters. */
 const GUIDE_ENTRIES = new Set([
   ...GUIDE_ARTICLES.flatMap(article => [article.title, ...article.sections.map(s => s.title), ...article.examples.map(e => e.title)]),
   ...GUIDE_DOMAINS.map(domain => domain.title),
 ].map(normaliseControlName));
+/** An entry's button also names what the entry says under its title and where it belongs. */
+const ENTRY_TITLES = [...GUIDE_ARTICLES, ...GUIDE_DOMAINS].map((entry) => `${normaliseControlName(entry.title)} `);
+const SYMBOL_GROUPS = guideSymbolGroups(ACTIVE_CAPABILITIES);
+const SYMBOL_GROUP_TITLES = new Set(SYMBOL_GROUPS.map((group) => group.title));
+/** A symbol's row reads its sign, its meaning, what to type and where its key is. */
+const SYMBOL_MEANINGS = SYMBOL_GROUPS.flatMap((group) => group.rows.map((row) => ` ${normaliseControlName(row.meaning)} `));
 
 /**
  * Names the census leaves out because a person or the Guide's own text wrote them, not the app's controls: a stored
- * History group or notebook revision (named by its title and date), and the Guide's articles listed as entries.
+ * History group or notebook revision (named by its title and date), and the Guide's articles and symbols listed as entries.
  */
 export function isUserContent(page: CensusPage, role: CensusRole, name: string): boolean {
   if (page === 'history' && role === 'button' && /^[A-Z][a-z]{2} #, # # items?$/u.test(name)) return true; // a date group
   if (page === 'notebook' && / · /u.test(name)) return true; // a stored notebook or revision, with its date or size
-  if (page === 'guide' && (GUIDE_ENTRIES.has(name) || / (article|symbol|domain)$/u.test(name))) return true;
+  if (page === 'guide' && role === 'button' && (GUIDE_ENTRIES.has(name) || SYMBOL_GROUP_TITLES.has(name)
+    || ENTRY_TITLES.some((title) => name.startsWith(title)) || SYMBOL_MEANINGS.some((meaning) => name.includes(meaning)))) return true;
   return false;
 }
 
@@ -57,8 +65,6 @@ export function censusName(page: CensusPage, role: CensusRole, rawName: string):
   if (page === 'settings' && role === 'button') {
     if (name.startsWith('Add to ')) return 'Add to <action>'; // one pair per action of the 3D controls
     if (/^Remove .+ from .+$/u.test(name)) return 'Remove <input> from <action>';
-    const category = /^(General|Display|Math|Runtime|Notebook|Equation|Graphing|Privacy|Language) .+$/u.exec(name);
-    if (category) return category[1]; // a category, named with a summary of its current values
   }
   return name;
 }

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { openTab } from './helpers';
+import { choose, openTab } from './helpers';
 
 // The numbers of the axes as a person meets them: a real mouse, wheel and fingers (GRAPH-TRUTH1 T3). That every number
 // is exactly the number of its line is checked in src/lib/graphing/axes/axes.test.ts; here the drawn page is measured.
@@ -105,7 +105,7 @@ test('numbers stand above the curves, readable on every theme, the faint digits 
   for (let near = 0; near < 9; near += 1) await wheel(page, -420, 2, 0.83, 0.31);
   await page.waitForTimeout(500); const worst: Record<string, number> = {};
   for (const theme of ['Technical', 'Paper', 'Aurora', 'Luminous']) {
-    await page.getByRole('combobox', { name: 'Graph theme' }).selectOption({ label: theme }); await page.waitForTimeout(250);
+    await choose(page.getByRole('combobox', { name: 'Graph theme' }), theme.toLowerCase()); await page.waitForTimeout(250);
     worst[theme] = await page.evaluate(() => {
       const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
       const rgb = (colour: string) => { paint.clearRect(0, 0, 1, 1); paint.fillStyle = colour; paint.fillRect(0, 0, 1, 1); return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => value / 255); };

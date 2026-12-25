@@ -1,19 +1,21 @@
-/* W0B-1 1c: the Instrument look (equation-page-look.md §2), on theme tokens only. Maths sits on pale LCD fields; each kind
-   of name has one colour, from its row's keyword key and LCD band to its chip; Solve is the one bright control. */
-.new-equation-page {width: 100%; padding: 24px; box-sizing: border-box; color: var(--ink-primary);}
-.new-equation-page header {display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px;}
-.new-equation-page h1 {margin: 0 0 6px; font-size: 1.65rem;}
-.new-equation-page h2 {margin: 0; font-size: 1.15rem;}
+/* The Instrument look (equation-page-look.md §2) in the clean look of APP-FRAME1, on theme tokens only: one flat page,
+   thin lines, quiet controls. A pale plate always means "type here"; each kind of name has one colour, from its row's
+   keyword and plate band to its chip; Solve is the one bright control. */
+/* Clipped at its sides: the hidden tip of a field's keyboard icon reaches past a phone's screen. */
+.new-equation-page {--ne-indent: 134px; overflow-x: clip; position: relative; flex: 1 0 auto; width: 100%; padding: 20px 28px 40px; box-sizing: border-box; background: var(--surface-flat); color: var(--ink-primary);}
+.new-equation-page header {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-bottom: 14px;}
+.new-equation-page h1 {margin: 0; font-size: 1.4rem; font-weight: 600;}
+.new-equation-page h2 {margin: 0; font-size: 1.06rem; font-weight: 600;}
 .new-equation-page p {line-height: 1.55;}
-.new-equation-page button, .new-equation-page select {padding: 7px 13px; border: 1px solid var(--btn-control-border); border-radius: var(--radius-control); cursor: pointer; font: inherit; background: transparent; color: inherit;}
-.ne-actions > button, .ne-examples summary {background: var(--btn-control-bg); box-shadow: var(--btn-control-highlight);}
+.new-equation-page button {padding: 6px 13px; border: 0; border-radius: var(--radius-quiet); cursor: pointer; font: inherit; font-size: .95rem; background: var(--surface-quiet); color: inherit;}
+/* What adds to the rows is text in the action colour; it stands under the fields. */
+.new-equation-page .ne-add button {padding: 5px 9px; background: none; color: var(--ink-action);}
 .new-equation-page button:disabled {opacity: .45; cursor: default;}
-.new-equation-page .ne-primary {border-color: transparent; background: var(--btn-primary-bg); box-shadow: var(--btn-primary-shadow); color: var(--btn-primary-fg); font-weight: 600;}
-.ne-panel {padding: 18px; border: 1px solid var(--border-2); border-radius: var(--radius-panel); margin-bottom: 16px; min-width: 0; background: var(--surface-panel); box-shadow: var(--shadow-panel);}
-.ne-rows {list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;}
-/* A row's kind sets its LCD tint and band (--ne-surface, --ne-shadow) and its keyword key's colours (theme tokens). */
-.ne-row {--ne-surface: var(--surface-math); --ne-shadow: var(--shadow-math); --ne-key-bg: var(--surface-well-3); --ne-key-ink: var(--ink-primary); --ne-key-border: var(--border-3); display: grid; grid-template-columns: 2rem auto minmax(0, 1fr) auto; align-items: start; gap: 10px;}
-.ne-row-number {padding-top: 14px; text-align: end; color: var(--ink-muted); font-variant-numeric: tabular-nums;}
+.ne-panel {min-width: 0;}
+.ne-rows {list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;}
+/* A row's kind sets its LCD tint and band (--ne-surface, --ne-shadow) and its keyword's colour (theme tokens). */
+.ne-row {--ne-surface: var(--surface-math); --ne-shadow: var(--shadow-math); --ne-key-ink: var(--ink-hint); display: grid; grid-template-columns: 18px 96px minmax(0, 1fr) auto; align-items: start; gap: 10px;}
+.ne-row-number {padding-top: 15px; text-align: end; color: var(--ink-hint); font-size: .9rem; font-variant-numeric: tabular-nums;}
 .ne-row-field {min-width: 0; position: relative;}
 /* The LCD. */
 .ne-row-field math-field {display: block; width: 100%; min-height: 52px; font-size: 1.35rem; box-sizing: border-box; border: 1px solid var(--border-math); border-radius: 8px; padding: 6px 10px; background: var(--ne-surface); box-shadow: var(--ne-shadow); color: var(--ink-math);}
@@ -21,51 +23,54 @@
 /* The mark sits on the field the error names (PAGE-FIX): the main field or the where field; the meaning slot marks itself. */
 .ne-row[data-error-field='main'] .ne-row-main math-field,
 .ne-row[data-error-field='where'] .ne-where math-field {border-color: var(--diag-error-math);}
-.ne-row .ne-remove {margin-top: 9px; padding: 4px 10px;}
+.new-equation-page .ne-row .ne-remove {margin-top: 9px; padding: 4px 10px; background: none; color: var(--ink-hint); font-size: 1.1rem;}
 .ne-row-note {margin: 4px 0 0; color: var(--diag-error); font-size: .92rem;}
 .ne-row-hint {margin: 4px 0 0; font-size: .88rem; color: var(--ink-secondary);}
-.ne-actions {display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0;}
-.ne-examples {position: relative;}
-.ne-examples summary {list-style: none; padding: 7px 13px; border: 1px solid var(--btn-control-border); border-radius: var(--radius-control); cursor: pointer;}
-.ne-examples summary::-webkit-details-marker {display: none;}
-.ne-examples [role='menu'] {position: fixed; z-index: 5; display: grid; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; min-width: 190px; max-width: calc(100vw - 16px); padding: 6px; border: 1px solid var(--border-2); border-radius: 9px; background: var(--surface-popover); box-shadow: var(--shadow-popover);}
-.ne-examples [role='menu'] button {border: 0; text-align: start;}
-.ne-examples [role='menu'] button:hover, .ne-examples [role='menu'] button:focus-visible {background: var(--surface-menu-selected); box-shadow: var(--shadow-menu-selected);}
-.ne-tip {margin: 4px 0 0; font-size: .88rem; color: var(--ink-muted);}
-.ne-chip {display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border-radius: 999px; background: var(--surface-tint-1); font-style: italic; font-family: 'Times New Roman', serif; font-size: 1.1rem;}
-.ne-chip button {border: 0; padding: 0 7px; font-style: normal;}
-.ne-link {border: 0 !important; text-decoration: underline;}
-/* Recessed: the selected half has blue ink and a blue inner edge, never a solid fill (user, 2026-12-04). */
-.ne-segmented {display: inline-flex; border: 1px solid var(--btn-control-border); border-radius: 8px; overflow: hidden; background: var(--surface-well-3); box-shadow: var(--shadow-key);}
-.ne-segmented button {border: 0; border-radius: 0;}
-.ne-segmented button[aria-pressed='true'] {background: var(--surface-segment-selected); box-shadow: var(--shadow-segment-selected); color: var(--ink-segment-selected);}
+.ne-actions {display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0;}
+.ne-add {gap: 4px; margin: 8px 0 0 calc(var(--ne-indent) - 9px);}
+.ne-run {margin: 18px 0 0 var(--ne-indent);}
+.ne-tip {margin: 4px 0 0 var(--ne-indent); font-size: .84rem; color: var(--ink-hint);}
+.ne-chip {display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border-radius: var(--radius-quiet); background: var(--surface-quiet); font-style: italic; font-family: 'Times New Roman', serif; font-size: 1.1rem;}
+.new-equation-page .ne-chip button {padding: 0 7px; background: none; font-style: normal;}
+.new-equation-page .ne-link {background: none; text-decoration: underline;}
+/* A switch between two or three words: a quiet track, the chosen one brighter. */
+.ne-segmented {display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--surface-quiet);}
+.new-equation-page .ne-segmented button {padding: 3px 12px; border-radius: 6px; background: none; font-size: .9rem;}
+.new-equation-page .ne-segmented button[aria-pressed='true'] {background: var(--surface-segment-on); color: var(--ink-bright);}
 .ne-message {margin: 8px 0; color: var(--diag-error);}
 .ne-message.ne-plain {color: inherit; font-size: 1.05rem;}
-.ne-limits-panel summary, .ne-answer summary {cursor: pointer; font-weight: 600;}
+.ne-limits-panel summary, .ne-answer summary {cursor: pointer; font-size: .95rem;}
+.ne-limits-panel {margin-top: 22px; padding: 14px 0 0 var(--ne-indent); border-top: 1px solid var(--line);}
+.ne-limits-panel > summary {color: var(--ink-hint);}
+.ne-answer {margin-top: 24px; padding: 18px 0 0 var(--ne-indent); border-top: 1px solid var(--line);}
 .ne-limits-panel p {color: var(--ink-secondary);}
 .ne-limits {display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;}
 .ne-limits label {display: flex; flex-direction: column; gap: 6px;}
-.ne-limits input {min-width: 0; padding: 7px;}
+.ne-limits input {min-width: 0; padding: 7px 10px; border: 0; border-radius: var(--radius-quiet); background: var(--surface-quiet); color: inherit; font: inherit;}
 .ne-answer[data-outdated='true'] > :not(.ne-outdated) {opacity: .45;}
 .ne-outdated {margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--status-warning-tint);}
 .ne-outdated button {margin-inline-start: 4px;}
+.new-equation-page button:not(:disabled):hover {background: var(--surface-quiet-hover);}
+.new-equation-page .ne-add button:is(:hover, [aria-expanded='true']) {background: var(--surface-quiet);}
+.new-equation-page .ne-primary, .new-equation-page .ne-primary:not(:disabled):hover {padding-inline: 20px; background: var(--btn-primary-bg); color: var(--btn-primary-fg); font-weight: 600;}
 .ne-answer-head {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;}
-/* The answer on a larger LCD. */
-.ne-rows-out {min-width: 0; overflow-x: auto; padding: 6px 16px; border: 1px solid var(--border-math); border-radius: 8px; background: var(--surface-math-answer); box-shadow: var(--shadow-math); color: var(--ink-math);}
+/* The answer: larger than what was typed, and on no plate. */
+.ne-rows-out {min-width: 0; overflow-x: auto; padding: 4px 0;}
 .ne-out {min-width: 0;}
 .ne-out-assumption {opacity: .8; font-style: italic;}
 .ne-out-definition {opacity: .85; font-size: .95em;}
 /* overflow-x: auto makes overflow-y auto too; tall fractions then got a stray vertical scrollbar. */
-.ne-math {max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 6px 0; font-size: 1.3rem;}
+.ne-math {max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 6px 0; font-size: 1.55rem;}
 .ne-conditions .ne-math {font-size: 1.1rem;}
 /* EQUATION-TIDY2 part 5: a polynomial that several rows share has a name (p₁) in the rows and stands once at the end. */
 .ne-named {white-space: nowrap;}
 .new-equation-page .ne-name {padding: 0 2px; border: 0; border-bottom: 1px dotted currentColor; border-radius: 0; background: transparent; box-shadow: none; color: inherit; font: inherit; cursor: pointer;}
 .new-equation-page .ne-name:hover {background: var(--surface-tint-1);}
-.ne-polynomial {margin-top: 8px; padding: 6px 0; border-top: 1px solid var(--border-math); font-size: 1.15rem; scroll-margin: 12px;}
+.ne-polynomial {margin-top: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 1.3rem; scroll-margin: 12px;}
 .ne-polynomial p {margin: 0;}
+.new-equation-page header p {margin: 0; font-size: .9rem; color: var(--ink-hint);}
 .ne-fold {display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .1em;}
-.new-equation-page .ne-fold-chip {display: inline-flex; align-items: center; gap: 6px; margin-inline-start: 10px; padding: 2px 12px; border: 1px solid var(--border-math); border-radius: 999px; background: var(--surface-tint-1); box-shadow: none; color: inherit; font-size: .9rem;}
+.new-equation-page .ne-fold-chip {display: inline-flex; align-items: center; gap: 6px; margin-inline-start: 10px; padding: 2px 12px; border-radius: var(--radius-quiet); background: var(--surface-quiet); font-size: .9rem;}
 .ne-ring {width: .8em; height: .8em; box-sizing: border-box; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: ne-turn .8s linear infinite;}
 @keyframes ne-turn {to {transform: rotate(1turn);}}
 @media (prefers-reduced-motion: reduce) {.ne-ring {animation-duration: 3s;}}
@@ -74,25 +79,24 @@
 .ne-power {white-space: nowrap;}
 .ne-fold + .ne-terms {margin-top: 6px;}
 .ne-drawing {margin: 8px 0; font-size: .92rem; color: var(--ink-secondary);}
-.ne-answer details {border-top: 1px solid var(--border-2); padding: 10px 0;}
-.ne-rows-out details {border-top-color: var(--border-math);}
+.ne-answer details {padding: 7px 0 0;}
 .ne-verified summary {color: var(--status-verified-fg);}
 .ne-verified[data-status='tested'] summary {color: var(--diag-warning);}
 .ne-note {color: var(--ink-secondary); font-size: .92rem;}
-.ne-usage {margin: 6px 0 0; font-size: .8rem; color: var(--ink-muted);}
+.ne-usage {margin: 8px 0 0; font-size: .84rem; color: var(--ink-hint);}
 @media (max-width: 640px) {
   .new-equation-page {padding: 12px;}
-  .ne-panel {padding: 12px;}
-  .new-equation-page header {align-items: flex-start;}
 }
 /* Phone width (equation-page-look.md §3): a declaration's field stays beside its key, and a constant row's meaning slot
    takes its own line. */
 @media (max-width: 600px) {
   /* OFFLINE1 decision 20 (A): the field takes the row's full width; its number, kind key and remove button share a
      line above it. Beside the field they left it about 42% of a phone's width. */
+  .new-equation-page {--ne-indent: 0px;}
+  .ne-add {margin-inline-start: -9px;}
   .ne-row {grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'number kind . remove' 'field field field field'; align-items: center; gap: 4px 8px;}
   .ne-row-number {grid-area: number; padding-top: 0; min-width: 1.1rem;}
-  .new-equation-page .ne-kind {grid-area: kind; align-self: center; margin-top: 0;}
+  .new-equation-page .ne-row .ne-kind {grid-area: kind; align-self: center; margin-top: 0;}
   .ne-row-field {grid-area: field;}
   .new-equation-page .ne-row .ne-remove {grid-area: remove; margin-top: 0;}
   .ne-row-line {flex-wrap: wrap;}
@@ -103,18 +107,18 @@
 .ne-checking {margin: 8px 0 0; font-size: .92rem; color: var(--ink-secondary);}
 .ne-symbol-tip {position: absolute; z-index: 5; max-width: 22rem; padding: 4px 8px; border: 1px solid var(--border-2); border-radius: 6px; background: var(--surface-popover); box-shadow: var(--shadow-popover); color: var(--ink-primary); font-size: .85rem; line-height: 1.3; pointer-events: none; white-space: normal;}
 /* W0B-1 WIRING1 part 1a: declaration rows and their slots, on theme tokens only (part 1c gives them the Instrument look). */
-/* The keyword key: recessed, in the row's kind colour (a plain maths row's key stays neutral). */
-.ne-row[data-kind='var'] {--ne-surface: var(--surface-math-var); --ne-shadow: var(--shadow-math-var); --ne-key-bg: var(--role-var-bg); --ne-key-ink: var(--role-var-ink); --ne-key-border: var(--role-var-border);}
-.ne-row[data-kind='param'] {--ne-surface: var(--surface-math-param); --ne-shadow: var(--shadow-math-param); --ne-key-bg: var(--role-param-bg); --ne-key-ink: var(--role-param-ink); --ne-key-border: var(--role-param-border);}
-.ne-row[data-kind='constant'] {--ne-surface: var(--surface-math-constant); --ne-shadow: var(--shadow-math-constant); --ne-key-bg: var(--role-constant-bg); --ne-key-ink: var(--role-constant-ink); --ne-key-border: var(--role-constant-border);}
-.ne-row[data-kind='let'] {--ne-surface: var(--surface-math-let); --ne-shadow: var(--shadow-math-let); --ne-key-bg: var(--role-let-bg); --ne-key-ink: var(--role-let-ink); --ne-key-border: var(--role-let-border);}
-.ne-row[data-kind='function'] {--ne-surface: var(--surface-math-function); --ne-shadow: var(--shadow-math-function); --ne-key-bg: var(--role-function-bg); --ne-key-ink: var(--role-function-ink); --ne-key-border: var(--role-function-border);}
-.ne-row[data-kind='sequence'] {--ne-surface: var(--surface-math-sequence); --ne-shadow: var(--shadow-math-sequence); --ne-key-bg: var(--role-sequence-bg); --ne-key-ink: var(--role-sequence-ink); --ne-key-border: var(--role-sequence-border);}
-.ne-row[data-kind='index'] {--ne-surface: var(--surface-math-index); --ne-shadow: var(--shadow-math-index); --ne-key-bg: var(--role-index-bg); --ne-key-ink: var(--role-index-ink); --ne-key-border: var(--role-index-border);}
+/* The keyword is in its row's kind colour (a plain maths row's stays quiet). */
+.ne-row[data-kind='var'] {--ne-surface: var(--surface-math-var); --ne-shadow: var(--shadow-math-var); --ne-key-ink: var(--role-var-ink);}
+.ne-row[data-kind='param'] {--ne-surface: var(--surface-math-param); --ne-shadow: var(--shadow-math-param); --ne-key-ink: var(--role-param-ink);}
+.ne-row[data-kind='constant'] {--ne-surface: var(--surface-math-constant); --ne-shadow: var(--shadow-math-constant); --ne-key-ink: var(--role-constant-ink);}
+.ne-row[data-kind='let'] {--ne-surface: var(--surface-math-let); --ne-shadow: var(--shadow-math-let); --ne-key-ink: var(--role-let-ink);}
+.ne-row[data-kind='function'] {--ne-surface: var(--surface-math-function); --ne-shadow: var(--shadow-math-function); --ne-key-ink: var(--role-function-ink);}
+.ne-row[data-kind='sequence'] {--ne-surface: var(--surface-math-sequence); --ne-shadow: var(--shadow-math-sequence); --ne-key-ink: var(--role-sequence-ink);}
+.ne-row[data-kind='index'] {--ne-surface: var(--surface-math-index); --ne-shadow: var(--shadow-math-index); --ne-key-ink: var(--role-index-ink);}
 /* An error's mark on the LCD: a red inner edge on the field it names. */
 .ne-row[data-error-field='main'] {--ne-shadow: var(--shadow-math-error);}
-.new-equation-page .ne-kind {align-self: start; margin-top: 12px; padding: 4px 6px; border-color: var(--ne-key-border); background: var(--ne-key-bg); box-shadow: var(--shadow-key); color: var(--ne-key-ink); color-scheme: dark; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;}
-.ne-kind option {background: var(--surface-popover); color: var(--ink-primary);}
+.new-equation-page .ne-kind {align-self: start; margin-top: 11px; background: none; color: var(--ne-key-ink);}
+.new-equation-page .ne-kind:is(:hover, [aria-expanded='true']) {background: var(--surface-quiet);}
 .ne-row-line {display: flex; align-items: flex-start; gap: 8px; min-width: 0;}
 .ne-row-main {position: relative; flex: 1 1 auto; min-width: 0;}
 .ne-row[data-kind='constant'] .ne-row-main {flex: 0 1 12rem;}
@@ -141,25 +145,26 @@
 
 /* W0B-1 WIRING1 part 1b: the side panel (Names and Problems), on theme tokens only. Beside the rows from 1000 px wide;
    after the answer below that, so nothing above it moves as problems come and go (user decision, 2026-12-06). */
-.ne-side {display: flex; flex-direction: column; gap: 14px; min-width: 0; margin-bottom: 16px;}
-.ne-side > section {min-width: 0; padding: 14px 16px; border: 1px solid var(--border-2); border-radius: var(--radius-panel); background: var(--surface-panel); box-shadow: var(--shadow-panel);}
-.new-equation-page .ne-side h2 {font-size: 1rem;}
+.ne-side {min-width: 0; margin-top: 24px;}
+.ne-side > div {display: grid; gap: 20px;}
+.ne-side > section {min-width: 0;}
+.new-equation-page .ne-side h2 {font-size: 1.06rem;}
 .ne-side h2:focus-visible {outline: 2px solid var(--focus-ring); outline-offset: 2px;}
 .ne-names-group {margin-top: 10px;}
-.ne-names-group h3 {margin: 0 0 5px; font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-secondary);}
+.ne-names-group h3 {margin: 0 0 5px; font-size: .9rem; font-weight: 400; color: var(--ink-hint);}
 .ne-names-chips {display: flex; flex-wrap: wrap; align-items: center; gap: 6px;}
-.ne-names-none {font-size: .88rem; color: var(--ink-secondary);}
-.ne-chip[data-role='unknown'] {border: 1px solid var(--role-unknown-border); background: var(--role-unknown-bg);}
-.ne-chip[data-role='param'] {border: 1px solid var(--role-param-border); background: var(--role-param-bg);}
-.ne-chip[data-role='constant'] {padding-inline-end: 10px; border: 1px solid var(--role-constant-border); background: var(--role-constant-bg); font-family: inherit; font-size: .9rem; font-style: normal;}
-.new-equation-page .ne-chip--choosable {padding: 2px 12px; border-style: dashed; border-radius: 999px;}
-.ne-chip--reading {padding: 2px 10px; border: 1px dashed var(--border-3); background: transparent; font-family: inherit; font-size: .88rem; font-style: normal;}
+.new-equation-page .ne-names-none {margin: 6px 0 0; font-size: .9rem; color: var(--ink-hint);}
+.ne-chip[data-role='unknown'] {background: var(--role-unknown-bg);}
+.ne-chip[data-role='param'] {background: var(--role-param-bg);}
+.ne-chip[data-role='constant'] {padding-inline-end: 12px; background: var(--role-constant-bg); font-family: inherit; font-size: .9rem; font-style: normal;}
+.new-equation-page .ne-chip--choosable {padding: 2px 12px; outline: 1px dashed var(--role-param-border); outline-offset: -1px;}
+.ne-chip--reading {padding: 2px 10px; font-family: inherit; font-size: .88rem; font-style: normal;}
 .ne-chip-count {color: var(--ink-secondary);}
 .ne-binder-math {display: inline;}
-.ne-problems-counts {margin: 6px 0; font-size: .88rem; color: var(--ink-secondary);}
+.new-equation-page .ne-problems-counts {margin: 6px 0; font-size: .9rem; color: var(--ink-hint);}
 .ne-problems-undo {margin: 4px 0 8px; font-size: .88rem;}
 .ne-problems-list {display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none;}
-.ne-problems-none {font-size: .9rem; color: var(--ink-secondary);}
+.ne-problems-none {margin-top: 6px; font-size: .9rem; color: var(--ink-hint);}
 .ne-problem {display: grid; grid-template-columns: 1.2rem minmax(0, 1fr); gap: 6px;}
 .ne-problem[data-level='error'] .ne-problem-mark {color: var(--diag-error);}
 .ne-problem[data-level='warning'] .ne-problem-mark {color: var(--diag-warning);}
@@ -173,19 +178,21 @@
 .ne-visually-hidden {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;}
 
 @media (min-width: 1000px) {
-  .new-equation-page {display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 20px; align-items: start; align-content: start;}
+  .new-equation-page {display: grid; grid-template-columns: minmax(0, 1fr) 262px; column-gap: 28px; align-items: start; align-content: start;}
   .new-equation-page > * {grid-column: 1;}
   .new-equation-page > header {grid-column: 1 / -1;}
-  .new-equation-page > .ne-side {position: sticky; top: calc(var(--tab-strip-height) + 12px); grid-row: 2 / span 20; grid-column: 2;}
+  /* The line runs down the whole page; what is beside it stays in view. */
+  .new-equation-page > .ne-side {display: block; align-self: stretch; grid-row: 2 / span 20; grid-column: 2; margin: 0; padding-inline-start: 22px;}
+  /* The line beside it reaches the end of the page, whatever is longer. */
+  .new-equation-page::before {content: ''; position: absolute; inset-block: 0; inset-inline-end: calc(28px + 262px); width: 1px; background: var(--line);}
+  .ne-side > div {position: sticky; top: calc(var(--tab-strip-height) + 20px);}
 }
 
 /* OFFLINE1 phone pass: on a touch screen every control is finger-sized, 40 px or more (decision 20, G). */
 @media (pointer: coarse) {
-  .new-equation-page .ne-kind {min-height: 40px;}
   .new-equation-page .ne-row .ne-remove {min-width: 40px; min-height: 40px;}
   .new-equation-page .ne-limits-panel summary {padding-block: 10px;}
-  .new-equation-page .ne-actions button, .new-equation-page .ne-examples summary, .new-equation-page .ne-answer-head button {min-height: 40px;}
-  .new-equation-page .ne-examples summary {display: flex; align-items: center; box-sizing: border-box;}
+  .new-equation-page .ne-actions button, .new-equation-page .ne-answer-head button {min-height: 40px;}
   .new-equation-page .ne-slot-add, .new-equation-page .ne-slot-remove {min-height: 40px; min-width: 40px;}
   .new-equation-page .ne-side .ne-link {padding-block: 10px;}
 }
