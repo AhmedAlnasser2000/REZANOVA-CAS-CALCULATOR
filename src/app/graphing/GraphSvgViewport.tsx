@@ -40,7 +40,7 @@ import type { PtxAsymptoteLine, PtxDot } from './ptx/usePtxPointsOfInterest';
 import { placeAsymptotes } from './ptx/ptx-asymptote-layer';
 import { placeStretches, type PtxStretch } from './ptx/ptx-stretch-layer';
 import { PTX_LABEL_DIGITS, PTX_OPEN_DIGITS, ptxShortestDecimal, ptxShownAt, ptxShownComplex, ptxShownEquation, ptxShownText, type PtxShown } from './ptx/ptx-number-text';
-import { ptxDotTracePoint, ptxEndpointDots, ptxNextDot, ptxRealRefiners, ptxRealTraceSentence, ptxRealTraceText, ptxRefineRealTrace, ptxTypedPoint, type PtxRealTracePoint } from './ptx/ptx-real-trace';
+import { ptxDotTracePoint, ptxEndpointDots, ptxNextDot, ptxParameterSpan, ptxRealRefiners, ptxRealTraceSentence, ptxRealTraceText, ptxRefineRealTrace, ptxTypedPoint, type PtxRealTracePoint } from './ptx/ptx-real-trace';
 import { ptxDotNear, PTX_PICK_RADIUS_FINGER_PIXELS, PTX_PICK_RADIUS_PIXELS, PTX_SNAP_RADIUS_PIXELS } from './ptx/ptx-snap';
 import { ptxRegionAt, ptxRegions } from './ptx/ptx-region-trace';
 
@@ -99,14 +99,6 @@ const NO_DOTS: readonly PtxDot[] = [];
 const NO_CONDITIONS: ReadonlyMap<string, GraphPiecewiseConditionEvidenceV1> = new Map();
 const NO_LINES: readonly PtxAsymptoteLine[] = [];
 const NO_STRETCHES: readonly PtxStretch[] = [];
-
-/** How far around a sampled parameter to search: a few sample steps of the path. */
-function parameterSearchSpan(values: Float64Array | undefined) {
-  if (!values || values.length < 2) return 0.05;
-  let low = Infinity; let high = -Infinity;
-  for (const value of values) { if (value < low) low = value; if (value > high) high = value; }
-  return Math.max(1e-9, 4 * (high - low) / (values.length - 1));
-}
 
 /** Draws the selected item's points of interest as grey dots at their graph positions. */
 function placeDots(layer: HTMLDivElement | null, dots: readonly PtxDot[], live: GraphViewportV1, size: Size) {
@@ -399,7 +391,7 @@ export function GraphSvgViewport({
     // PTX: a path point is put on the true curve (and onto a dot it has arrived at) before it is shown.
     // Parametric and polar curves are searched in t near the sampled t, toward the pointer.
     const sampledParameter = target.parameterValue !== undefined ? {
-      value: target.parameterValue, span: parameterSearchSpan(sceneRef.current?.planarScene.paths.find((path) => path.pathId === target?.pathId)?.parameterValues),
+      value: target.parameterValue, span: ptxParameterSpan(sceneRef.current?.planarScene.paths.find((path) => path.pathId === target?.pathId)?.parameterValues),
     } : undefined;
     const pointerScreen = tracePointerRef.current; const vpNow = viewportRef.current; const sizeNow = sizeRef.current;
     // Only a sweep follows the pointer; clicks and arrow steps refine around the picked point itself.

@@ -65,11 +65,18 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', '<parameter> play options', 'graph/controls', 'play-options'],
     ['spinbutton', '<parameter> value', 'graph/controls', 'value'], ['spinbutton', '<parameter> min', 'graph/controls', 'min'],
     ['spinbutton', '<parameter> max', 'graph/controls', 'max'], ['spinbutton', '<parameter> step', 'graph/controls', 'step'],
-    ['button', 'Expand surface bounds', 'surfaces/domain', 'surface bounds'], ['button', 'Top', 'surfaces/camera'],
-    ['button', 'Front', 'surfaces/camera'], ['button', 'Right', 'surfaces/camera'], ['button', 'Iso', 'surfaces/camera'],
-    ['combobox', '#D projection', 'surfaces/camera', 'projection'],
-    ['combobox', 'Vertical exaggeration', 'surfaces/camera', 'vertical scale'], ['button', 'Wireframe', 'surfaces/camera'],
-    ['button', 'Fly', 'surfaces/fly'], ['button', 'More graph controls', 'graph/gallery'],
+    ['button', 'Expand surface bounds', 'surfaces/domain', 'surface bounds'], ['button', 'Perspective', 'graph-3d-controls/bar'],
+    ['combobox', 'Vertical exaggeration', 'graph-3d-controls/bar'], ['button', 'Wireframe', 'graph-3d-controls/bar'],
+    ['button', 'Walk', 'graph-3d-controls/walk'], ['button', 'Look from the top', 'graph-3d-controls/corner'],
+    ['button', 'Look from the bottom', 'graph-3d-controls/corner'], ['button', 'Look from the right', 'graph-3d-controls/corner'],
+    ['button', 'Look from the left', 'graph-3d-controls/corner', 'the left'], ['button', 'Look from the back', 'graph-3d-controls/corner'],
+    ['button', 'Look from the front', 'graph-3d-controls/corner', 'the front'],
+    ['button', 'Back to the first view', 'graph-3d-controls/corner'], ['button', 'Change controls', 'graph-3d-controls/sets'],
+    ['button', 'Point <coordinates>', 'graph-3d-controls/read', 'click the label'],
+    ['button', 'Arrow buttons', 'graph-3d-controls/buttons'], ['button', 'Turn left', 'graph-3d-controls/buttons'],
+    ['button', 'Turn right', 'graph-3d-controls/buttons'], ['button', 'Tip up', 'graph-3d-controls/buttons'],
+    ['button', 'Tip down', 'graph-3d-controls/buttons'], ['button', 'Zoom in', 'graph-3d-controls/buttons'],
+    ['button', 'Zoom out', 'graph-3d-controls/buttons'], ['button', 'More graph controls', 'graph/gallery'],
   ]),
   ...on('integration', [
     ['button', 'New tab', 'welcome/tabs'], ...MATH_FIELD,
@@ -135,8 +142,16 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
   ...on('settings', [
     ['button', 'General', 'settings/general'], ['button', 'Display', 'settings/display'], ['button', 'Math', 'settings/math'],
     ['button', 'Runtime', 'settings/runtime'], ['button', 'Notebook', 'notebook-settings/view'],
-    ['button', 'Equation', 'equation-help/repair', 'Settings'], ['button', 'Graphing', 'graph-help/graphics'],
+    ['button', 'Equation', 'equation-help/repair', 'Settings'], ['button', 'Graphing', 'graph-3d-controls/sets'],
     ['button', 'Privacy', 'settings/privacy'], ['button', 'Language', 'settings/language'],
+    ['radio', 'Suggested', 'graph-3d-controls/sets'], ['radio', 'Trackpad', 'graph-3d-controls/sets'],
+    ['radio', 'Like Blender', 'graph-3d-controls/sets'], ['radio', 'Like Unity', 'graph-3d-controls/sets'],
+    ['slider', 'Turning speed', 'graph-3d-controls/feel'], ['slider', 'Zoom speed', 'graph-3d-controls/feel'],
+    ['button', 'Middle of the picture', 'graph-3d-controls/feel'], ['button', 'Point under the pointer', 'graph-3d-controls/feel'],
+    ['switch', 'Glide', 'graph-3d-controls/feel'], ['switch', 'Turning point', 'graph-3d-controls/feel'],
+    ['switch', 'Arrow buttons', 'graph-3d-controls/feel'], ['switch', 'Reverse up and down', 'graph-3d-controls/feel'],
+    ['switch', 'Reverse scrolling', 'graph-3d-controls/feel'], ['button', 'Add to <action>', 'graph-3d-controls/change', 'Press Add'],
+    ['button', 'Remove <input> from <action>', 'graph-3d-controls/change', 'is Remove'],
     ['button', 'EXACT', 'settings/general'], ['button', 'DECIMAL', 'settings/general'], ['button', 'BOTH', 'settings/general'],
     ['switch', 'History Enabled', 'settings/general'], ['switch', 'Detailed Facts', 'settings/general'],
     ['slider', 'Math Size', 'settings/display'],
@@ -263,8 +278,10 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
     ['Default colour', 'graph-types/edit-pieces', 'colour'], ['+ Branch', 'graph-types/edit-pieces'], ['Apply', 'graph-types/edit-pieces'],
   ]),
   ...reached('Graphing: a 3D surface’s view and bounds', NEEDS_DATA, [
-    ['Use current view', 'surfaces/domain'], ['Perspective', 'surfaces/camera', 'perspective'],
-    ['Orthographic', 'surfaces/camera'], ['#x', 'surfaces/camera', 'exaggerates'],
+    ['Use current view', 'surfaces/domain'], ['#x', 'graph-3d-controls/bar', '2x'],
+  ]),
+  ...reached('Settings → Graphing: a control the person has changed or is changing', OPENED_BY_A_CONTROL, [
+    ['Undo my changes', 'graph-3d-controls/change'], ['Leave it', 'graph-3d-controls/change'],
   ]),
   ...reached('Graphing: grid settings, notes, sliders and the + Add item menu', OPENED_BY_A_CONTROL, [
     ['Close grid settings', 'graph/grid', 'grid'], ['Graph note', 'graph/rows', 'Note'], ['Delete note', 'graph/rows', 'Note'],
@@ -347,7 +364,10 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
   ]),
 ];
 
-export const CONTROL_SCAN_EXCEPTIONS: readonly ScanException[] = [];
+export const CONTROL_SCAN_EXCEPTIONS: readonly ScanException[] = [
+  { name: 'Far things look smaller', reason: 'The hover text of the 3D view’s Perspective button, which is listed under its own name.' },
+  { name: 'Move through the graph with the keyboard', reason: 'The hover text of the 3D view’s Walk button, which is listed under its own name.' },
+];
 
 export const UNRENDERED_SOURCES: readonly UnrenderedSource[] = [
   {

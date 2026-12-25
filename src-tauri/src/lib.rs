@@ -61,6 +61,8 @@ struct Settings {
     graph_gpu_rendering: String,
     /// Warning and hint rules of the Equation input language the user hid (W0B-1 WIRING1 part 1b).
     equation_hidden_rules: Vec<String>,
+    /// What the mouse and the keys do on 3D graphs (GRAPH-TRUTH1 T2). The web side reads what is in it.
+    graph3d_controls: serde_json::Value,
 }
 
 impl Default for Settings {
@@ -85,6 +87,7 @@ impl Default for Settings {
             detailed_facts_enabled: false,
             graph_gpu_rendering: "auto".into(),
             equation_hidden_rules: Vec::new(),
+            graph3d_controls: no_graph_controls(),
         }
     }
 }
@@ -111,6 +114,7 @@ struct SettingsPatch {
     detailed_facts_enabled: Option<bool>,
     graph_gpu_rendering: Option<String>,
     equation_hidden_rules: Option<Vec<String>>,
+    graph3d_controls: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -309,6 +313,21 @@ fn sanitize_hidden_rules(ids: Vec<String>) -> Vec<String> {
     out
 }
 
+/// No choice of one's own: the web side then takes the controls the app starts with.
+fn no_graph_controls() -> serde_json::Value {
+    serde_json::Value::Object(serde_json::Map::new())
+}
+
+/// The 3D controls as the app stores them: an object of a sensible size, as it came. The web side knows which controls
+/// exist and leaves out what is damaged; this side only keeps the state file from being filled with something else.
+fn sanitize_graph_controls(controls: serde_json::Value) -> serde_json::Value {
+    if controls.is_object() && controls.to_string().len() <= 64 * 1024 {
+        controls
+    } else {
+        no_graph_controls()
+    }
+}
+
 fn sanitize_settings(settings: &mut Settings) {
     if settings.language_code != "en" {
         settings.language_code = "en".into();
@@ -321,6 +340,8 @@ fn sanitize_settings(settings: &mut Settings) {
     }
     settings.equation_hidden_rules =
         sanitize_hidden_rules(std::mem::take(&mut settings.equation_hidden_rules));
+    settings.graph3d_controls =
+        sanitize_graph_controls(std::mem::take(&mut settings.graph3d_controls));
     settings.calculator_memory_autosave_interval_seconds =
         settings.calculator_memory_autosave_interval_seconds.max(20);
     settings.approx_digits = settings.approx_digits.clamp(0, 20);
@@ -509,6 +530,37 @@ mod tests {
         let patch: SettingsPatch =
             serde_json::from_str(r#"{"graphGpuRendering":"off"}"#).expect("patch");
         assert_eq!(patch.graph_gpu_rendering.as_deref(), Some("off"));
+    }
+
+    #[test]
+    fn keeps_the_3d_graph_controls_as_they_came() {
+        let legacy: Settings =
+            serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
+        assert_eq!(legacy.graph3d_controls, serde_json::json!({}));
+        let own = serde_json::json!({
+            "set": "trackpad", "feel": { "glide": true, "turnSpeed": 1.5 },
+            "inputs": { "trackpad": { "look": ["Alt+drag:0"] } }
+        });
+        // The names the web side sends and reads.
+        let patch: SettingsPatch =
+            serde_json::from_value(serde_json::json!({ "graph3dControls": own })).expect("patch");
+        let mut settings = Settings {
+            graph3d_controls: patch.graph3d_controls.expect("the 3D controls"),
+            ..Settings::default()
+        };
+        sanitize_settings(&mut settings);
+        let written = serde_json::to_value(&settings).expect("write");
+        assert_eq!(written["graph3dControls"], own);
+        let round: Settings = serde_json::from_value(written).expect("read");
+        assert_eq!(round.graph3d_controls, own);
+        for broken in [
+            serde_json::json!(null),
+            serde_json::json!("x"),
+            serde_json::json!(["x"]),
+            serde_json::json!({ "set": "x".repeat(70_000) }),
+        ] {
+            assert_eq!(sanitize_graph_controls(broken), serde_json::json!({}));
+        }
     }
 
     #[test]
@@ -891,6 +943,9 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
     }
     if let Some(equation_hidden_rules) = patch.equation_hidden_rules {
         snapshot.settings.equation_hidden_rules = sanitize_hidden_rules(equation_hidden_rules);
+    }
+    if let Some(graph3d_controls) = patch.graph3d_controls {
+        snapshot.settings.graph3d_controls = sanitize_graph_controls(graph3d_controls);
     }
     if let Some(graph_gpu_rendering) = patch.graph_gpu_rendering {
         snapshot.settings.graph_gpu_rendering = if graph_gpu_rendering == "off" {

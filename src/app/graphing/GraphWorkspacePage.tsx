@@ -36,6 +36,8 @@ import { graphMenuKeyDown } from './graph-menu-keys';
 import { usePtxPointsOfInterest } from './ptx/usePtxPointsOfInterest';
 import { isTouchScreen } from '../../lib/device/phone';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
+import type { ViewBindings } from '../../lib/graphing/three-controls/bindings';
+import { useGraphThreeControls, viewControlsHint } from './three-controls/controls-context';
 
 type GraphWorkspacePageProps = {
   gpuRendering?: 'auto' | 'off';
@@ -146,9 +148,9 @@ function GraphRowOrderControls({
 }
 
 /** The status bar's how-to line: mouse words on a mouse, finger words on a touch screen (OFFLINE1 phone pass). */
-function graphFooterHint(threeD: boolean, touch: boolean) {
-  if (touch) return threeD ? 'Drag to orbit · two fingers to pan · pinch to zoom' : 'Tap a curve to trace · drag to pan · pinch to zoom';
-  return threeD ? 'MMB pan · Alt+LMB orbit · wheel zoom · F focus · Home reset' : 'Click to trace · move to sweep · scroll to zoom · drag to pan';
+function graphFooterHint(threeD: boolean, touch: boolean, bindings: ViewBindings) {
+  if (threeD) return viewControlsHint(bindings, touch);
+  return touch ? 'Tap a curve to trace · drag to pan · pinch to zoom' : 'Click to trace · move to sweep · scroll to zoom · drag to pan';
 }
 
 export default function GraphWorkspacePage({
@@ -311,7 +313,8 @@ export default function GraphWorkspacePage({
     piecewiseFocusItemIdRef.current = null;
   }, [controller.session.authoring?.piecewiseDrafts.length]);
 
-  const hint = graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen());
+  const { controls } = useGraphThreeControls();
+  const hint = graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen(), controls.bindings);
   return (
     <GraphMotionContext.Provider value={motion}>
     <article className="app-page app-page--graphing graph-page" data-size-class={sizeClass} data-graph-theme={controller.session.surface.appearance.theme}

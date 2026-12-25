@@ -7,6 +7,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import type {
   GraphAppearanceThemeV1,
+  GraphDrawnSurfaceGridV1,
   GraphHitResult,
   GraphItemPresentation,
   GraphRendererCameraFrameV1,
@@ -21,7 +22,7 @@ import type {
   InteractiveGraph3dRenderer,
   InteractiveGraphFieldRenderer,
 } from '../../contracts';
-import { validateGraphRendererFieldFrame } from '../../contracts';
+import { GRAPH_FLAT_SIGHT_START, validateGraphRendererFieldFrame } from '../../contracts';
 import {
   defaultGraphItemPresentation,
   graphSceneBranchKey,
@@ -32,6 +33,8 @@ import { createGraphGpuSurface, graphGpuSurfaceKey, type GraphGpuSurface, type G
 
 type Size = { width: number; height: number };
 
+/** How far from a line or a point a click may land and still mean it. */
+const PICK_REACH_PIXELS = 7;
 const SURFACE_DETAIL = [1, 2 / 3, 1 / 2, 1 / 3, 1 / 4];
 const SLOW_FRAME_MS = (1000 / 60) * 1.25;
 const FAST_FRAME_MS = (1000 / 60) * 1.1;
@@ -90,11 +93,6 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   private gridRoot = new THREE.Group();
   private gridSignature = '';
   private itemObjects = new Map<string, THREE.Object3D[]>();
-  private pivot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.09, 16, 10),
-    new THREE.MeshBasicMaterial({ color: 0xffc857, depthTest: false }),
-  );
-  private pivotTimer: ReturnType<typeof setTimeout> | null = null;
   private presentation = new Map<string, GraphItemPresentation>();
   /** Piecewise branch styles, keyed `<item>\u0000<branch>`. */
   private branchPresentation = new Map<string, GraphItemPresentation>();
@@ -113,10 +111,10 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     this.geometryRoot.name = 'graph-geometry';
     this.gridRoot.name = 'graph-grid';
     this.gpuSurfaceRoot.name = 'graph-gpu-surfaces';
-    this.pivot.name = 'graph-camera-pivot';
-    this.pivot.visible = false;
-    this.scene.add(this.gridRoot, this.geometryRoot, this.gpuSurfaceRoot, this.pivot);
+    this.scene.add(this.gridRoot, this.geometryRoot, this.gpuSurfaceRoot);
+    // The sky is above: z is up here, and Three's own default is y.
     const ambient = new THREE.HemisphereLight(0xddeeff, 0x182628, 1.2);
+    ambient.position.set(0, 0, 1);
     const key = new THREE.DirectionalLight(0xffffff, 1.4);
     key.position.set(5, -4, 8);
     this.scene.add(ambient, key);
@@ -217,6 +215,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
         const contourMaterial = new LineMaterial({ color: 0xffffff, linewidth: 1, transparent: true, opacity: 0.62 });
         contourMaterial.resolution.set(this.size.width, this.size.height);
         const contour = new Line2(contourGeometry, contourMaterial); contour.computeLineDistances();
+        contour.userData.contour = true;
         this.registerItem(surface.itemId, contour);
       }
     }
@@ -311,61 +310,53 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   }
 
   setCamera(frame: GraphRendererCameraFrameV1) {
+    const before = this.cameraFrame;
     this.cameraFrame = frame;
     this.applyCamera(frame);
-    this.applyPresentation();
+    // A turning view sends a new camera on every display frame; only a changed selection or wireframe restyles the items.
+    if (before?.selectedItemId !== frame.selectedItemId || before?.wireframe !== frame.wireframe) this.applyPresentation();
     this.applyVerticalExaggeration();
     this.render();
   }
 
-  getItemCenter(itemId: string): GraphVector3V1 | null {
-    const objects = this.itemObjects.get(itemId);
-    if (!objects?.length) return null;
-    const bounds = new THREE.Box3();
-    objects.forEach((object) => bounds.expandByObject(object));
-    if (bounds.isEmpty()) return null;
-    const center = bounds.getCenter(new THREE.Vector3());
-    return { x: center.x, y: center.y, z: center.z };
+  getSurfaceGrid(itemId: string): GraphDrawnSurfaceGridV1 | null {
+    const surface = this.gpuSurfaces.get(itemId);
+    return surface?.mesh.visible ? { domain: surface.domain, resolution: surface.resolution } : null;
   }
 
-  screenToPlane(clientX: number, clientY: number, z = 0): GraphVector3V1 | null {
-    if (!this.canvas || !this.camera) return null;
-    const bounds = this.canvas.getBoundingClientRect();
-    if (!(bounds.width > 0 && bounds.height > 0)) return null;
-    const pointer = new THREE.Vector2(
-      (clientX - bounds.left) / bounds.width * 2 - 1,
-      -((clientY - bounds.top) / bounds.height) * 2 + 1,
-    );
-    this.raycaster.setFromCamera(pointer, this.camera);
-    const target = new THREE.Vector3();
-    return this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), target)
-      ? { x: target.x, y: target.y, z: target.z }
-      : null;
-  }
-
-  showPivot(pivot: GraphVector3V1) {
-    this.pivot.position.copy(asVector3(pivot)); this.pivot.visible = true; this.render();
-    if (this.pivotTimer) clearTimeout(this.pivotTimer);
-    this.pivotTimer = setTimeout(() => { this.pivot.visible = false; this.render(); }, 700);
-  }
-
+  /** What is drawn under a screen point: an item, the place in the graph's own numbers, and how far away it is drawn. */
   hitTest(clientX: number, clientY: number): GraphHitResult | null {
-    if (!this.canvas || !this.camera || !this.sceneFrame) return null;
+    if (!this.canvas || !this.camera || !this.cameraFrame || !this.sceneFrame) return null;
     const bounds = this.canvas.getBoundingClientRect();
     if (!(bounds.width > 0 && bounds.height > 0)) return null;
-    this.raycaster.params.Line = { threshold: 0.12 };
-    this.raycaster.params.Points = { threshold: 0.16 };
+    // Thin lines and points are taken from a few pixels away. A point's reach is measured in graph units, at what is looked at.
+    const { camera: state } = this.cameraFrame;
+    const away = asVector3(state.position).distanceTo(asVector3(state.target));
+    const perPixel = (state.projection === 'orthographic' ? state.orthographicScale
+      : 2 * Math.tan(state.perspectiveFovDegrees * Math.PI / 360) * away) / bounds.height;
+    this.raycaster.params.Points = { threshold: PICK_REACH_PIXELS * perPixel };
+    this.raycaster.params.Line2 = { threshold: 2 * PICK_REACH_PIXELS };
     this.raycaster.setFromCamera(new THREE.Vector2(
       (clientX - bounds.left) / bounds.width * 2 - 1,
       -((clientY - bounds.top) / bounds.height) * 2 + 1,
     ), this.camera);
-    const hit = this.raycaster.intersectObjects([...this.itemObjects.values()].flat(), true)[0];
+    // Without perspective things are drawn in front of the camera's own plane too, so the line starts far behind it.
+    if (state.projection === 'orthographic') this.raycaster.ray.origin.addScaledVector(this.raycaster.ray.direction, -GRAPH_FLAT_SIGHT_START * away);
+    // Contour lines lie on their surface, which is hit itself. A surface the GPU draws is not hit here: its hidden mesh
+    // is coarser than the picture, so it is read on the drawn grid (`getSurfaceGrid`).
+    const targets = [...this.itemObjects.values()].flat().filter((object) => object.visible && object.userData.contour !== true);
+    const hit = this.raycaster.intersectObjects(targets, true)[0];
     const itemId = hit?.object.userData.graphItemId as string | undefined;
     if (!hit || !itemId) return null;
+    const mesh = hit.object as THREE.Mesh;
+    const corners = hit.face && mesh.geometry.getAttribute('position');
+    const along = (axis: 'getX' | 'getY') => [hit.face!.a, hit.face!.b, hit.face!.c].map((index) => corners![axis](index));
     return {
       itemId, sceneRevision: this.sceneFrame.version !== 1
         ? this.sceneFrame.scene.planarScene.sceneRevision : this.sceneFrame.scene.sceneRevision,
-      world: { x: hit.point.x, y: hit.point.y, z: hit.point.z }, distancePixels: 0,
+      world: { x: hit.point.x, y: hit.point.y, z: hit.point.z / this.geometryRoot.scale.z }, distancePixels: 0, depth: hit.distance,
+      ...(corners ? { cell: { xMin: Math.min(...along('getX')), xMax: Math.max(...along('getX')),
+        yMin: Math.min(...along('getY')), yMax: Math.max(...along('getY')) } } : {}),
     };
   }
 
@@ -378,15 +369,12 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   clear() { this.setScene(null); }
 
   dispose() {
-    if (this.pivotTimer) clearTimeout(this.pivotTimer);
     if (this.surfaceFrameProbe) cancelAnimationFrame(this.surfaceFrameProbe);
     this.surfaceFrameProbe = 0;
     this.gpuSurfaces.forEach((surface) => surface.dispose());
     this.gpuSurfaces.clear();
     this.geometryRoot.children.slice().forEach(disposeObject);
     this.gridRoot.children.slice().forEach(disposeObject);
-    this.pivot.geometry.dispose();
-    (this.pivot.material as THREE.Material).dispose();
     this.disposeRenderer();
     this.camera = null;
     this.sceneFrame = null;
@@ -396,7 +384,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   /**
    * Reconciles GPU surfaces with the field frame. A surface draws once its
    * CPU mesh has supplied the height range; its CPU mesh and contour lines
-   * are then hidden but stay in place as the pick, trace, and bounds proxy.
+   * are then hidden but stay in place, ready if the GPU program fails.
    */
   private syncGpuSurfaces() {
     const items = new Map((this.fieldFrame?.items ?? [])
@@ -454,11 +442,13 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   private applyCamera(frame: GraphRendererCameraFrameV1) {
     const aspect = this.size.width / this.size.height;
     const state = frame.camera;
+    // The depth range follows the distance, so a graph a millionth wide or a million wide is not cut away.
+    const away = asVector3(state.position).distanceTo(asVector3(state.target));
     const camera = state.projection === 'perspective'
-      ? new THREE.PerspectiveCamera(state.perspectiveFovDegrees, aspect, 0.01, 100_000)
+      ? new THREE.PerspectiveCamera(state.perspectiveFovDegrees, aspect, away / 500, away * 1000)
       : new THREE.OrthographicCamera(
           -state.orthographicScale * aspect / 2, state.orthographicScale * aspect / 2,
-          state.orthographicScale / 2, -state.orthographicScale / 2, -100_000, 100_000,
+          state.orthographicScale / 2, -state.orthographicScale / 2, -GRAPH_FLAT_SIGHT_START * away, GRAPH_FLAT_SIGHT_START * away,
         );
     camera.position.copy(asVector3(state.position));
     camera.up.copy(asVector3(state.up));

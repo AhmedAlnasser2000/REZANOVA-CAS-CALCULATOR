@@ -121,7 +121,7 @@ export function ptxRealRefiners(document: GraphDocumentV4 | null, parameters: Re
       refiners.set(item.itemId, { kind: 'points', points: item.points.flatMap((point) => {
         const [x, y] = [point.x, point.y].map((coordinate) => {
           const known = graphConstantValue(coordinate, parameters);
-          return known ? shownKnown(known) : null;
+          return known ? ptxShownKnown(known) : null;
         });
         return x && y ? [{ x, y }] : [];
       }) });
@@ -152,7 +152,7 @@ export function ptxRealRefiners(document: GraphDocumentV4 | null, parameters: Re
 }
 
 /** A known value as shown; without its bound it is not proved. */
-function shownKnown(value: GraphFeatureValueV1, form = true): PtxShown {
+export function ptxShownKnown(value: GraphFeatureValueV1, form = true): PtxShown {
   const number = value.kind === 'approximate' ? value.value : Number(graphExactMathJsonNumber(value.value.mathJson) ?? value.value.canonicalLatex);
   return ptxShownFeature(value, number, 'interval-proved', form);
 }
@@ -160,7 +160,7 @@ function shownKnown(value: GraphFeatureValueV1, form = true): PtxShown {
 /** A formula at a place given by a decimal: exact or proved, or as `computed` when it has no guaranteed range there. */
 function shownAt(formula: Formula | null | undefined, at: { value: number; mathJson?: unknown }, computed: { value: number; level: PtxLevel; errorBound: number }) {
   const known = formula ? graphValueAt({ ...formula, at, value: computed.value }) : null;
-  return known && (known.kind === 'exact' || known.errorBound !== undefined) ? shownKnown(known, false)
+  return known && (known.kind === 'exact' || known.errorBound !== undefined) ? ptxShownKnown(known, false)
     : ptxShownAt(computed.value, computed.level === 'interval-proved' ? 'numeric-validated' : computed.level, computed.errorBound);
 }
 
@@ -177,6 +177,14 @@ function decimalInput(value: number, pixelsPerUnit: number, movedPixels: (at: nu
 function frame(viewport: GraphViewportV1, size: { width: number; height: number }) {
   const units = { x: (viewport.xMax - viewport.xMin) / Math.max(1, size.width), y: (viewport.yMax - viewport.yMin) / Math.max(1, size.height) };
   return { units, toScreen: (x: number, y: number) => ({ x: (x - viewport.xMin) / units.x, y: (viewport.yMax - y) / units.y }) };
+}
+
+/** How far around a sampled parameter to search: a few sample steps of the path. */
+export function ptxParameterSpan(values: Float64Array | undefined) {
+  if (!values || values.length < 2) return 0.05;
+  let low = Infinity; let high = -Infinity;
+  for (const value of values) { if (value < low) low = value; if (value > high) high = value; }
+  return Math.max(1e-9, 4 * (high - low) / (values.length - 1));
 }
 
 /**

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { describe, expect, it } from 'vitest';
-import { GraphPointerGesture, gestureViewport, pinchCameraDelta, zoomViewport } from './graph-pointer-gesture';
+import { GraphPointerGesture, gestureViewport, zoomViewport } from './graph-pointer-gesture';
 
 const VIEW = { coordinateSystem: 'cartesian', xMin: -10, xMax: 10, yMin: -10, yMax: 10 } as const;
 const SIZE = { width: 200, height: 200 };
@@ -63,12 +63,5 @@ describe('GraphPointerGesture', () => {
     gesture.down(2, { x: 101, y: 100 });
     const frame = gesture.move(2, { x: 10_000, y: 100 })!;
     expect(frame.scale).toBe(40);
-  });
-
-  it('turns pinch steps into camera zoom steps: apart zooms in, together zooms out', () => {
-    expect(pinchCameraDelta(1)).toBe(0);
-    expect(pinchCameraDelta(2)).toBeLessThan(0);
-    expect(pinchCameraDelta(0.5)).toBeGreaterThan(0);
-    expect(Math.exp(pinchCameraDelta(2) * 0.0015)).toBeCloseTo(0.5, 9);
   });
 });

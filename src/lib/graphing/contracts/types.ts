@@ -682,6 +682,18 @@ export type GraphHitResult = {
   parameterValue?: number;
   world: { x: number; y: number; z?: number };
   distancePixels: number;
+  /** In 3D: how far from the camera it is drawn, and the part of the floor its drawn triangle covers. */
+  depth?: number;
+  cell?: { xMin: number; xMax: number; yMin: number; yMax: number };
+};
+
+/** Without perspective, a line of sight starts this many camera distances behind the camera. */
+export const GRAPH_FLAT_SIGHT_START = 1000;
+
+/** The grid a surface is drawn on: `resolution` points along each side of `domain`. */
+export type GraphDrawnSurfaceGridV1 = {
+  domain: { xMin: number; xMax: number; yMin: number; yMax: number };
+  resolution: number;
 };
 
 export interface InteractiveGraphRenderer {
@@ -698,9 +710,8 @@ export interface InteractiveGraphRenderer {
 
 export interface InteractiveGraph3dRenderer extends InteractiveGraphRenderer {
   setCamera(frame: GraphRendererCameraFrameV1): void;
-  getItemCenter(itemId: string): GraphVector3V1 | null;
-  screenToPlane(clientX: number, clientY: number, z?: number): GraphVector3V1 | null;
-  showPivot(pivot: GraphVector3V1): void;
+  /** The grid the graphics card draws a surface on; null when its sampled mesh is drawn instead. */
+  getSurfaceGrid(itemId: string): GraphDrawnSurfaceGridV1 | null;
 }
 
 export type GraphRendererLifecycleCallbacksV1 = {

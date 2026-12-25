@@ -20,6 +20,9 @@
 .graph-dimension-switch button,
 .graph-three-controls button,
 .graph-three-controls select,
+.graph-view-corner-buttons button,
+.graph-view-pad button,
+.graph-change-controls,
 .graph-renderer-fallback button {
   min-height: 30px;
   border: 1px solid transparent;
@@ -38,15 +41,41 @@
 }
 
 .graph-three-viewport {
+  --three-panel: var(--paint-graph-view-panel);
+  --three-line: var(--paint-graph-view-line);
+  --three-ink: var(--paint-graph-view-ink);
+  --three-soft: var(--paint-graph-view-ink-soft);
+  --three-field: var(--paint-graph-view-field);
+  --ball-x: var(--paint-graph-ball-x);
+  --ball-y: var(--paint-graph-ball-y);
+  --ball-z: var(--paint-graph-ball-z);
+  --ball-letter: var(--paint-graph-ball-letter);
   position: absolute;
   inset: 0;
   overflow: hidden;
   outline: none;
-  cursor: default;
+  cursor: grab;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .graph-three-viewport:focus-visible { box-shadow: inset 0 0 0 2px rgba(85, 152, 255, 0.7); }
+
+.graph-page[data-graph-theme='paper'] .graph-three-viewport {
+  --three-panel: var(--paint-graph-view-panel-light);
+  --three-line: var(--paint-graph-view-line-light);
+  --three-ink: var(--paint-graph-view-ink-light);
+  --three-soft: var(--paint-graph-view-ink-soft-light);
+  --three-field: var(--paint-graph-view-field-light);
+  --ball-x: var(--paint-graph-ball-x-light);
+  --ball-y: var(--paint-graph-ball-y-light);
+  --ball-z: var(--paint-graph-ball-z-light);
+  --ball-letter: var(--paint-graph-ball-letter-light);
+}
+.graph-page[data-graph-theme='paper'] .graph-three-viewport:focus-visible { box-shadow: inset 0 0 0 2px var(--paint-graph-focus-light); }
+
+.graph-three-viewport[data-dragging] { cursor: grabbing; }
 .graph-three-viewport.is-fallback { opacity: 0; pointer-events: none; }
 
 .graph-three-renderer-host,
@@ -59,40 +88,148 @@
 
 .graph-three-canvas { display: block; }
 
-.graph-three-controls {
+/* The bar, the axis balls and Home: one column at the top right, so none of them can cover another. */
+.graph-three-side {
   position: absolute;
   z-index: 7;
   top: 12px;
   right: 12px;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  pointer-events: none;
+}
+.graph-three-controls,
+.graph-view-corner-buttons,
+.graph-axis-balls g { pointer-events: auto; }
+
+.graph-three-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
   padding: 4px;
-  border: 1px solid rgba(133, 166, 154, 0.25);
+  border: 1px solid var(--three-line);
   border-radius: 9px;
-  background: rgba(8, 21, 23, 0.88);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  background: var(--three-panel);
 }
 
 .graph-three-controls button,
-.graph-three-controls select { padding: 5px 8px; font-size: 0.72rem; }
-.graph-three-controls select { border-color: rgba(133, 166, 154, 0.24); background: #102426; }
-.graph-three-controls label { display: flex; align-items: center; gap: 5px; color: #91a99e; font-size: 0.68rem; }
+.graph-three-controls select { padding: 5px 9px; color: var(--three-ink); font-size: 0.78rem; }
+.graph-three-controls select { padding-inline: 6px; border-color: var(--three-line); background: var(--three-field); }
+.graph-three-controls label { display: flex; align-items: center; gap: 6px; padding-inline: 5px; color: var(--three-soft); font-size: 0.78rem; }
+.graph-page[data-graph-theme='paper'] .graph-dimension-switch button[aria-pressed='true'],
+.graph-page[data-graph-theme='paper'] .graph-three-controls button[aria-pressed='true'] { border-color: var(--paint-graph-view-on-line-light); background: var(--paint-graph-view-on-light); color: var(--paint-graph-view-on-ink-light); }
 
-.graph-three-help {
+.graph-view-corner { display: flex; align-items: center; gap: 4px; }
+.graph-view-corner-buttons { display: grid; gap: 4px; order: -1; }
+
+.graph-view-corner-buttons button,
+.graph-view-pad button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-color: var(--three-line);
+  background: var(--three-panel);
+  color: var(--three-ink);
+}
+
+/* The colours say x, y and z, as on an engineer's drawing; the letters say it too. */
+.graph-axis-balls { width: 96px; height: 96px; overflow: visible; }
+.graph-axis-balls g { cursor: pointer; outline: none; }
+.graph-axis-balls .is-x { --axis: var(--ball-x); }
+.graph-axis-balls .is-y { --axis: var(--ball-y); }
+.graph-axis-balls .is-z { --axis: var(--ball-z); }
+.graph-axis-balls line { stroke: var(--axis); stroke-width: 2; pointer-events: none; }
+.graph-axis-ball { fill: var(--axis); stroke: var(--axis); stroke-width: 1.5; }
+.graph-axis-ball.is-far { fill: var(--graph-canvas); }
+.graph-axis-reach { fill: transparent; }
+.graph-axis-balls text { fill: var(--ball-letter); font: 600 13px system-ui, sans-serif; pointer-events: none; }
+.graph-axis-balls g:hover .graph-axis-ball { stroke: var(--three-ink); }
+.graph-axis-balls g:focus-visible .graph-axis-ball { stroke: var(--three-ink); stroke-width: 3; }
+
+.graph-view-pad {
+  position: absolute;
+  z-index: 7;
+  right: 12px;
+  bottom: 76px;
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  gap: 4px;
+}
+.graph-view-pad button { width: 36px; height: 36px; touch-action: none; }
+
+.graph-change-controls {
   position: absolute;
   z-index: 6;
   right: 12px;
-  bottom: 12px;
-  padding: 5px 8px;
+  bottom: 10px;
+  padding: 0 10px;
+  border-color: var(--three-line);
+  background: var(--three-panel);
+  color: var(--three-soft);
+  font-size: 0.75rem;
+}
+
+/* The point that was read: the same label and dot as in 2D. */
+.graph-three-viewport .graph-trace-marker[hidden],
+.graph-three-trace[hidden] { display: none; }
+.graph-three-trace { z-index: 8; text-align: start; user-select: text; -webkit-user-select: text; }
+/* A click on a part of the drawing that is no part of the graph. */
+.graph-three-trace.is-none { max-width: 26ch; white-space: normal; pointer-events: none; }
+.graph-three-viewport .graph-trace-marker.is-none { border-style: dashed; }
+.graph-three-trace.is-behind,
+.graph-trace-marker.is-behind { opacity: 0.45; }
+
+.graph-turning-point {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--graph-green);
+  outline: 1.5px solid var(--graph-canvas);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.graph-turning-point.is-shown { opacity: 1; }
+
+.graph-walk-help {
+  position: absolute;
+  z-index: 6;
+  bottom: 10px;
+  left: 12px;
+  max-width: min(60ch, calc(100% - 190px));
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--three-line);
   border-radius: 6px;
-  background: rgba(8, 21, 23, 0.76);
-  color: #91a99e;
-  font-size: 0.67rem;
+  background: var(--three-panel);
+  color: var(--three-ink);
+  font-size: 0.78rem;
+  line-height: 1.4;
   pointer-events: none;
 }
 
-.graph-three-viewport .graph-surface-renderer { bottom: 44px; }
+/* Walking, the line on the graph says what a drag does, and the page's own line would say something else. */
+.graph-page:has(.graph-walk-help) .graph-footer-hint { visibility: hidden; }
+
+.graph-three-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.graph-three-viewport .graph-surface-renderer { bottom: 48px; }
 
 .graph-renderer-fallback {
   position: absolute;
@@ -121,14 +258,64 @@
   padding-inline: 10px;
 }
 
-.graph-page[data-graph-theme='paper'] .graph-dimension-switch,
-.graph-page[data-graph-theme='paper'] .graph-three-controls,
-.graph-page[data-graph-theme='paper'] .graph-three-help {
-  background: rgba(247, 244, 236, 0.92);
-  color: #34443e;
+.graph-view-corner-buttons button:hover,
+.graph-view-pad button:hover,
+.graph-change-controls:hover { border-color: currentColor; }
+.graph-view-corner-buttons button[aria-expanded='true'] { border-color: currentColor; }
+
+.graph-page[data-graph-theme='paper'] .graph-dimension-switch {
+  border-color: var(--paint-graph-view-line-light);
+  background: var(--paint-graph-view-panel-light);
+}
+.graph-page[data-graph-theme='paper'] .graph-dimension-switch button { color: var(--paint-graph-view-ink-light); }
+
+/* A narrow graph beside the expressions: the bar goes under the 2D/3D switch. */
+@media (max-width: 860px) {
+  .graph-three-side { top: 58px; max-width: calc(100% - 24px); }
 }
 
-@media (max-width: 1120px) {
-  .graph-three-help { display: none; }
-  .graph-three-controls { top: 52px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 24px); }
+/* Fingers need bigger places to press. */
+@media (pointer: coarse) {
+  .graph-three-controls button,
+  .graph-three-controls select,
+  .graph-change-controls { min-height: 36px; }
+  .graph-view-corner-buttons button { width: 40px; height: 40px; }
+  .graph-axis-balls { width: 104px; height: 104px; }
+  .graph-view-pad { grid-template-columns: repeat(3, 44px); bottom: 84px; }
+  .graph-view-pad button { width: 44px; height: 44px; }
+}
+
+/* A phone's graph is short: the bar shares the line of the 2D/3D switch, and the arrow buttons open in the free corner.
+   What the hands do is fixed there, so there is nothing to change on the graph itself. */
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
+  .graph-three-side,
+  .graph-view-corner { display: contents; }
+  .graph-three-controls { position: absolute; z-index: 7; top: 12px; right: 12px; flex-wrap: nowrap; gap: 0; padding: 3px; }
+  .graph-three-controls button,
+  .graph-three-controls select { padding-inline: 6px; font-size: 0.72rem; }
+  .graph-three-controls label { gap: 3px; padding-inline: 2px; font-size: 0.72rem; }
+  .graph-axis-balls { position: absolute; z-index: 7; top: 60px; right: 12px; width: 84px; height: 84px; }
+  /* The house and the arrows stand in the free corner at the bottom left, and the arrow buttons open beside them. */
+  .graph-view-corner-buttons { position: absolute; z-index: 7; bottom: 10px; left: 12px; }
+  .graph-view-pad { right: auto; bottom: 10px; left: 58px; grid-template-columns: repeat(3, 40px); }
+  .graph-view-pad button { width: 40px; height: 40px; }
+  .graph-change-controls { display: none; }
+  /* The chip is worth its place only when it says that something is different. */
+  .graph-three-viewport .graph-surface-renderer { bottom: 10px; }
+  .graph-three-viewport .graph-surface-renderer.is-gpu { display: none; }
+}
+
+@media (pointer: coarse) and (max-width: 380px) {
+  .graph-three-controls button,
+  .graph-three-controls select { padding-inline: 4px; font-size: 0.68rem; }
+  .graph-three-controls select { padding-inline: 2px; }
+  .graph-three-controls label { padding-inline: 1px; font-size: 0.68rem; }
+  .graph-view-corner-buttons,
+  .graph-view-pad { bottom: 8px; }
+  .graph-view-corner-buttons button,
+  .graph-view-pad button { height: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-turning-point { transition: none; }
 }

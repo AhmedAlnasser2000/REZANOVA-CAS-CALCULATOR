@@ -74,6 +74,7 @@ export function GraphViewportHost({
       onSelectItem={onSelectItem}
       onSizeChange={onSizeChange}
       onViewChange={onPaneViewChange}
+      piecewiseConditions={piecewiseConditions}
       presentation={presentation}
       scene={scene}
       sceneViewport={sceneViewport}

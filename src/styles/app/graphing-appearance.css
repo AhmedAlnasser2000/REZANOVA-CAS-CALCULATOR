@@ -148,6 +148,9 @@
   color: #1b2621;
 }
 
+.graph-page[data-graph-theme='paper'] .graph-viewport-empty span { color: var(--paint-graph-view-ink-light); }
+.graph-page[data-graph-theme='paper'] .graph-viewport-empty small { color: var(--paint-graph-view-ink-soft-light); }
+
 .graph-page[data-graph-theme='aurora'] .graph-viewport-panel {
   background: #071523;
   box-shadow: inset 0 0 64px rgba(39, 115, 130, 0.08);

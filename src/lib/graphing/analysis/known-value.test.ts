@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphExpressionIR } from '../contracts';
 import { defaultPtxSolverPort } from '../ptx';
-import { graphConstantValue, graphExactConstant, graphExactRootNear, graphExactVertex, graphRangeValue, graphValueAt } from './known-value';
+import { graphConstantValue, graphExactConstant, graphExactRootNear, graphExactVertex, graphRangeValue, graphValueAt, graphValueAtPlace } from './known-value';
 
 const functionOf = (mathJson: unknown) => defaultPtxSolverPort().realFunction({ mathJson, freeSymbols: ['x'] } as GraphExpressionIR, 'x', {})!;
 const cubic = ['Add', ['Power', 'x', 3], ['Multiply', -3, 'x'], 1];
@@ -27,6 +27,15 @@ describe('what is known of a value', () => {
     expect(graphConstantValue(['Sqrt', 2], { a: 1.3 })).toEqual(root);
     expect(graphRangeValue({ lo: 0, hi: Infinity, defined: 2, continuous: true, smooth: true })).toBeNull();
     expect(graphRangeValue({ lo: 0, hi: 1, defined: 1, continuous: true, smooth: true })).toBeNull();
+  });
+
+  it('takes a decimal place for what it says, not for the double nearest to it, and gives no number at a pole', () => {
+    const at = (mathJson: unknown, x: number) => graphValueAtPlace({ mathJson, freeSymbols: ['x'] } as GraphExpressionIR, { x, y: 0 }, {});
+    // The double nearest to 700.1 lies 2.27…e−14 above it, which e^x shows in its fourteenth digit.
+    expect((700.1).toFixed(20)).toBe('700.10000000000002273737'); const truth = Math.exp(700.1) * (1 - 2.273737e-14);
+    const height = at(['Exp', 'x'], 700.1); expect(height?.kind).toBe('approximate'); if (height?.kind !== 'approximate') return;
+    expect(Math.abs(height.value - truth)).toBeLessThanOrEqual(height.errorBound!); expect(height.errorBound! / truth).toBeLessThan(1e-12);
+    expect(at(['Tan', 'x'], 1.5707963267948966)).toBeNull(); expect(at(['Tan', 'x'], 1.57)?.kind).toBe('approximate');
   });
 
   it('gives a height exactly, within the range over the whole place, or without a bound', () => {

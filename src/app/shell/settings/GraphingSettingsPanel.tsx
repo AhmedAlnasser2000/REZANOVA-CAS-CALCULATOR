@@ -4,6 +4,8 @@
 import { ChartSpline, Info } from 'lucide-react';
 
 import type { Settings } from '../../../types/calculator';
+import type { GraphThreeControlsSetting } from '../../../lib/graphing/three-controls/setting';
+import { GraphControlsPanel } from './GraphControlsPanel';
 import { GraphicsDiagnosticsPanel } from './GraphicsDiagnosticsPanel';
 
 type GraphGpuRendering = Settings['graphGpuRendering'];
@@ -17,12 +19,15 @@ const GPU_OPTIONS: Array<{ value: GraphGpuRendering; label: string }> = [
  * Graph rendering preferences. GPU rendering is visual only: turning it off
  * returns every graph to the CPU renderer without changing mathematics.
  */
-export function GraphingSettingsPanel({ gpuRendering, onGpuRenderingChange }: {
+export function GraphingSettingsPanel({ gpuRendering, threeControls, onGpuRenderingChange, onThreeControlsChange }: {
   gpuRendering: GraphGpuRendering;
+  threeControls: GraphThreeControlsSetting;
+  onThreeControlsChange: (value: GraphThreeControlsSetting) => void;
   onGpuRenderingChange: (value: GraphGpuRendering) => void;
 }) {
   return (
-    <>
+    <div className="graphing-settings">
+      <GraphControlsPanel onChange={onThreeControlsChange} setting={threeControls} />
       <section className="settings-page-card" data-testid="graphing-settings">
         <div className="settings-page-card-heading">
           <span>Graphing</span>
@@ -58,6 +63,6 @@ export function GraphingSettingsPanel({ gpuRendering, onGpuRenderingChange }: {
         </div>
       </section>
       <GraphicsDiagnosticsPanel />
-    </>
+    </div>
   );
 }

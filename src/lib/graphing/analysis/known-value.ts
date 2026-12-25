@@ -84,3 +84,22 @@ export function graphExactVertex(expression: unknown, variable: string, near: nu
   const shifted = (by: number) => substitute(expression, variable, ['Add', variable, by]);
   return graphExactRootNear(['Add', shifted(1), ['Negate', shifted(-1)]], variable, near, parameters);
 }
+
+/**
+ * f(x, y) at a place given by two decimals: exact in rational arithmetic, else within the guaranteed range over every
+ * double that place can be, else as computed, without a bound. Null where f has no value.
+ */
+export function graphValueAtPlace(expression: GraphExpressionIR, place: { x: number; y: number }, parameters: Parameters): GraphFeatureValueV1 | null {
+  const exact = graphExactConstant(substitute(substitute(expression.mathJson, 'x', place.x), 'y', place.y), parameters);
+  if (exact) return exactValue(exact);
+  const F = defaultPtxSolverPort().planeFunction(expression, { mathJson: 0, freeSymbols: [] } as unknown as GraphExpressionIR, parameters);
+  const value = F?.(place.x, place.y);
+  if (!F || value === undefined) return null;
+  const [x, y] = [graphConstantRange(place.x, {})!, graphConstantRange(place.y, {})!];
+  const range = F.enclose?.({ xMin: x.lo, xMax: x.hi, yMin: y.lo, yMax: y.hi }).value;
+  // A range without an end at a single place is a pole, which the double beside it only missed: tan 1.5707963267948966.
+  if (range && !(Number.isFinite(range.lo) && Number.isFinite(range.hi))) return null;
+  // A range that holds one whole number and nothing else is that number, such as ⌊1.5⌋.
+  if (range?.defined === 2 && range.lo === range.hi && Number.isSafeInteger(range.lo)) return exactValue({ value: range.lo + 0, latex: String(range.lo + 0), mathJson: range.lo + 0 });
+  return graphRangeValue(range) ?? { kind: 'approximate', value };
+}

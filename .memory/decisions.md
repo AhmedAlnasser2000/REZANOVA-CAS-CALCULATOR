@@ -5228,3 +5228,15 @@
   - **GRAPH-TRUTH1, the first group, goes ahead** in six steps (T1–T6), interface work only, one commit per step after its report, and one pull request at the end.
   - **How a proved number close to a round one is written: "Zeros after the point".** `Maximum (−1.00000, 3.00000)`; a plain −1 is only for a value proved exactly, a long number is cut with dots, and "≈" marks what is not proved.
   - **Recorded in:** `docs/architecture/graphing/graphing-look.md` (new), the roadmap, the outcome ladder, the current state, the journal and E0's dossier (`look-report.md`).
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-TRUTH1 T2, the 3D controls (owner, after trying them on a page):
+  - **What the controls are at first: "Suggested".** Left drag turns, right drag moves, scroll zooms toward the pointer, a double-click brings a point to the middle, arrows turn, Shift with an arrow moves.
+  - **Ready sets: "Four sets".** Suggested, Trackpad, Like Blender and Like Unity, each changeable input by input.
+  - **Glide: "Off at first",** with a switch. **Walking: "Yes, behind a button"** (W, A, S, D).
+  - **The bar stays short:** Perspective, Height, Wireframe and Walk. The buttons Top, Front, Right and Iso go; the **axis balls** in the corner replace them, on computer and phone.
+  - **The arrow buttons are hidden at first** (owner: "make it off and on in demand as a setting"). On a touch screen a small button opens them.
+  - **Where to change them: "Settings, with a shortcut".** Settings, Graphing, and a "Change controls" link on the 3D graph.
+  - **The Guide explains the controls** (owner: "make sure to explain the controls in guide"): the article "Control a 3D graph".
+  - **Controls and words must be readable on light backgrounds** (owner: "make sure controls or text is visible on white themes"), done with this step and measured by a browser test.
+  - **Subagents are allowed** (owner: "you can spawn subagents to facilitate work like reviewr, implementer, researcher (if needed), and tester"). T2 used a researcher, a reviewer and a tester; the root agent built it, checked their findings and commits.
+  - **Recorded in:** `docs/architecture/graphing/graphing-look.md` §6, the current state, the journal and the step's dossier.

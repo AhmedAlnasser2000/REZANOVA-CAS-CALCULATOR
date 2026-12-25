@@ -907,7 +907,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     });
   });
 
-  test('runs the private Three viewport with Unity controls and precise SVG recovery', async ({ page }, testInfo) => {
+  test('runs the private Three viewport with its controls and precise SVG recovery', async ({ page }, testInfo) => {
     const consoleErrors: string[] = [];
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text());
@@ -926,9 +926,9 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(viewport.locator('canvas.graph-three-canvas')).toBeVisible();
     await expect(viewport).toHaveAttribute('data-camera-projection', 'perspective');
 
-    await page.getByRole('button', { name: 'Top' }).click();
+    await page.getByRole('button', { name: 'Look from the top' }).click();
     await expect(viewport).toHaveAttribute('data-camera-orientation', 'top');
-    await page.getByRole('combobox', { name: '3D projection' }).selectOption('orthographic');
+    await page.getByRole('button', { name: 'Perspective' }).click();
     await expect(viewport).toHaveAttribute('data-camera-projection', 'orthographic');
     await page.getByRole('combobox', { name: 'Vertical exaggeration' }).selectOption('2');
     await page.getByRole('button', { name: 'Wireframe' }).click();
@@ -943,13 +943,11 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await page.mouse.up({ button: 'middle' });
     await expect(viewport).not.toHaveAttribute('data-camera-position', beforePan ?? '');
 
-    const beforeOrbit = await viewport.getAttribute('data-camera-position');
-    await page.keyboard.down('Alt');
+    const beforeTurn = await viewport.getAttribute('data-camera-position');
     await page.mouse.down({ button: 'left' });
     await page.mouse.move(bounds.x + bounds.width * 0.69, bounds.y + bounds.height * 0.5, { steps: 5 });
     await page.mouse.up({ button: 'left' });
-    await page.keyboard.up('Alt');
-    await expect(viewport).not.toHaveAttribute('data-camera-position', beforeOrbit ?? '');
+    await expect(viewport).not.toHaveAttribute('data-camera-position', beforeTurn ?? '');
     await expect(viewport).toHaveAttribute('data-camera-orientation', 'free');
 
     const beforeZoom = await viewport.getAttribute('data-camera-position');

@@ -40,13 +40,15 @@ import { GraphingSettingsPanel } from './settings/GraphingSettingsPanel';
 import { NotebookSettingsPanel } from './settings/NotebookSettingsPanel';
 
 type SettingsPageProps = {
+  /** Where the page opens. */
+  initialCategoryId?: SettingsCategoryId;
   settings: Settings;
   onPatch: (patch: SettingsPatch) => void;
   onClearHistory: () => void;
   onResetCalculatorMemory: () => void;
 };
 
-type SettingsCategoryId =
+export type SettingsCategoryId =
   | 'general'
   | 'display'
   | 'math'
@@ -299,6 +301,7 @@ function StatusPill({
 }
 
 export function SettingsPage({
+  initialCategoryId = 'general',
   settings,
   onPatch,
   onClearHistory,
@@ -307,7 +310,7 @@ export function SettingsPage({
   const { strings } = useLanguage();
   const settingsText = strings.settings;
   const languageOptions = listLanguageMetadata();
-  const [activeCategoryId, setActiveCategoryId] = useState<SettingsCategoryId>('general');
+  const [activeCategoryId, setActiveCategoryId] = useState<SettingsCategoryId>(initialCategoryId);
   const [pendingRenderedHistoryField, setPendingRenderedHistoryField] =
     useState<HistoryNotationField | null>(null);
 
@@ -355,7 +358,7 @@ export function SettingsPage({
       value: settings.equationHiddenRules.length > 0 ? `${settings.equationHiddenRules.length} hidden` : 'All shown',
     },
     {
-      description: 'Rendering and graphics',
+      description: '3D controls and rendering',
       icon: ChartSpline,
       id: 'graphing',
       label: 'Graphing',
@@ -724,6 +727,8 @@ export function SettingsPage({
           <GraphingSettingsPanel
             gpuRendering={settings.graphGpuRendering}
             onGpuRenderingChange={(graphGpuRendering) => onPatch({ graphGpuRendering })}
+            onThreeControlsChange={(graph3dControls) => onPatch({ graph3dControls })}
+            threeControls={settings.graph3dControls}
           />
         );
       case 'privacy':

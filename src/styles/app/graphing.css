@@ -725,12 +725,6 @@
 .graph-surface-bounds button { justify-self: start; color: #b7cbc7; }
 .graph-surface-bounds p { margin: 0; color: #ffc46b; font-size: 11px; }
 
-.graph-three-trace {
-  position: absolute; left: 14px; bottom: 38px; z-index: 3; padding: 7px 10px;
-  border: 1px solid #416a77; border-radius: 7px; background: rgb(5 18 22 / 92%);
-  color: #deebe8; font: 12px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-
 .graph-parameter-heading,
 .graph-parameter-slider-row,
 .graph-parameter-fields {
@@ -1169,7 +1163,7 @@
 }
 
 .graph-viewport-empty small {
-  color: #688078;
+  color: var(--paint-graph-view-ink-soft);
   font-size: 0.78rem;
 }
 

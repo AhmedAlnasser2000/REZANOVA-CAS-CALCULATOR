@@ -18,8 +18,7 @@ const { createGraphThreeRenderer, runGraphAnalyzeWithOoe, runGraphSampleWithOoe,
     },
     mount: vi.fn(), resize: vi.fn(), setView: vi.fn(), setScene: vi.fn(),
     setPresentation: vi.fn(), setCamera: vi.fn(), clear: vi.fn(), dispose: vi.fn(),
-    getItemCenter: vi.fn(() => null), hitTest: vi.fn(() => null),
-    screenToPlane: vi.fn(() => ({ x: 0, y: 0, z: 0 })), showPivot: vi.fn(),
+    getSurfaceGrid: vi.fn(() => null), hitTest: vi.fn(() => null),
     handleContextRestored: vi.fn(),
   };
   return {
@@ -721,6 +720,7 @@ describe('GraphWorkspacePage', () => {
     fireEvent.click(screen.getByRole('button', { name: '3D' }));
     await waitFor(() => expect(screen.getByTestId('graph-three-viewport')).toHaveAttribute('data-ready', 'true'));
     expect(screen.getByRole('button', { name: '3D' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Left drag to turn · Right drag to move · Scroll to zoom')).toBeVisible();
     expect(within(screen.getByRole('toolbar', { name: 'Graph controls' })).getByText('Real · Three interactive')).toBeVisible();
     expect(onUpdateSession.mock.calls.at(-1)?.[0]).toMatchObject({
       version: 7,

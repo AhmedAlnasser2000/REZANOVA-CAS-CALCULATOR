@@ -1,6 +1,6 @@
 # The Look of Graphing
 
-Date: 2026-12-25. Status: **decided by the owner on 2026-12-25; nothing is built.** This is what GRAPH-E0's rest settled: how the graph, its answer states and its frame look in 2D and 3D, and the order of the work that gets there. The evidence (four specialist studies, their review and the mock sheet) is in E0's dossier, `.memory/sessions/2026-12/2026-12-05/2026-12-05__graph-e0/look-report.md`.
+Date: 2026-12-25. Status: **decided by the owner on 2026-12-25; being built.** GRAPH-TRUTH1 has built items 1, 2, 3, 10 and 14 of §6 (its steps T1 and T2). This is what GRAPH-E0's rest settled: how the graph, its answer states and its frame look in 2D and 3D, and the order of the work that gets there. The evidence (four specialist studies, their review and the mock sheet) is in E0's dossier, `.memory/sessions/2026-12/2026-12-05/2026-12-05__graph-e0/look-report.md`.
 
 Companion documents: the [roadmap](graphing-roadmap.md), the [outcome ladder](graphing-outcome-ladder.md) and the [motion rules](graphing-motion-rules.md).
 
@@ -86,16 +86,16 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 
 | # | Change | Needs | Size |
 | --- | --- | --- | --- |
-| 1 | 3D: a picked point's height is computed from the formula; nothing is printed where it disagrees with the drawn surface | interface | small |
+| 1 | 3D: a picked point's height is computed from the formula; nothing is printed where it disagrees with the drawn surface. Built (GRAPH-TRUTH1, T2): the notes below | interface | small |
 | 2 | A click on a named point keeps the point and its name; a free trace shows the shortest decimal inside the clicked pixel. Built (GRAPH-TRUTH1, T1): the notes below | interface | medium |
 | 3 | The PROVED and VERIFIED pills go, and so does "≈" beside a proved value. Built (GRAPH-TRUTH1, T1) | interface | small |
 | 4 | The colour-blind phase map becomes a closed ring (`#e8b019`, `#f4f1ea`, `#3f7fe0`, `#1b2430` at 0, π/2, π, 3π/2), so it draws no false cut | interface | small |
 | 5 | Axis numbers are no longer cut or struck through, stay in view, and match the step | interface | small, then medium |
 | 6 | The empty page's hint no longer suggests `x² − 4`, because typing `x^2-4` straight puts the −4 in the power (§7) | interface | small |
 | 7 | "Enter an expression" shows only when every row is empty; each message says what is wrong and what to do | interface | small |
-| 8 | On Paper, open points are filled with the canvas colour and every label is readable | interface | small |
+| 8 | On Paper, open points are filled with the canvas colour and every label is readable. The controls and words on the 3D graph, the 2D/3D switch and the empty page's hint are readable since T2 (owner: "make sure controls or text is visible on white themes") | interface | small |
 | 9 | Five plain defects: the switch over the panel's title, the phone menu, the phone strip, the focus outline, the dead 3D button on complex maps | interface | small |
-| 10 | The 3D sky light points up | interface | small |
+| 10 | The 3D sky light points up. Built (GRAPH-TRUTH1, T2) | interface | small |
 | 11 | Even dashes (8 on, 6 off, along the curve) and one stroke width in every renderer | interface | medium |
 | 12 | No false walls on `z = tan x`, no torn edge on a half-sphere | kernel | large |
 | 13 | No false corner on `sin(1/x)`; doubt marked in its place | kernel | large |
@@ -111,11 +111,23 @@ How T1 writes a value:
 - A click within 12 px of a named point takes it (20 px for a finger). The label stays until the next click, Escape or a move of the view. A click on the label, or Enter, opens more digits and one sentence. The curve stays selected while the view moves; a click on empty space lets it go.
 - "Proved: a root is here" is what today's engine can say. "Exactly one root" comes with the kernel.
 
+How T2 reads a point and moves the view:
+
+- **The number is the formula's, not the drawing's.** The line of sight through the clicked pixel is followed to the drawn net, cell by cell, on the same net the graphics card draws. The crossing with the surface itself is then proved within one cell of that net. x and y are the shortest decimals within a pixel of the click, and z is computed from the formula there and written by T1's rules.
+- **No number where the picture is not the surface.** A number shows only when the drawn place and the true place are within a pixel, or when the function is proved to have no break in that cell. A click on the wall that is drawn across a break selects the graph and says why there is no number. So does a point that a slider carries onto a pole.
+- **Curves on the floor** read as they do in 2D.
+- **The controls are data.** An input is a short text (`drag:0`, `Shift+drag:0`, `scroll`, `key:KeyF`, `char:+`), and four ready sets give each action its inputs. The setting `graph3dControls` keeps the chosen set and only what the person changed, for each set. A damaged entry is left out by itself. The desktop app keeps the setting too.
+- **Letters and digits count by their place on the keyboard,** signs by what they print; where both fit, the place wins.
+- **The view is drawn outside React,** once per display frame, and saved when it rests. A new graph opens with all of it in view, unless the person moved it first.
+- **The first direction** is the usual one, unless the surface would look like a line from there, as z = x does. Then the view is turned about the z axis in steps of 30°. "Like a line" is measured: from the usual side the surface covers less than a quarter of the picture that it covers from its best side. The house button goes back to the same direction.
+- **How close the camera comes** follows the floor (a five-hundredth of its shorter side) and not the height, because a surface may be thousands of times as tall as it is wide. Such a surface still opens as a thin line; the height range of item 21 is the answer to that.
+- **Readable on every background.** A browser test measures the contrast of everything written on the 3D graph and its frame: at least 4.5:1 for words.
+
 **Then, the look and the handling.** All interface work unless stated.
 
 | # | Change | Size |
 | --- | --- | --- |
-| 14 | Moved to the first group (owner, 2026-12-25): the 3D controls, and a setting to change their keys and mouse buttons. A plain left drag turns, right drag moves, the wheel zooms to the surface under the pointer; arrows, +, − and Home. The owner tries them on a page before they are built | medium |
+| 14 | Moved to the first group (owner, 2026-12-25) and built (GRAPH-TRUTH1, T2): the 3D controls, and a setting to change their keys and mouse buttons. A plain left drag turns, right drag moves, the wheel zooms to the surface under the pointer; arrows, +, − and Home. The owner tried them on a page before they were built | medium |
 | 15 | 2D: +, − and Home in the corner and on the keys; arrows pan; Fit frames the curves | medium |
 | 16 | The grid of §4, with its setting | small |
 | 17 | The frame of §5 | medium |

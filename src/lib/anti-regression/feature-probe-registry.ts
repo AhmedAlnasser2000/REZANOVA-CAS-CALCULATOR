@@ -67,6 +67,11 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'patches Graph GPU rendering from the Graphing category',
   },
+  'graph-3d-controls-setting-component': {
+    kind: 'component',
+    testFile: 'src/app/shell/settings/GraphControlsPanel.ui.test.tsx',
+    testName: 'changes what the mouse and the keys do on 3D graphs from the Graphing category',
+  },
   'equation-hidden-rules-component': {
     kind: 'component',
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
@@ -147,6 +152,10 @@ export const FEATURE_PROBE_REGISTRY = {
   graphGpuRendering: {
     policyClass: 'shell-accessibility',
     probes: ['graph-gpu-setting-component'],
+  },
+  graph3dControls: {
+    policyClass: 'shell-accessibility',
+    probes: ['graph-3d-controls-setting-component'],
   },
   equationHiddenRules: {
     policyClass: 'shell-accessibility',

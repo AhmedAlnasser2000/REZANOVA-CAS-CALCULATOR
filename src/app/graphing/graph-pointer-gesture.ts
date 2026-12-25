@@ -150,8 +150,3 @@ export function gestureViewport(base: GraphViewportV1, frame: GestureFrame, size
   const zoomed = frame.scale === 1 ? base : zoomViewport(base, frame.scale, frame.originX, frame.originY, size);
   return panViewport(zoomed, frame.dx, frame.dy, size);
 }
-
-/** The 3D camera's zoom step (graph-camera.ts `zoomGraphCamera`) for a pinch step: fingers apart zoom in. */
-export function pinchCameraDelta(stepScale: number): number {
-  return stepScale === 1 ? 0 : -Math.log(stepScale) / 0.0015;
-}
