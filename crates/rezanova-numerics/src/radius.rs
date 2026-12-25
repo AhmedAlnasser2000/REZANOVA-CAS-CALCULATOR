@@ -12,7 +12,7 @@ use rezanova_bigint::BigInt;
 
 use crate::dyadic::{Dyadic, shortest};
 use crate::meter::Refusal;
-use crate::round::{Way, in_range, round};
+use crate::round::in_range;
 
 /// The bits of a radius.
 const BITS: u32 = 30;
@@ -153,18 +153,22 @@ impl Radius {
     }
 }
 
-/// The size of `mant · 2^exp` in 30 bits, rounded up or down, and whether nothing was lost.
-pub(crate) fn size(mant: &BigInt, exp: i64, way: Way) -> (Radius, bool) {
-    let (short, exact) = round(mant, exp, u64::from(BITS), way);
-    // 30 bits always fit.
-    let word = short.mantissa().to_i64().unwrap_or(0);
-    let word = if word < 0 { -word } else { word };
-    (from_word(word as u64, short.exponent()), exact)
+/// The size of `mant · 2^exp` in 30 bits, rounded up or down, and whether nothing was lost. No new number is made.
+pub(crate) fn size(mant: &BigInt, exp: i64, up: bool) -> (Radius, bool) {
+    let (top, below) = mant.top_bits();
+    if top == 0 {
+        return (Radius::ZERO, true);
+    }
+    let kept = top >> (64 - BITS);
+    // Nothing was lost if the other 34 bits are 0 and so is everything below them.
+    let exact = !below && top << BITS == 0;
+    let word = if up && !exact { kept + 1 } else { kept };
+    (from_word(word, exp + mant.bit_len() as i64 - BITS as i64), exact)
 }
 
 /// The size of an exact number, rounded up.
 pub(crate) fn above(x: &Dyadic) -> Radius {
-    size(x.mantissa(), x.exponent(), Way::Up).0
+    size(x.mantissa(), x.exponent(), true).0
 }
 
 /// The bound of the rounding error of a number with this top: half a unit of its last kept place; 0 if nothing was lost.

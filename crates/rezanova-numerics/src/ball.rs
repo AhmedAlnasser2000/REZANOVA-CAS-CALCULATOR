@@ -41,7 +41,7 @@ fn around(x: &Exact, inherited: Radius, precision: u64) -> Ball {
 
 /// Whether the size of a number is larger than a radius.
 fn exceeds(mant: &BigInt, exp: i64, rad: Radius) -> bool {
-    let (below, exact) = radius::size(mant, exp, Way::Down);
+    let (below, exact) = radius::size(mant, exp, false);
     match below.compare(&rad) {
         Ordering::Greater => true,
         Ordering::Equal => !exact,
@@ -162,7 +162,7 @@ impl Ball {
         if width.mant.signum() < 0 {
             return Ok(None);
         }
-        let half = radius::size(&width.mant, width.exp - 1, Way::Up).0;
+        let half = radius::size(&width.mant, width.exp - 1, true).0;
         let both = round::sum(low, high, false, precision);
         let middle = Exact {
             mant: both.mant,
@@ -350,7 +350,7 @@ impl Ball {
             return Ok(around(&middle, Radius::ZERO, precision));
         }
         // |u/v − a/b| ≤ (r + |a/b|·s) / (|b| − s), for the middles a, b and the radii r, s.
-        let divisor = radius::size(other.mid.mantissa(), other.mid.exponent(), Way::Down).0;
+        let divisor = radius::size(other.mid.mantissa(), other.mid.exponent(), false).0;
         let ratio = radius::above(&self.mid).div_up(divisor);
         let spread = self.rad.add_up(ratio.mul_up(other.rad));
         Ok(around(&middle, spread.div_up(other.least_size()), precision))
@@ -400,7 +400,7 @@ impl Ball {
     /// |b| − s, rounded down to 30 bits, for the middle b and the radius s < |b|.
     fn least_size(&self) -> Radius {
         let least = round::sum(&self.mid, &self.rad.to_dyadic(), self.mid.signum() > 0, SHORT);
-        radius::size(&least.mant, least.exp, Way::Down).0
+        radius::size(&least.mant, least.exp, false).0
     }
 
     /// The sign of every number in the ball: −1, 0 or 1. `None` when the ball does not decide it.
@@ -492,6 +492,6 @@ impl Ball {
     pub fn size_above<M: Meter + ?Sized>(&self, budget: &mut M) -> Result<Radius, Refusal> {
         budget.charge(self.size_cost()?)?;
         let most = round::sum(&self.mid, &self.rad.to_dyadic(), self.mid.signum() < 0, SHORT);
-        Ok(radius::size(&most.mant, most.exp, Way::Up).0)
+        Ok(radius::size(&most.mant, most.exp, true).0)
     }
 }
