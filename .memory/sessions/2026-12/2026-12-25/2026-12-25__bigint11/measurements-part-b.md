@@ -57,3 +57,11 @@ Short times in Chromium move by up to ±10% (even where no changed code runs, by
 
 - Merged as `867add2e`; only the journal conflicted, both sides kept. The translation half writes the stored files byte for byte; bigint tests 201 and 202 (both digit sizes); Integration's 660 tests pass in release.
 - **The numerics session proved part B's division exact,** from `checked_div_rem_trunc` and `checked_div_trunc_cmp` down to single digits, with both digit sizes: without assumption for divisors up to 3,008 bits or dividends up to 2,976 bits longer (`DIV_BZ = 95`), otherwise on the assumption that `nat::bz::div_rem` is exact; `nat::newton::div_rem` is proved never chosen (`DIV_NEWTON` is `NEVER`). Its full check passes on `58c4fe4e` with its branch: 230 theorems.
+
+## The core benchmark (after the merge, against `a949dd24`, Chromium, all 630 problems)
+
+- `benchmarks/core/results-bigint11b-2026-12.json`: equation typed 1.006×, heavy 1.000×; integration typed 1.001×, heavy 0.993×; graphing 1.021×. Four flags make it read FAILED: two single problems (`w5-cubic-001` 0.912×, `w5-implicit-002` 0.946×) and the group rule for many slower-looking problems in both heavy groups.
+- **Noise, checked three ways:**
+  - the two single problems execute 0.007% more and 0.25% fewer instructions; no problem of the heavy groups executes more than 0.04% more;
+  - the benchmark's noise check, the same code against itself (heavy groups): 1.013× both, one problem flagged (0.969×), no group rule;
+  - a repeat of the heavy groups against `a949dd24`: equation heavy 1.023×, integration heavy 1.009×, no group rule, two other single problems flagged (0.975×, 0.959×).
