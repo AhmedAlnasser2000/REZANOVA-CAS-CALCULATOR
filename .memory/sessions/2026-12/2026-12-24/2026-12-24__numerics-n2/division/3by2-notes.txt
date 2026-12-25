@@ -1,0 +1,443 @@
+# Digit-level division: 3-by-2 step, its reciprocal, and the long-division loop
+
+Notes for machine-checked proofs. Plain ASCII maths. `^` is power, `floor`, `mod`, `min`, `max` as usual.
+
+## 0. Status of the sources: read this first
+
+Tags used below:
+
+- [READ] I read it in the source, with page or section.
+- [DERIVED] my own derivation, written out here, and tested by brute force (section 5).
+- [SECOND-HAND] only a search-engine summary of the source. Not verified. Do not cite.
+- [MEMORY] I recall it from training, and could not check it against the text.
+
+**The main papers could not be read.** The Moeller-Granlund paper, all the Why3 papers, the Why3 thesis and
+Knuth's text are on hosts the network refuses (list in section 6). So:
+
+- Sections 1, 2 and 3 (Algorithm 5, Algorithm 6, digit loop) are [DERIVED], complete, and do not depend on any
+  unread paper. They are NOT a transcription of the published proofs. Theorem numbers of the paper must be
+  checked by whoever has the PDF.
+- The only published proof I read in full is Brent-Zimmermann, Theorem 1.4.1 (2-by-1 estimate), section 4.
+- The step lists of Algorithms 5 and 6 below are from memory of the paper [MEMORY]. Compare them with your own
+  code before using the lemmas. If your code differs in a step, the lemma for that step may need a change.
+
+## 1. Algorithm 5: three digits by two digits [DERIVED]
+
+### 1.1 Statement
+
+Integers. Hypotheses:
+
+    (H1) B >= 2                             (B = 2^w)
+    (H2) d = d1*B + d0,  0 <= d0,d1 < B     (so d <= B^2 - 1, strict d < B^2)
+    (H3) B^2 <= 2*d                         (normalization; equivalent to 2*d1 >= B when B is even)
+    (H4) 0 <= u0,u1,u2 < B,  U := u2*B + u1 <= d - 1     (strict: (u2,u1) < (d1,d0))
+    (H5) v = floor((B^3-1)/d) - B
+
+Set
+
+    u := U*B + u0
+    k := B^3 - (B+v)*d                      then 1 <= k <= d            (both non-strict)
+    Q := (B+v)*u2 + u1  =  v*u2 + (u2*B + u1)
+    q1 := floor(Q/B),  q0 := Q mod B
+    qh := q1 + 1                            (candidate quotient, NOT reduced mod B)
+    rh := u - qh*d                          (candidate remainder, a signed integer)
+    c  := max(B^2 - d,  q0*B)
+
+**Theorem A5.**
+
+    (a) 0 <= v <= B-1                       (v is a digit)
+    (b) Q <= B^2 - 1                        (the two-digit sum does not overflow)
+    (c) c - B^2 <= rh <= c - 1              (lower bound non-strict, upper bound strict: rh < c)
+    (d) finer lower bounds:  rh >= -d  (non-strict)   and   rh > q0*B - B^2  (strict)
+    (e) qh is q-1, q or q+1, where q = floor(u/d)
+    (f) the two corrections of 1.4 return exactly (q, u - q*d), with 0 <= u - q*d < d and q <= B-1
+
+(c) is the analogue of the 2-by-1 statement with max(B-d, q0). Everything is scaled by one digit: B-d becomes
+B^2-d and q0 becomes q0*B. [MEMORY: this is the form I recall for the paper's Theorem 3, with
+c = max(B^2 - d, q0*B). Not checked against the text.]
+
+Tightness, exhaustive for B = 2,4,8,16:
+
+- Lower: rh = c - B^2 happens exactly when u = 0 (then q0 = 0, rh = -d).
+- Upper: rh = c - 1 happens exactly once per base: d = B^2/2 and u = d*B - 1. There q0 = B/2.
+
+So neither inequality in (c) can be improved uniformly.
+
+### 1.2 Identities
+
+From (B+v)*d = B^3 - k:
+
+    (I1)  v*d = B^3 - B*d - k
+    (I2)  B*rh    = u2*k + u1*(B^2-d) + u0*B + q0*d - B*d
+    (I3)  B^2*rh  = U*k  + u1*v*d + u0*B^2 + q0*B*d - B^2*d
+
+Derivation of (I2): q1*B = Q - q0, so B*rh = B*u - (Q - q0 + B)*d. Expand Q*d = u2*(B^3 - k) + u1*d and
+B*u = u2*B^3 + u1*B^2 + u0*B. The u2*B^3 terms cancel.
+(I3) is B*(I2), after replacing u2*B by U - u1 and using (I1) in the form B*(B^2-d) - k = v*d.
+
+Why (I3) is the useful one: in (I2) one is tempted to bound k by d first. The coefficient of u1 then becomes
+B^3 - (B+1)*d, which is NEGATIVE when d > B^2 - B (that is, d1 = B-1 and d0 >= 1), and a separate case is needed.
+Keeping k exact makes the coefficient v*d, which is never negative. No case split.
+
+### 1.3 Proof steps
+
+(a) d <= B^2-1 gives B*d <= B^3-B <= B^3-1, so floor((B^3-1)/d) >= B, v >= 0.
+    (H3) gives 2*B*d >= B^3 > B^3-1, so floor((B^3-1)/d) <= 2B-1, v <= B-1.
+    Range of k: definition of floor, B^3-1 = (B+v)*d + s with 0 <= s <= d-1 and k = s+1.
+
+(b) Certificate, exact:
+
+    B^3 - B*Q = k + (B+v)*(d-U) + v*u1   > 0
+
+    since k >= 1, d-U >= 1. So B*Q < B^3. Uses (H4) and v >= 0. Normalization is not used.
+
+(c, d) Lower. From (I2):
+
+    B*rh + (B-q0)*d = u2*k + u1*(B^2-d) + u0*B  >= 0
+
+    - drop q0*d >= 0:  B*rh >= -B*d, so rh >= -d = (B^2-d) - B^2.
+    - since 0 < B-q0 and d < B^2:  B*rh >= -(B-q0)*d > -(B-q0)*B^2, so rh > q0*B - B^2.
+    Together rh >= c - B^2. Uses only d < B^2, k >= 0, q0 < B.
+
+(c) Upper. Put
+
+    M := (B^2-d)^2 + q0*B*d - B^2 - B^2*rh
+
+    Certificate 1 (from I1 and I3), exact:
+
+        M = (d-1-U)*k + (B-1-u1)*v*d + (B-1-u0)*B^2 + (d-k)*(d-B)
+
+    Each factor is >= 0: U <= d-1 (H4), k >= 1, u1 <= B-1, v >= 0, u0 <= B-1, k <= d, d >= B. So M >= 0.
+    Certificate 2, exact:
+
+        B^2*(c-1-rh) = (B^2-d)*(c-(B^2-d)) + d*(c-q0*B) + M
+
+    All three terms are >= 0, so rh <= c-1. The idea: B^2*rh <= (B^2-d)*(B^2-d) + d*(q0*B) - B^2, a weighted
+    mean of B^2-d and q0*B with weights (B^2-d) and d that sum to B^2, hence at most the max, minus 1.
+
+    Only d >= B is needed here, not full normalization. d >= B follows from (H3) and B >= 2.
+
+(e) From (c): -d <= rh < c < B^2 <= 2*d. rh < 0 gives qh = q+1; 0 <= rh < d gives qh = q; d <= rh < 2d gives
+    qh = q-1. Uses (H3).
+
+### 1.4 The two corrections
+
+Digit-level steps [MEMORY, compare with your code]:
+
+    r1 := (u1 - q1*d1) mod B
+    R  := (r1*B + u0 - d0*q1 - d) mod B^2           equals rh mod B^2
+    a  := (q1 + 1) mod B
+    C1: if floor(R/B) >= q0  then a := (a-1) mod B, R := (R + d) mod B^2
+    C2: if R >= d            then a := a+1,         R := R - d
+
+R = rh mod B^2 because u - q1*d - d is congruent to (u1 - q1*d1)*B + u0 - q1*d0 - d modulo B^2.
+floor(R/B) >= q0 is the same as R >= q0*B. Note 0 < c < B^2 (q0*B <= B^2-B and B^2-d < B^2).
+
+Case N, rh < 0. R = rh + B^2 >= c >= q0*B, so C1 fires. New R = rh + d, in [0, d) since rh >= -d.
+   C2 does not fire. Result a = q1 = q. This is the only case where a = (q1+1) mod B can wrap to 0:
+   if q1 = B-1 then qh = B, and u < B*d (from H4) forces rh < 0, so C1 restores B-1.
+
+Case P, rh >= 0. R = rh < c.
+   P1, R >= q0*B: then c > q0*B, so c = B^2-d and rh < B^2-d. C1 fires: a = q1, R = rh + d < B^2 (no wrap).
+       Now R >= d, so C2 fires and undoes it: a = q1+1, R = rh. Final value correct because
+       rh < B^2-d <= d by (H3).
+   P2, R < q0*B: C1 does not fire. rh < c < B^2 <= 2d by (H3), so C2 subtracts d at most once and leaves R < d.
+
+   In P1 and P2, a+1 does not overflow, since the result is q <= B-1 (from u < B*d).
+
+### 1.5 Where each hypothesis is used
+
+| Hypothesis | Used for |
+|---|---|
+| d < B^2 | v >= 0; strict bound rh > q0*B - B^2; c < B^2 |
+| B^2 <= 2d | v <= B-1; case P1 (B^2-d <= d); case P2 (one subtraction is enough) |
+| U <= d-1 | Q < B^2; term (d-1-U)*k >= 0 in the upper bound; q <= B-1; wrap of qh = B is harmless |
+| v exact (k >= 1) | Q < B^2; candidate remainder upper bound is strict |
+| v exact (k <= d) | term (d-k)*(d-B) >= 0 in the upper bound |
+
+Without normalization (B <= d < B^2/2), (b), (c), (d) still hold (exhaustive for B = 4,8,16), but v no longer fits in a
+digit and qh can be below q by many units (up to 14 for B = 16). So normalization is needed only for
+"v is a digit" and for the corrections, not for the candidate bounds.
+
+If U = d is allowed, the true quotient is B or more and does not fit in a digit. That input has to be excluded by the caller
+(section 3.3).
+
+### 1.6 Small test vectors (B = 16)
+
+| C1, C2 | (d1,d0) | (u2,u1,u0) | q0 |
+|---|---|---|---|
+| fires, fires (case P1) | (8,5) | (6,12,1) | 0 |
+| no, fires (case P2, second correction) | (8,5) | (7,12,11) | 14 |
+| fires, no (case N) | (8,0) | (0,0,0) | 0 |
+
+C2 with C1 not fired does not occur at all for B = 2, 4, 8. Tests with B <= 8 would miss it.
+
+## 2. Algorithm 6: the reciprocal of a two-digit divisor [DERIVED]
+
+### 2.1 Statement
+
+Hypotheses: B >= 2; 0 <= d0 < B; d1 < B; B <= 2*d1; v1 = floor((B^2-1)/d1) - B (exact one-digit reciprocal).
+Put d = d1*B + d0, k1 := B^2 - (B+v1)*d1, so 1 <= k1 <= d1.
+
+**Theorem A6.** The algorithm returns v = floor((B^3-1)/d) - B, with 0 <= v <= B-1. Equivalently v is the unique
+integer with
+
+    1 <= S(v) <= d,       S(v) := B^3 - (B+v)*d.
+
+It decrements v at most twice in stage 1 and at most twice in stage 2. v never goes below 0.
+
+### 2.2 Stage 1: bring in d0 at the middle digit
+
+Steps [MEMORY]: v := v1; p := (d1*v + d0) mod B; if p < d0 then { v--; if p >= d1 then { v--; p := p - d1 };
+p := (p - d1) mod B }.
+
+Track the exact integer
+
+    P(v) := (B+v)*d1 + d0 - B^2.      Goal of stage 1: the largest v with P(v) <= -1.
+
+- Start: P(v1) = d0 - k1, and (d1*v1) mod B = B - k1.
+- Test p < d0 is exact for "P >= 0":
+  - P < 0: p = B - k1 + d0 = P + B, and p >= d0 because k1 <= d1 <= B. Test false.
+  - P >= 0: p = d0 - k1 < d0 because k1 >= 1. Test true, p = P.
+- P >= 0: P <= B-2 (d0 <= B-1, k1 >= 1), and B-2 < 2*d1. So one or two subtractions of d1 give P <= -1.
+  "p >= d1" is exactly "P - d1 >= 0".
+- After stage 1:
+
+      -d1 <= P(v) <= -1,     p = P(v) + B in [B-d1, B-1],     v = floor((B^2-1-d0)/d1) - B  >= 0
+
+  Lower bound -d1: if no decrement, P = d0-k1 >= -k1 >= -d1; if decremented, the previous P was >= 0.
+  v >= 0: (B^2-1-d0)/d1 >= (B^2-B)/(B-1) = B.
+
+### 2.3 Stage 2: bring in d0 at the low digit
+
+Steps [MEMORY]: (t1,t0) := v*d0; p := (p + t1) mod B; if p < t1 then { v--; if (p,t0) >= (d1,d0) then v-- }.
+
+Exact identity, with p the value after stage 1:
+
+    (J)  S(v) = -B*P(v) - v*d0 = B*(B-p) - (t1*B + t0)
+
+- Upper bound, always: S(v) <= B*(B-p) <= B*d1 <= d. So v is never too small.
+- No carry (p + t1 <= B-1): S(v) >= B^2 - (B-1)*B - t0 = B - t0 >= 1. v is final.
+- Carry (p + t1 >= B): p' := p + t1 - B < t1 because p < B, so the test is exact.
+  Then S(v) = -(p'*B + t0) <= 0, so v is too big. S(v-1) = d - (p',t0).
+  - (p',t0) < d: 1 <= S(v-1), and S(v-1) = S(v) + d <= d. Final.
+  - (p',t0) >= d: S(v-1) <= 0. S(v-2) = 2d - (p',t0) >= 1 because (p',t0) < B^2 <= 2d.
+    And S(v-2) = S(v-1) + d <= d. Final. No third decrement is possible.
+  Note (p',t0) >= d is the non-strict test. With a strict test, S(v-1) = 0 would be accepted wrongly.
+- v >= 0 at the end because the target is >= 0 (d < B^2) and v only goes down to the target.
+
+### 2.4 Where each hypothesis is used
+
+| Hypothesis | Used for |
+|---|---|
+| 2*d1 >= B | stage 1 needs at most 2 decrements; v1 is a digit |
+| 2*d >= B^2 (follows) | stage 2 needs at most 2 decrements |
+| k1 >= 1 | test p < d0 is exact when P >= 0 (strictness matters) |
+| k1 <= d1 | after stage 1, P >= -d1, which gives S <= d |
+| d0 <= B-1, d1 <= B-1 | v never negative |
+
+### 2.5 How many corrections really happen
+
+Exhaustive for B = 2,4,...,256. Pairs (decrements in stage 1, in stage 2):
+
+- (0,2) never occurs. Proof: no decrement in stage 1 means d0 < k1 <= d1. Two decrements in stage 2 mean
+  v*d0 = d - S(v-1) + B*(B-p) >= d + B, but v*d0 < B*d1 <= d. Contradiction.
+- (2,2), four decrements in total, occurs from B = 32 on. Smallest-base example: B = 32, d1 = 17, d0 = 31.
+  Word-size examples: d1 = 2^(w-1)+1, d0 = 2^w - 1 (checked for w = 32 and w = 64). A good test vector.
+
+## 3. Digit loop of long division with a 3-by-2 estimate [DERIVED]
+
+### 3.1 Setting
+
+n >= 2, M := B^(n-2). Divisor D = d*M + Dl with d = (d1,d0) its top two digits, 0 <= Dl < M.
+Partial remainder A with n+1 digits. Loop invariant, strict:
+
+    (INV)  0 <= A < B*D
+
+Write A = U3*M + Al with 0 <= Al < M, U3 = (a_n, a_{n-1}, a_{n-2}) = U*B + a, U = (a_n, a_{n-1}).
+True digit q := floor(A/D). By (INV) 0 <= q <= B-1. Estimate
+
+    qh := min( floor(U3/d), B-1 )
+
+**Theorem L.** If (INV) and d >= B (that is, d1 >= 1):
+
+    (a) q <= qh <= q+1
+    (b) W := A - qh*D satisfies  -D < W < D   (both strict)
+    (c) U <= d.  If n = 2, U < d and qh = q always.
+    (d) if U = d: floor(U3/d) = B exactly, so qh = B-1, and qh = q: the estimate is EXACT and W > 0.
+        No add-back can happen in the special case.
+    (e) W < 0 iff qh = q+1, and then W + D is in (0, D): one add-back is enough.
+    (f) next step: A' := R*B + (next digit), R = A - q*D <= D-1, satisfies (INV).
+
+Normalization is NOT needed for the "off by at most one" bound. It is needed because Algorithm 5 requires it
+(section 1.5). This differs from the 2-by-1 estimate, where 2*d1 >= B is what gives "off by at most two".
+
+### 3.2 Proof
+
+(a) lower: q*D <= A gives (q*d)*M <= A, so q*d <= floor(A/M) = U3, so q <= floor(U3/d). And q <= B-1.
+    Uses only Dl >= 0 and (INV).
+
+(b) lower: qh*d <= U3, so
+
+        W = (U3 - qh*d)*M + Al - qh*Dl  >=  -qh*Dl  >=  -(B-1)*(M-1)  >  -B*M  >=  -d*M  >=  -D
+
+    Uses d >= B, qh <= B-1, Dl <= M-1.
+    Upper: q <= qh gives W <= A - q*D < D.
+(a) upper: from W > -D, (qh-1)*D < A, so qh-1 <= q.
+
+(c) U = floor(A / B^(n-1)) <= floor((B*D - 1)/B^(n-1)) <= floor(D/M) = d. For n = 2: D = d and A = U*B + a < B*d,
+    so U < d, and W >= 0 because Dl = 0.
+
+(d) U = d: U3 = d*B + a with 0 <= a < B <= d, so floor(U3/d) = B. Then
+
+        W = A - (B-1)*D >= d*B*M - (B-1)*(d*M + Dl) = d*M - (B-1)*Dl >= d*M - (B-1)*(M-1) > 0
+
+    as d >= B. With q <= B-1 = qh and W >= 0: q = B-1.
+    A form that avoids the product: W = A - B*D + D, where -D <= A - B*D < 0.
+
+(e) direct from (b).
+
+(f) A' <= (D-1)*B + (B-1) = B*D - 1.
+
+### 3.3 The special case
+
+(INV) allows U = d (for n >= 3 when Dl > 0), and Algorithm 5 forbids it (it needs U <= d-1). So the loop must test U = d
+and set qh = B-1. In this branch Algorithm 5 has given no remainder, so all n digits of the divisor take part in the
+multiply-subtract. By (d) the result is in [0, D) with no borrow left over. If the code runs the generic
+add-back after this branch, the add-back is dead code there and is harmless, since it is guarded by the borrow.
+
+U > d is impossible under (INV), so a test "U >= d" and a test "U = d" are the same.
+
+### 3.4 Using the two-digit remainder of Algorithm 5
+
+If U < d, Algorithm 5 returns qh and r = U3 - qh*d, 0 <= r < d, qh <= B-1 (cap not active). Multiply-subtract on the
+low n-2 digits gives digits L and a borrow digit cy with
+
+    Al - qh*Dl = L - cy*M,   0 <= L < M,   0 <= cy <= qh <= B-1
+    W = (r - cy)*M + L
+    W < 0   iff   r < cy
+
+cy <= qh: qh*Dl - Al <= qh*(M-1) <= qh*M.  "iff": r - cy <= -1 gives W <= -M + L < 0; otherwise W >= 0.
+
+So an add-back needs r < cy <= B-1: the top digit of r is 0 and its low digit is below qh. That is why it is rare.
+Working modulo B^n (wrap-around subtraction with one borrow bit) is sound because -D < W < D and D < B^n.
+
+### 3.5 First step of the loop
+
+Two usual ways, both give (INV):
+
+- Prepend a zero digit to the dividend. The first partial remainder is < B^n <= B*D, since D >= B^(n-1).
+  Needs only d1 >= 1.
+- Compare the top n digits with D and subtract D once if needed (top quotient digit 0 or 1). Needs B^n <= 2*D,
+  that is normalization. This is step 1 of Algorithm 1.6 in Brent-Zimmermann [READ].
+
+Undoing the shift: if A*2^s = Q*(D*2^s) + R', then R = R'/2^s exactly, and Q is unchanged. [READ, Brent-Zimmermann p. 16]
+
+### 3.6 Smallest add-back example
+
+B = 4, n = 3, D = 33 = (2,0,1), A = 32 = (0,2,0,0): U3 = 8, d = 8, estimate 1, true digit 0.
+
+## 4. What the reachable literature says
+
+### 4.1 Brent and Zimmermann, Modern Computer Arithmetic, arXiv:1004.4710 [READ]
+
+Local copy: /root/proof-tools/n2/papers/mca.pdf
+
+- Section 1.4.1, p. 16: "normalized" means top digit b_{n-1} >= B/2.
+- Algorithm 1.6 (p. 16) uses the 2-by-1 estimate q* = floor((a_{n+j}*B + a_{n+j-1}) / b_{n-1}), capped at B-1.
+- Theorem 1.4.1 (p. 17): the algorithm is correct. Proof in outline:
+  - invariant A < B^(j+1)*D at the start of step j, strict;
+  - upper: q*b_{n-1} >= top2 - b_{n-1} + 1, so after the subtraction the remainder is below B^j*D;
+  - lower: q*b_{n-1} <= top2 gives A - q*B^j*D >= -q*B^(n+j-1);
+  - so A - q*B^j*D + 2*B^j*D >= (2*b_{n-1} - q)*B^(n+j-1) > 0: at most two add-backs. This is where normalization is used.
+    The book attributes this to Knuth, Theorem 4.3.1.B;
+  - when the cap is active, A < B^(j+1)*D - (B-1)*B^j*D = B^j*D.
+- p. 18: if instead b_{n-1} >= B/k, there can be up to k iterations. The number of add-backs of the 2-by-1 estimate
+  depends on normalization.
+- Exercise 1.19 (p. 45): the uncapped 2-by-1 estimate is at most B+1; when it is >= B, at most one add-back.
+- Exercise 1.20 (p. 45, credited there to Granlund and Moeller): replace the estimate by a division of the top three
+  words of A by the top two of the divisor; prove correctness; find the maximal number of corrections and the
+  probability of A < 0. The book gives NO solution. Section 3 above answers all but the probability: the maximum is 1.
+
+I found no gap in the proof of Theorem 1.4.1 while reading it.
+
+### 4.2 Knuth, TAOCP vol. 2, 4.3.1, Theorems A and B (book itself not read)
+
+As restated in papers I read:
+
+- arXiv:2611.04434, p. 5, eq. (4) [READ]: in base 10, for a leading divisor digit d >= 5 and r < 10*b,
+  qh = min(9, floor((10*r1 + r2)/d)) satisfies q <= qh <= q+2, attributed to Theorems A and B together.
+- arXiv:2612.28799, p. 4 [READ]: in an EVEN radix, with top digit >= B/2 and the estimate capped at B-1, Theorem B gives
+  at most two downward corrections per digit.
+
+The lower half (q <= qh) is Theorem A and the "+2" half is Theorem B [MEMORY].
+
+### 4.3 Errata and gaps
+
+- **Knuth, Theorem B, 2026 erratum** [SECOND-HAND]. Search results describe a blog post ("A long division story") and a
+  discussion: a 1995 change removed the cap B-1 from the estimate in Algorithm D without adjusting the theorems, and for
+  ODD bases normalized with floor(b/2) the uncapped estimate can reach q+3. The summaries disagree on the smallest
+  counterexample (base 3 or base 65), and I could not open the post or Knuth's errata file.
+  My own brute force agrees with the mechanism (n = 3, all inputs, bases 2 to 10): the uncapped 2-by-1 estimate
+  minus q is at most 2 for even b, and reaches 3 for b = 3, 5, 7, 9; the capped one is never above 2.
+  **Not relevant to B = 2^w**, but a lemma stated for general B should assume 2*d1 >= B, not d1 >= floor(B/2).
+  (With 2*d1 >= b the uncapped estimate stayed within q+2 for b = 3, 5, 7, 9, n = 3, all inputs.)
+- **Uncapped 3-by-2 estimate**: floor(U3/d) - q <= 1 for every base tested (2 to 7, n = 3, any d1 >= 1). It equals B only in
+  the special case U = d.
+- **Why3 development** [SECOND-HAND]. A search summary of the thesis says the hardest part of the 3-by-2 step was taken from
+  the paper proof of Moeller-Granlund, Theorem 3, and written as one assertion of about a hundred lines. The same
+  summaries mention no gap or extra hypothesis, but this is not evidence that there is none.
+- **Moeller-Granlund paper**: I found no published erratum. The search was limited.
+- **Two places where my derivation needed care**, so a formalization may stumble there:
+  1. Upper bound of Algorithm 5 when d1 = B-1 (d > B^2 - B): bounding k <= d too early makes the coefficient of u1
+     negative. Use (I3).
+  2. In case P1 the first correction is wrong and the second one repairs it. The intermediate R = rh + d must be shown to be
+     < B^2; this comes from rh < B^2 - d.
+
+### 4.4 Other formalizations (titles only, not read) [SECOND-HAND]
+
+- Myreen and Curello, "Proof Pearl: A Verified Bignum Implementation in x86-64 Machine Code" (CPP 2013), HOL4. Division follows
+  Knuth's algorithm (2-by-1 estimate).
+- Fischer, Isabelle/HOL, a C-like big-integer library that includes division (mentioned in the paper above).
+
+I found no Lean, Rocq, Isabelle or ACL2 PAPER about the 3-by-2 step with a reciprocal. Search results also listed code
+repositories and pull requests. I did not open them, following the project rule.
+
+## 5. Brute-force checks
+
+Scripts, in /tmp/claude-0/s/177039733733/scratchpad/div3by2/ : chk.py, loop.py, cert.py, ex.py. Total run time under 20 s.
+No assertion failed.
+
+| What | Exhaustive | Random or edge-biased |
+|---|---|---|
+| Algorithm 5: (I2), (I3), all bounds, both corrections | B = 2,4,8,16, all normalized d, all u | 60000 each for B = 2^32, 2^64 |
+| Algorithm 5: the exact certificates of 1.3, also without normalization | B = 2,4,8,16, all d >= B | none |
+| Algorithm 6: every step, S(v), both stages | B = 2,4,...,256, all (d1,d0) | 60000 each for B = 2^32, 2^64 |
+| Loop: Theorem L and 3.4 | (B,n) = (2,2..5), (4,2), (4,3), (8,2); (4,3) also with d1 >= 1 only | 60000 each for (8,3), (8,4), (16,3), (2^32,3), (2^64,4) |
+
+Share of inputs that need a correction, B = 8, n = 3, all A for every fifth normalized D: 3.2 % with the 3-by-2 estimate, 28.5 % with
+the 2-by-1 estimate.
+
+## 6. Papers I could not get
+
+| Title | URL | What happened |
+|---|---|---|
+| Moeller, Granlund, "Improved division by invariant integers", IEEE Trans. Computers 60(2), 2011, 165-175, DOI 10.1109/TC.2010.143 | https://www.lysator.liu.se/~nisse/archive/draft-division-paper.pdf (author's draft) | network refused |
+| same | https://gmplib.org/~tege/division-paper.pdf | not tried, host not on the allowed list |
+| same | https://www.researchgate.net/publication/220330099_Improved_Division_by_Invariant_Integers | allowed host, site answered 403 |
+| Rieu-Helft, Marche, Melquiond, "How to Get an Efficient yet Verified Arbitrary-Precision Integer Library" (VSTTE 2017) | https://inria.hal.science/hal-01519732v2/file/main.pdf | hal.science redirects to inria.hal.science, refused |
+| Rieu-Helft, "A Why3 proof of GMP algorithms" (J. Formalized Reasoning, 2019) | https://inria.hal.science/hal-02477578v1/file/main.pdf | same |
+| Melquiond, Rieu-Helft, "WhyMP, a Formally Verified Arbitrary-Precision Integer Library" (ISSAC 2020) | https://inria.hal.science/hal-02566654v2/file/main.pdf | same |
+| same title, J. Symbolic Computation 115, 2023, 74-95 | https://inria.hal.science/hal-03233220v1/file/main.pdf | same; ScienceDirect (S0747717122000657) answered 403 |
+| Rieu-Helft, PhD thesis, "Development and verification of arbitrary-precision integer arithmetic libraries" (2020) | https://theses.hal.science/tel-03032942/file/93272_RIEU_2020_archivage.pdf | not tried, host not on the allowed list |
+| Moeller, "Quotient approximation for schoolbook division" (note, dated 21 August 2026 by the search engine) | https://www.lysator.liu.se/~nisse/misc/schoolbook-divappr.pdf | not tried, same host as the refused draft |
+| Knuth, errata for TAOCP vol. 2 | https://cs.stanford.edu/~knuth/err2.textxt | not tried, host not on the allowed list |
+| "A long division story" (blog post on the erratum) | https://kolja.rs/algorithm-d/ | same |
+| Myreen, Curello, "Proof Pearl: A Verified Bignum Implementation in x86-64 Machine Code" (CPP 2013) | https://www.cl.cam.ac.uk/~mom22/cpp13/paper.pdf | same |
+
+Most useful first: the Moeller-Granlund draft, then the thesis, then the 2026 note on schoolbook division.
+Warning for the project rule: the Why3 papers and the thesis probably contain listings of the verified library. Whoever
+brings them may want to remove those pages.
+
+What to check once the first paper is here: the exact form of c in its Theorem 3; whether its lower bound is strict; the
+step order of Algorithms 5 and 6 against section 1.4 and 2.2-2.3.

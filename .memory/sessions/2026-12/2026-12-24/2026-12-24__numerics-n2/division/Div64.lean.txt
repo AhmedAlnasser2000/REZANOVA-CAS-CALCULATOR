@@ -1,0 +1,279 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Copyright (c) 2026 Ahmed Faisal Alnasser
+
+/- `rezanova-bigint`'s basic division of digits, with 64-bit digits (`crates/rezanova-bigint/src/limb.rs`; step B2). -/
+import Aeneas
+import Mathlib.Tactic
+import B64
+import DivMath
+import DivMath3
+open Aeneas Aeneas.Std Result
+open bigint64
+
+set_option maxRecDepth 4096
+
+namespace Div64
+
+theorem size64 : UScalar.size .U64 = 2^64 := by simp [UScalar.size_def]
+
+theorem limb_bits : limb.LIMB_BITS.val = 64 := by unfold limb.LIMB_BITS; rfl
+
+theorem lt64 (a : U64) : a.val < 2^64 := a.hBounds
+
+theorem wadd (a b : U64) : (core.num.U64.wrapping_add a b).val = (a.val + b.val) % 2^64 := by
+  rw [core.num.U64.wrapping_add_val_eq, size64]
+theorem wsub (a b : U64) : (core.num.U64.wrapping_sub a b).val = (a.val + (2^64 - b.val)) % 2^64 := by
+  rw [core.num.U64.wrapping_sub_val_eq, size64]
+theorem wmul (a b : U64) : (core.num.U64.wrapping_mul a b).val = (a.val * b.val) % 2^64 := by
+  rw [core.num.U64.wrapping_mul_val_eq, size64]
+
+theorem mul_wide_spec (a b : U64) : limb.mul_wide a b ⦃ r => r.2.val * 2^64 + r.1.val = a.val * b.val ⦄ := by
+  unfold limb.mul_wide
+  have ha := lt64 a; have hb := lt64 b
+  have hp : a.val * b.val ≤ (2^64 - 1) * (2^64 - 1) := Nat.mul_le_mul (by omega) (by omega)
+  have c1 := core.convert.num.FromU128U64.from_val_eq a
+  have c2 := core.convert.num.FromU128U64.from_val_eq b
+  simp only [lift, bind_ok]
+  step as ⟨p, hp'⟩
+  rw [c1, c2] at hp'
+  have hlb : limb.LIMB_BITS.val < 128 := by rw [limb_bits]; norm_num
+  step as ⟨h, hh, _⟩
+  have hh : h.val = p.val / 2^64 := by rw [hh, Nat.shiftRight_eq_div_pow, limb_bits]
+  have e1 : (UScalar.cast .U64 p).val = p.val % 2^64 := by rw [UScalar.cast_val_eq]; rfl
+  have e2 : (UScalar.cast .U64 h).val = p.val / 2^64 := by
+    rw [UScalar.cast_val_eq, hh]; exact Nat.mod_eq_of_lt (by rw [hp']; show _ < 2^64; omega)
+  show (UScalar.cast .U64 h).val * 2^64 + (UScalar.cast .U64 p).val = _
+  rw [e1, e2, ← hp']; omega
+
+theorem add_2_spec (h1 l1 h2 l2 : U64) : limb.add_2 h1 l1 h2 l2 ⦃ r =>
+    r.1.val * 2^64 + r.2.val = (h1.val * 2^64 + l1.val + (h2.val * 2^64 + l2.val)) % (2^64 * 2^64) ⦄ := by
+  unfold limb.add_2
+  have e := core.num.U64.overflowing_add_eq l1 l2
+  have b1 := lt64 l1; have b2 := lt64 l2; have b3 := lt64 h1; have b4 := lt64 h2
+  have sz : UScalar.size .U64 = 2^64 := size64
+  have mx : UScalar.max .U64 = 2^64 - 1 := by simp [UScalar.max_def]
+  generalize core.num.U64.overflowing_add l1 l2 = p at e ⊢
+  obtain ⟨l, c⟩ := p
+  have cv : (core.convert.num.FromU64Bool.from c).val = if c = true then 1 else 0 := by cases c <;> rfl
+  dsimp only at e
+  simp only [lift, bind_ok]
+  refine (WP.spec_ok (core.num.U64.wrapping_add (core.num.U64.wrapping_add h1 h2) (core.convert.num.FromU64Bool.from c), l)).mpr ?_
+  show (core.num.U64.wrapping_add (core.num.U64.wrapping_add h1 h2) (core.convert.num.FromU64Bool.from c)).val * 2^64 + l.val = _
+  rw [wadd, wadd, cv]
+  split at e
+  · obtain ⟨e1, rfl⟩ := e; rw [ite_eq_left rfl]; omega
+  · obtain ⟨e1, rfl⟩ := e; rw [ite_eq_right (by simp)]; omega
+
+/-- A difference that wraps, as an integer. -/
+theorem wrap_sub (a b : ℕ) : (((a + (2^64 - b % 2^64)) % 2^64 : ℕ) : ℤ) = ((a:ℤ) - b) % 2^64 := by omega
+
+/-- The reciprocal of a normalized digit: ⌊(B² − 1) / d⌋ − B. -/
+def IsReciprocal (d v : U64) : Prop := v.val + 2^64 = (2^128 - 1) / d.val
+
+theorem reciprocal_word_spec {d : U64} (hd : 2^63 ≤ d.val) : limb.reciprocal_word d ⦃ v => IsReciprocal d v ⦄ := by
+  unfold limb.reciprocal_word
+  have hb := lt64 d
+  have c1 := core.convert.num.FromU128U64.from_val_eq d
+  have hlb := limb_bits
+  step as ⟨i, hi⟩
+  have hi : i.val = 63 := by omega
+  step as ⟨i1, hi1, _⟩
+  have hi1 : i1.val = 1 := by
+    rw [hi1, Nat.shiftRight_eq_div_pow, hi]
+    apply le_antisymm
+    · exact Nat.lt_succ_iff.mp (Nat.div_lt_of_lt_mul (by omega))
+    · exact (Nat.le_div_iff_mul_le (by norm_num)).mpr (by omega)
+  have : i1 = 1#u64 := UScalar.eq_of_val_eq hi1
+  simp only [massert, this, ↓reduceIte, bind_ok, lift]
+  have d0 : (core.convert.num.FromU128U64.from d).val ≠ 0 := by omega
+  step as ⟨q, hq⟩
+  have hq : q.val = (2^128 - 1) / d.val := by rw [hq, c1]; rfl
+  show (UScalar.cast .U64 q).val + 2^64 = _
+  -- The quotient lies from B to 2B − 1.
+  have q1 : 2^64 ≤ (2^128 - 1) / d.val := (Nat.le_div_iff_mul_le (by omega)).mpr (by
+    calc 2^64 * d.val ≤ 2^64 * (2^64 - 1) := Nat.mul_le_mul_left _ (by omega)
+      _ ≤ 2^128 - 1 := by norm_num)
+  have q2 : (2^128 - 1) / d.val < 2 * 2^64 := Nat.div_lt_of_lt_mul (by
+    calc 2^128 - 1 < 2^63 * (2 * 2^64) := by norm_num
+      _ ≤ d.val * (2 * 2^64) := Nat.mul_le_mul_right _ hd)
+  have e : (UScalar.cast .U64 q).val = q.val % 2^64 := by rw [UScalar.cast_val_eq]; rfl
+  rw [e, hq]; omega
+
+/-- **`div_2by1`** divides two digits by a normalized one: the quotient and the remainder are exact. -/
+theorem div_2by1_spec {u1 u0 d v : U64} (hd : 2^63 ≤ d.val) (hu : u1.val < d.val) (hv : IsReciprocal d v) :
+    limb.div_2by1 u1 u0 d v ⦃ r => r.1.val * d.val + r.2.val = u1.val * 2^64 + u0.val ∧ r.2.val < d.val ⦄ := by
+  unfold limb.div_2by1
+  have bd := lt64 d; have b0 := lt64 u0; have b1 := lt64 u1; have bv := lt64 v
+  have hlt : u1 < d := (UScalar.lt_equiv _ _).mpr hu
+  simp only [massert, hlt, ↓reduceIte, bind_ok]
+  step with mul_wide_spec as ⟨lo, hi, hm⟩
+  simp only [lift, bind_ok]
+  step with add_2_spec as ⟨h, l, hs⟩
+  have hu1 : (core.num.U64.wrapping_add u1 1#u64).val = u1.val + 1 := by
+    rw [wadd]; exact Nat.mod_eq_of_lt (by show u1.val + 1 < 2^64; omega)
+  rw [hu1, hm] at hs
+  have e := DivDigit.two_by_one (B := 2^64) (d := d.val) (v := v.val) (u1 := u1.val) (u0 := u0.val) (h := h.val) (l := l.val)
+    (r0 := (core.num.U64.wrapping_sub u0 (core.num.U64.wrapping_mul h d)).val) (by omega) bd hu b0
+    (by rw [show (2:ℕ)^64 * 2^64 = 2^128 by norm_num]; exact hv) hs (lt64 l) (lt64 h) (by rw [wsub, wmul])
+  generalize core.num.U64.wrapping_sub u0 (core.num.U64.wrapping_mul h d) = r0 at e ⊢
+  -- The same branches.
+  have g1 : r0 > l ↔ l.val < r0.val := UScalar.lt_equiv _ _
+  have hfirst : (if r0 > l then ok (core.num.U64.wrapping_sub h 1#u64, core.num.U64.wrapping_add r0 d) else ok (h, r0) : Result (U64 × U64)) ⦃ s =>
+      s.1.val = (if l.val < r0.val then (h.val + (2^64 - 1)) % 2^64 else h.val) ∧
+      s.2.val = (if l.val < r0.val then (r0.val + d.val) % 2^64 else r0.val) ⦄ := by
+    by_cases g : l.val < r0.val
+    · rw [ite_eq_left (g1.mpr g), ite_eq_left g, ite_eq_left g, WP.spec_ok]; exact ⟨wsub _ _, wadd _ _⟩
+    · rw [ite_eq_right (mt g1.mp g), ite_eq_right g, ite_eq_right g, WP.spec_ok]; exact ⟨rfl, rfl⟩
+  step with hfirst as ⟨q, r, hq, hr⟩
+  dsimp only at e
+  rw [← hq, ← hr] at e
+  have g2 : r ≥ d ↔ d.val ≤ r.val := UScalar.le_equiv _ _
+  split
+  · next g =>
+    have g := g2.mp g
+    rw [ite_eq_left g, ite_eq_left g] at e
+    step as ⟨r2, hr2⟩
+    rw [wadd, hr2]; exact e
+  · next g =>
+    have g := mt g2.mpr g
+    rw [ite_eq_right g, ite_eq_right g] at e
+    rw [WP.spec_ok]; exact e
+
+/-! ### Three digits by two -/
+
+/-- The number of two digits. -/
+def two (h l : U64) : ℤ := (h.val : ℤ) * 2^64 + l.val
+
+theorem sub_2_spec (h1 l1 h2 l2 : U64) : limb.sub_2 h1 l1 h2 l2 ⦃ r => two r.1 r.2 ≡ two h1 l1 - two h2 l2 [ZMOD ((2^64 * 2^64 : ℕ) : ℤ)] ⦄ := by
+  unfold limb.sub_2 two
+  have e := core.num.U64.overflowing_sub_eq l1 l2
+  have b1 := lt64 l1; have b2 := lt64 l2; have b3 := lt64 h1; have b4 := lt64 h2
+  have sz : UScalar.size .U64 = 2^64 := size64
+  generalize core.num.U64.overflowing_sub l1 l2 = p at e ⊢
+  obtain ⟨l, c⟩ := p
+  have cv : (core.convert.num.FromU64Bool.from c).val = if c = true then 1 else 0 := by cases c <;> rfl
+  dsimp only at e
+  simp only [lift, bind_ok]
+  refine (WP.spec_ok (core.num.U64.wrapping_sub (core.num.U64.wrapping_sub h1 h2) (core.convert.num.FromU64Bool.from c), l)).mpr ?_
+  show ((core.num.U64.wrapping_sub (core.num.U64.wrapping_sub h1 h2) (core.convert.num.FromU64Bool.from c)).val : ℤ) * 2^64 + l.val ≡ _ [ZMOD _]
+  rw [wsub, wsub, cv]
+  rw [Int.modEq_iff_dvd]
+  split at e
+  · obtain ⟨e1, rfl⟩ := e; rw [ite_eq_left rfl]
+    by_cases g : h1.val < h2.val + 1
+    · exact ⟨-1, by push_cast; omega⟩
+    · exact ⟨0, by push_cast; omega⟩
+  · obtain ⟨e1, rfl⟩ := e; rw [ite_eq_right (by simp)]
+    by_cases g : h1.val < h2.val
+    · exact ⟨-1, by push_cast; omega⟩
+    · exact ⟨0, by push_cast; omega⟩
+
+/-- The reciprocal of a normalized two-digit divisor: ⌊(B³ − 1) / d⌋ − B. -/
+def IsReciprocal3 (d1 d0 v : U64) : Prop := v.val + 2^64 = (2^64 * 2^64 * 2^64 - 1) / (d1.val * 2^64 + d0.val)
+
+theorem two_lt {a b : ℕ} (ha : a < 2^64) (hb : b < 2^64) : a * 2^64 + b < 2^64 * 2^64 := by omega
+
+/-- **`div_3by2`** divides three digits by a normalized two-digit number: the quotient and the remainder are exact. -/
+theorem div_3by2_spec {u2 u1 u0 d1 d0 v : U64} (hd : 2^63 ≤ d1.val) (hu : u2.val * 2^64 + u1.val < d1.val * 2^64 + d0.val)
+    (hv : IsReciprocal3 d1 d0 v) : limb.div_3by2 u2 u1 u0 d1 d0 v ⦃ r =>
+      r.1.val * (d1.val * 2^64 + d0.val) + (r.2.1.val * 2^64 + r.2.2.val) = (u2.val * 2^64 + u1.val) * 2^64 + u0.val ∧
+      r.2.1.val * 2^64 + r.2.2.val < d1.val * 2^64 + d0.val ⦄ := by
+  unfold limb.div_3by2
+  have b1 := lt64 u1; have b0 := lt64 u0; have b2 := lt64 u2; have bd1 := lt64 d1; have bd0 := lt64 d0
+  obtain ⟨d, hdd⟩ : ∃ d, d = d1.val * 2^64 + d0.val := ⟨_, rfl⟩
+  have hv : v.val + 2^64 = (2^64 * 2^64 * 2^64 - 1) / d := by rw [hdd]; exact hv
+  rw [← hdd] at hu
+  step with mul_wide_spec as ⟨m0, m1, hm⟩
+  step with add_2_spec as ⟨q, q0, hs⟩
+  rw [hm] at hs
+  have hfit := DivDigit.sum_fits (B := 2^64) (by norm_num) hv hu
+  rw [Nat.mod_eq_of_lt hfit] at hs
+  simp only [lift, bind_ok]
+  step with sub_2_spec as ⟨x1, x0, hx⟩
+  step with mul_wide_spec as ⟨t0, t1, ht⟩
+  step with sub_2_spec as ⟨y1, y0, hy⟩
+  have by1 := lt64 y1; have by0 := lt64 y0; have bq := lt64 q; have bq0 := lt64 q0
+  have sq : (2:ℕ)^64 * 2^64 = 340282366920938463463374607431768211456 := by norm_num
+  have n1 : 2^64 ≤ d := by omega
+  have n2 : 2^64 * 2^64 ≤ 2 * d := by rw [sq]; omega
+  have n3 : d < 2^64 * 2^64 := by rw [sq]; omega
+  have n4 := two_lt by1 by0
+  -- The candidate remainder.
+  have hR : ((y1.val * 2^64 + y0.val : ℕ) : ℤ) ≡ ((u2.val : ℤ) * ((2^64 : ℕ) : ℤ) + u1.val) * ((2^64 : ℕ) : ℤ) + u0.val - (q.val + 1) * (d : ℤ)
+      [ZMOD ((2^64 * 2^64 : ℕ) : ℤ)] := by
+    have h1 : ((core.num.U64.wrapping_sub u1 (core.num.U64.wrapping_mul d1 q)).val : ℤ) ≡ (u1.val : ℤ) - d1.val * q.val [ZMOD ((2:ℤ)^64)] := by
+      rw [wsub, wmul, wrap_sub]; push_cast; exact Int.mod_modEq _ _
+    have e2 : ((2^64 * 2^64 : ℕ) : ℤ) = (2:ℤ)^64 * 2^64 := by norm_num
+    rw [e2] at hx hy ⊢
+    have ht' : two t1 t0 = (d0.val : ℤ) * q.val := by unfold two; exact_mod_cast ht
+    rw [ht'] at hy
+    have key := DivDigit.rest_congr (B := (2:ℤ)^64) (d1 := d1.val) (d0 := d0.val) (u2 := u2.val) (u1 := u1.val) (u0 := u0.val) (q := q.val) h1 hx hy
+    unfold two at key
+    rw [hdd]; push_cast; exact key
+  have e := DivDigit.three_by_two (B := 2^64) (d := d) (v := v.val) (u2 := u2.val) (u1 := u1.val) (u0 := u0.val) (q := q.val) (q0 := q0.val)
+    (R := y1.val * 2^64 + y0.val) (by norm_num) n1 n2 n3 b1 b0 hu hv hs bq0 hR n4
+  -- The program takes the same branches.
+  have hq2 : (core.num.U64.wrapping_add q 1#u64).val = (q.val + 1) % 2^64 := wadd _ _
+  generalize core.num.U64.wrapping_add q 1#u64 = q2 at hq2 ⊢
+  have g1 : y1 ≥ q0 ↔ q0.val * 2^64 ≤ y1.val * 2^64 + y0.val := by
+    rw [show (y1 ≥ q0) ↔ q0.val ≤ y1.val from UScalar.le_equiv _ _]; omega
+  have hfirst : (if y1 ≥ q0 then do
+        let (r14, r03) ← limb.add_2 y1 y0 d1 d0
+        ok (r14, r03, core.num.U64.wrapping_sub q2 1#u64)
+      else ok (y1, y0, q2) : Result (U64 × U64 × U64)) ⦃ s =>
+      s.1.val * 2^64 + s.2.1.val = (if q0.val * 2^64 ≤ y1.val * 2^64 + y0.val then (y1.val * 2^64 + y0.val + d) % (2^64 * 2^64) else y1.val * 2^64 + y0.val) ∧
+      s.2.2.val = (if q0.val * 2^64 ≤ y1.val * 2^64 + y0.val then ((q.val + 1) % 2^64 + (2^64 - 1)) % 2^64 else (q.val + 1) % 2^64) ⦄ := by
+    by_cases g : q0.val * 2^64 ≤ y1.val * 2^64 + y0.val
+    · simp only [ite_eq_left (g1.mpr g), ite_eq_left g]
+      step with add_2_spec as ⟨r14, r03, hr⟩
+      exact ⟨by rw [hr, hdd], by rw [wsub, hq2]; rfl⟩
+    · simp only [ite_eq_right (mt g1.mp g), ite_eq_right g, WP.spec_ok]
+      exact ⟨trivial, hq2⟩
+  step with hfirst as ⟨s1, s0, q3, hS, hQ⟩
+  have bs1 := lt64 s1; have bs0 := lt64 s0
+  have n5 := two_lt bs1 bs0
+  dsimp only at e
+  rw [← hS, ← hQ] at e
+  -- The second correction, in the three ways the program asks.
+  have g2 : (s1 > d1 ∨ (s1 = d1 ∧ s0 ≥ d0)) ↔ d ≤ s1.val * 2^64 + s0.val := by
+    rw [show (s1 > d1) ↔ d1.val < s1.val from UScalar.lt_equiv _ _, show (s0 ≥ d0) ↔ d0.val ≤ s0.val from UScalar.le_equiv _ _,
+      show (s1 = d1) ↔ s1.val = d1.val from ⟨fun h => by rw [h], fun h => UScalar.eq_of_val_eq h⟩]
+    omega
+  have hlast : d ≤ s1.val * 2^64 + s0.val → (do
+        let (r14, r03) ← limb.sub_2 s1 s0 d1 d0
+        ok (core.num.U64.wrapping_add q3 1#u64, r14, r03) : Result (U64 × U64 × U64)) ⦃ r =>
+      r.1.val * d + (r.2.1.val * 2^64 + r.2.2.val) = (u2.val * 2^64 + u1.val) * 2^64 + u0.val ∧ r.2.1.val * 2^64 + r.2.2.val < d ⦄ := by
+    intro g
+    rw [ite_eq_left g, ite_eq_left g] at e
+    step with sub_2_spec as ⟨r14, r03, hr⟩
+    have br1 := lt64 r14; have br0 := lt64 r03
+    have n6 := two_lt br1 br0
+    -- The difference does not wrap.
+    have hval : r14.val * 2^64 + r03.val = s1.val * 2^64 + s0.val - d := by
+      have h1 : two s1 s0 - two d1 d0 = ((s1.val * 2^64 + s0.val - d : ℕ) : ℤ) := by
+        unfold two; rw [Nat.cast_sub g, hdd]; push_cast; ring
+      have h2 : two r14 r03 = ((r14.val * 2^64 + r03.val : ℕ) : ℤ) := by unfold two; push_cast; rfl
+      rw [h1, h2] at hr
+      have h3 := (Int.natCast_modEq_iff.mp hr)
+      have h4 : s1.val * 2^64 + s0.val - d < 2^64 * 2^64 := lt_of_le_of_lt (Nat.sub_le _ _) n5
+      exact Nat.ModEq.eq_of_lt_of_lt h3 n6 h4
+    rw [hval, wadd]; exact e
+  have hstay : ¬ d ≤ s1.val * 2^64 + s0.val →
+      q3.val * d + (s1.val * 2^64 + s0.val) = (u2.val * 2^64 + u1.val) * 2^64 + u0.val ∧ s1.val * 2^64 + s0.val < d := by
+    intro g; rw [ite_eq_right g, ite_eq_right g] at e; exact e
+  rw [← hdd]
+  split
+  · next h => exact hlast (g2.mp (Or.inl h))
+  · next h =>
+    split
+    · next h' =>
+      split
+      · next h'' => exact hlast (g2.mp (Or.inr ⟨h', h''⟩))
+      · next h'' =>
+        rw [WP.spec_ok]
+        exact hstay (mt g2.mpr (by rintro (h1 | h1); exacts [h h1, h'' h1.2]))
+    · next h' =>
+      rw [WP.spec_ok]
+      exact hstay (mt g2.mpr (by rintro (h1 | h1); exacts [h h1, h' h1.1]))
+
+end Div64
