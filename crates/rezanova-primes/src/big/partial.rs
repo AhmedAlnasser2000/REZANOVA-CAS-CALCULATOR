@@ -47,9 +47,10 @@
 //! - dividing a part by a factor, and building the cofactor from what is left open: `cost::div_rem`, `cost::pow`,
 //!   `cost::mul`.
 //!
-//! A refused charge ends [`split`] with `Err(Stop)`: no partial answer is given, and what was found is dropped.
+//! A refusal never yields a wrong `Partial`: it ends [`split`] with `Err(Stop)`, dropping what was found, or, since
+//! with some budgets below the total of an unrefused run the work still gets through, [`split`] gives the full answer.
 //!
-//! `Task 10` is the caller; until it lands nothing in the crate calls [`split`].
+//! The N ± 1 prover is the caller.
 
 use alloc::vec::Vec;
 
@@ -324,7 +325,8 @@ fn rho(c: &BigInt, ctx: &MontgomeryCtx, k: u64, m: &mut dyn Meter) -> Result<Opt
     let mut difference = ctx.zero();
     let mut g = BigInt::ONE;
     let (mut last, mut iterations, mut r) = (0, 0, 1u64);
-    // The bound leaves one batch for the backtracking, which is not counted.
+    // The bound covers the first run and the product phase. The backtracking, not counted in it, walks the last batch
+    // again, so a c can take 2^16 + 128 steps.
     let bound = RHO_ITERATIONS;
     // At most 2^16 rounds: each runs at least one iteration, or ends the search.
     'search: for _ in 0..bound {

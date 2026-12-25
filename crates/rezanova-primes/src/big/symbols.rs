@@ -26,7 +26,7 @@ pub fn kronecker(a: &BigInt, n: &BigInt) -> i8 {
     if n.is_negative() && a.is_negative() {
         sign = -sign;
     }
-    // (2^k's sign is already counted.) (a/2) is the same for a and −a, so |a| mod 8 decides it.
+    // (n's sign is counted above.) (a/2) is the same for a and −a, so |a| mod 8 decides it.
     if twos % 2 == 1 && matches!(low_three_bits(&a.abs()), 3 | 5) {
         sign = -sign;
     }

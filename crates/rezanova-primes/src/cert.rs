@@ -54,6 +54,9 @@ pub const MAX_PROOF_BITS: u32 = 1 << 15;
 /// token is refused before anything converts it.
 const MAX_DIGITS: usize = 9_865;
 
+// `MAX_DIGITS` is written for this limit; changing either alone fails the build.
+const _: () = assert!(MAX_PROOF_BITS == 1 << 15);
+
 /// A primality certificate: proof steps, the last of which names the prime it proves.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Certificate {
@@ -251,13 +254,12 @@ impl Certificate {
         text
     }
 
-    /// Reads a certificate's canonical text form, or `None` for any other text: another header or version, an
-    /// unknown tag, a truncated or empty line, a missing section, a count of witnesses or pairs that differs from the
-    /// count of factors, a sign where the form has none, `-0`, a leading zero, a number past its limit (see the module
-    /// documentation), an exponent of
-    /// 0, factors or nodes not in strictly ascending order, a `small` line beside another line, a header that does not
-    /// match the steps, no node at all, extra spaces, `\r`, or a final newline. A text that is read can still fail
-    /// [`check`](fn@crate::check).
+    /// Reads a certificate's canonical text form, or `None` for any other text: another header or version, an unknown
+    /// tag, a truncated or empty line, a missing section, a count of witnesses or pairs that differs from the count of
+    /// factors, a sign where the form has none, `-0`, a leading zero, a number past its limit (see the module
+    /// documentation), an exponent of 0, factors or nodes not in strictly ascending order, a `small` line beside
+    /// another line, a header that does not match the steps, no node at all, extra spaces, `\r`, or a final newline. A
+    /// text that is read can still fail [`check`](fn@crate::check).
     pub fn from_text(s: &str) -> Option<Certificate> {
         let mut lines = s.split('\n');
         let v1 = match lines.next()? {
@@ -334,27 +336,27 @@ fn parse_node(line: &str) -> Option<Node> {
             p: number(words.next()?)?,
         },
         "pocklington" => Node::Pocklington {
-            p: prime(words.next()?)?,
+            p: step_p(words.next()?)?,
             minus: parse_minus(&mut words)?,
         },
         "bls-cube" => {
-            let p = prime(words.next()?)?;
+            let p = step_p(words.next()?)?;
             let m = parse_m(&mut words)?;
             let minus = parse_minus(&mut words)?;
             Node::BlsCube { p, minus, m }
         }
         "morrison" => Node::Morrison {
-            p: prime(words.next()?)?,
+            p: step_p(words.next()?)?,
             plus: parse_plus(&mut words)?,
         },
         "bls-cube-plus" => {
-            let p = prime(words.next()?)?;
+            let p = step_p(words.next()?)?;
             let m = parse_m(&mut words)?;
             let plus = parse_plus(&mut words)?;
             Node::BlsCubePlus { p, plus, m }
         }
         "bls-combined" => {
-            let p = prime(words.next()?)?;
+            let p = step_p(words.next()?)?;
             let m = parse_m(&mut words)?;
             let minus = parse_minus(&mut words)?;
             let plus = parse_plus(&mut words)?;
@@ -364,7 +366,7 @@ fn parse_node(line: &str) -> Option<Node> {
             Node::BlsCombined { p, minus, plus, m }
         }
         "strong-bases" => Node::StrongBases {
-            p: prime(words.next()?)?,
+            p: step_p(words.next()?)?,
         },
         _ => return None,
     };
@@ -474,7 +476,7 @@ fn natural(word: &str) -> Option<BigInt> {
 }
 
 /// The p of a version 2 step: a canonical decimal numeral of at most `MAX_PROOF_BITS` bits.
-fn prime(word: &str) -> Option<BigInt> {
+fn step_p(word: &str) -> Option<BigInt> {
     natural(word).filter(|p| p.bit_len() <= u64::from(MAX_PROOF_BITS))
 }
 

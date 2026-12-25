@@ -368,7 +368,7 @@ fn charge_check(c: &Certificate, m: &mut dyn Meter) -> Option<()> {
                 (p, &minus.factors, 1, [Some(cost::mul(p, p)), None])
             }
             Node::BlsCube { p, minus, m: 1 } if minus.bound.is_none() => {
-                // Theorem 5: a division, five products and the square root of r² − 8s < 4N. m = 1 has no λ test.
+                // Theorem 5: a division, six products and the square root of r² − 8s < 4N. m = 1 has no λ test.
                 let product = cost::mul(p, p);
                 let products = Cost {
                     work: product.work.saturating_mul(6),

@@ -163,7 +163,9 @@
 //! power of N's size per witness and at most two Lucas chains of N's size per pair, at most 2^16 trial divisions by a
 //! single word per bound, at most 2^16 − 1 rounds of a λ test, and 254 divisions per trial-divided factor (a
 //! `strong-bases` step takes thirteen powers below ψ13 and at most 81 squarings after each); every exponent and
-//! parameter is bounded before it is used.
+//! parameter is bounded before it is used. A step that is refused can cost up to one full modular power of N's size,
+//! and one Lucas chain for the N + 1 forms, before it is refused. The λ loops at m = 2^16 do a division of N, of full
+//! size, in each round.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -380,7 +382,7 @@ fn psp_coprime(ctx: &MontgomeryCtx, n_minus_1: &BigInt, a: &BigInt, d: &BigInt) 
 
 /// Whether r has no prime factor below B, by trial division by every d with 2 ≤ d < B ≤ 2^16: B₁ for R₁, B₂ for R₂.
 fn no_factor_below(r: &BigInt, b: u32) -> bool {
-    (2..b).all(|d| r.rem_euclid_u64(u64::from(d)) != Some(0))
+    (2..b).all(|d| r.rem_euclid_u64(u64::from(d)).is_some_and(|rest| rest != 0))
 }
 
 /// λF₁ + 1 ∤ N for 1 ≤ λ < m (Theorem 5, when m > 1): at most 2^16 − 1 divisions.
@@ -408,7 +410,7 @@ fn cube_theorem(n: &BigInt, f1: &BigInt, r1: &BigInt, k: u32) -> bool {
     }
     // r² − 8s, signed; `isqrt` has no root for a negative value, which is not a square.
     let t = &r.square() - &s.shl(3);
-    s.is_zero() || t.isqrt().is_none_or(|root| root.square() != t)
+    s.is_zero() || t.is_negative() || t.isqrt().is_some_and(|root| root.square() != t)
 }
 
 /// One `morrison` step (`m` is `None`) or `bls-cube-plus` step on N = `n`, given the nodes before it, already checked
@@ -678,11 +680,13 @@ fn strong_bases_step(p: &BigInt) -> bool {
         return false;
     };
     let d = p_minus_1.shr_floor(s);
-    // The thirteen primes up to 41.
-    (2..=LAST_BASE)
-        .map(BigInt::from)
-        .filter(small_prime)
-        .all(|b| strong_probable_prime(&ctx, &p_minus_1, &d, s, &b))
+    // The thirteen primes up to 41, counted as they run: `all` over no base would hold.
+    let mut bases = 0;
+    let passed = (2..=LAST_BASE).map(BigInt::from).filter(small_prime).all(|b| {
+        bases += 1;
+        strong_probable_prime(&ctx, &p_minus_1, &d, s, &b)
+    });
+    passed && bases == 13
 }
 
 /// Whether p, `ctx`'s modulus, is a strong probable prime to base b, with p − 1 = 2^s·d and d odd: b^d ≡ 1, or

@@ -44,7 +44,7 @@ pub enum Witness {
 pub enum ProbableTest {
     /// The 2021 form of the Baillie-PSW test. In the one case where its parameter search finds no D (never seen), a
     /// pass is strong tests to the prime bases 2 to 41 instead, which is exact below ψ13 ≈ 3.317·10^24 and reported
-    /// with this same label.
+    /// with this same label. From ψ13 up, the no-D case is [`Primality::Undecided`].
     Bpsw2021,
 }
 

@@ -266,9 +266,10 @@ pub fn is_prime_u64(n: u64, m: &mut dyn Meter) -> Primality {
 /// Is `n` prime? The same test and answers as [`is_prime_u64`]; n below 2^64 runs the 64-bit test, at its cost.
 ///
 /// One more answer exists here. When Selfridge's search finds no D (about 2^−43 such numbers are expected below
-/// 2^128, and none has been seen), n below ψ13 ≈ 3.317·10^24 is decided by the strong tests, as [`is_prime_u64`] describes. From
-/// ψ13 up no small set of bases is proved to decide n, and the answer is `Undecided` with `stop: None`, the meter
-/// having refused nothing. That is an open answer and not a refusal or "composite", and a caller must handle it.
+/// 2^128, and none has been seen), n below ψ13 ≈ 3.317·10^24 is decided by the strong tests, as [`is_prime_u64`]
+/// describes. From ψ13 up no small set of bases is proved to decide n, and the answer is `Undecided` with `stop: None`,
+/// the meter having refused nothing. That is an open answer and not a refusal or "composite", and a caller must handle
+/// it.
 pub fn is_prime_u128(n: u128, m: &mut dyn Meter) -> Primality {
     is_prime_u128_within(n, m, D_BITS)
 }
@@ -279,6 +280,9 @@ fn is_prime_u64_within(n: u64, m: &mut dyn Meter, d_bits: u32) -> Primality {
 }
 
 /// [`is_prime_u128`] with Selfridge's search bounded by 2^`d_bits`.
+///
+/// `prove_bases_*` relies on this: with a D-search bound of 0, `Probable` means trial division proved n or all thirteen
+/// bases passed, as the search then finds no D and the Lucas part never runs.
 pub(super) fn is_prime_u128_within(n: u128, m: &mut dyn Meter, d_bits: u32) -> Primality {
     let Ok(small) = u64::try_from(n) else {
         return match search(n, m, d_bits) {
@@ -404,8 +408,10 @@ fn strong_bases<W: Word>(ring: &W::Ring, n: W, work: u64, meter: &mut dyn Meter)
 /// Trial division up to 1021 alone proves every prime below this, 1021²: [`search`] runs no strong test on one.
 pub(super) const TRIAL_PROVED: u64 = 1021 * 1021;
 
-/// All thirteen strong tests, to the prime bases 2 to 41, for an odd n > 41 that trial division has proved prime, so
-/// that none has run yet: base 2, then [`strong_bases`], each charged before it runs. A prime passes them all.
+/// All thirteen strong tests, to the prime bases 2 to 41: base 2, then [`strong_bases`], each charged before it runs.
+/// It may be called with any n; even n gives `Small`, as do 0 and 1. The answer means something for odd n > 41, where
+/// a prime passes them all (an odd prime up to 41 is one of the bases). The caller has one that trial division has
+/// proved prime, so that no test has run yet.
 pub(super) fn thirteen_bases(n: u64, meter: &mut dyn Meter) -> Primality {
     // `ring` is `None` only for 0, 1 and even n.
     let Some(ring) = n.ring() else {
@@ -555,6 +561,7 @@ pub(crate) fn jacobi64(mut a: u64, mut m: u64) -> i32 {
 /// Selfridge's method A*: (D, P, Q) for the first D in 5, −7, 9, −11, … below 2^`d_bits` in size with (D/n) = −1,
 /// with P = 1 and Q = (1 − D)/4, except that D = 5 (Q = −1) gives P = Q = 5. `None` if no such D is that small.
 fn selfridge<W: Word>(n: W, d_bits: u32) -> Option<(i64, i64, i64)> {
+    debug_assert!(d_bits < 63, "1 << {d_bits} overflows i64");
     // At most 2^(d_bits − 1) − 2 candidates.
     for (i, size) in (5..1i64 << d_bits).step_by(2).enumerate() {
         let d = if i % 2 == 0 { size } else { -size };
@@ -831,6 +838,15 @@ mod tests {
                 check_chain(n, d, p, q);
             }
         }
+    }
+
+    /// A bound of 0 leaves Selfridge's search nothing to try, which `prove_bases_*` relies on.
+    #[test]
+    fn selfridge_with_no_bound_finds_nothing() {
+        for n in [1_031u64, 65_537, 25_326_001, u64::MAX] {
+            assert_eq!(selfridge(n, 0), None, "{n}");
+        }
+        assert_eq!(selfridge(u128::MAX - 158, 0), None);
     }
 
     #[test]

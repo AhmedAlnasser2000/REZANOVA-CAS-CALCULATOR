@@ -68,7 +68,7 @@ impl Factorization {
     /// matter.
     ///
     /// The values and exponents are not checked: the caller gives values of at least 2 with exponents of at least 1.
-    /// An entry with exponent 0 or value 0 or 1 is kept as it is given.
+    /// An entry with exponent 0 or value 0 or 1 is not rejected or dropped.
     pub fn new(mut factors: Vec<Factor>) -> Factorization {
         factors.sort_by(|a, b| a.value.cmp(&b.value));
         factors.dedup_by(|later, kept| {

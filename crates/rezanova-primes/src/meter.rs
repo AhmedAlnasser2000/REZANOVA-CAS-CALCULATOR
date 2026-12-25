@@ -12,7 +12,7 @@ use rezanova_bigint::cost::{self, Cost};
 /// The meter types are `rezanova-bigint`'s own, so one meter serves both crates.
 pub use rezanova_bigint::cost::{Budget, Counting, Meter, Stop, Unmetered};
 
-/// The version of this crate's table of word-operation costs; any change to it raises the version.
+/// The version of this crate's table of costs; any change to it raises the version.
 pub const COST_MODEL_VERSION: u32 = 2;
 
 /// Passes every charge on to another meter, adding up the work it accepts and keeping the strongest refusal: the

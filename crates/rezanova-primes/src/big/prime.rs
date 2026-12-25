@@ -20,9 +20,9 @@
 //!
 //! **The bound on |D|.** The word test's 2^10 is too small here: (D/n) = (n/|D|) for D ≡ 1 (mod 4), so every n that
 //! is a square modulo each odd prime below 2^10 passes it, among them the primes p# + 1 and m! + 1 with p, m ≥ 1021.
-//! Under the generalized Riemann hypothesis, Bach's bound for the character x ↦ ((−1)^((x−1)/2)·x / n) modulo 4n,
-//! which is not principal for a non-square n, puts a D with (D/n) ≠ 1 below 3·ln²(4n) < 3·bits(n)². So under GRH
-//! no non-square n exhausts the search. No answer relies on GRH: it bears only on whether step 4 ends with a D.
+//! Under GRH (Bach, 1990), the least x with χ(x) ∉ {0, 1} for the character q ↦ (q*/n) is O(log² n); the bound
+//! 3·bits(n)² is chosen well above it, and the bases 3–37 fallback remains a backstop. No answer relies on GRH: it
+//! bears only on whether step 4 ends with a D.
 //!
 //! **When step 4 finds no D** all the same, strong tests to the bases 3 to 37 run instead, each charged before it
 //! runs. A failing base shows n composite. Passing them all shows nothing, since n ≥ 2^128 is far above ψ13, so the
@@ -59,7 +59,7 @@ const FALLBACK_BASES: [u64; 11] = [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
 /// Below 2^128 this is [`is_prime_u128`], with the same work. `Undecided` when the meter refuses a charge, with
 /// `stop: Some(_)` and the work charged before it. From 2^128 up it is also the answer, with `stop: None`, when
 /// Selfridge's search finds no D up to max(2^10, 3·bits(n)²) and n passes strong tests to the bases 3 to 37
-/// (`Composite(Base(b))` if one fails); under GRH no non-square n gets there.
+/// (`Composite(Base(b))` if one fails); no non-square n is expected to get there.
 pub fn is_prime(n: &BigInt, m: &mut dyn Meter) -> Primality {
     is_prime_within(n, m, d_limit(n))
 }
@@ -195,7 +195,7 @@ pub(crate) enum Selfridge {
     Exhausted,
 }
 
-/// Selfridge's method A* for odd non-square n: the first D in 5, −7, 9, −11, … with |D| ≤ `limit` and (D/n) = −1,
+/// Selfridge's method A* for an odd non-square n > 1: the first D in 5, −7, 9, −11, … with |D| ≤ `limit` and (D/n) = −1,
 /// with P = 1 and Q = (1 − D)/4, except that D = 5 (Q = −1) gives P = Q = 5.
 ///
 /// A symbol of 0 at |D| ≥ 2^10 gives gcd(|D|, n), which is proper when |D| < n, as for every n [`is_prime`] sends

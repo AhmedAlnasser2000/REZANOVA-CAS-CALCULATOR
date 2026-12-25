@@ -39,6 +39,9 @@ const NO_D: u32 = 0;
 ///
 /// A `Prime(c)` result counts as proved only once [`check(&c)`](fn@crate::check) is true and `c.prime()` is n. This
 /// function does not call `check`, so checking belongs to the caller, at the trust boundary.
+///
+/// A composite that passes base 2 but fails a later base pays for two passes: 25,326,001 costs 850 work here, against
+/// 200 for [`crate::is_prime_u64`].
 pub fn prove_bases_u64(n: u64, m: &mut dyn Meter) -> Primality {
     prove(u128::from(n), m)
 }
