@@ -9,6 +9,7 @@ pub mod atoms;
 pub mod cases;
 pub mod conditions;
 pub mod decompose;
+pub mod derivatives;
 pub mod feasible;
 pub mod fiber;
 pub mod field_roots;

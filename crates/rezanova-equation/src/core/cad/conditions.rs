@@ -37,6 +37,8 @@ pub struct LetterCell {
     pub sample: Vec<ExactValue>,
     /// The unknowns' answer over the cell.
     pub set: SolutionSet,
+    /// The cell's place in each stack, from the first letter's: two cells share a stack where their places agree.
+    pub path: Vec<usize>,
 }
 
 /// The walk over the letters: the decomposition's level names and the number of letters.
@@ -55,20 +57,34 @@ pub struct LetterWalk<'a> {
 pub fn letter_cells(
     store: &mut ExpressionStore,
     walk: &LetterWalk<'_>,
+    at: (&CadCell, &[Option<RPoly>]),
+    desc: &Desc,
+    answer: &mut dyn FnMut(&Desc) -> Res<SolutionSet>,
+    out: &mut Vec<LetterCell>,
+) -> Res<Option<()>> {
+    cells_from(store, walk, at, desc, answer, out, &mut Vec::new())
+}
+
+/// [`letter_cells`] below a cell whose place in each stack is `path`.
+fn cells_from(
+    store: &mut ExpressionStore,
+    walk: &LetterWalk<'_>,
     (cell, tower): (&CadCell, &[Option<RPoly>]),
     desc: &Desc,
     answer: &mut dyn FnMut(&Desc) -> Res<SolutionSet>,
     out: &mut Vec<LetterCell>,
+    path: &mut Vec<usize>,
 ) -> Res<Option<()>> {
     let stack = cell.children.as_deref().unwrap_or(&[]);
     if cell.level == walk.p || (stack.is_empty() && !matches!(desc, Desc::Pieces(_))) {
         out.push(LetterCell {
             sample: cell.sample.clone(),
             set: answer(desc)?,
+            path: path.clone(),
         });
         return Ok(Some(()));
     }
-    for c in stack {
+    for (place, c) in stack.iter().enumerate() {
         let below = tower_below(tower, c);
         let inner = match desc {
             Desc::Pieces(pieces) => {
@@ -79,7 +95,10 @@ pub fn letter_cells(
             }
             all_or_none => all_or_none,
         };
-        if letter_cells(store, walk, (c, &below), inner, answer, out)?.is_none() {
+        path.push(place);
+        let found = cells_from(store, walk, (c, &below), inner, answer, out, path)?;
+        path.pop();
+        if found.is_none() {
             return Ok(None);
         }
     }
@@ -110,18 +129,10 @@ impl Form {
     }
 }
 
-/// The cases of the letters as sign conditions on the projection's letter polynomials; `None` when signs cannot tell
-/// two answers apart.
-pub fn sign_cases(
-    store: &mut ExpressionStore,
-    d: &Decomposition,
-    letters: &[String],
-    cells: Vec<LetterCell>,
-) -> Res<Option<Vec<ParamCase>>> {
-    let p = letters.len();
-    // Groups by answer.
+/// The cells grouped by answer, in the order the answers first appear.
+fn groups_of(store: &mut ExpressionStore, cells: &[LetterCell]) -> Res<Vec<Vec<usize>>> {
     let mut keys = Vec::with_capacity(cells.len());
-    for c in &cells {
+    for c in cells {
         let n = normalize_set(store, &c.set, Domain::Real)?;
         keys.push(set_key(store, &n)?);
     }
@@ -136,14 +147,23 @@ pub fn sign_cases(
             }
         }
     }
-    if groups.len() == 1 {
-        return Ok(Some(vec![ParamCase {
-            conditions: Vec::new(),
-            set: cells[0].set.clone(),
-        }]));
-    }
-    // Candidates: the letter levels' projection polynomials, lowest total degree first.
-    let mut candidates: Vec<(i64, usize, ExprId)> = Vec::new();
+    Ok(groups)
+}
+
+/// A candidate: its total degree, its level and its expression in the letters.
+type Candidate = (i64, usize, ExprId);
+
+/// The candidates (the letter levels' projection polynomials) with their polynomials and levels, and each cell's sign
+/// on each (`None` above a cell whose lifting stopped).
+#[allow(clippy::type_complexity)]
+fn candidates_and_signs(
+    store: &mut ExpressionStore,
+    d: &Decomposition,
+    letters: &[String],
+    cells: &[LetterCell],
+) -> Res<(Vec<Candidate>, Vec<(RPoly, usize)>, Vec<Vec<Option<i32>>>)> {
+    let p = letters.len();
+    let mut candidates: Vec<Candidate> = Vec::new();
     let mut polys = Vec::new();
     for level in 1..=p {
         for f in d.projection.basis.get(level - 1).into_iter().flatten() {
@@ -162,11 +182,8 @@ pub fn sign_cases(
             polys.push((f.clone(), level));
         }
     }
-    let mut order: Vec<usize> = (0..candidates.len()).collect();
-    order.sort_by_key(|&i| (candidates[i].0, candidates[i].1));
-    // Signs: cell × candidate, `None` above a cell whose lifting stopped.
     let mut signs = Vec::with_capacity(cells.len());
-    for c in &cells {
+    for c in cells {
         let mut row = Vec::with_capacity(polys.len());
         for (f, level) in &polys {
             row.push(if c.sample.len() >= *level {
@@ -177,6 +194,65 @@ pub fn sign_cases(
         }
         signs.push(row);
     }
+    Ok((candidates, polys, signs))
+}
+
+/// Brown's conflicting pairs (thesis, 1999, ch. 4, Definition 10): two cells with different answers on which every
+/// candidate has the same sign, so that no condition on the candidates can tell them apart (his Theorem 1). Empty
+/// exactly where [`sign_cases`] answers; `None` when a cell has no sign for some candidate.
+pub fn conflicts(
+    store: &mut ExpressionStore,
+    d: &Decomposition,
+    letters: &[String],
+    cells: &[LetterCell],
+) -> Res<Option<Vec<(usize, usize)>>> {
+    let groups = groups_of(store, cells)?;
+    let (_, _, signs) = candidates_and_signs(store, d, letters, cells)?;
+    if signs.iter().any(|row| row.iter().any(Option::is_none)) {
+        return Ok(None);
+    }
+    let mut group_of = vec![0; cells.len()];
+    for (g, members) in groups.iter().enumerate() {
+        for &c in members {
+            group_of[c] = g;
+        }
+    }
+    let mut alike: std::collections::BTreeMap<&Vec<Option<i32>>, Vec<usize>> = std::collections::BTreeMap::new();
+    for (c, row) in signs.iter().enumerate() {
+        alike.entry(row).or_default().push(c);
+    }
+    let mut pairs = Vec::new();
+    for members in alike.values() {
+        for (i, &x) in members.iter().enumerate() {
+            for &y in &members[i + 1..] {
+                store.ctx.tick(1)?;
+                if group_of[x] != group_of[y] {
+                    pairs.push((x, y));
+                }
+            }
+        }
+    }
+    Ok(Some(pairs))
+}
+
+/// The cases of the letters as sign conditions on the projection's letter polynomials; `None` when signs cannot tell
+/// two answers apart.
+pub fn sign_cases(
+    store: &mut ExpressionStore,
+    d: &Decomposition,
+    letters: &[String],
+    cells: Vec<LetterCell>,
+) -> Res<Option<Vec<ParamCase>>> {
+    let groups = groups_of(store, &cells)?;
+    if groups.len() == 1 {
+        return Ok(Some(vec![ParamCase {
+            conditions: Vec::new(),
+            set: cells[0].set.clone(),
+        }]));
+    }
+    let (candidates, polys, signs) = candidates_and_signs(store, d, letters, &cells)?;
+    let mut order: Vec<usize> = (0..candidates.len()).collect();
+    order.sort_by_key(|&i| (candidates[i].0, candidates[i].1));
     // Design §5, Task 3 step 2 (Brown 2001, SIMPLECAD): a candidate that separates no two groups is dropped. Highest
     // degree first, each is left out when the cells that agree in the signs of the rest still all have one answer.
     if signs.iter().all(|row| row.iter().all(Option::is_some)) {

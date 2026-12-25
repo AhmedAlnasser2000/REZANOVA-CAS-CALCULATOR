@@ -1197,3 +1197,30 @@ fn hidden_linear_equations_come_from_a_block_order_basis() {
     assert_eq!(r.at(&[("a", 1), ("b", 0)]), "{(1, 0)}", "{text}");
     assert_eq!(r.at(&[("a", 0), ("b", 0)]), "{}", "{text}");
 }
+
+/// Signs of the decomposition's polynomials cannot tell every two answers of x³ − 3a²x + 2a³ − 1 = 0 ∧ x > b apart, in
+/// either order of its letters (`literature/numbered-roots.md`: (a, b) = (1, 2) has no solution, (2, 3/2) has two, with
+/// the same signs on every candidate). Brown's derivatives (owner's decision 24) add b − a and b + a, and the answer is
+/// ten sign cases, proven.
+#[test]
+fn derivatives_tell_apart_what_the_projection_cannot() {
+    let json = r#"["And",["Equal",["Add",["Power","x",3],["Multiply",-3,["Power","a",2],"x"],["Multiply",2,["Power","a",3]],-1],0],["Greater","x","b"]]"#;
+    let (mut r, text) = run_in(json, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    let EquationOutcome::Solved {
+        set: SolutionSet::CaseTree(cases),
+        ..
+    } = &r.outcome
+    else {
+        panic!("not a case tree: {text}");
+    };
+    assert_eq!(cases.len(), 10, "{text}");
+    let mut at = |a: i64, b: i64| r.at(&[("a", a), ("b", b)]);
+    assert_eq!(at(1, 2), "{}", "{text}");
+    assert_eq!(at(2, 1), "{≈1.576535, ≈2.395426}", "{text}");
+    assert_eq!(at(0, 0), "{1}", "{text}");
+    assert_eq!(at(1, -2), "{≈-1.879385, ≈0.347296, ≈1.532089}", "{text}");
+    assert_eq!(at(-1, 0), "{≈2.103803}", "{text}");
+    assert_eq!(at(1, 1), "{≈1.532089}", "{text}");
+}

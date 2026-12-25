@@ -12,6 +12,7 @@ use rezanova_bigint::BigInt;
 use crate::core::cad::atoms::cad_problem;
 use crate::core::cad::conditions::{LetterWalk, boundary_values, letter_cells, root_counting, sign_cases};
 use crate::core::cad::decompose::{Beside, CadProblem, Decomposition, decompose, decompose_beside_in_full};
+use crate::core::cad::derivatives::by_derivatives;
 use crate::core::cad::letter_order::{letter_orders, with_letters};
 use crate::core::cad::region::{Bound, Desc, Piece, cells, describe_decomposition};
 use crate::core::execution::Res;
@@ -416,7 +417,8 @@ fn by_cad(store: &mut ExpressionStore, problem: &RelationProblem, new: bool) -> 
 /// and where the decomposition's own polynomials cannot tell two answers apart, the root-counting polynomials beside
 /// them (design §5, Task 3, candidates and closure; decision 10: only here). Where the best order refuses, the next
 /// orders are tried in rank, all of them within [`NEXT_ORDERS_CAP`] (owner, 2026-12-25: "Try next order"); the rank
-/// never reads a name, so neither does the choice.
+/// never reads a name, so neither does the choice. Where every order refuses, derivatives are added where two answers
+/// share their signs (Brown's method, `cad/derivatives.rs`; owner's decision 24), in the same orders.
 fn newly(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
     let orders = letter_orders(store, problem, &problem.targets)?;
     let first = with_letters(problem, orders[0].clone());
@@ -438,12 +440,35 @@ fn newly(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equation
         }
         Ok(None)
     })?;
-    Ok(next.flatten().unwrap_or_else(refused))
+    if let Some(outcome) = next.flatten() {
+        return Ok(outcome);
+    }
+    // No order's own polynomials tell the answers apart: Brown's derivatives, order by order (owner's decision 24).
+    let derived = store.capped(DERIVATIVES_CAP, |s| -> Res<Option<EquationOutcome>> {
+        for order in &orders {
+            let problem = with_letters(problem, order.clone());
+            let mut names = problem.parameters.clone();
+            names.extend(problem.targets.iter().cloned());
+            let Some(p) = cad_problem(s, &problem, &names)? else {
+                continue;
+            };
+            let targets = &problem.targets;
+            let mut answer = |desc: &Desc| target_set(desc, targets);
+            if let Some(cases) = by_derivatives(s, &p, &names, &problem.parameters, &mut answer)? {
+                return Ok(Some(signed_outcome(s, &problem, cases)?));
+            }
+        }
+        Ok(None)
+    })?;
+    Ok(derived.flatten().unwrap_or_else(refused))
 }
 
 /// The work all the orders after the best one may take together: a problem that no order answers is still refused
 /// in about the time it took before.
 const NEXT_ORDERS_CAP: u64 = 500_000_000;
+
+/// The work Brown's derivatives may take over every order together, after no order's own polynomials answer.
+const DERIVATIVES_CAP: u64 = 500_000_000;
 
 /// The answer in the letter order of `problem`: signs, then the root-counting polynomials; `None` where both refuse.
 fn in_order(store: &mut ExpressionStore, problem: &RelationProblem, at: &Decomposed) -> Res<Option<EquationOutcome>> {
