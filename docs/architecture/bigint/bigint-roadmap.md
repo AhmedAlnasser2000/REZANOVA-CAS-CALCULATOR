@@ -25,6 +25,7 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 | not named yet | High, low and middle products whose results are exact by definition. | numerics, before its N4 is tuned |
 | later, **decided** | **A native transform with 62-bit primes** (owner, 2026-12-25: it will be built, later in the roadmap; no date yet). Native multiplication of large numbers, portable Rust without processor-specific code. | — |
 | later | The Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |
+| later, a measurement | **How we compare with other libraries** (owner, 2026-12-25, for later): `rezanova-bigint` against JavaScript's BigInt and a WebAssembly build of GMP, in Chromium, where the app runs; natively against GMP too once the 62-bit transform exists. Products, divisions, GCD, roots and text conversion from 64 bits to the largest sizes the engines meet. Today's comparison is by algorithms only, never measured. | — |
 
 **BIGINT6 is not used.** The loops and half-GCD had this name for a few hours on 2026-12-24, until they were folded into BIGINT5.
 
