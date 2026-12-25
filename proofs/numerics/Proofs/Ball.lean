@@ -63,11 +63,11 @@ theorem zero_iff {p : ℕ} {x q : ℚ} (h : StandsFor p x q) : x = 0 ↔ q = 0 :
     exact le_antisymm (not_lt.mp (mt h1.mp (lt_irrefl _))) (not_lt.mp (mt h2.mp (lt_irrefl _)))
 
 /-- **`around`:** the ball of the reference around q. -/
-theorem around_spec {p : U64} (hp : Precise p.val) {q : ℚ} {x : round.Exact} (h : Ready H p.val q x) {inh : radius.Radius}
-    (hi : Radii.Fine inh) (hk : Kept inh) :
+theorem around_spec {p : U64} (hp : Precise p.val) {m : ℤ} {q : ℚ} {x : round.Exact} (h : ReadyIn H m p.val q x) {inh : radius.Radius}
+    (hi : Radii.Fine inh) (hk : Kept inh) (hm : 0 ≤ m := by norm_num) :
     ball.around x inh p ⦃ b => Fine H b ∧ disc H b = around p.val q (Radii.val inh) ⦄ := by
   unfold ball.around
-  step with (ready_round H hp h .Near) as ⟨mid, ex, hr⟩
+  step with (ready_round H hp h .Near hm) as ⟨mid, ex, hr⟩
   obtain ⟨g1, g2, g3, g4⟩ := hr
   change Good H mid at g1; change IsRnd .near p.val q (value H mid) at g2
   change ex = true → value H mid = q at g3; change ex = false → value H mid ≠ q at g4

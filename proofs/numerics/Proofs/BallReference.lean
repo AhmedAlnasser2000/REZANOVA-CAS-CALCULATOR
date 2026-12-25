@@ -219,4 +219,135 @@ theorem ends_inside (p : ℕ) {low high : ℚ} {u : ℝ} (h1 : (low:ℝ) ≤ u) 
 /-- Rounding a ball keeps every number in it. -/
 theorem round_inside (p : ℕ) {x : Disc} {u : ℝ} (hu : x.Has u) : (around p x.mid x.rad).Has u := around_has hu.rad_nonneg hu
 
+/-! ### Sign, comparison and size -/
+
+/-- The sign of every number in the ball, or nothing when they differ. -/
+def signOf (x : Disc) : Option ℤ :=
+  if x.rad < |x.mid| then some (SignType.sign x.mid) else if x.rad = 0 then some 0 else none
+
+/-- A number in a ball that does not contain 0 has the sign of the middle. -/
+theorem sign_of_far {x : Disc} {u : ℝ} (hu : x.Has u) (h : x.rad < |x.mid|) : (SignType.sign u : ℤ) = SignType.sign x.mid := by
+  have h : (x.rad:ℝ) < |(x.mid:ℝ)| := by exact_mod_cast h
+  unfold Disc.Has at hu
+  obtain ⟨h1, h2⟩ := abs_le.mp hu
+  rcases lt_trichotomy x.mid 0 with h0 | h0 | h0
+  · have h0' : (x.mid:ℝ) < 0 := by exact_mod_cast h0
+    rw [abs_of_neg h0'] at h
+    rw [sign_neg h0, sign_neg (by linarith)]
+  · exfalso; rw [h0] at h
+    have := le_trans (abs_nonneg _) hu
+    rw [Rat.cast_zero, abs_zero] at h; linarith
+  · have h0' : (0:ℝ) < x.mid := by exact_mod_cast h0
+    rw [abs_of_pos h0'] at h
+    rw [sign_pos h0, sign_pos (by linarith)]
+
+/-- **The sign is right for every number in the ball.** -/
+theorem sign_right {x : Disc} {s : ℤ} (h : signOf x = some s) {u : ℝ} (hu : x.Has u) : (SignType.sign u : ℤ) = s := by
+  unfold signOf at h
+  split at h
+  · next h' => rw [← Option.some.inj h]; exact sign_of_far hu h'
+  · next h' =>
+    split at h
+    · next h0 =>
+      have hm : x.mid = 0 := abs_eq_zero.mp (le_antisymm (h0 ▸ not_lt.mp h') (abs_nonneg _))
+      unfold Disc.Has at hu
+      rw [h0, hm] at hu
+      have : u = 0 := by simpa using hu
+      rw [this, ← Option.some.inj h]; simp
+    · exact absurd h (by simp)
+
+/-- **It is decided whenever it can be:** if all numbers in the ball have one sign, the answer is that sign. -/
+theorem sign_complete {x : Disc} (hr : 0 ≤ x.rad) {s : ℤ} (h : ∀ u : ℝ, x.Has u → (SignType.sign u : ℤ) = s) : signOf x = some s := by
+  have hmid : x.Has x.mid := by unfold Disc.Has; rw [sub_self, abs_zero]; exact_mod_cast hr
+  have h1 := h _ hmid
+  unfold signOf
+  split
+  · next h' => rw [← sign_of_far hmid h', h1]
+  · next h' =>
+    have h' : |(x.mid:ℝ)| ≤ x.rad := by exact_mod_cast not_lt.mp h'
+    have hzero : x.Has 0 := by unfold Disc.Has; rw [zero_sub, abs_neg]; exact h'
+    have h2 := h _ hzero
+    rw [sign_zero] at h2
+    split
+    · rw [← h2]; rfl
+    · next h0 =>
+      exfalso
+      have hp : (0:ℝ) < x.rad := by exact_mod_cast lt_of_le_of_ne hr (Ne.symm h0)
+      have hr' : (0:ℝ) ≤ x.rad := hp.le
+      rcases le_total 0 (x.mid:ℝ) with hm | hm
+      · have := h (x.mid + x.rad) (by unfold Disc.Has; rw [add_sub_cancel_left, abs_of_nonneg hr'])
+        rw [sign_pos (by linarith), ← h2] at this; simp at this
+      · have := h (x.mid - x.rad) (by unfold Disc.Has; rw [sub_sub_cancel_left, abs_neg, abs_of_nonneg hr'])
+        rw [sign_neg (by linarith), ← h2] at this; simp at this
+
+/-- How every number of one ball compares with every number of the other, or nothing. -/
+noncomputable def compareOf (x y : Disc) : Option Ordering :=
+  if up30 (x.rad + y.rad) < |x.mid - y.mid| then some (compare x.mid y.mid)
+  else if x.rad + y.rad = 0 then some .eq else none
+
+/-- **The comparison is right for every pair of numbers in the balls.** -/
+theorem compare_right {x y : Disc} {o : Ordering} (h : compareOf x y = some o) {u v : ℝ} (hu : x.Has u) (hv : y.Has v) :
+    compare u v = o := by
+  have h1 := hu.rad_nonneg; have h2 := hv.rad_nonneg
+  have h3 := up30_ge (add_nonneg h1 h2)
+  unfold Disc.Has at hu hv
+  obtain ⟨u1, u2⟩ := abs_le.mp hu; obtain ⟨v1, v2⟩ := abs_le.mp hv
+  unfold compareOf at h
+  split at h
+  · next h' =>
+    have h4 : ((x.rad + y.rad : ℚ) : ℝ) < ((|x.mid - y.mid| : ℚ) : ℝ) := by exact_mod_cast lt_of_le_of_lt h3 h'
+    push_cast at h4
+    rw [← Option.some.inj h]
+    rcases lt_trichotomy x.mid y.mid with h0 | h0 | h0
+    · have h0' : (x.mid:ℝ) < y.mid := by exact_mod_cast h0
+      rw [abs_of_neg (by linarith)] at h4
+      rw [compare_lt_iff_lt.mpr h0, compare_lt_iff_lt.mpr (by linarith)]
+    · rw [h0, sub_self, abs_zero] at h4
+      have : (0:ℝ) ≤ x.rad + y.rad := by exact_mod_cast add_nonneg h1 h2
+      linarith
+    · have h0' : (y.mid:ℝ) < x.mid := by exact_mod_cast h0
+      rw [abs_of_pos (by linarith)] at h4
+      rw [compare_gt_iff_gt.mpr h0, compare_gt_iff_gt.mpr (by linarith)]
+  · next h' =>
+    split at h
+    · next h0 =>
+      have r0 : x.rad = 0 := by linarith
+      have s0 : y.rad = 0 := by linarith
+      have hm : x.mid - y.mid = 0 := by
+        rw [h0] at h' h3
+        have : |x.mid - y.mid| ≤ up30 0 := not_lt.mp h'
+        have z : up30 0 = 0 := by
+          rcases rnd_spec .up 30 0 with ⟨_, h⟩ | ⟨h, _⟩
+          · exact h
+          · exact absurd rfl h
+        rw [z] at this; exact abs_eq_zero.mp (le_antisymm this (abs_nonneg _))
+      have hm' : (x.mid:ℝ) = y.mid := by exact_mod_cast sub_eq_zero.mp hm
+      have r0' : (x.rad:ℝ) = 0 := by exact_mod_cast r0
+      have s0' : (y.rad:ℝ) = 0 := by exact_mod_cast s0
+      rw [← Option.some.inj h, compare_eq_iff_eq]; linarith
+    · exact absurd h (by simp)
+
+/-- A size not above any number in the ball, and one not below. -/
+noncomputable def sizeBelow (x : Disc) : ℚ := if x.rad < |x.mid| then dn30 (|x.mid| - x.rad) else 0
+noncomputable def sizeAbove (x : Disc) : ℚ := up30 (|x.mid| + x.rad)
+
+theorem size_right {x : Disc} {u : ℝ} (hu : x.Has u) : (sizeBelow x : ℝ) ≤ |u| ∧ |u| ≤ sizeAbove x := by
+  have h1 := hu.rad_nonneg
+  unfold Disc.Has at hu
+  have t1 : |(x.mid:ℝ)| ≤ |u| + |u - x.mid| := by
+    calc |(x.mid:ℝ)| = |u - (u - x.mid)| := by congr 1; ring
+      _ ≤ _ := abs_sub _ _
+  have t2 : |u| ≤ |(x.mid:ℝ)| + |u - x.mid| := by
+    calc |u| = |(x.mid:ℝ) + (u - x.mid)| := by congr 1; ring
+      _ ≤ _ := abs_add_le _ _
+  constructor
+  · unfold sizeBelow
+    split
+    · next h =>
+      have : ((dn30 (|x.mid| - x.rad) : ℚ) : ℝ) ≤ ((|x.mid| - x.rad : ℚ) : ℝ) := by exact_mod_cast (dn30_le (by linarith)).2
+      push_cast at this; linarith
+    · simp
+  · have : ((|x.mid| + x.rad : ℚ) : ℝ) ≤ ((sizeAbove x : ℚ) : ℝ) := by exact_mod_cast up30_ge (add_nonneg (abs_nonneg _) h1)
+    push_cast at this; linarith
+
 end Exact

@@ -56,10 +56,10 @@ theorem sum_range {x y : Num} {p : ℕ} (h : ∀ s, roundedSumFee x y p ≠ .ref
     by_cases hge : y.e + bits y.m ≤ x.e + bits x.m
     · rw [ite_eq_left hge] at h4
       rw [ite_eq_left (show x.e + bits x.m ≥ y.e + bits y.m from hge)]
-      intro hf; rwa [ite_eq_right hf] at h4
+      intro hf; rw [ite_eq_right hf] at h4; omega
     · rw [ite_eq_right hge] at h4
       rw [ite_eq_right (show ¬ x.e + bits x.m ≥ y.e + bits y.m from hge)]
-      intro hf; rwa [ite_eq_right hf] at h4
+      intro hf; rw [ite_eq_right hf] at h4; omega
 
 theorem mul_range {x y : Num} {p : ℕ} (h : ∀ s, roundedMulFee x y p ≠ .refuse s) :
     Precise p ∧ bits x.m + bits y.m ≤ 2^28 ∧ (x.m ≠ 0 → y.m ≠ 0 → Inside (x.e + y.e)) := by
@@ -103,7 +103,7 @@ theorem rounded_new_spec {x : dyadic.Dyadic} (hx : Good H x) (p : U64) :
     have h1 := hc h0; unfold Inside at h1
     have h1 : -2^62 + 2^30 < x.exp.val + bits (H.val x.mant) ∧ x.exp.val + bits (H.val x.mant) < 2^62 - 2^30 := h1
     have h2 := hx.exp_lt
-    show Roomy x.exp.val (bits (H.val x.mant))
+    show Roomy 2 x.exp.val (bits (H.val x.mant))
     unfold Roomy; omega
   obtain ⟨⟨d, e⟩, hd, h1, h2, _⟩ := of_spec (ready_round H hp hready .Near)
   exact ⟨{ value := d }, ⟨h1, rnd_eq h2⟩, fun m' => by

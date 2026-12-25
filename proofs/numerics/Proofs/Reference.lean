@@ -129,4 +129,78 @@ def ballMulPow2Fee (x r : Num) (k : ℤ) : Fee :=
   if (r.m ≠ 0 ∧ ¬ (-X < r.e + k ∧ r.e + k + 30 < X)) ∨ (x.m ≠ 0 ∧ X ≤ |x.e + k|) then .refuse .range
   else .pay (onePass (bits x.m))
 
+/-- How often 2 divides m, for m ≠ 0. -/
+def twos (m : ℤ) : ℕ := Nat.log2 (Nat.gcd m.natAbs (2^(bits m)))
+
+/-- The same number in its shortest form. -/
+def Num.short (x : Num) : Num := if x.m = 0 then ⟨0, 0⟩ else ⟨x.m / 2^(twos x.m), x.e + twos x.m⟩
+
+theorem twos_spec {m : ℤ} (h : m ≠ 0) : m = m / 2^(twos m) * 2^(twos m) ∧ m / 2^(twos m) % 2 = 1 := by
+  obtain ⟨t, o, ho, hm⟩ := Nat.exists_eq_two_pow_mul_odd (Int.natAbs_ne_zero.mpr h)
+  have h1 : 2^t < 2^(bits m) := lt_of_le_of_lt (Nat.le_of_dvd (Int.natAbs_pos.mpr h) ⟨o, hm⟩) (lt_two_pow_bits m)
+  have h2 : t < bits m := (Nat.pow_lt_pow_iff_right (by norm_num)).mp h1
+  have h3 : twos m = t := by
+    unfold twos
+    rw [hm, Nat.Coprime.gcd_mul_right_cancel _ (Nat.Coprime.pow_right _ ho.coprime_two_right),
+      Nat.gcd_eq_left (pow_dvd_pow 2 h2.le), Nat.log2_two_pow]
+  have h4 : (2:ℤ)^t ∣ m := by rw [← Int.natAbs_dvd_natAbs, hm, Int.natAbs_pow]; exact ⟨o, rfl⟩
+  rw [h3]
+  refine ⟨(Int.ediv_mul_cancel h4).symm, ?_⟩
+  have h5 : (m / 2^t).natAbs = o := by
+    rw [Int.natAbs_ediv_of_dvd h4, hm, Int.natAbs_pow]
+    exact Nat.mul_div_cancel_left _ (by positivity)
+  obtain ⟨k, hk⟩ := ho
+  omega
+
+/-- The shortest form is the same number, in its one form if it is in range. -/
+theorem short_spec {x : Num} (hb : bits x.m ≤ B) (he : x.m ≠ 0 → -X < x.e ∧ x.e + bits x.m < X + 1) : x.short.Valid ∧ x.short.value = x.value := by
+  unfold Num.short
+  split
+  · next h => exact ⟨Or.inl ⟨rfl, rfl⟩, by simp [Num.value, h]⟩
+  · next h =>
+    obtain ⟨h1, h2⟩ := twos_spec h
+    obtain ⟨e1, e2⟩ := he h
+    have m0 : x.m / 2^(twos x.m) ≠ 0 := by omega
+    have hbits : bits x.m = bits (x.m / 2^(twos x.m)) + twos x.m := by conv_lhs => rw [h1, bits_shift m0]
+    have := bits_pos m0
+    refine ⟨Or.inr ⟨h2, by show bits (x.m / 2^(twos x.m)) ≤ B; omega, by show -X < x.e + twos x.m; omega, by show x.e + twos x.m < X; omega⟩, ?_⟩
+    show ((x.m / 2^(twos x.m) : ℤ) : ℚ) * 2^(x.e + (twos x.m : ℤ)) = x.m * 2^x.e
+    rw [zpow_add₀ (by norm_num : (2:ℚ) ≠ 0), zpow_natCast]
+    have : (x.m : ℚ) = ((x.m / 2^(twos x.m) * 2^(twos x.m) : ℤ) : ℚ) := by rw [← h1]
+    rw [this]; push_cast; ring
+
+/-- "Contains": a sum whose first 30 bits matter. -/
+def containsFee (x y : Num) : Fee := roundedSumFee y x 30
+
+/-- Comparison of two balls. -/
+def ballCompareFee (x r y s : Num) : Fee := if ¬ Fits r 0 ∨ ¬ Fits s 0 then .refuse .range else roundedSumFee x y 30
+
+/-- The sizes of a ball: |x| and its radius, added to 30 bits. -/
+def ballSizeFee (x r : Num) : Fee := roundedSumFee x r.short 30
+
+/-- A ball between two numbers: two sums, of p and of 30 bits. -/
+def endsFee (low high : Num) (p : ℕ) : Fee :=
+  match roundedSumFee low high p, roundedSumFee low high 30 with
+  | .pay a, .pay b => .pay ⟨a.work + b.work + 16, a.words + b.words⟩
+  | .refuse s, _ => .refuse s
+  | _, .refuse s => .refuse s
+
+/-- The lowest and the highest exponent that a number in the divisor's ball can have. -/
+def least (y s : Num) : ℤ := if s.m = 0 then y.e else min y.e s.e
+def most (y : Num) : ℤ := y.e + bits y.m + 1
+
+/-- Every step of a quotient's radius stays far enough from the limits. -/
+def QuotientFits (x r y s : Num) : Prop :=
+  Inside (least y s) ∧ Inside (most y) ∧ Fits r (-least y s) ∧ Fits r (-most y) ∧
+    (x.m ≠ 0 → s.m ≠ 0 → Inside (x.e - y.e) ∧ Inside (s.e + (x.e - y.e)) ∧ Inside (s.e + (x.e - y.e) - least y s) ∧
+      Inside (s.e + (x.e - y.e) - most y))
+instance (x r y s : Num) : Decidable (QuotientFits x r y s) := by unfold QuotientFits; infer_instance
+
+/-- A quotient of two balls: `ZeroDivisor` when the divisor's ball contains 0. -/
+def ballDivFee (x r y s : Num) (p : ℕ) : Fee :=
+  if ¬ Precise p then .refuse .range
+  else if ¬ s.value < |y.value| then .refuse .zeroDivisor
+  else if ¬ QuotientFits x r y s then .refuse .range
+  else (roundedDivFee x y p).fixed
+
 end Exact

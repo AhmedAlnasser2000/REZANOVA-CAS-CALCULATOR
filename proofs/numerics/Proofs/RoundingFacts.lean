@@ -158,4 +158,119 @@ theorem Short.bits_le (hp : 1 ≤ p) {m e : ℤ} (ho : m % 2 = 1) (h : Short p (
     rw [pow_succ] at *
     nlinarith
 
+/-! ### Comparing with a short number -/
+
+theorem Short.abs {x : ℚ} (h : Short p x) : Short p |x| := by
+  obtain ⟨n, e, hx, hn⟩ := h
+  exact ⟨|n|, e, by rw [hx, _root_.abs_mul, abs_of_pos (two_pos _)]; push_cast; rfl, by rwa [_root_.abs_abs]⟩
+
+/-- A short number is a whole multiple of the last kept place of any number at most as large. -/
+theorem Short.on_grid (hp : 1 ≤ p) {s : ℚ} (hs : Short p s) (h : 2^(top q - 1) ≤ s) : ∃ c : ℤ, s = c * 2^(top q - p) := by
+  obtain ⟨m, e, hs, hm⟩ := hs
+  have two : (2:ℚ) ≠ 0 := by norm_num
+  by_cases he : top q - p ≤ e
+  · refine ⟨m * 2^(e - (top q - p)).toNat, ?_⟩
+    rw [hs]; push_cast
+    rw [mul_assoc, ← zpow_natCast, ← zpow_add₀ two, Int.toNat_of_nonneg (by omega)]
+    congr 2; ring
+  · refine ⟨2^(p-1), ?_⟩
+    have g : (2:ℚ)^(top q - 1) = ((2^(p-1) : ℤ) : ℚ) * 2^(top q - p) := by
+      push_cast; rw [← zpow_natCast, ← zpow_add₀ two]; congr 1; omega
+    rw [← g]
+    apply le_antisymm _ h
+    have m1 : (m:ℚ) ≤ 2^p := by exact_mod_cast le_trans (le_abs_self m) hm
+    calc s = m * 2^e := hs
+      _ ≤ 2^p * 2^e := mul_le_mul_of_nonneg_right m1 (two_pos e).le
+      _ = 2^(p + e) := by rw [← zpow_natCast, ← zpow_add₀ two]
+      _ ≤ 2^(top q - 1) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+
+/-- **Rounding down gives the greatest number of p bits that is not above.** -/
+theorem down_greatest (hp : 1 ≤ p) (q0 : 0 ≤ q) (h : IsRnd .down p q r) {s : ℚ} (hs : Short p s) (hq : s ≤ q) : s ≤ r := by
+  rcases q0.eq_or_lt with h0 | h0
+  · rcases h with ⟨_, h⟩ | ⟨h, _⟩
+    · rw [h, h0]; exact hq
+    · exact absurd h0.symm h
+  · have hsign := h.same_sign
+    have r0 : 0 ≤ r := by by_contra hc; nlinarith [mul_neg_of_pos_of_neg h0 (not_le.mp hc)]
+    obtain ⟨n, hr, n1, _⟩ := h.units hp h0.ne'
+    have hg := two_pos (top q - p)
+    have two : (2:ℚ) ≠ 0 := by norm_num
+    have npos : 0 ≤ n := by
+      by_contra hc
+      have : (n:ℚ) < 0 := by exact_mod_cast not_le.mp hc
+      rw [hr] at r0; nlinarith [mul_neg_of_neg_of_pos this hg]
+    rw [abs_of_nonneg npos] at n1
+    have low : (2:ℚ)^(top q - 1) ≤ r := by
+      rw [hr, show top q - 1 = ((p-1 : ℕ) : ℤ) + (top q - p) by omega, zpow_add₀ two, zpow_natCast]
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast n1) hg.le
+    by_cases hsl : (2:ℚ)^(top q - 1) ≤ s
+    · obtain ⟨c, hc⟩ := hs.on_grid hp hsl
+      have h2 := h.down_le.2.1 h0.ne'
+      rw [abs_of_pos h0, abs_of_nonneg r0, hr] at h2
+      have h3 : (c:ℚ) * 2^(top q - p) < (n + 1) * 2^(top q - p) := by rw [← hc]; linarith
+      have h4 := lt_of_mul_lt_mul_right h3 hg.le
+      have h5 : c < n + 1 := by exact_mod_cast h4
+      rw [hc, hr]
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast (show c ≤ n by omega)) hg.le
+    · exact le_trans (not_le.mp hsl).le low
+
+namespace StandsFor
+
+theorem abs {x : ℚ} (h : StandsFor p x q) : StandsFor p |x| |q| := by
+  obtain ⟨h1, h2⟩ := h.sign
+  rcases lt_trichotomy q 0 with h0 | h0 | h0
+  · rw [abs_of_neg h0, abs_of_neg (h2.mpr h0)]; exact h.neg
+  · rw [h0] at h1 h2 ⊢
+    have : x = 0 := le_antisymm (not_lt.mp (mt h1.mp (lt_irrefl _))) (not_lt.mp (mt h2.mp (lt_irrefl _)))
+    rw [this]; exact Or.inl rfl
+  · rw [abs_of_pos h0, abs_of_pos (h1.mpr h0)]; exact h
+
+/-- No short number lies between x and q. -/
+theorem lt_iff {x s : ℚ} (h : StandsFor p x q) (hs : Short p s) (hx : 0 ≤ x) : s < x ↔ s < q := by
+  rcases h with rfl | ⟨a, e, ha, hx', hq⟩
+  · exact Iff.rfl
+  · have he := two_pos e
+    have pp : (0:ℤ) < 2^p := by positivity
+    rcases ha with ha | ha
+    · -- s is at most the lower neighbour, or at least the upper one.
+      have : s ≤ (a:ℚ) * 2^e ∨ (a + 1) * 2^e ≤ s := by
+        obtain ⟨m, f, hs, hm⟩ := hs
+        have two : (2:ℚ) ≠ 0 := by norm_num
+        by_cases hf : e ≤ f
+        · have e1 : s = ((m * 2^(f - e).toNat : ℤ) : ℚ) * 2^e := by
+            rw [hs]; push_cast
+            rw [mul_assoc, ← zpow_natCast, ← zpow_add₀ two, Int.toNat_of_nonneg (by omega)]
+            congr 2; ring
+          rcases le_or_gt (m * 2^(f - e).toNat) a with h | h
+          · left; rw [e1]; exact mul_le_mul_of_nonneg_right (by exact_mod_cast h) he.le
+          · right; rw [e1]; exact mul_le_mul_of_nonneg_right (by exact_mod_cast h) he.le
+        · left
+          have m1 : (m:ℚ) ≤ 2^p := by exact_mod_cast le_trans (le_abs_self m) hm
+          have a1 : (2:ℚ)^p ≤ a := by exact_mod_cast ha
+          calc s = m * 2^f := hs
+            _ ≤ 2^p * 2^f := mul_le_mul_of_nonneg_right m1 (two_pos f).le
+            _ ≤ a * 2^e := mul_le_mul a1 (zpow_le_zpow_right₀ (by norm_num) (by omega)) (two_pos f).le (by linarith [show (0:ℚ) < 2^p by positivity])
+      rcases this with h | h
+      · exact ⟨fun _ => by linarith [hq.1], fun _ => by linarith [hx'.1]⟩
+      · exact ⟨fun h' => by linarith [hx'.2], fun h' => by linarith [hq.2]⟩
+    · exfalso
+      have : (a:ℚ) + 1 < 0 := by have : a + 1 < 0 := by omega
+                                 exact_mod_cast this
+      have := mul_neg_of_neg_of_pos this he
+      linarith [hx'.2]
+
+/-- Scaling by a power of two. -/
+theorem scale {x : ℚ} (h : StandsFor p x q) (k : ℤ) : StandsFor p (x * 2^k) (q * 2^k) := by
+  rcases h with rfl | ⟨a, e, ha, hx, hq⟩
+  · exact Or.inl rfl
+  · have hk := two_pos k
+    have e1 : (2:ℚ)^(e + k) = 2^e * 2^k := zpow_add₀ (by norm_num) _ _
+    refine Or.inr ⟨a, e + k, ha, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> rw [e1, ← mul_assoc]
+    · exact mul_lt_mul_of_pos_right hx.1 hk
+    · exact mul_lt_mul_of_pos_right hx.2 hk
+    · exact mul_lt_mul_of_pos_right hq.1 hk
+    · exact mul_lt_mul_of_pos_right hq.2 hk
+
+end StandsFor
+
 end Rounding
