@@ -317,3 +317,13 @@
   source: chat-2026-12-25-bigint-session
   canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/verification-summary-part-a.md
   notes: Asked twice: the owner first asked whether the question meant this pull request or the primes session's; it meant this one.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: Open the bigint pull request with BIGINT11 part B (division in a form the numerics session proves, and checked_div_trunc_cmp).
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-5
+  recorded_by_agent_family: opus-5.5
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/measurements-part-b.md
+  notes: Given after all four interface reviews (numerics, Integration, Graphing, Equation) said fine, while the independent review and the core benchmark were still running. Earlier the owner merged part A (#180) before its checks ran and asked to be told of any error from that.

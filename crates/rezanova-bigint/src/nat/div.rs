@@ -379,6 +379,10 @@ mod tests {
                 cases.push((u, d));
             }
         }
+        let before = (
+            ADD_BACKS.load(core::sync::atomic::Ordering::Relaxed),
+            TOP_EQUAL.load(core::sync::atomic::Ordering::Relaxed),
+        );
         for (u0, d) in cases {
             let n = d.len();
             let mut u = u0.clone();
@@ -394,6 +398,12 @@ mod tests {
             back.resize(u0.len(), 0);
             assert_eq!(back, u0, "q·d + r = u");
         }
+        let after = (
+            ADD_BACKS.load(core::sync::atomic::Ordering::Relaxed),
+            TOP_EQUAL.load(core::sync::atomic::Ordering::Relaxed),
+        );
+        assert!(after.0 >= before.0 + 3, "the add-back did not run");
+        assert!(after.1 > before.1, "the q̂ = B − 1 path did not run");
     }
 
     #[test]

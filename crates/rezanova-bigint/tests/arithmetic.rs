@@ -114,6 +114,34 @@ fn truncated_quotient_with_its_comparison() {
             );
         }
     }
+    // A zero dividend and divisors ±1 of a long number: no shortcut may report something left.
+    let big: BigInt = &BigInt::ONE << 700;
+    for (a, b, q) in [
+        (BigInt::ZERO, big.clone(), BigInt::ZERO),
+        (BigInt::ZERO, -&big, BigInt::ZERO),
+        (big.clone(), i(1), big.clone()),
+        (big.clone(), i(-1), -&big),
+        (-&big, i(1), -&big),
+        (-&big, i(-1), big.clone()),
+    ] {
+        assert_eq!(a.checked_div_trunc_cmp(&b), Some((q, Equal)), "{a} / {b}");
+    }
+    // Long division with a remainder whose only bits are at its bottom, or at its top: each end of the remainder
+    // must count.
+    let b: BigInt = &(&BigInt::ONE << 200) + &i(12345);
+    for low in [
+        i(1),
+        &BigInt::ONE << 199,
+        &BigInt::ONE << 64,
+        &BigInt::ONE << 63,
+        &BigInt::ONE << 32,
+    ] {
+        for k in [i(7), &(&BigInt::ONE << 300) + &i(3)] {
+            let a = &(&k * &b) + &low;
+            assert_eq!(a.checked_div_trunc_cmp(&b), Some((k.clone(), Greater)), "{a} / {b}");
+            assert_eq!((-&a).checked_div_trunc_cmp(&b), Some((-&k, Less)), "-{a} / {b}");
+        }
+    }
     // One-digit divisors of a long dividend, and a dividend smaller than the divisor.
     let long = &(&BigInt::ONE << 700) * &i(12);
     assert_eq!(

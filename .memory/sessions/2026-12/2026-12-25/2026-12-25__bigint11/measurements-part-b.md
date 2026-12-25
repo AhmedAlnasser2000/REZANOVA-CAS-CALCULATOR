@@ -51,3 +51,9 @@ Short times in Chromium move by up to ±10% (even where no changed code runs, by
 - JavaScript check (op 57 against JavaScript's BigInt): 323,187 checks plain, 323,492 SIMD, passed.
 - The proof tool (Charon and Aeneas of `proofs/numerics`) reads `nat::div::div_rem` and `div_left` with both digit sizes, assumptions only the two recursive tiers; the numerics session proved `add_back`, `quotient_digit` and `knuth_digits` as written, and its full check passes on `360deba2`.
 - **Planted mistakes:** 18, all noticed: 15 by an assertion in the full run; 3 (no decrement after the add-back, the add-back's carry dropped, the lowest quotient digit skipped) make other tests run endlessly in the full run, and the division's unit tests catch them by assertion with both digit sizes.
+
+
+## After `main` moved (Integration 9A part 1 #182, numerics B2 #183)
+
+- Merged as `867add2e`; only the journal conflicted, both sides kept. The translation half writes the stored files byte for byte; bigint tests 201 and 202 (both digit sizes); Integration's 660 tests pass in release.
+- **The numerics session proved part B's division exact,** from `checked_div_rem_trunc` and `checked_div_trunc_cmp` down to single digits, with both digit sizes: without assumption for divisors up to 3,008 bits or dividends up to 2,976 bits longer (`DIV_BZ = 95`), otherwise on the assumption that `nat::bz::div_rem` is exact; `nat::newton::div_rem` is proved never chosen (`DIV_NEWTON` is `NEVER`). Its full check passes on `58c4fe4e` with its branch: 230 theorems.
