@@ -7,7 +7,7 @@
 
 use rezanova_bigint::BigInt;
 use rezanova_primes::Stream;
-use rezanova_primes::cert::{Bound1, Bound2, Certificate, NMinus1, NPlus1, Node};
+use rezanova_primes::cert::{Bound1, Bound2, Certificate, MAX_PROOF_BITS, NMinus1, NPlus1, Node};
 
 const GOLDEN: &str = include_str!("../../rezanova-primes-check/golden/expected.txt");
 
@@ -364,6 +364,46 @@ fn v2_malformed() {
     ];
     for line in bad {
         refused(&format!("{V2}\n{line}"));
+    }
+}
+
+#[test]
+fn v2_malformed_past_the_size_limit() {
+    assert_eq!(MAX_PROOF_BITS, 32_768);
+    let top = BigInt::ONE.shl(u64::from(MAX_PROOF_BITS));
+    // The largest p: 32,768 bits and 9,865 digits.
+    let largest = (&top - &BigInt::ONE).to_string();
+    assert_eq!(largest.len(), 9_865);
+    let parses = |line: String| {
+        let text = format!("{V2}\n{line}");
+        let c = Certificate::from_text(&text).unwrap_or_else(|| panic!("{}", &line[..40]));
+        assert_eq!(c.to_text(), text);
+    };
+    parses(format!("pocklington {largest} f 2^1 w 2"));
+    parses(format!(
+        "morrison 101 f {largest}^1 d -{largest} l -{largest},{largest}"
+    ));
+    // A p of 32,769 bits, in every step that has one.
+    for p in [top.to_string(), "9".repeat(9_865)] {
+        for line in GOOD {
+            refused(&format!("{V2}\n{}", line.replacen("101", &p, 1)));
+        }
+    }
+    // A token of 9,866 digits, in every place a number of any size has.
+    let long = "1".repeat(9_866);
+    for line in [
+        "pocklington # f 2^1 w 2",
+        "pocklington 101 f #^1 w 2",
+        "pocklington 101 f 2^1 w #",
+        "pocklington 101 f 2^1 w 2 b 7 #",
+        "morrison 101 f 2^1 d # l 1,1",
+        "morrison 101 f 2^1 d -# l 1,1",
+        "morrison 101 f 2^1 d 5 l #,1",
+        "morrison 101 f 2^1 d 5 l 1,-#",
+        "morrison 101 f 2^1 d 5 l 1,1 b 7 #,1",
+        "morrison 101 f 2^1 d 5 l 1,1 b 7 1,#",
+    ] {
+        refused(&format!("{V2}\n{}", line.replace('#', &long)));
     }
 }
 

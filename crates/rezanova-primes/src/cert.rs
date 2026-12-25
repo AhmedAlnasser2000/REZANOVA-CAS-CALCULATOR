@@ -24,7 +24,8 @@
 //! - the nodes in strictly ascending order of p, so each p appears once and the last line names the prime proved;
 //! - numbers in decimal with no leading zero; D, P and Q may have a leading `-`, but there is no `-0`, and no other
 //!   number has a sign. Every exponent is from 1 to 2^32 − 1, and every m and B below 2^32. The numbers of `pratt` and
-//!   `small` lines are below 2^128; the other numbers of version 2 lines have no limit here;
+//!   `small` lines are below 2^128. In a version 2 step, p has at most [`MAX_PROOF_BITS`] bits, and no number has more
+//!   than 9,865 digits, the length of 2^32768;
 //! - one space between fields, lines separated by `\n`, with no space at the end of a line and no final newline.
 //!
 //! [`Certificate::from_text`] accepts exactly these texts and [`Certificate::to_text`] writes them, so for every
@@ -44,6 +45,13 @@ const HEADER_V1: &str = "rezanova-primes certificate v1";
 
 /// The first line of the text of a certificate with a version 2 step.
 const HEADER_V2: &str = "rezanova-primes certificate v2";
+
+/// The most bits the p of a version 2 step may have.
+pub const MAX_PROOF_BITS: u32 = 1 << 15;
+
+/// The decimal length of 2^[`MAX_PROOF_BITS`]. No number of a valid version 2 step is larger than its p, so a longer
+/// token is refused before anything converts it.
+const MAX_DIGITS: usize = 9_865;
 
 /// A primality certificate: proof steps, the last of which names the prime it proves.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -229,7 +237,8 @@ impl Certificate {
 
     /// Reads a certificate's canonical text form, or `None` for any other text: another header or version, an
     /// unknown tag, a truncated or empty line, a missing section, a count of witnesses or pairs that differs from the
-    /// count of factors, a sign where the form has none, `-0`, a leading zero, a number past its limit, an exponent of
+    /// count of factors, a sign where the form has none, `-0`, a leading zero, a number past its limit (see the module
+    /// documentation), an exponent of
     /// 0, factors or nodes not in strictly ascending order, a `small` line beside another line, a header that does not
     /// match the steps, no node at all, extra spaces, `\r`, or a final newline. A text that is read can still fail
     /// [`check`](fn@crate::check).
@@ -309,27 +318,27 @@ fn parse_node(line: &str) -> Option<Node> {
             p: number(words.next()?)?,
         },
         "pocklington" => Node::Pocklington {
-            p: natural(words.next()?)?,
+            p: prime(words.next()?)?,
             minus: parse_minus(&mut words)?,
         },
         "bls-cube" => {
-            let p = natural(words.next()?)?;
+            let p = prime(words.next()?)?;
             let m = parse_m(&mut words)?;
             let minus = parse_minus(&mut words)?;
             Node::BlsCube { p, minus, m }
         }
         "morrison" => Node::Morrison {
-            p: natural(words.next()?)?,
+            p: prime(words.next()?)?,
             plus: parse_plus(&mut words)?,
         },
         "bls-cube-plus" => {
-            let p = natural(words.next()?)?;
+            let p = prime(words.next()?)?;
             let m = parse_m(&mut words)?;
             let plus = parse_plus(&mut words)?;
             Node::BlsCubePlus { p, plus, m }
         }
         "bls-combined" => {
-            let p = natural(words.next()?)?;
+            let p = prime(words.next()?)?;
             let m = parse_m(&mut words)?;
             let minus = parse_minus(&mut words)?;
             let plus = parse_plus(&mut words)?;
@@ -437,19 +446,31 @@ fn word32(word: &str) -> Option<u32> {
     digits(word)?.parse().ok()
 }
 
-/// A canonical decimal numeral of any size.
+/// A canonical decimal numeral of at most `MAX_DIGITS` digits.
 fn natural(word: &str) -> Option<BigInt> {
+    if word.len() > MAX_DIGITS {
+        return None;
+    }
     digits(word)?.parse().ok()
 }
 
-/// A canonical decimal numeral of any size, with a `-` before it if the value is negative.
+/// The p of a version 2 step: a canonical decimal numeral of at most `MAX_PROOF_BITS` bits.
+fn prime(word: &str) -> Option<BigInt> {
+    natural(word).filter(|p| p.bit_len() <= u64::from(MAX_PROOF_BITS))
+}
+
+/// As [`natural`], with a `-` before it if the value is negative; the `-` does not count against `MAX_DIGITS`.
 fn integer(word: &str) -> Option<BigInt> {
     let magnitude = word.strip_prefix('-');
     if magnitude == Some("0") {
         return None;
     }
-    digits(magnitude.unwrap_or(word))?;
-    word.parse().ok()
+    let value = natural(magnitude.unwrap_or(word))?;
+    Some(if magnitude.is_some() {
+        &BigInt::ZERO - &value
+    } else {
+        value
+    })
 }
 
 /// `<P>,<Q>`.
