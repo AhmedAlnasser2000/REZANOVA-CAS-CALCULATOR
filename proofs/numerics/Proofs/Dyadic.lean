@@ -39,7 +39,7 @@ noncomputable def ops : Ops where
   add := Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add
   sub := Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub
   mul := Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul
-  div_rem := rezanova_bigint.division.BigInt.checked_div_rem_trunc
+  div_cmp := rezanova_bigint.division.BigInt.checked_div_trunc_cmp
   Fix := rezanova_bigint.fixed.Fixed
   fix_zero := rezanova_bigint.fixed.Fixed.ZERO
   fix_from_abs := rezanova_bigint.fixed.Fixed.from_abs

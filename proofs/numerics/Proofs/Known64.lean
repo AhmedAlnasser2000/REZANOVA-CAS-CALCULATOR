@@ -42,7 +42,7 @@ noncomputable def ops : Ops where
   add := integer64.integers.sum
   sub := integer64.integers.difference
   mul _ _ := fail .panic
-  div_rem := integer64.integers.quotient_and_remainder
+  div_cmp := integer64.integers.quotient
   Fix := Fixed64.Fix
   fix_zero := integer64.windows.zero
   fix_from_abs := integer64.windows.from_abs
@@ -75,7 +75,7 @@ noncomputable def known : Known ops where
   add := sum_fact
   sub := difference_fact
   long_division := DivWhole64.Recursive
-  div_rem_if := quotient_and_remainder_fact
+  div_cmp_if := quotient_fact
   nat := Fixed64.nat
   nat_lt := Fixed64.nat_lt
   fix_zero := fun h => (of_spec (Fixed64.zero_spec h)).imp fun _ h => ⟨h.1, h.2.1⟩

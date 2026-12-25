@@ -81,7 +81,7 @@ noncomputable def model : Ops where
   add x y := ok (x + y)
   sub x y := ok (x - y)
   mul x y := ok (x * y)
-  div_rem x y := if y = 0 then ok none else ok (some (Int.tdiv x y, Int.tmod x y))
+  div_cmp x y := if y = 0 then ok none else ok (some (Int.tdiv x y, compare ((x : ℚ) / y) (Int.tdiv x y : ℤ)))
   Fix := Bits
   fix_zero D := ok ⟨0, by positivity⟩
   fix_from_abs D z := if h : z.natAbs < 2^(32 * D.val) then ok (some ⟨z.natAbs, h⟩) else ok none
@@ -129,9 +129,6 @@ private theorem sum {x y : ℤ} (hx : bits x ≤ 2^30) (hy : bits y ≤ 2^30) : 
 private theorem quotient {x : ℤ} (y : ℤ) (h : bits x < 2^50) : bits (Int.tdiv x y) < 2^50 :=
   lt_of_le_of_lt (bits_mono (by rw [Int.natAbs_tdiv]; exact Nat.div_le_self _ _)) h
 
-private theorem rest {x : ℤ} (y : ℤ) (h : bits x < 2^50) : bits (Int.tmod x y) < 2^50 :=
-  lt_of_le_of_lt (bits_mono (by rw [Int.natAbs_tmod]; exact Nat.mod_le _ _)) h
-
 /-- **The facts hold in the model, so they do not contradict each other.** -/
 theorem facts_consistent : Nonempty (Facts model) :=
   ⟨{val := fun z : ℤ => z
@@ -178,6 +175,6 @@ theorem facts_consistent : Nonempty (Facts model) :=
     mul := fun {x y} _ _ hb => ⟨_, rfl, lt_of_le_of_lt (bits_mul_le x y) (lt_of_le_of_lt hb (by norm_num)), rfl⟩
     long := trivial
     long_division := True
-    div_rem_if := fun {x y} hx _ _ h0 _ => ⟨_, _, ite_eq_right h0, quotient y hx, rest y hx, rfl, rfl⟩}⟩
+    div_cmp_if := fun {x y} hx _ _ h0 _ => ⟨_, _, ite_eq_right h0, quotient y hx, rfl, rfl⟩}⟩
 
 end Bigint

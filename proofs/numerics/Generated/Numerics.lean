@@ -77,15 +77,15 @@ structure rezanova_bigint.cost.Meter (Self : Type _) where
   charge : Self → rezanova_bigint.cost.Cost → Result ((core.result.Result
     Unit rezanova_bigint.cost.Stop) × Self)
 
-/-- [rezanova_bigint::division::{rezanova_bigint::repr::BigInt}::checked_div_rem_trunc]:
-    Name pattern: [rezanova_bigint::division::{rezanova_bigint::repr::BigInt}::checked_div_rem_trunc]
+/-- [rezanova_bigint::division::{rezanova_bigint::repr::BigInt}::checked_div_trunc_cmp]:
+    Name pattern: [rezanova_bigint::division::{rezanova_bigint::repr::BigInt}::checked_div_trunc_cmp]
     Visibility: public -/
 @[rust_fun
-  "rezanova_bigint::division::{rezanova_bigint::repr::BigInt}::checked_div_rem_trunc"]
-axiom rezanova_bigint.division.BigInt.checked_div_rem_trunc
+  "rezanova_bigint::division::{rezanova_bigint::repr::BigInt}::checked_div_trunc_cmp"]
+axiom rezanova_bigint.division.BigInt.checked_div_trunc_cmp
   :
   rezanova_bigint.repr.BigInt → rezanova_bigint.repr.BigInt → Result
-    (Option (rezanova_bigint.repr.BigInt × rezanova_bigint.repr.BigInt))
+    (Option (rezanova_bigint.repr.BigInt × Ordering))
 
 /-- [rezanova_bigint::fixed::Fixed]
     Name pattern: [rezanova_bigint::fixed::Fixed]
@@ -1095,23 +1095,27 @@ def round.quotient
     let i4 ← i2 - i3
     let i5 ← lift (UScalar.hcast .I64 shift)
     let exp ← i4 - i5
-    let o ← rezanova_bigint.division.BigInt.checked_div_rem_trunc num bi1
+    let o ← rezanova_bigint.division.BigInt.checked_div_trunc_cmp num bi1
     match o with
     | none =>
       let bi2 ← rezanova_bigint.repr.BigInt.ZERO
       ok { mant := bi2, exp := 0#i64 }
     | some p =>
-      let (mant, rest) := p
-      let b2 ← rezanova_bigint.repr.BigInt.is_zero rest
-      if b2
-      then ok { mant, exp }
-      else
+      let (mant, o1) := p
+      match o1 with
+      | Ordering.lt =>
         let bi2 ← rezanova_bigint.ops.BigInt.shl mant 1#u64
         let bi3 ← rezanova_bigint.repr.BigInt.ONE
-        let i6 ← rezanova_bigint.repr.BigInt.signum mant
-        let bi4 ← dyadic.signed_sum bi2 bi3 (i6 < 0#i32)
-        let i7 ← exp - 1#i64
-        ok { mant := bi4, exp := i7 }
+        let bi4 ← dyadic.signed_sum bi2 bi3 true
+        let i6 ← exp - 1#i64
+        ok { mant := bi4, exp := i6 }
+      | Ordering.eq => ok { mant, exp }
+      | Ordering.gt =>
+        let bi2 ← rezanova_bigint.ops.BigInt.shl mant 1#u64
+        let bi3 ← rezanova_bigint.repr.BigInt.ONE
+        let bi4 ← dyadic.signed_sum bi2 bi3 false
+        let i6 ← exp - 1#i64
+        ok { mant := bi4, exp := i6 }
 
 /-- [rezanova_numerics::rounded::ratio]: -/
 def rounded.ratio
@@ -3001,18 +3005,18 @@ def dyadic.Dyadic.from_ratio
           then ok (core.result.Result.Ok none, budget1)
           else
             let o ←
-              rezanova_bigint.division.BigInt.checked_div_rem_trunc n.mant
+              rezanova_bigint.division.BigInt.checked_div_trunc_cmp n.mant
                 d.mant
             match o with
             | none => ok (core.result.Result.Ok none, budget1)
             | some p =>
-              let (mant, rest) := p
-              let b2 ← rezanova_bigint.repr.BigInt.is_zero rest
-              if b2
-              then
+              let (mant, o1) := p
+              match o1 with
+              | Ordering.lt => ok (core.result.Result.Ok none, budget1)
+              | Ordering.eq =>
                 let i2 ← n.exp - d.exp
                 ok (core.result.Result.Ok (some { exp := i2, mant }), budget1)
-              else ok (core.result.Result.Ok none, budget1)
+              | Ordering.gt => ok (core.result.Result.Ok none, budget1)
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r2 ←
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual

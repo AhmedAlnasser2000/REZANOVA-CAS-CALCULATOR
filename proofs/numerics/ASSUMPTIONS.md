@@ -27,7 +27,7 @@ A1 to A5, A7 and the division in A6 are proved about bigint's own Rust code, wit
 | A3 | Equality and order are those of the numbers. | `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp` |
 | A4 | A shift to the left multiplies by 2^k. A shift to the right divides by 2^k and rounds down. | `numerics.rezanova_bigint.ops.BigInt.shl` `numerics.rezanova_bigint.ops.BigInt.shr_floor` |
 | A5 | The negative is exact, and so are the sum and the difference of two numbers of up to 2^30 bits. | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` |
-| A6, division | Division by a number that is not zero gives the quotient rounded toward zero, and its remainder. **Without any assumption** when the divisor has at most 3,008 bits, or the dividend at most 2,976 bits more than the divisor. Longer divisions use the recursive method, and hold if that one is exact (below). | `numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc` |
+| A6, division | Division by a number that is not zero gives the quotient rounded toward zero, and says rightly whether the exact fraction is equal to it, above it or below it. **Without any assumption** when the divisor has at most 3,008 bits, or the dividend at most 2,976 bits more than the divisor. Longer divisions use the recursive method, and hold if that one is exact (below). | `numerics.rezanova_bigint.division.BigInt.checked_div_trunc_cmp` |
 | A7 | A `Fixed` with D digits of 32 bits is a number below 2^(32·D), for an even D up to 64. The constant is 0. The absolute value of a `BigInt` is taken over if it fits, and only then. The product of two factors of up to 16 digits, with exactly the room it needs, is exact. A shift to the right divides and rounds down. Adding or subtracting a number that is shifted by less than 32·D bits is right modulo 2^(32·D). Read as a number with a sign, a `Fixed` becomes the same `BigInt`. | `numerics.rezanova_bigint.fixed.Fixed` `numerics.rezanova_bigint.fixed.Fixed.ZERO` `numerics.rezanova_bigint.fixed.Fixed.from_abs` `numerics.rezanova_bigint.fixed.Fixed.set_mul` `numerics.rezanova_bigint.fixed.Fixed.shr` `numerics.rezanova_bigint.fixed.Fixed.add_shl` `numerics.rezanova_bigint.fixed.Fixed.sub_shl` `numerics.rezanova_bigint.fixed.Fixed.to_bigint_signed` |
 
 **What is left to trust here:**
@@ -47,7 +47,7 @@ A1 to A5, A7 and the division in A6 are proved about bigint's own Rust code, wit
 
 **From the basic division** (step B2), with 64-bit and with 32-bit digits: the reciprocals `reciprocal_word` and `reciprocal_3by2`; two digits by one and three by two, `div_2by1` and `div_3by2`; `submul`, which subtracts a multiple of the divisor in place; one digit of the quotient, where one correction is enough, `quotient_digit`; the loop over all digits, `knuth_digits`; division by one digit, `LimbDivisor::div_rem`; the choice of the method, `choose_div`; and the whole division of digit lists, `div_rem` and `div_left`.
 
-**Proved, and not used by our crate yet:** `BigInt::checked_div_trunc_cmp`, the quotient together with the side on which the exact fraction lies.
+**Proved, and not used by our crate any more:** `BigInt::checked_div_rem_trunc`, the quotient with its remainder.
 
 **Not used yet:** all other operations of `rezanova-bigint`. A gate adds each one here when its code first calls it, or proves it.
 

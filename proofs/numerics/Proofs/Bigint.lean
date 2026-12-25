@@ -54,7 +54,7 @@ structure Ops where
   add : T → T → Result T
   sub : T → T → Result T
   mul : T → T → Result T
-  div_rem : T → T → Result (Option (T × T))
+  div_cmp : T → T → Result (Option (T × Ordering))
   Fix : Usize → Type
   fix_zero : (D : Usize) → Result (Fix D)
   fix_from_abs : (D : Usize) → T → Result (Option (Fix D))
@@ -102,9 +102,8 @@ structure Known (O : Ops) where
     ∃ z, O.sub x y = ok z ∧ fine z ∧ val z = val x - val y
   -- A6, the basic division. `long_division` says that the recursive method for long numbers is exact; it is assumed.
   long_division : Prop
-  div_rem_if : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → val y ≠ 0 → ShortDivision (val x) (val y) ∨ long_division →
-    ∃ q r, O.div_rem x y = ok (some (q, r)) ∧ fine q ∧ fine r ∧
-      val q = Int.tdiv (val x) (val y) ∧ val r = Int.tmod (val x) (val y)
+  div_cmp_if : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → val y ≠ 0 → ShortDivision (val x) (val y) ∨ long_division →
+    ∃ q o, O.div_cmp x y = ok (some (q, o)) ∧ fine q ∧ val q = Int.tdiv (val x) (val y) ∧ o = compare ((val x : ℚ) / val y) (val q)
   -- A7, `Fixed`: a natural number of 32·D bits in place.
   nat : ∀ {D}, O.Fix D → ℕ
   nat_lt : ∀ {D} (x : O.Fix D), nat x < 2^(32 * D.val)
@@ -129,11 +128,31 @@ structure Facts (O : Ops) extends Known O where
     ∃ z, O.mul x y = ok z ∧ fine z ∧ val z = val x * val y
   long : long_division
 
-/-- Division is exact, for every length. -/
-theorem Facts.div_rem {O : Ops} (H : Facts O) {x y : O.T} (hx : H.fine x) (hy : H.fine y) (bx : bits (H.val x) ≤ 2^30) (_ : bits (H.val y) ≤ 2^30)
-    (h0 : H.val y ≠ 0) : ∃ q r, O.div_rem x y = ok (some (q, r)) ∧ H.fine q ∧ H.fine r ∧
-      H.val q = Int.tdiv (H.val x) (H.val y) ∧ H.val r = Int.tmod (H.val x) (H.val y) :=
-  H.div_rem_if hx hy bx h0 (Or.inr H.long)
+/-- Division is exact, for every length: the quotient rounded toward zero, and how the exact fraction compares with it. -/
+theorem Facts.div_cmp {O : Ops} (H : Facts O) {x y : O.T} (hx : H.fine x) (hy : H.fine y) (bx : bits (H.val x) ≤ 2^30) (h0 : H.val y ≠ 0) :
+    ∃ q o, O.div_cmp x y = ok (some (q, o)) ∧ H.fine q ∧ H.val q = Int.tdiv (H.val x) (H.val y) ∧
+      o = compare ((H.val x : ℚ) / H.val y) (H.val q) :=
+  H.div_cmp_if hx hy bx h0 (Or.inr H.long)
+
+/-- The exact fraction is the quotient and what is left, over the divisor. -/
+theorem fraction_split (x : ℤ) {y : ℤ} (h0 : y ≠ 0) : (x : ℚ) / y = (Int.tdiv x y : ℤ) + ((Int.tmod x y : ℤ) : ℚ) / y := by
+  have hy : (y : ℚ) ≠ 0 := by exact_mod_cast h0
+  have h := congrArg (Int.cast : ℤ → ℚ) (Int.tdiv_mul_add_tmod x y)
+  push_cast at h
+  rw [eq_comm, ← h, add_div, mul_div_cancel_right₀ _ hy]
+
+/-- How the exact fraction compares with the quotient, from what is left. -/
+theorem side_of_rest (x : ℤ) {y : ℤ} (h0 : y ≠ 0) : compare ((x : ℚ) / y) ((Int.tdiv x y : ℤ) : ℚ) =
+    if Int.tmod x y = 0 then .eq else if 0 < ((Int.tmod x y : ℤ) : ℚ) / y then .gt else .lt := by
+  have hy : (y : ℚ) ≠ 0 := by exact_mod_cast h0
+  rw [fraction_split x h0]
+  split
+  · next h => exact compare_eq_iff_eq.mpr (by rw [h]; simp)
+  · next h =>
+    have h : ((Int.tmod x y : ℤ) : ℚ) / y ≠ 0 := div_ne_zero (by exact_mod_cast h) hy
+    split
+    · next hp => exact compare_gt_iff_gt.mpr (by linarith)
+    · next hp => exact compare_lt_iff_lt.mpr (by have := lt_of_le_of_ne (not_lt.mp hp) h; linarith)
 
 /-- A program that meets a postcondition returns a result that meets it. -/
 theorem of_spec {α : Type} {x : Result α} {p : α → Prop} (h : x ⦃ v => p v ⦄) : ∃ v, x = ok v ∧ p v := by
