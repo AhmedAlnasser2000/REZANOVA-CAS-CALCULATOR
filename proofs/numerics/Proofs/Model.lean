@@ -176,6 +176,8 @@ theorem facts_consistent : Nonempty (Facts model) :=
     add := fun _ _ hx hy => ⟨_, rfl, sum hx hy, rfl⟩
     sub := fun {x y} _ _ hx hy => ⟨_, rfl, sum hx ((bits_neg y).trans_le hy), rfl⟩
     mul := fun {x y} _ _ hb => ⟨_, rfl, lt_of_le_of_lt (bits_mul_le x y) (lt_of_le_of_lt hb (by norm_num)), rfl⟩
-    div_rem := fun {x y} hx _ _ _ h0 => ⟨_, _, ite_eq_right h0, quotient y hx, rest y hx, rfl, rfl⟩}⟩
+    long := trivial
+    long_division := True
+    div_rem_if := fun {x y} hx _ _ h0 _ => ⟨_, _, ite_eq_right h0, quotient y hx, rest y hx, rfl, rfl⟩}⟩
 
 end Bigint

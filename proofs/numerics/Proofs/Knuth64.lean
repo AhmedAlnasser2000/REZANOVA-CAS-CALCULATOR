@@ -6,13 +6,10 @@ step B2). One digit of the quotient is estimated from three digits by two and co
 digit down. -/
 import Aeneas
 import Mathlib.Tactic
-import Generated.Bigint64
-import Proofs.Digits
 import Proofs.DivisionLoop
-import Proofs.Square64
 import Proofs.Div64
 open Aeneas Aeneas.Std Result
-open bigint64 Digits
+open integer64 rezanova_bigint Digits
 
 set_option maxRecDepth 4096
 
@@ -32,29 +29,6 @@ theorem largest_val : (LARGEST : Digit).val = 2^BITS - 1 := by simp [core.num.U6
 -- </digit size>
 
 /-! ### Adding the divisor back -/
-
-/-- Adding two digits and a carry of at most 1. -/
-theorem add_carry_spec (a b c : Digit) (hc : c.val ≤ 1) : limb.add_carry a b c ⦃ r =>
-    r.1.val + 2^BITS * r.2.val = a.val + b.val + c.val ∧ r.2.val ≤ 1 ⦄ := by
-  unfold limb.add_carry
-  have h1 := Square64.add_spec a b
-  have h2 := Square64.add_spec (overAdd a b).1 c
-  have ha := digit_lt a; have hb := digit_lt b
-  have cv : ∀ x : Bool, (ofBool x).val = if x = true then 1 else 0 := by intro x; cases x <;> rfl
-  have key : (overAdd (overAdd a b).1 c).1.val + 2^BITS * (ofBool ((overAdd a b).2 || (overAdd (overAdd a b).1 c).2)).val = a.val + b.val + c.val ∧
-      (ofBool ((overAdd a b).2 || (overAdd (overAdd a b).1 c).2)).val ≤ 1 := by
-    change (overAdd a b).1.val + 2^BITS * (ofBool (overAdd a b).2).val = a.val + b.val at h1
-    change (overAdd (overAdd a b).1 c).1.val + 2^BITS * (ofBool (overAdd (overAdd a b).1 c).2).val = (overAdd a b).1.val + c.val at h2
-    rw [cv] at h1 h2 ⊢
-    generalize overAdd a b = p at h1 h2 ⊢
-    obtain ⟨s1, c1⟩ := p
-    dsimp only at h1 h2 ⊢
-    generalize overAdd s1 c = p at h2 ⊢
-    obtain ⟨s2, c2⟩ := p
-    dsimp only at h2 ⊢
-    cases c1 <;> cases c2 <;> simp only [Bool.false_eq_true, ↓reduceIte, Bool.or_false, Bool.or_true, Bool.or_self] at h1 h2 ⊢ <;> omega
-  simp only [lift, bind_ok]
-  exact (WP.spec_ok ((overAdd (overAdd a b).1 c).1, ofBool ((overAdd a b).2 || (overAdd (overAdd a b).1 c).2))).mpr key
 
 /-- The loop of `add_back`: d added to the lowest digits of w. -/
 theorem add_back_low (w d : Slice Digit) (n : Usize) (hn : n.val = d.val.length) (hw : d.val.length ≤ w.val.length) :
@@ -78,7 +52,7 @@ theorem add_back_low (w d : Slice Digit) (n : Usize) (hn : n.val = d.val.length)
       simp only
       step as ⟨y, hy⟩
       step as ⟨x, hx⟩
-      step with (add_carry_spec y x c h5) as ⟨sum, c', hsum, hc'⟩
+      step with (Nat64.add_carry_spec y x c h5) as ⟨sum, c', hsum, hc'⟩
       step as ⟨r', hr'⟩
       have hx : x.val = d.val[it.start.val].val := by rw [hx]
       have hyw : y.val = w.val[it.start.val].val := by
@@ -264,8 +238,6 @@ theorem quotient_digit_spec (w d : Slice Digit) (v : Digit) {n : ℕ} (hd : Divi
 
 /-! ### All digits -/
 
-theorem drop_front {T : Type} {a b : List T} {k : ℕ} (h : a.length = k) : (a ++ b).drop k = b := by subst h; exact List.drop_left
-
 /-- **`knuth_digits`:** quotient and remainder of u, when the digits of u above the quotient's length are below the divisor. -/
 theorem knuth_digits_spec (u d q : Slice Digit) {n : ℕ} (hdl : d.val.length = n + 2) (hnorm : 2^(BITS-1) ≤ (d.val[n+1]'(by omega)).val)
     (hu : u.val.length = q.val.length + (n + 2)) (hmax : u.val.length ≤ Usize.max) (hb : num (u.val.drop q.val.length) < num d.val) :
@@ -340,14 +312,14 @@ theorem knuth_digits_spec (u d q : Slice Digit) {n : ℕ} (hdl : d.val.length = 
           rw [hub]; simp only [List.setSlice!]
           rw [show min w'.val.length (u1.val.length - j1.val) = n + 3 by omega, show w'.val.take (n + 3) = w'.val from List.take_of_length_le (by omega)]
           have hlt : (u1.val.take j1.val).length = j1.val := by rw [List.length_take]; omega
-          rw [List.append_assoc, drop_front hlt]
+          rw [List.append_assoc, DivDigit.drop_front hlt]
         rw [e2, num_append, hrest, Nat.mul_zero, Nat.add_zero]
       have hqd : num (q2.val.drop j1.val) = x.val + 2^BITS * num (q1.val.drop j.val) := by
         rw [hqv]
         have hl : j1.val < q1.val.length := by omega
         have hlt : (q1.val.take j1.val).length = j1.val := by rw [List.length_take]; omega
         rw [List.set_eq_take_append_cons_drop, ite_eq_left hl]
-        rw [drop_front hlt, num_cons, width, hjj]
+        rw [DivDigit.drop_front hlt, num_cons, width, hjj]
       refine ⟨by omega, by rw [hul]; exact h2, by rw [hqv, List.length_set]; exact h3, by rw [hnew]; exact t3, ?_, by omega⟩
       rw [h5, hqd, hjj, show BITS * (j1.val + 1) = BITS * j1.val + BITS by ring, pow_add]
       have e3 : num u1.val = num (back w').val + 2^(BITS * j1.val) * (x.val * num d.val) := by

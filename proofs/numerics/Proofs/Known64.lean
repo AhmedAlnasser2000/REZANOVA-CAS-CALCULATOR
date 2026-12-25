@@ -10,6 +10,7 @@ import Proofs.Fixed64
 import Proofs.Load64
 import Proofs.FixedMul64
 import Proofs.Signed64
+import Proofs.Quotient64
 open Aeneas Aeneas.Std Result
 open integer64 Bigint Digits
 
@@ -19,8 +20,8 @@ namespace BigInt64
 -- Nothing here depends on the size itself; the marks ask for the twin with the other size.
 -- </digit size>
 
-/-- bigint's operations, as they are translated with this digit size. The product and the division are not proved
-yet: here they only fail. -/
+/-- bigint's operations, as they are translated with this digit size. The product is not proved
+yet: here it only fails. -/
 noncomputable def ops : Ops where
   T := Big
   zero := integer64.integers.zero
@@ -41,7 +42,7 @@ noncomputable def ops : Ops where
   add := integer64.integers.sum
   sub := integer64.integers.difference
   mul _ _ := fail .panic
-  div_rem _ _ := fail .panic
+  div_rem := integer64.integers.quotient_and_remainder
   Fix := Fixed64.Fix
   fix_zero := integer64.windows.zero
   fix_from_abs := integer64.windows.from_abs
@@ -51,7 +52,7 @@ noncomputable def ops : Ops where
   fix_sub_shl := integer64.windows.sub_shl
   fix_to_bigint_signed := integer64.windows.to_bigint_signed
 
-/-- **The facts A1 to A4 (step B1), A5 (sums) and A7 (`Fixed`) hold for bigint's own code.** -/
+/-- **The facts A1 to A4 (step B1), A5 (sums), A6 (the basic division) and A7 (`Fixed`) hold for bigint's own code.** -/
 noncomputable def known : Known ops where
   val := val
   fine := Fine
@@ -73,6 +74,8 @@ noncomputable def known : Known ops where
   neg := negative_fact
   add := sum_fact
   sub := difference_fact
+  long_division := DivWhole64.Recursive
+  div_rem_if := quotient_and_remainder_fact
   nat := Fixed64.nat
   nat_lt := Fixed64.nat_lt
   fix_zero := fun h => (of_spec (Fixed64.zero_spec h)).imp fun _ h => ⟨h.1, h.2.1⟩

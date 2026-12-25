@@ -91,6 +91,9 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
 - **The `proofs` job on GitHub is split:** the check stays in `proofs`, and its planted mistakes, now 20, run in two halves side by side (`proofs-faults`). `test:ci-gate-alignment` guards both halves (79 tests pass), and the workflow checker has no finding.
 - `node tools/run-rust-core.mjs`: all steps pass, 9,969 golden cases on all four builds, with the final code.
 - **`BigInt`'s own sum** is proved for bigint's code on `main` (#177), in both builds, and no longer assumed (`Signed64.lean`). **The negative and the difference followed** with bigint's three changed lines (#180, `127e1612`): the proof tool did not know `i64::checked_neg`, `i64::try_from` and `!` on a reference. All of A5 has left the assumptions; the full check passes with 212 theorems (259 s).
-- **Prepared for step B2, not yet in `proofs/`:** the digit loop of the long division (`knuth64.lean.txt`, both digit sizes, standard axioms only), for the form the bigint session drafted for BIGINT11 part B.
+- **Step B2 is done: bigint's division is exact, proved** for its new form (BIGINT11 part B), with 64-bit and 32-bit digits, from `checked_div_rem_trunc` and `checked_div_trunc_cmp` down to three digits by two.
+  - Without any assumption when the divisor has at most 3,008 bits, or the dividend at most 2,976 bits more than the divisor. Longer divisions rest on one assumption: the recursive method (Burnikel and Ziegler) is exact.
+  - The third method (Newton) is switched off in every build, and `choose_div` is proved never to choose it.
+  - The full check passes with 230 theorems (290 s). A new planted mistake, a division that forgets to add the divisor back, is caught; the check has 21 now.
 - Speed: every target of N2 is met (`speed-chrome.md`, final measurement).
 - **The last full run on the final code:** `node tools/proofs-check.mjs --update` passed in 227 s with 208 theorems, all 98 public functions among them. **All 20 mistakes planted in the check were caught:** 10 in the half `1/2` (20 minutes), 10 in `2/2`.

@@ -144,16 +144,6 @@ bigint64.nat.mul.mul_basecase_into | Mul64.mul_basecase_into_spec | Classical.ch
 bigint32.nat.mul.mul_basecase_into | Mul32.mul_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq
 bigint64.nat.mul.square_basecase_into | Square64.square_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
 bigint32.nat.mul.square_basecase_into | Square32.square_basecase_into_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
-bigint64.limb.reciprocal_word | Div64.reciprocal_word_spec | Classical.choice, Quot.sound, propext | LE.le
-bigint32.limb.reciprocal_word | Div32.reciprocal_word_spec | Classical.choice, Quot.sound, propext | LE.le
-bigint64.limb.div_2by1 | Div64.div_2by1_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div64.IsReciprocal
-bigint32.limb.div_2by1 | Div32.div_2by1_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div32.IsReciprocal
-bigint64.limb.reciprocal_3by2 | Div64.reciprocal_3by2_spec | Classical.choice, Quot.sound, propext | LE.le
-bigint32.limb.reciprocal_3by2 | Div32.reciprocal_3by2_spec | Classical.choice, Quot.sound, propext | LE.le
-bigint64.limb.div_3by2 | Div64.div_3by2_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div64.IsReciprocal3
-bigint32.limb.div_3by2 | Div32.div_3by2_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div32.IsReciprocal3
-bigint64.nat.div.submul | Div64.submul_spec | Classical.choice, Quot.sound, propext | Eq
-bigint32.nat.div.submul | Div32.submul_spec | Classical.choice, Quot.sound, propext | Eq
 integer32.integers.zero | BigInt32.zero_fact | Classical.choice, Quot.sound, propext | always
 integer32.integers.one | BigInt32.one_fact | Classical.choice, Quot.sound, propext | always
 integer32.integers.from_i64 | BigInt32.from_i64_fact | Quot.sound, propext | always
@@ -171,10 +161,24 @@ integer32.integers.shr_floor | BigInt32.shr_floor_fact | Classical.choice, Quot.
 integer32.integers.negative | BigInt32.negative_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.sum | BigInt32.sum_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine, LE.le
 integer32.integers.difference | BigInt32.difference_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine, LE.le
-BigInt32.ops | BigInt32.step_b1 | Classical.choice, Quot.sound, propext | always
+integer32.integers.quotient | BigInt32.quotient_fact | Classical.choice, Quot.sound, integer32.rezanova_bigint.nat.bz.div_rem, integer32.rezanova_bigint.nat.newton.div_rem, propext | BigInt32.Fine, LE.le, Ne, DivWhole32.Covered
+integer32.integers.quotient_and_remainder | BigInt32.quotient_and_remainder_fact | Classical.choice, Quot.sound, integer32.rezanova_bigint.nat.bz.div_rem, integer32.rezanova_bigint.nat.newton.div_rem, propext | BigInt32.Fine, LE.le, Ne, DivWhole32.Covered
+integer32.integers.quotient_and_remainder | BigInt32.quotient_zero | Classical.choice, Quot.sound, integer32.rezanova_bigint.nat.bz.div_rem, integer32.rezanova_bigint.nat.newton.div_rem, propext | BigInt32.Fine, Eq
+BigInt32.ops | BigInt32.step_b1 | Classical.choice, Quot.sound, integer32.rezanova_bigint.nat.bz.div_rem, integer32.rezanova_bigint.nat.newton.div_rem, propext | always
 BigInt32.val | BigInt32.stored_once | Classical.choice, Quot.sound, propext | BigInt32.Fine, Eq
 integer32.rezanova_bigint.nat.add.add | Nat32.add_spec | Classical.choice, Quot.sound, propext | LE.le
 integer32.rezanova_bigint.nat.add.sub | Nat32.sub_spec | Classical.choice, Quot.sound, propext | Digits.Clean, LE.le
+integer32.rezanova_bigint.limb.reciprocal_word | Div32.reciprocal_word_spec | Classical.choice, Quot.sound, propext | LE.le
+integer32.rezanova_bigint.limb.div_2by1 | Div32.div_2by1_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div32.IsReciprocal
+integer32.rezanova_bigint.limb.reciprocal_3by2 | Div32.reciprocal_3by2_spec | Classical.choice, Quot.sound, propext | LE.le
+integer32.rezanova_bigint.limb.div_3by2 | Div32.div_3by2_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div32.IsReciprocal3
+integer32.rezanova_bigint.nat.div.submul | Div32.submul_spec | Classical.choice, Quot.sound, propext | Eq
+integer32.rezanova_bigint.nat.div.quotient_digit | Div32.quotient_digit_spec | Classical.choice, Quot.sound, propext | Div32.Divisor, Eq, LT.lt
+integer32.rezanova_bigint.nat.div.knuth_digits | Div32.knuth_digits_spec | Classical.choice, Quot.sound, propext | Eq, LE.le, LT.lt
+integer32.rezanova_bigint.nat.div.LimbDivisor.div_rem | DivSmall32.div_rem_spec | Classical.choice, Quot.sound, propext | DivSmall32.Prepared
+integer32.rezanova_bigint.nat.div.choose_div | DivWhole32.choose_div_spec | Classical.choice, Quot.sound, propext | LE.le
+integer32.rezanova_bigint.nat.div.div_rem | DivWhole32.div_rem_spec | Classical.choice, Quot.sound, integer32.rezanova_bigint.nat.bz.div_rem, integer32.rezanova_bigint.nat.newton.div_rem, propext | Digits.Clean, Ne, LE.le, DivWhole32.Covered
+integer32.rezanova_bigint.nat.div.div_left | DivWhole32.div_left_spec | Classical.choice, Quot.sound, integer32.rezanova_bigint.nat.bz.div_rem, integer32.rezanova_bigint.nat.newton.div_rem, propext | Digits.Clean, Ne, LE.le, DivWhole32.Covered
 integer32.windows.zero | Fixed32.zero_spec | Classical.choice, Quot.sound, propext | Bigint.Size
 integer32.windows.from_abs | Load32.from_abs_spec | Classical.choice, Quot.sound, propext | Bigint.Size, BigInt32.Fine
 integer32.windows.set_mul | FixedMul32.set_mul_spec | Classical.choice, Quot.sound, propext | Eq, LE.le
@@ -199,10 +203,24 @@ integer64.integers.shr_floor | BigInt64.shr_floor_fact | Classical.choice, Quot.
 integer64.integers.negative | BigInt64.negative_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.sum | BigInt64.sum_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine, LE.le
 integer64.integers.difference | BigInt64.difference_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine, LE.le
-BigInt64.ops | BigInt64.step_b1 | Classical.choice, Quot.sound, propext | always
+integer64.integers.quotient | BigInt64.quotient_fact | Classical.choice, Quot.sound, integer64.rezanova_bigint.nat.bz.div_rem, integer64.rezanova_bigint.nat.newton.div_rem, propext | BigInt64.Fine, LE.le, Ne, DivWhole64.Covered
+integer64.integers.quotient_and_remainder | BigInt64.quotient_and_remainder_fact | Classical.choice, Quot.sound, integer64.rezanova_bigint.nat.bz.div_rem, integer64.rezanova_bigint.nat.newton.div_rem, propext | BigInt64.Fine, LE.le, Ne, DivWhole64.Covered
+integer64.integers.quotient_and_remainder | BigInt64.quotient_zero | Classical.choice, Quot.sound, integer64.rezanova_bigint.nat.bz.div_rem, integer64.rezanova_bigint.nat.newton.div_rem, propext | BigInt64.Fine, Eq
+BigInt64.ops | BigInt64.step_b1 | Classical.choice, Quot.sound, integer64.rezanova_bigint.nat.bz.div_rem, integer64.rezanova_bigint.nat.newton.div_rem, propext | always
 BigInt64.val | BigInt64.stored_once | Classical.choice, Quot.sound, propext | BigInt64.Fine, Eq
 integer64.rezanova_bigint.nat.add.add | Nat64.add_spec | Classical.choice, Quot.sound, propext | LE.le
 integer64.rezanova_bigint.nat.add.sub | Nat64.sub_spec | Classical.choice, Quot.sound, propext | Digits.Clean, LE.le
+integer64.rezanova_bigint.limb.reciprocal_word | Div64.reciprocal_word_spec | Classical.choice, Quot.sound, propext | LE.le
+integer64.rezanova_bigint.limb.div_2by1 | Div64.div_2by1_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div64.IsReciprocal
+integer64.rezanova_bigint.limb.reciprocal_3by2 | Div64.reciprocal_3by2_spec | Classical.choice, Quot.sound, propext | LE.le
+integer64.rezanova_bigint.limb.div_3by2 | Div64.div_3by2_spec | Classical.choice, Quot.sound, propext | LE.le, LT.lt, Div64.IsReciprocal3
+integer64.rezanova_bigint.nat.div.submul | Div64.submul_spec | Classical.choice, Quot.sound, propext | Eq
+integer64.rezanova_bigint.nat.div.quotient_digit | Div64.quotient_digit_spec | Classical.choice, Quot.sound, propext | Div64.Divisor, Eq, LT.lt
+integer64.rezanova_bigint.nat.div.knuth_digits | Div64.knuth_digits_spec | Classical.choice, Quot.sound, propext | Eq, LE.le, LT.lt
+integer64.rezanova_bigint.nat.div.LimbDivisor.div_rem | DivSmall64.div_rem_spec | Classical.choice, Quot.sound, propext | DivSmall64.Prepared
+integer64.rezanova_bigint.nat.div.choose_div | DivWhole64.choose_div_spec | Classical.choice, Quot.sound, propext | LE.le
+integer64.rezanova_bigint.nat.div.div_rem | DivWhole64.div_rem_spec | Classical.choice, Quot.sound, integer64.rezanova_bigint.nat.bz.div_rem, integer64.rezanova_bigint.nat.newton.div_rem, propext | Digits.Clean, Ne, LE.le, DivWhole64.Covered
+integer64.rezanova_bigint.nat.div.div_left | DivWhole64.div_left_spec | Classical.choice, Quot.sound, integer64.rezanova_bigint.nat.bz.div_rem, integer64.rezanova_bigint.nat.newton.div_rem, propext | Digits.Clean, Ne, LE.le, DivWhole64.Covered
 integer64.windows.zero | Fixed64.zero_spec | Classical.choice, Quot.sound, propext | Bigint.Size
 integer64.windows.from_abs | Load64.from_abs_spec | Classical.choice, Quot.sound, propext | Bigint.Size, BigInt64.Fine
 integer64.windows.set_mul | FixedMul64.set_mul_spec | Classical.choice, Quot.sound, propext | Eq, LE.le

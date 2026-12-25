@@ -18,7 +18,7 @@ The steps B1 to B5, with deadlines, are in `docs/architecture/numerics/numerics-
 
 ### Proved
 
-A1 to A5 and A7 are proved about bigint's own Rust code, with 64-bit and with 32-bit digits, from `BigInt` down to its digits (`BigInt64.known` and `BigInt32.known`; `proved.txt` lists each function). `Bigint.Known` holds them.
+A1 to A5, A7 and the division in A6 are proved about bigint's own Rust code, with 64-bit and with 32-bit digits, from `BigInt` down to its digits (`BigInt64.known` and `BigInt32.known`; `proved.txt` lists each function). `Bigint.Known` holds them.
 
 | | The fact | Functions |
 |---|---|---|
@@ -27,21 +27,27 @@ A1 to A5 and A7 are proved about bigint's own Rust code, with 64-bit and with 32
 | A3 | Equality and order are those of the numbers. | `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp` |
 | A4 | A shift to the left multiplies by 2^k. A shift to the right divides by 2^k and rounds down. | `numerics.rezanova_bigint.ops.BigInt.shl` `numerics.rezanova_bigint.ops.BigInt.shr_floor` |
 | A5 | The negative is exact, and so are the sum and the difference of two numbers of up to 2^30 bits. | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` |
+| A6, division | Division by a number that is not zero gives the quotient rounded toward zero, and its remainder. **Without any assumption** when the divisor has at most 3,008 bits, or the dividend at most 2,976 bits more than the divisor. Longer divisions use the recursive method, and hold if that one is exact (below). | `numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc` |
 | A7 | A `Fixed` with D digits of 32 bits is a number below 2^(32·D), for an even D up to 64. The constant is 0. The absolute value of a `BigInt` is taken over if it fits, and only then. The product of two factors of up to 16 digits, with exactly the room it needs, is exact. A shift to the right divides and rounds down. Adding or subtracting a number that is shifted by less than 32·D bits is right modulo 2^(32·D). Read as a number with a sign, a `Fixed` becomes the same `BigInt`. | `numerics.rezanova_bigint.fixed.Fixed` `numerics.rezanova_bigint.fixed.Fixed.ZERO` `numerics.rezanova_bigint.fixed.Fixed.from_abs` `numerics.rezanova_bigint.fixed.Fixed.set_mul` `numerics.rezanova_bigint.fixed.Fixed.shr` `numerics.rezanova_bigint.fixed.Fixed.add_shl` `numerics.rezanova_bigint.fixed.Fixed.sub_shl` `numerics.rezanova_bigint.fixed.Fixed.to_bigint_signed` |
 
 **What is left to trust here:**
 - **The same functions.** Our crate's proofs and these proofs read two separate translations. That both mean the same Rust functions is not a theorem; we read it off their names.
-- **A stored number is as bigint stores it:** in an `i64` when it fits, otherwise without a zero digit on top, below 2^50 bits. The proofs show that every function of A1, A4 and A5 gives such a number.
+- **A stored number is as bigint stores it:** in an `i64` when it fits, otherwise without a zero digit on top, below 2^50 bits. The proofs show that every function of A1, A4 and A5, and the division, gives such a number.
 
 ### Still assumed
 
 | | We assume | Functions | Proved in step |
 |---|---|---|---|
-| A6 | The product is exact. Division by a number that is not zero gives the quotient rounded toward zero, and its remainder. | `numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul` `numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc` | B2; large products B3 to B5 |
+| A6, products | The product is exact. | `numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul` | B3 to B5 |
+| A6, long divisions | The recursive method of division (Burnikel and Ziegler) gives the exact quotient and remainder of two digit lists. In our proofs this is `Bigint.Facts.long`; for bigint's code it is `DivWhole64.Recursive`. | `integer64.rezanova_bigint.nat.bz.div_rem` `integer32.rezanova_bigint.nat.bz.div_rem` | after B3 |
+
+**Named, but nothing is assumed about it:** `integer64.rezanova_bigint.nat.newton.div_rem` and `integer32.rezanova_bigint.nat.newton.div_rem`, bigint's third method of division. It is switched off in every build, and `choose_div` is proved never to choose it. Lean lists its name because the code around it mentions it.
 
 **Also proved,** with 64-bit and with 32-bit digits: the basic product `mul_basecase_into` and the basic squaring `square_basecase_into`. If the output has as many digits as the factors together, its number is exactly the product, or the square. And from step B2 the sum and the difference of two digit lists, `nat::add::add` and `nat::add::sub`; the difference for a ≥ b without zero digits on top, as `BigInt` calls it.
 
-**From the basic division** (step B2), with 64-bit and with 32-bit digits: `reciprocal_word` and `reciprocal_3by2` give the exact reciprocal of a divisor whose highest bit is set; `div_2by1` and `div_3by2` give the exact quotient and remainder of two digits by one and of three by two; `submul` subtracts a multiple of the divisor in place and says rightly whether it went below 0. The loop over the digits is not proved yet: bigint gives it a new form first (BIGINT11).
+**From the basic division** (step B2), with 64-bit and with 32-bit digits: the reciprocals `reciprocal_word` and `reciprocal_3by2`; two digits by one and three by two, `div_2by1` and `div_3by2`; `submul`, which subtracts a multiple of the divisor in place; one digit of the quotient, where one correction is enough, `quotient_digit`; the loop over all digits, `knuth_digits`; division by one digit, `LimbDivisor::div_rem`; the choice of the method, `choose_div`; and the whole division of digit lists, `div_rem` and `div_left`.
+
+**Proved, and not used by our crate yet:** `BigInt::checked_div_trunc_cmp`, the quotient together with the side on which the exact fraction lies.
 
 **Not used yet:** all other operations of `rezanova-bigint`. A gate adds each one here when its code first calls it, or proves it.
 
