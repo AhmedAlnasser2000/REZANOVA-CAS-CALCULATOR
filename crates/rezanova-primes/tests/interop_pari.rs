@@ -115,6 +115,17 @@ fn pari_partial() {
     assert_eq!(import("[18895744350916522613, [2]]"), None);
 }
 
+/// A composite k·2^60 + 1 above 2^64 with all of N − 1 = 2^60·3·7^2·103 listed, which PARI 2.15.4's
+/// `primecertisvalid` accepts (`data/README.md`); no witness exists for it here.
+#[test]
+fn pari_large_composite_rejected() {
+    // k = 15141: N = 73975084243·235976541019.
+    let n = &(&big(15_141) * &BigInt::ONE.shl(60)) + &BigInt::ONE;
+    assert_eq!(n, &big(73_975_084_243) * &big(235_976_541_019));
+    assert_eq!(n.to_string(), "17456384501252270063617");
+    assert_eq!(import("[17456384501252270063617, [2, 3, 7, 103]]"), None);
+}
+
 #[test]
 fn pari_bare_primes() {
     // A bare N < 2^64 is a PARI certificate by itself; the prover's Pratt tree is the answer.
@@ -288,6 +299,23 @@ fn pari_export_frozen() {
         assert_eq!((verdict, isprime), ("1", "1"), "line {}", row.0);
         imported(text);
     }
+}
+
+#[test]
+fn pari_export_cube_with_m_above_1() {
+    // Line 10's Theorem 5 certificate with m = 2: still valid, and PARI's text has no m, so it is the frozen one.
+    let mut c = special(&SPECIALS[9]);
+    let Some(Node::BlsCube { m, .. }) = c.nodes.last_mut() else {
+        panic!("{}", c.to_text())
+    };
+    *m = 2;
+    assert!(check(&c));
+    let text = EXPORTS
+        .lines()
+        .nth(9)
+        .and_then(|line| line.split('\t').nth(1))
+        .expect("line 10");
+    assert_eq!(c.to_pari().as_deref(), Some(text));
 }
 
 #[test]

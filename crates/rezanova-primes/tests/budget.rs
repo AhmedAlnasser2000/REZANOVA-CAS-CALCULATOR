@@ -309,10 +309,16 @@ fn budget_sweep() {
     }
 }
 
-/// One meter across crates: `rezanova-primes`' meter types are `rezanova-bigint`'s, so a meter of either crate serves
-/// the other. This fails to compile if they ever become two types.
+/// One meter across crates: `rezanova-primes`' `Budget`, `Counting`, `Unmetered` and `Stop` are `rezanova-bigint`'s
+/// types. This fails to compile if one of the four becomes a type of its own, or if a `rezanova-primes` budget stops
+/// serving as a `rezanova-bigint` meter.
 #[test]
 fn meter_is_bigints() {
+    let _: fn(rezanova_primes::Budget) -> rezanova_bigint::cost::Budget = |x| x;
+    let _: fn(rezanova_primes::Counting) -> rezanova_bigint::cost::Counting = |x| x;
+    let _: fn(rezanova_primes::Unmetered) -> rezanova_bigint::cost::Unmetered = |x| x;
+    let _: fn(rezanova_primes::Stop) -> rezanova_bigint::cost::Stop = |x| x;
+
     fn bigint_meter(_: &mut dyn rezanova_bigint::cost::Meter) {}
 
     bigint_meter(&mut rezanova_primes::Budget {

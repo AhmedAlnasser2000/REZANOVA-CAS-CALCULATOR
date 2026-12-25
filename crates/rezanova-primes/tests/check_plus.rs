@@ -1213,9 +1213,9 @@ fn plus_forgeries_theorem_20_on_primes() {
     ));
 }
 
-/// Far above what a refusal takes on any machine, and far below two Lucas chains at the size limit (minutes when
-/// optimized).
-const BOUND: Duration = Duration::from_secs(2);
+/// Far above what a refusal takes on any machine, loaded or not. It guards against a condition checked too late, which
+/// lets the checker start a Lucas chain at the size limit: that takes minutes, even optimized.
+const BOUND: Duration = Duration::from_secs(10);
 
 #[track_caller]
 fn refused_quickly(name: &str, certificate: Certificate) {

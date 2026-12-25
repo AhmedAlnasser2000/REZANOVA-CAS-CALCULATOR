@@ -197,8 +197,7 @@ fn bases_forgeries() {
     assert!(!check(&Certificate { nodes: vec![negative] }));
     // The same step shape on primes is accepted.
     for p in [43u128, 47, 65_537, (1 << 61) - 1, (1 << 81) - 51] {
-        let prime = matches!(is_prime_u128(p, &mut Unmetered), Primality::Probable(_));
-        assert_eq!(check(&strong_bases(p)), prime, "{p}");
+        assert!(check(&strong_bases(p)), "{p}");
     }
 }
 

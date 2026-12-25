@@ -94,10 +94,11 @@ fn split_multiplies_back() {
     let (refused, done) = rows_multiply_back(rows(SPECIAL));
     assert_eq!(refused + done, 52);
     assert!(done >= 25, "{done} of 52 finished");
-    // A tenth of the coverage rows, cut off once half the bits are factored.
-    let (refused, done) = rows_multiply_back(rows(COVERAGE).into_iter().step_by(20).collect());
-    assert_eq!(refused + done, 20);
-    assert!(done >= 8, "{done} of 20 finished");
+    // Every fifth coverage row (all of them take about a minute in a debug build), cut off once half the bits are
+    // factored.
+    let (refused, done) = rows_multiply_back(rows(COVERAGE).into_iter().step_by(5).collect());
+    assert_eq!(refused + done, 80);
+    assert!(done >= 32, "{done} of 80 finished");
 }
 
 #[test]
@@ -266,5 +267,6 @@ fn a_found_prime_does_not_divide_the_cofactor() {
     let early = split(&n, bound, &mut Unmetered).unwrap();
     check_partial(&n, &early);
     let exponent: u32 = early.factors.iter().filter(|(q, _)| *q == p).map(|(_, e)| *e).sum();
-    assert!(exponent == 2 || early.cofactor.rem_euclid_u64(674_096_399) != Some(0));
+    // p is found, with both its copies.
+    assert_eq!(exponent, 2);
 }

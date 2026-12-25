@@ -134,6 +134,17 @@ fn degenerate_inputs() {
     assert_eq!(answer(&(&(&p * &p) * &p)), Primality::Composite(Witness::Base(2)));
 }
 
+/// Above 2^128 trial division takes the primes below 2^10 only: 1021 is found, and 1031 is left to the strong test.
+#[test]
+fn trial_division_witnesses_above_2_128() {
+    // PARI's `nextprime(2^130)`.
+    let q = int("1361129467683753853853498429727072845993");
+    let factor = |f: &str| Primality::Composite(Witness::Factor(int(f)));
+    assert_eq!(answer(&(&int("3") * &power_plus(128, 51))), factor("3"));
+    assert_eq!(answer(&(&int("1021") * &q)), factor("1021"));
+    assert_eq!(answer(&(&int("1031") * &q)), Primality::Composite(Witness::Base(2)));
+}
+
 /// The first frozen 150-digit row of the kind with the given `ispseudoprime` verdict.
 fn first(kind: &str, verdict: &str) -> BigInt {
     let row = BPSW_150.lines().find(|line| {

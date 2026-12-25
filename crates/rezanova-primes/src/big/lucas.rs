@@ -209,7 +209,7 @@ mod tests {
         }
     }
 
-    fn rows(kinds: [&str; 2]) -> impl Iterator<Item = BigInt> {
+    fn rows(kinds: &[&str]) -> impl Iterator<Item = BigInt> {
         BPSW_150.lines().chain(BPSW_300.lines()).filter_map(move |line| {
             let cols: Vec<&str> = line.split('\t').collect();
             kinds
@@ -228,7 +228,7 @@ mod tests {
             numbers.push(&power + &BigInt::ONE);
             numbers.push(&(&power * &BigInt::from(3)) - &BigInt::ONE);
         }
-        numbers.extend(rows(["prime", "random"]).filter(|n| n.is_odd()).take(20));
+        numbers.extend(rows(&["prime", "random"]).filter(|n| n.is_odd()).take(20));
         for n in &numbers {
             let ctx = MontgomeryCtx::new(n).unwrap();
             // P = Q = 5, and P = 1 with Q of either sign.
@@ -292,7 +292,7 @@ mod tests {
     fn lucas_checks_separately() {
         let mut rejected = [0; 3];
         let mut count = 0;
-        for n in rows(["spsp2", "carmichael"]) {
+        for n in rows(&["spsp2", "carmichael"]) {
             let (p, q) = parameters(&n);
             let got = checks(&n, p, q);
             for (i, held) in [got.strong, got.v, got.euler].into_iter().enumerate() {
@@ -330,7 +330,7 @@ mod tests {
     #[test]
     fn primes_pass_all_three() {
         let mut primes = 0;
-        for n in rows(["prime", "prime"]) {
+        for n in rows(&["prime"]) {
             let (p, q) = parameters(&n);
             assert!(checks(&n, p, q).pass(), "{n}");
             primes += 1;

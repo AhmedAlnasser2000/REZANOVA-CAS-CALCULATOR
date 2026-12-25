@@ -31,6 +31,7 @@ Commands, run from the generator directory, with `run.sh SCRIPT ASSIGNMENTS` = `
 for D in 150 300 600 1000; do sh run.sh bpsw.gp "D=$D; OUT=\"../out/bpsw-$D.tsv\";"; done
 sh run.sh special.gp ""
 sh run.sh other.gp ""
+sh run.sh verify.gp ""
 ```
 
 `threadsizemax` is needed because a parallel `isprime` at 1,000 digits can overflow PARI's default thread stack.
@@ -39,7 +40,7 @@ Time rule: every `isprime`, `primecert` and `primecertisvalid` call on a large n
 
 | File | Rows | Seed (`setrand`) | Content |
 |---|---|---|---|
-| `bpsw-150.tsv`, `bpsw-300.tsv`, `bpsw-600.tsv`, `bpsw-1000.tsv` | 150 each | 202612250000 + digits | `n`, kind, `ispseudoprime`, `isprime`. Per file: 50 `random` (odd), 35 `prime`, 25 `semiprime` (15 balanced, 5 with a 20-digit factor, 5 p(2p−1)), 20 `carmichael` (Chernick (6k+1)(12k+1)(18k+1), factors BPSW-tested and proved), 20 `spsp2` (each passing a base-2 strong test: p(cp−c+1) for c = 2, 3, 5, Chernick numbers, and at 1,000 digits one (4^q−1)/3 or 2^q−1) |
+| `bpsw-150.tsv`, `bpsw-300.tsv`, `bpsw-600.tsv`, `bpsw-1000.tsv` | 150 each | 202612250000 + digits | `n`, kind, `ispseudoprime`, `isprime`. Per file: 50 `random` (odd), 35 `prime`, 25 `semiprime` (15 balanced, 5 with a 20-digit factor, 5 p(2p−1)), 20 `carmichael` (Chernick (6k+1)(12k+1)(18k+1), factors BPSW-tested and proved), 20 `spsp2` (each passing a base-2 strong test: p(cp−c+1) for c = 2, 3, 5, Chernick numbers, and at 600 and 1,000 digits, one Mersenne composite each (2^1993−1 in bpsw-600 row 131, 2^3319−1 in bpsw-1000 row 131)) |
 | `special.tsv` | 26 | 202612250001 | `n`, form, PARI's N−1 certificate (`primecert(n,1)`, accepted by `primecertisvalid`) or `-`: 9 k·2^n+1, 2 k·2^n+1 with large k, 9 k·2^n−1, 5 2·∏(primes)·j+1, 1 random 70-digit prime |
 | `coverage.tsv` | 200 | 202612250002 | 50 random primes each of 40, 60, 80 and 100 digits (`isprime` = 1) |
 | `kronecker.tsv` | 2,000 | 202612250003 | a, n, `kronecker(a,n)`, a and n in [−10^40, 10^40] |
@@ -51,6 +52,7 @@ Cross-checks:
 - At 1,000 digits only the first 5 `prime` rows were put to proof (each takes minutes); every other BPSW-positive row has `-`.
 - The k·2^n−1 rows with no certificate were proved by a Lucas–Lehmer–Riesel test written in `special.gp`. A certificate is `-` when PARI did not finish one within the time limit (N−1 too hard to factor).
 - Strong base-2 tests use the script's own `sprp2`: `ispseudoprime(n, k)` with k ≥ 1 uses random bases.
+- **Hand-copied values in the tests** (PARI 2.15.4): `big_prime.rs` has `nextprime(2^130)` = 1361129467683753853853498429727072845993. `interop_pari.rs` has N = 15141·2^60+1 = 17456384501252270063617 = 73975084243·235976541019 (`isprime` = 0), for which `primecertisvalid([N, [2, 3, 7, 103]])`, with all of N−1 listed, is 1.
 - **Forgeries:** `[15,[2,7]]`, `[4,[3]]` and `[341,[2,5,17]]` each give `primecertisvalid` = 1 on 2.15.4 (confirmed by the generator, with `isprime(N)` = 0), as they did on 2.19.1 in the earlier study.
 
 ### PARI exports (`pari-exports.tsv`, PRIMES2 Task 11)

@@ -472,7 +472,7 @@ fn v2_hostile_input() {
     refused(&format!("{V2}\npocklington 101 f 2^{nines} w 2"));
     refused(&format!("{V2}\nbls-cube 101 m {nines} f 2^1 w 2"));
     refused(&format!("{V2}\npocklington 101 f 2^1 w 2 b {nines} 2"));
-    canonical_or_refused(&format!("{V2}\npocklington {nines} f {nines}^4294967295 w {nines}"));
+    refused(&format!("{V2}\npocklington {nines} f {nines}^4294967295 w {nines}"));
     refused(&format!("{V2}\npocklington 101 f{} w 2", " 2^1".repeat(100_000)));
     refused(&format!("{V2}\npocklington 101 f 2^1 w{}", " 2".repeat(100_000)));
     refused(&format!("{V2}\n{}", " ".repeat(100_000)));
