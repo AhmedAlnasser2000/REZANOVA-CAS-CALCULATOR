@@ -35,6 +35,12 @@ Nothing is approved for building yet.
 - (a) quotient plus one bit "is anything left"; (b) speed at 64–2,000 bits; (c) no exact division
 - before its N4 (cost figures final there)
 
+## Equation, Graphing and Integration on the plan
+
+- **Equation** (2026-12-25, from the owner's screenshot): no objection to the interface, and `Fixed::from_abs` is fine (it does not use `Fixed`). It divides exactly in 78 places through `iexact`, "a real cost", and does not ask for a faster form, because the earlier division prototype gave only 0.98 to 1.007×. If one is ever built, a division that is not exact must still be refused.
+  - To keep in mind: that prototype saved memory blocks. Exact division from the low end was never measured.
+- **Graphing:** open. **Integration:** open.
+
 ## The owner's decisions so far (2026-12-25)
 
 - **Both parts in this gate,** the modular products first; two pull requests, like BIGINT9.

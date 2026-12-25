@@ -94,6 +94,6 @@ Clippy now asks for `x *= y` where a crate writes `x = x * y`, because `BigInt` 
 |---|---|
 | Numerics | **Fine, no objections,** also not to what is fixed for good (at `e918d9d5`). One request, done: the digit part of `top_bits` is a private function `slice_top`, which its proof tool can read. The in-place sums may need a rewrite for the proofs later; it will bring one that it has tried. |
 | Primes | **Fine, no objections,** also not to what is fixed for good. Two sentences for the documentation, to come with the next change of the crate: `random_bits(0, …)` takes no word; `random_below` takes ⌈bits(bound − 1) / 64⌉ words per attempt. |
-| Equation | |
+| Equation | **Fine** (2026-12-25, from the owner's screenshot): its branch does not touch the changed files. |
 | Graphing | |
 | Integration | Seen on the owner's screenshot, not its final answer: the changed line and the names are fine. |
