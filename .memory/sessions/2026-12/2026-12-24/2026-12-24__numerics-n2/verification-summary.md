@@ -41,7 +41,7 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
 - `node tools/run-rust-core.mjs` for the two crates: format; clippy for 64-bit digits, 32-bit digits, wasm32 and wasm32 with SIMD; the tests at both digit sizes. All pass.
 - **6,998 golden cases** with answers and costs from a separate Python program, 5,432 of them for N2: they match natively at both digit sizes and in both WebAssembly builds.
 - **53 mistakes planted in the Rust,** one at a time (`planted-in-proofs.txt`): the proofs caught all 53. With nothing planted every proof passes. The crate's code has not changed since.
-- **The check's own planted mistakes** (`--faults`, 15 now): still running when this was written; the result is in the commit log.
+- **15 mistakes planted in the check itself** (`--faults`, three of them new): all 15 are caught, in 25 minutes beside other work.
 
 ## Speed in Chrome
 
