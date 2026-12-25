@@ -59,8 +59,8 @@ Two new types: `Residue`, a number modulo the modulus of its context, always ful
 ## 4. Part B: division, agreed with the numerics session
 
 - `reciprocal_word`, `div_2by1`, `reciprocal_3by2`, `div_3by2` and `submul` stay as they are; they are being proved now.
-- `knuth` gets a new form on slices: one quotient digit in a function of its own, loops by index, no allocation inside. Adding the divisor back stays a loop until the proof shows that once is enough. The two test counters stay behind `#[cfg(test)]`.
-- **New public function:** the quotient, and whether anything is left over. Proposed: rounded toward zero, `None` for a zero divisor, charged by the existing `cost::div_rem`. **Open: the numerics session was asked** about the rounding, and which speed it needs at which lengths.
+- `knuth` gets a new form on slices: one quotient digit in a function of its own, loops by index, no allocation inside. Adding the divisor back stays a loop until the numerics session has proved in Lean that once is enough (published proofs say so). The two test counters stay behind `#[cfg(test)]`.
+- **New public function** (agreed with the numerics session, 2026-12-25): `(BigInt, bool)`, the quotient rounded toward zero, and `true` exactly when the division is not exact, also when the quotient is 0; `None` for a zero divisor; charged by the existing `cost::div_rem`.
 - The division of long numbers sets aside zero digits at the low end of the divisor first; the answer "something is left" must look at the digits of the dividend below them too.
 - **Not built:** exact division from the low end, and fewer allocations in the recursive division, which starts at 95 digits and is not in the range that numerics named.
 - The new form goes to the numerics session before the review, so that it can try its proof tool.
@@ -93,7 +93,8 @@ Lengths are in bits. "Not slower" means within 3%, the noise of the measurement,
 
 **Part B**
 - the numerics session's tool reads the new form;
-- division is not slower than today at any length from 64 to 33,000 bits; the target for the new function follows from the numerics session's answer;
+- division is not slower than today at any length from 64 to 33,000 bits;
+- the new function is not slower than `checked_div_rem_trunc` at any length, and its saved allocation shows at the short ones. Measured with a divisor of p bits and a dividend of 2p + 2, for p = 64, 128, 256, 512, 1,000 and 2,000: that is a rounded quotient in numerics. Speed is a wish of that session, not a target;
 - no counted problem of the engines needs more than 0.5% more instructions.
 
 **Both:** the core benchmark passes, the app's modules grow by at most 1 KB, all checks are green. The interface is reviewed by the Equation and Graphing sessions (the rule in `AGENTS.md`), and by primes for part A and numerics for part B. No switch point changes, so the tier sweeps are not run again.
