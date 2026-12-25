@@ -9,6 +9,12 @@
 //! variables, specialization at the origin, TypeScript's enumeration of specialization points, the square-free
 //! decomposition in x_0 (Musser and Yun, with multivariate GCDs), and integral normalization (integer coefficients
 //! without a common factor, the leading term positive).
+//!
+//! **One image proves square-freeness (9A G2a).** Musser and Yun's first GCD is a non-modular remainder sequence, which
+//! exhausts any budget on norms of degree 16 and more over the symbolic constants, although a norm is almost always
+//! square-free. A specialization of the inner variables at integers, reduced modulo a word prime, that keeps the
+//! degree in x_0 and is square-free proves the polynomial square-free in x_0 ([`SquareFreeImage`]); the GCDs then
+//! run only when no image proves it, or not at all when the caller has proved it ([`SquareFreeStep`]).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -17,8 +23,10 @@ use rezanova_bigint::BigInt;
 
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, IntegralDomain, RationalField, Ring, ring_power};
+use crate::finite::{PrimeField, is_small_prime};
 use crate::integer::{igcd, imul, ipow, iquot};
 use crate::multivariate::{Mv, MvRing, Term, mv_content, mv_gcd};
+use crate::poly::{PolyRing, gcd};
 use crate::rational::Rational;
 
 /// `a = quotient · b + remainder`, no monomial of the remainder divisible by the leading monomial of `b`.
@@ -301,6 +309,144 @@ pub fn sparse_square_free(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &M
         "sparse square-free reconstruction",
     )?;
     Ok(SparseSquareFree { scalar, components })
+}
+
+/// The primes the image search tries, one per image: the three largest primes below 2^31.
+const IMAGE_PRIMES: [u64; 3] = [2_147_483_647, 2_147_483_629, 2_147_483_587];
+
+/// A certificate that a polynomial of Q[x_0, x_1, …, x_n] is square-free in x_0 (9A G2a): the inner variables at
+/// `point`, everything modulo `prime` (every denominator a unit there). The leading coefficient in x_0 stays nonzero, so
+/// the image keeps the degree d, and the image has GCD one with its derivative over F_p. Then a repeated factor A²
+/// (deg_{x_0} A ≥ 1) is impossible: by Gauss's lemma over Z_(p)[x_1, …, x_n], A can be taken with coefficients in
+/// Z_(p), its leading coefficient divides the input's, so it survives at the point modulo p, and Ā² would divide the
+/// image. The checker ([`verify_square_free_image`]) recomputes the image and one GCD over F_p, nothing else.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SquareFreeImage {
+    /// The integer values of x_1, …, x_n.
+    pub point: Vec<BigInt>,
+    /// The prime, below 2^32.
+    pub prime: u64,
+}
+
+/// Whether the image of `p` at `point` modulo `prime` proves `p` square-free in x_0: `prime` is a prime below 2^32,
+/// every denominator is a unit modulo it, the image keeps the outer degree d ≥ 1 and has GCD one with its derivative.
+fn image_proves(
+    ctx: &mut Ctx,
+    ring: &MvRing<RationalField>,
+    p: &Mv<Rational>,
+    point: &[BigInt],
+    prime: u64,
+) -> Res<bool> {
+    let degree = ring.outer_degree(p)?;
+    if degree < 1 || point.len() + 1 != ring.arity || prime >= 1 << 32 || !is_small_prime(ctx, prime)? {
+        return Ok(false);
+    }
+    let field = PrimeField::new(ctx, prime)?;
+    let values = point.iter().map(|a| field.reduce(ctx, a)).collect::<Res<Vec<u64>>>()?;
+    ctx.allocate(degree as u64 + 1)?;
+    let mut image = vec![0u64; degree as usize + 1];
+    for t in p.terms() {
+        ctx.tick(ring.arity as u64)?;
+        let d = field.reduce(ctx, t.coefficient.denominator())?;
+        if d == 0 {
+            return Ok(false);
+        }
+        let n = field.reduce(ctx, t.coefficient.numerator())?;
+        let inverse = field.inverse(ctx, &d)?;
+        let mut v = field.mul(ctx, &n, &inverse)?;
+        for (a, &e) in values.iter().zip(&t.powers[1..]) {
+            let power = ring_power(ctx, &field, a, e)?;
+            v = field.mul(ctx, &v, &power)?;
+        }
+        let k = t.powers[0] as usize;
+        image[k] = field.add(ctx, &image[k], &v)?;
+    }
+    if image[degree as usize] == 0 {
+        return Ok(false);
+    }
+    let r = PolyRing::new(field, "x")?;
+    let f = r.make(ctx, image)?;
+    let df = r.derivative(ctx, &f)?;
+    Ok(gcd(ctx, &r, &f, &df)?.degree() == 0)
+}
+
+/// SplitMix64's finalizer: spreads the image search's points over F_p, deterministically.
+fn spread(seed: u64) -> u64 {
+    let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// One image that proves `p` square-free in x_0 (producer): one point spread over F_p for each of [`IMAGE_PRIMES`].
+/// A bad point lies on the zeros of the leading coefficient times the discriminant, so for a square-free `p` the first
+/// try fails with probability about its degree over 2^31. `None` when none proves it (`p` is then almost surely not
+/// square-free, and the exact decomposition decides).
+pub fn square_free_image(
+    ctx: &mut Ctx,
+    ring: &MvRing<RationalField>,
+    p: &Mv<Rational>,
+) -> Res<Option<SquareFreeImage>> {
+    ctx.producer("square_free_image")?;
+    for (k, &prime) in IMAGE_PRIMES.iter().enumerate() {
+        ctx.allocate(ring.arity as u64)?;
+        let point: Vec<BigInt> = (1..ring.arity)
+            .map(|i| BigInt::from(spread(((k as u64) << 32) | i as u64) % prime))
+            .collect();
+        if image_proves(ctx, ring, p, &point, prime)? {
+            return Ok(Some(SquareFreeImage { point, prime }));
+        }
+    }
+    Ok(None)
+}
+
+/// Checks a [`SquareFreeImage`] for `p`: the point's length, the prime, the degree kept and GCD one over F_p.
+pub fn verify_square_free_image(
+    ctx: &mut Ctx,
+    ring: &MvRing<RationalField>,
+    p: &Mv<Rational>,
+    w: &SquareFreeImage,
+) -> Res<()> {
+    demand(
+        image_proves(ctx, ring, p, &w.point, w.prime)?,
+        Code::VerificationFailed,
+        "square-free image",
+    )
+}
+
+/// How the square-free decomposition in x_0 is settled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SquareFreeStep {
+    /// Musser and Yun's GCDs ([`sparse_square_free`]; PORT3's tower factorizations, unchanged).
+    Exact,
+    /// One image first ([`square_free_image`]); the GCDs only when no image proves it (9A G2a).
+    Image,
+    /// The caller has proved the input square-free in x_0 (Trager's norm, whose GCD with its derivative is one):
+    /// no step (9A G2a).
+    Proved,
+}
+
+/// [`sparse_square_free`]'s decomposition, settled as `step` says. A square-free input of positive outer degree, proved
+/// by the caller or by an image, decomposes as its leading coefficient and itself made monic, with multiplicity one:
+/// exactly what Musser and Yun return for it. Everything else goes to them.
+pub fn square_free_with(
+    ctx: &mut Ctx,
+    ring: &MvRing<RationalField>,
+    input: &Mv<Rational>,
+    step: SquareFreeStep,
+) -> Res<SparseSquareFree> {
+    let proved = match step {
+        SquareFreeStep::Exact => false,
+        SquareFreeStep::Proved => true,
+        SquareFreeStep::Image => square_free_image(ctx, ring, input)?.is_some(),
+    };
+    match input.terms().first() {
+        Some(lead) if proved && ring.outer_degree(input)? >= 1 => Ok(SparseSquareFree {
+            scalar: lead.coefficient.clone(),
+            components: vec![(ring.monic(ctx, input)?, 1)],
+        }),
+        _ => sparse_square_free(ctx, ring, input),
+    }
 }
 
 /// `p · scale` with integer coefficients, no common factor and a positive leading term, and that `scale` (the

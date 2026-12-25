@@ -1,6 +1,6 @@
 # INTEGRATION-TS-REMOVAL: removing the TypeScript Integration engine
 
-Date: 2026-12-15. Owner: Claude (Opus 5.5). Status: **built on `claude/integration-ts-removal` (from `main` at `51861952`, tagged `pre-integration-ts-removal`): C0, G1, G2 and G3 committed; the pull request pending.** Results in §5.
+Date: 2026-12-15. Owner: Claude (Opus 5.5). Status: **merged as #119 (`c1c74139`, 2026-12-15), built on `claude/integration-ts-removal` from `main` at `51861952` (tagged `pre-integration-ts-removal`).** Results in §5.
 
 ## 1. Why
 

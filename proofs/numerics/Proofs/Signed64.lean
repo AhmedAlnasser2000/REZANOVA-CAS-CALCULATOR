@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Copyright (c) 2026 Ahmed Faisal Alnasser
 
-/- `BigInt`'s own sum (`add_signed` and `add_ref` in `crates/rezanova-bigint/src/ops.rs`), with 64-bit digits: two signs, and the
-digits added or subtracted (step B2 of the roadmap). -/
+/- `BigInt`'s own sum, negative and difference (`crates/rezanova-bigint/src/ops.rs`), with 64-bit digits: two signs, and the digits
+added or subtracted (step B2 of the roadmap). -/
 import Aeneas
 import Mathlib.Tactic
 import Proofs.BigInt64
@@ -133,6 +133,146 @@ theorem sum_fact {x y : Big} (hx : Fine x) (hy : Fine y) (bx : bits (val x) ≤ 
       have hc := core.num.checked_add_IScalar_bv_spec v w
       rw [show I64.checked_add v w = core.num.checked_add_IScalar v w from rfl]
       generalize core.num.checked_add_IScalar v w = o at hc ⊢
+      cases o with
+      | none => exact by_parts
+      | some r =>
+        obtain ⟨z, hz, z1, z2⟩ := from_i64_fact r
+        dsimp only
+        rw [show rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from r = ok z from hz, WP.spec_ok]
+        exact ⟨z1, by rw [z2, hc.2.2.1]; rfl⟩
+
+/-! ### The negative and the difference -/
+
+/-- **A `u64` becomes the same number.** -/
+theorem from_u64_spec (v : U64) : rezanova_bigint.repr.BigInt.Insts.CoreConvertFromU64.from v ⦃ r => Fine r ∧ val r = v.val ⦄ := by
+  have hv : v.val < 2^64 := v.hBounds
+  have hmax : (IScalar.hcast .U64 core.num.I64.MAX).val = 2^63 - 1 := by simp [core.num.I64.MAX, I64.rMax]
+  unfold rezanova_bigint.repr.BigInt.Insts.CoreConvertFromU64.from
+  simp only [lift, bind_ok]
+  split
+  · next h =>
+    have h : v.val ≤ 2^63 - 1 := by have := (UScalar.le_equiv _ _).mp h; rwa [hmax] at this
+    rw [WP.spec_ok]
+    refine ⟨trivial, ?_⟩
+    show (UScalar.hcast .I64 v).val = v.val
+    rw [UScalar.hcast_val_eq]; apply Int.bmod_eq_of_le <;> simp; omega
+  · next h =>
+    obtain ⟨⟨a, n⟩, hd, h1, h2, h3⟩ := of_spec (u64_digits_spec v)
+    dsimp only at h1 h2 h3
+    have ha : a.val.length = 2 := a.property
+    obtain ⟨s, hs, hsv, hsl⟩ := of_spec (core.slice.index.SliceIndexRangeToUsizeSlice.index.step_spec { «end» := n } a.to_slice
+      (by show n.val ≤ a.to_slice.val.length; simp; omega))
+    have hsv : s.val = a.val.take n.val := by rw [hsv]; simp [List.slice]
+    obtain ⟨w, hw, hwv⟩ := of_spec (alloc.slice.Slice.to_vec_spec CloneDigit s (fun x _ => clone_digit x))
+    have hwv : w.val = s.val := by rw [hwv]; rfl
+    rw [hd, bind_ok]
+    change Bind.bind (core.slice.index.SliceIndexRangeToUsizeSlice.index _ _) _ ⦃ _ ⦄
+    rw [show core.slice.index.SliceIndexRangeToUsizeSlice.index { «end» := n } a.to_slice = ok s from hs, Aeneas.Std.bind_tc_ok]
+    change Bind.bind (alloc.slice.Slice.to_vec CloneDigit s) _ ⦃ _ ⦄
+    rw [hw, Aeneas.Std.bind_tc_ok]
+    have hn : num w.val = v.val := by rw [hwv, hsv, h2]
+    have := from_parts_short false w hn (by
+      have : bits (v.val : ℤ) ≤ 64 := bits_le.mpr (by rw [Int.natAbs_natCast]; exact hv)
+      omega)
+    simpa [signedNat] using this
+
+/-- **`BigInt`'s negative is exact.** -/
+theorem negative_spec {x : Big} (hx : Fine x) : rezanova_bigint.ops.BigInt.neg_ref x ⦃ z => Fine z ∧ val z = -val x ⦄ := by
+  unfold rezanova_bigint.ops.BigInt.neg_ref
+  cases x with
+  | Small v =>
+    have hr := i64_range v
+    simp only [lift, bind_ok]
+    have hc := core.num.checked_sub_IScalar_bv_spec 0#i64 v
+    rw [show I64.checked_sub 0#i64 v = core.num.checked_sub_IScalar 0#i64 v from rfl]
+    generalize core.num.checked_sub_IScalar 0#i64 v = o at hc ⊢
+    have h0 : (0#i64 : I64).val = 0 := rfl
+    cases o with
+    | none =>
+      dsimp only at hc ⊢
+      -- Only −2^63 has no negative in 64 bits.
+      have hv : v.val = -2^63 := by
+        have h1 : IScalar.min .I64 = -2^63 := by simp [I64.min, I64.numBits]
+        have h2 : IScalar.max .I64 = 2^63 - 1 := by simp [I64.max, I64.numBits]
+        rw [h0, h1, h2] at hc; omega
+      step as ⟨i, hi⟩
+      have hi : i.val = 2^63 := by rw [hi]; simp [U64.size, U64.numBits]
+      apply WP.spec_mono (from_u64_spec i)
+      rintro r ⟨r1, r2⟩
+      refine ⟨r1, ?_⟩
+      rw [r2, hi]; show _ = -v.val; rw [hv]; norm_num
+    | some r =>
+      dsimp only at hc ⊢
+      obtain ⟨z, hz, z1, z2⟩ := from_i64_fact r
+      rw [show rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from r = ok z from hz, WP.spec_ok]
+      refine ⟨z1, ?_⟩
+      rw [z2, hc.2.2.1, h0]; show 0 - v.val = -v.val; ring
+  | Large neg mag =>
+    obtain ⟨h1, h2, h3, h4⟩ := hx
+    dsimp only
+    rw [show alloc.vec.CloneVec.clone _ mag = _ from clone_vec CloneDigit clone_digit mag, bind_ok]
+    apply WP.spec_mono (from_parts_spec (¬ neg) mag (n := mag.length) (by have := num_lt mag.val; rwa [width] at this) h2 h3)
+    rintro r ⟨r1, r2⟩
+    refine ⟨r1, ?_⟩
+    rw [r2]; cases neg <;> simp [val]
+
+theorem negative_fact {x : Big} (hx : Fine x) : ∃ z, integer64.integers.negative x = ok z ∧ Fine z ∧ val z = -val x := by
+  apply of_spec
+  unfold integer64.integers.negative Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg
+  exact negative_spec hx
+
+/-- **`BigInt`'s difference is exact,** up to 2^30 bits. -/
+theorem difference_fact {x y : Big} (hx : Fine x) (hy : Fine y) (bx : bits (val x) ≤ 2^30) (hb : bits (val y) ≤ 2^30) :
+    ∃ z, integer64.integers.difference x y = ok z ∧ Fine z ∧ val z = val x - val y := by
+  apply of_spec
+  obtain ⟨m, s, p1, p2, p3, p4, p5⟩ := parts_spec hx
+  obtain ⟨m', s', q1, q2, q3, q4, q5⟩ := parts_spec hy
+  have hzx : rezanova_bigint.repr.BigInt.is_zero x = ok (decide (val x = 0)) := is_zero_fact hx
+  have hzy : rezanova_bigint.repr.BigInt.is_zero y = ok (decide (val y = 0)) := is_zero_fact hy
+  have hcx : rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone x = ok x := clone_fact x
+  have by_parts : (do
+      let b ← rezanova_bigint.repr.BigInt.is_zero y
+      if b then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone x
+      else do
+        let b1 ← rezanova_bigint.repr.BigInt.is_zero x
+        if b1 then rezanova_bigint.ops.BigInt.neg_ref y
+        else do
+          let (an, m) ← rezanova_bigint.repr.BigInt.parts x
+          let (bn, m1) ← rezanova_bigint.repr.BigInt.parts y
+          let s ← rezanova_bigint.repr.Mag.slice m
+          let s1 ← rezanova_bigint.repr.Mag.slice m1
+          rezanova_bigint.ops.add_signed an s (¬ bn) s1 : Result Big) ⦃ z => Fine z ∧ val z = val x - val y ⦄ := by
+    rw [hzy, bind_ok]
+    by_cases y0 : val y = 0
+    · rw [ite_eq_left (by simp [y0]), hcx, WP.spec_ok]; exact ⟨hx, by rw [y0, sub_zero]⟩
+    rw [ite_eq_right (by simp [y0]), hzx, bind_ok]
+    by_cases x0 : val x = 0
+    · rw [ite_eq_left (by simp [x0]), x0, zero_sub]; exact negative_spec hy
+    rw [ite_eq_right (by simp [x0])]
+    rw [p1, bind_ok]
+    change Bind.bind (rezanova_bigint.repr.BigInt.parts y) _ ⦃ _ ⦄
+    rw [q1, Aeneas.Std.bind_tc_ok]
+    change Bind.bind (rezanova_bigint.repr.Mag.slice m) _ ⦃ _ ⦄
+    rw [p2, Aeneas.Std.bind_tc_ok]
+    change Bind.bind (rezanova_bigint.repr.Mag.slice m') _ ⦃ _ ⦄
+    rw [q2, Aeneas.Std.bind_tc_ok]
+    have h := add_signed_spec (decide (val x < 0)) (¬ (decide (val y < 0)) = true) s s' p4 q4 (by omega) (by omega) (by rw [p3, bits_natAbs]; exact bx) (by rw [q3, bits_natAbs]; exact hb)
+    have hflip : signedNat (decide (¬ (decide (val y < 0)) = true)) (val y).natAbs = -val y := by
+      conv_rhs => rw [← signedNat_abs (val y)]
+      unfold signedNat; by_cases hn : val y < 0 <;> simp [hn]
+    rw [p3, q3, signedNat_abs, hflip, ← sub_eq_add_neg] at h
+    exact h
+  unfold integer64.integers.difference Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub rezanova_bigint.ops.BigInt.sub_ref
+  cases x with
+  | Large neg mag => cases y <;> simpa [rezanova_bigint.repr.BigInt.small] using by_parts
+  | Small v =>
+    cases y with
+    | Large neg mag => simpa [rezanova_bigint.repr.BigInt.small] using by_parts
+    | Small w =>
+      simp only [rezanova_bigint.repr.BigInt.small, bind_ok, lift]
+      have hc := core.num.checked_sub_IScalar_bv_spec v w
+      rw [show I64.checked_sub v w = core.num.checked_sub_IScalar v w from rfl]
+      generalize core.num.checked_sub_IScalar v w = o at hc ⊢
       cases o with
       | none => exact by_parts
       | some r =>

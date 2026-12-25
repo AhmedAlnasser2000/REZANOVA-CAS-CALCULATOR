@@ -196,3 +196,76 @@ fn integral_normalization_and_primitive_parts() {
     assert_eq!((s.primitive, s.scale.clone()), (f, z(2)));
     assert_eq!(s.working, mv(c, &r, &[(z(2), &[1, 0]), (z(-1), &[0, 1])]));
 }
+
+/// 9A G2a: one image proves square-freeness in x; the certificate is checked with every producer refused, and a
+/// composite or oversized prime, a point of the wrong length, a point that drops the degree or makes the image
+/// repeated, a prime dividing a denominator, and any certificate for a polynomial with a repeated factor are refused.
+#[test]
+fn one_image_proves_square_freeness() {
+    let (c, r) = (&mut ctx(), MvRing::new(RationalField, 3));
+    let replay = &mut ctx();
+    replay.forbid_producers();
+    // (x² − yz)(x + y + 1), square-free; its leading coefficient in x is 1.
+    let a = mv(c, &r, &[(z(1), &[2, 0, 0]), (z(-1), &[0, 1, 1])]);
+    let b = mv(c, &r, &[(z(1), &[1, 0, 0]), (z(1), &[0, 1, 0]), (z(1), &[0, 0, 0])]);
+    let p = r.mul(c, &a, &b).unwrap();
+    let w = square_free_image(c, &r, &p).unwrap().unwrap();
+    assert_eq!((w.point.len(), w.prime), (2, 2_147_483_647));
+    verify_square_free_image(replay, &r, &p, &w).unwrap();
+    let refused = |c: &mut Ctx, p: &Mv<Rational>, point: &[i64], prime: u64| {
+        let w = SquareFreeImage {
+            point: point.iter().map(|&v| BigInt::from(v)).collect(),
+            prime,
+        };
+        match verify_square_free_image(c, &r, p, &w) {
+            Ok(()) => false,
+            Err(e) => e.code == Code::VerificationFailed || panic!("{e:?}"),
+        }
+    };
+    assert!(!refused(replay, &p, &[2, 3], 101));
+    assert!(refused(replay, &p, &[2, 3], 91));
+    assert!(refused(replay, &p, &[2, 3], (1 << 32) + 15));
+    assert!(refused(replay, &p, &[2], 101));
+    // At y = z = 0 the image x²·(x + 1) is not square-free; at y = −1 the factors x² + z and x share x = 0 when z = 0.
+    assert!(refused(replay, &p, &[0, 0], 101));
+    assert!(refused(replay, &p, &[-1, 0], 101));
+    // y·x² + x + 1 drops its degree at y = 0 (and at y ≡ 0 mod p).
+    let d = mv(c, &r, &[(z(1), &[2, 1, 0]), (z(1), &[1, 0, 0]), (z(1), &[0, 0, 0])]);
+    assert!(!refused(replay, &d, &[1, 0], 101));
+    assert!(refused(replay, &d, &[0, 5], 101));
+    assert!(refused(replay, &d, &[101, 5], 101));
+    // x²/101 + y: 101 divides a denominator.
+    let e = mv(c, &r, &[(q(1, 101), &[2, 0, 0]), (z(1), &[0, 1, 0])]);
+    assert!(refused(replay, &e, &[1, 0], 101));
+    assert!(!refused(replay, &e, &[1, 0], 103));
+    // (x − y)²(x + z): no image is square-free, and no certificate passes.
+    let s = mv(c, &r, &[(z(1), &[1, 0, 0]), (z(-1), &[0, 1, 0])]);
+    let t = mv(c, &r, &[(z(1), &[1, 0, 0]), (z(1), &[0, 0, 1])]);
+    let s2 = r.mul(c, &s, &s).unwrap();
+    let repeated = r.mul(c, &s2, &t).unwrap();
+    assert_eq!(square_free_image(c, &r, &repeated).unwrap(), None);
+    for (point, prime) in [([3, 7], 101), ([1, 2], 2_147_483_647), ([5, -4], 13)] {
+        assert!(refused(replay, &repeated, &point, prime));
+    }
+    // The search is a producer.
+    assert!(square_free_image(replay, &r, &p).is_err());
+}
+
+/// 9A G2a: the decomposition settled by an image, or by the caller's proof, is Musser and Yun's; an input with a
+/// repeated factor falls back to their GCDs.
+#[test]
+fn square_free_steps_give_musser_and_yuns_decomposition() {
+    let (c, r) = (&mut ctx(), MvRing::new(RationalField, 2));
+    let a = mv(c, &r, &[(z(2), &[2, 0]), (z(-1), &[0, 1]), (z(3), &[0, 0])]);
+    let b = mv(c, &r, &[(z(1), &[1, 1]), (z(1), &[0, 0])]);
+    let ab = r.mul(c, &a, &b).unwrap();
+    let exact = sparse_square_free(c, &r, &ab).unwrap();
+    assert_eq!(exact.components.len(), 1);
+    for step in [SquareFreeStep::Exact, SquareFreeStep::Image, SquareFreeStep::Proved] {
+        assert_eq!(square_free_with(c, &r, &ab, step).unwrap(), exact);
+    }
+    let abb = r.mul(c, &ab, &b).unwrap();
+    let exact = sparse_square_free(c, &r, &abb).unwrap();
+    assert_eq!(exact.components.len(), 2);
+    assert_eq!(square_free_with(c, &r, &abb, SquareFreeStep::Image).unwrap(), exact);
+}

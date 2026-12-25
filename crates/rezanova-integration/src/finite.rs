@@ -48,6 +48,11 @@ impl PrimeField {
         Ok(PrimeField { p })
     }
 
+    /// F_p for a `p` the caller has already proved prime (no trial division).
+    pub(crate) fn proven(p: u64) -> PrimeField {
+        PrimeField { p }
+    }
+
     /// The characteristic.
     pub fn prime(&self) -> u64 {
         self.p
