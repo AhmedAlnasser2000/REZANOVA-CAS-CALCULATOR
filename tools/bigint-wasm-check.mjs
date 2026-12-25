@@ -570,6 +570,14 @@ for (const [wa, wb] of FIXED_PAIRS) {
     acc = coin() ? plus : minus;
   }
 }
+// The size alone, whatever the sign, up to the last bit that fits.
+for (let words = 1; words <= 25; words++) {
+  const limit = 1n << BigInt(64 * words);
+  const values = [0n, 1n, 1n << 63n, limit - 1n, limit, limit + 1n, limit << 40n, ...Array.from({ length: 30 }, () => abs(randomInt(64 * words + 40)))];
+  for (const v of values) {
+    for (const a of [v, -v]) expect('fixed-from-abs', [words, a], r(call(55, U(words), I(a))), v < limit ? [v] : 'status 1');
+  }
+}
 expect('fixed-too-long', [], r(call(42, U(1), U(0), I(1n << 64n), I(0n))), 'status 2');
 expect('fixed-no-such-size', [], r(call(42, U(26), U(0), I(1n), I(0n))), 'status 2');
 

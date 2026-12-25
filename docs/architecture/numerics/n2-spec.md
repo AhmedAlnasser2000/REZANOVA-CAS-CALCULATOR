@@ -134,4 +134,4 @@ A product that is 0 or below the window costs the same. For n = 1 the price is t
 
 **Measured on 2026-12-25** (`speed-chrome.md` in the N2 dossier): 1.03 to 1.08 from 8,000 bits, 1.23 at 2,000, 1.30 at 1,500 and **1.40 to 1.47 at 1,000 bits: the target is met.** Below: 2.0 at 512 bits, 4.3 at 64. Part 1's pull request (#176) still missed it at 1,000 bits with 1.55 to 1.61; since then the top 30 bits of a number are read with bigint's `top_bits` (BIGINT9 part B, #175).
 
-From the first trials: a long sum in the window at 64 and 128 bits takes about half the time of the same sum of bare products, and at 512 bits about the same.
+**Long sums, first measured on 2026-12-25:** one product with balls takes 0.72 to 0.82 times the bare product and sum at 64 and 128 bits, 0.83 at 256 and 1.00 at 512; with rounded numbers 0.43 to 0.53, 0.64 and 0.91. All targets are met; the final measurement comes before part 2's pull request.

@@ -1,0 +1,42 @@
+# BIGINT11: what the two sessions ask for (2026-12-25)
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- contributors: none
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- attribution_basis: live
+
+Nothing is approved for building yet.
+
+## Primes (first part, products that stay in Montgomery form)
+- odd moduli only; values always fully reduced; `_into` with the caller's scratch; copy into an existing value; no `a * b` style
+- to/from form, mul, square, add, sub, negate, double, halve, mul_small (small signed word)
+- 0, 1, −1 tests and equality in the form
+- power in the form, exponent BigInt and u64; base-2 power with its own figure (2^(N−1))
+- P3: an inverse that returns the gcd when there is none
+- mixing moduli: debug check is enough
+- halve stays: for a short time it was optional because of Hamburg's paper, until the primes session had read it itself (`sources.md`); mul_small stays too (ECM curves, the N+1 checker)
+- sizes: P2 300–3,400 bits mostly (128 to 2^15); P3 ECM 128–700 bits
+- cost figures for every operation, from bit lengths only; MODEL_VERSION rises if one changes later
+- later: fixed width without heap, batch inversion, faster gcd at 1,000 digits
+- docs of BIGINT9 part B: random_bits(0) takes no word; random_below takes ceil(bits(bound−1)/64) words per attempt
+
+## Numerics (second part, division)
+- keep reciprocal_word, div_2by1, reciprocal_3by2, div_3by2, submul as they are (being proved)
+- new form of knuth first, on slices; one digit in a function of its own; `while j > 0 { j -= 1; … }`; counters behind cfg(test); add-back stays a loop until proved
+- (a) quotient plus one bit "is anything left"; (b) speed at 64–2,000 bits; (c) no exact division
+- before its N4 (cost figures final there)
+
+## The owner's decisions so far (2026-12-25)
+
+- **Both parts in this gate,** the modular products first; two pull requests, like BIGINT9.
+- **The plan is written after he has brought the sources** that cannot be reached from here: the write-up on Montgomery multiplication in WebAssembly (Bain Capital Crypto), IACR papers 2017/1057, 2025/2083, 2026/2340, 2022/1400, 2026/588 and 2026/1869, the Wasmati write-up (zkSecurity) and a HackMD note on number sizes in WebAssembly.
+- Fable 5.2 may review the plan, and research agents may be used.

@@ -101,20 +101,12 @@ axiom rezanova_bigint.fixed.Fixed (D : Std.Usize) : Type
 axiom rezanova_bigint.fixed.Fixed.ZERO (D : Std.Usize)
   : Result (rezanova_bigint.fixed.Fixed D)
 
-/-- [rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<D>}::from_u64]:
-    Name pattern: [rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<@D>}::from_u64]
+/-- [rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<D>}::from_abs]:
+    Name pattern: [rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<@D>}::from_abs]
     Visibility: public -/
 @[rust_fun
-  "rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<@D>}::from_u64"]
-axiom rezanova_bigint.fixed.Fixed.from_u64
-  (D : Std.Usize) : Std.U64 → Result (rezanova_bigint.fixed.Fixed D)
-
-/-- [rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<D>}::from_bigint]:
-    Name pattern: [rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<@D>}::from_bigint]
-    Visibility: public -/
-@[rust_fun
-  "rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<@D>}::from_bigint"]
-axiom rezanova_bigint.fixed.Fixed.from_bigint
+  "rezanova_bigint::fixed::{rezanova_bigint::fixed::Fixed<@D>}::from_abs"]
+axiom rezanova_bigint.fixed.Fixed.from_abs
   (D : Std.Usize) :
   rezanova_bigint.repr.BigInt → Result (Option (rezanova_bigint.fixed.Fixed
     D))
@@ -4673,25 +4665,10 @@ def window.digits
   (W : Std.Usize) (x : rezanova_bigint.repr.BigInt) :
   Result (rezanova_bigint.fixed.Fixed W)
   := do
-  let bits ← rezanova_bigint.repr.BigInt.bit_len x
-  if bits <= 64#u64
-  then
-    let (i, _) ← rezanova_bigint.arith.BigInt.top_bits x
-    let i1 ← 64#u64 - bits
-    let i2 ← i >>> i1
-    rezanova_bigint.fixed.Fixed.from_u64 W i2
-  else
-    let i ← rezanova_bigint.repr.BigInt.signum x
-    let found ←
-      if i < 0#i32
-      then
-        do
-        let bi ← Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg x
-        rezanova_bigint.fixed.Fixed.from_bigint W bi
-      else rezanova_bigint.fixed.Fixed.from_bigint W x
-    match found with
-    | none => rezanova_bigint.fixed.Fixed.ZERO W
-    | some size => ok size
+  let o ← rezanova_bigint.fixed.Fixed.from_abs W x
+  match o with
+  | none => rezanova_bigint.fixed.Fixed.ZERO W
+  | some size => ok size
 
 /-- [rezanova_numerics::window::{impl rezanova_numerics::window::Window for rezanova_numerics::window::Narrow<W, T, S>}::add]: -/
 def window.Narrow.Insts.Rezanova_numericsWindowWindow.add
