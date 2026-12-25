@@ -1190,6 +1190,14 @@ def rezanova_bigint.repr.BigInt.trailing_zeros
     let i ← rezanova_bigint.nat.trailing_zeros s
     ok (some i)
 
+/-- [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]:
+    Name pattern: [rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64]
+    Visibility: public -/
+@[rust_fun "rezanova_bigint::repr::{rezanova_bigint::repr::BigInt}::to_i64"]
+def rezanova_bigint.repr.BigInt.to_i64
+  (self : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
+  rezanova_bigint.repr.BigInt.small self
+
 /-- [rezanova_bigint::repr::{impl core::cmp::Ord for rezanova_bigint::repr::BigInt}::cmp]:
     Name pattern: [rezanova_bigint::repr::{core::cmp::Ord<rezanova_bigint::repr::BigInt>}::cmp]
     Visibility: public -/
@@ -1277,6 +1285,12 @@ def integers.is_odd (a : rezanova_bigint.repr.BigInt) : Result Bool := do
     Visibility: public -/
 def integers.signum (a : rezanova_bigint.repr.BigInt) : Result Std.I32 := do
   rezanova_bigint.repr.BigInt.signum a
+
+/-- [door::integers::to_i64]:
+    Visibility: public -/
+def integers.to_i64
+  (a : rezanova_bigint.repr.BigInt) : Result (Option Std.I64) := do
+  rezanova_bigint.repr.BigInt.to_i64 a
 
 /-- [door::integers::bit_len]:
     Visibility: public -/

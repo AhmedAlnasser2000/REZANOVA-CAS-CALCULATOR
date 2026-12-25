@@ -14,6 +14,7 @@ import Proofs.Sub64
 #proved integer64.integers.is_zero by BigInt64.is_zero_fact
 #proved integer64.integers.is_odd by BigInt64.is_odd_fact
 #proved integer64.integers.signum by BigInt64.signum_fact
+#proved integer64.integers.to_i64 by BigInt64.to_i64_fact
 #proved integer64.integers.bit_len by BigInt64.bit_len_fact
 #proved integer64.integers.trailing_zeros by BigInt64.trailing_zeros_fact
 #proved integer64.integers.equal by BigInt64.eq_fact

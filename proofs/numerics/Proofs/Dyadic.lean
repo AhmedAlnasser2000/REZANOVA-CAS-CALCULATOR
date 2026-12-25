@@ -28,6 +28,7 @@ noncomputable def ops : Ops where
   is_zero := rezanova_bigint.repr.BigInt.is_zero
   is_odd := rezanova_bigint.repr.BigInt.is_odd
   signum := rezanova_bigint.repr.BigInt.signum
+  to_i64 := rezanova_bigint.repr.BigInt.to_i64
   bit_len := rezanova_bigint.repr.BigInt.bit_len
   trailing_zeros := rezanova_bigint.repr.BigInt.trailing_zeros
   eq := rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq
