@@ -14,7 +14,7 @@
 - verified_by_agent_family: opus-5.6
 - attribution_basis: live
 
-Branch `claude/zen-keller-ydb5is`. Nothing in your engine is switched over. The question to each session: **are these the names, meanings and refusals you would want?** Some of them can never change once the pull request is merged; they are marked "fixed for good".
+Branch `claude/zen-keller-ydb5is`. Nothing in your engine is switched over, apart from ten lines that Clippy asks for (below). The question to each session: **are these the names, meanings and refusals you would want?** Some of them can never change once the pull request is merged; they are marked "fixed for good".
 
 ## In place (`src/in_place.rs`)
 
@@ -74,6 +74,19 @@ Everything reads a number as endless two's complement, as JavaScript's BigInt do
 ## Cost figures (`src/cost.rs`)
 
 New: `lcm`, `bitwise`, `add_shl`, `to_radix`, `from_radix`, `random` (one draw). All existing figures and `MODEL_VERSION` are unchanged.
+
+## Ten lines changed in your crates
+
+Clippy now asks for `x *= y` where a crate writes `x = x * y`, because `BigInt` has these operators. The results are the same.
+
+| Crate | Lines |
+|---|---|
+| `rezanova-display` | 3 in `printer/equation.rs` |
+| `rezanova-equation` | 4 in `presentation/values.rs` |
+| `rezanova-graph` | 2 in `exact/zpoly.rs` |
+| `rezanova-integration` | 1 in `alg_route_c.rs` |
+
+**A branch of yours that writes `x = x + y` with a `BigInt` will fail Clippy once it has this version.** The change is the same one.
 
 ## Answers
 
