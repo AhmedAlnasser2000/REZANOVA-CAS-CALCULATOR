@@ -113,7 +113,7 @@ test.describe('Piecewise, coloured and explained (GRAPHING-PIECEWISE2)', () => {
     // The trace follows the pointer along the stretch instead of jumping to its end.
     const along = at(-4.5, 0);
     await page.mouse.move(along.x, along.y, { steps: 4 });
-    await expect(page.locator('.graph-trace-callout')).toHaveText(/^\(-4\.\d+, 0\) · otherwise/u);
+    await expect(page.locator('.graph-trace-callout')).toHaveText(/^\(−4\.\d+, 0\) · otherwise/u);
     await page.getByRole('button', { name: 'Analyze' }).click();
     const overlay = page.getByRole('complementary', { name: 'Analyze graph' });
     await expect(overlay.locator('.graph-feature-card').filter({ hasText: 'Zero for x ≤ −2' })).toBeVisible({ timeout: 15_000 });

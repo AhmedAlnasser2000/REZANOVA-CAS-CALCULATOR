@@ -55,18 +55,19 @@ test.describe('PTX3', () => {
     await selectAt(page, Math.cos(1), Math.sin(1));
     await expect(dots(page)).not.toHaveCount(0, { timeout: 8_000 });
     await hoverAt(page, 0, 1);
-    await expect(callout(page)).toHaveText(/^(?:Highest|y-intercept) \(0, 1\) · t = /u);
+    await expect(callout(page)).toHaveText(/^y-intercept \(0, 1\.00000\) · t ≈ /u);
     await hoverAt(page, -1, 0);
-    await expect(callout(page)).toHaveText(/^(?:Leftmost|x-intercept) \(−?-?1, 0\) · t = /u);
+    await expect(callout(page)).toHaveText(/^x-intercept \(−1\.00000, 0\) · t ≈ /u);
     await page.screenshot({ path: testInfo.outputPath('ptx3-parametric.png') });
     await enterExpression(page, String.raw`r=2\cos(2\theta)`);
+    // A click on one of its named points takes that point once the rose's own points are found.
     await selectAt(page, 2, 0);
-    // The rose's own dots replace the circle's once its points are found.
-    await page.waitForTimeout(1200);
-    await expect(dots(page)).not.toHaveCount(0);
+    await expect(callout(page)).toHaveText(/^x-intercept \(.*2.*, 0\) · θ ≈ /u, { timeout: 8_000 });
+    await selectAt(page, 2 * Math.cos(0.4) * Math.cos(0.2), 2 * Math.cos(0.4) * Math.sin(0.2));
+    await expect(callout(page)).toHaveText(/ · r = .* · θ = 0\.2/u);
     await hoverAt(page, 0.3, 0.3);
     await hoverAt(page, 0, 0);
-    await expect(callout(page)).toHaveText(/^Origin \(0, 0\) · θ = 0\.785398$/u, { timeout: 8_000 });
+    await expect(callout(page)).toHaveText(/^Origin \(0\.0+, 0\.0+\) · θ ≈ 0\.785398$/u, { timeout: 8_000 });
   });
 
   test('gives implicit curves their points and intersects curves of different kinds', async ({ page }) => {
@@ -76,17 +77,17 @@ test.describe('PTX3', () => {
     await selectAt(page, 3 * Math.cos(1), 3 * Math.sin(1));
     await expect(dots(page)).not.toHaveCount(0, { timeout: 8_000 });
     await hoverAt(page, 0, 3);
-    await expect(callout(page)).toHaveText(/^(?:y-intercept|Highest) \(0, 3\)/u);
+    await expect(callout(page)).toHaveText(/^y-intercept \(0, 3\.00000\)/u);
     const meet = 3 / Math.SQRT2;
     await hoverAt(page, meet, meet);
-    await expect(callout(page)).toHaveText(/^Intersection \(2\.1213\d*, 2\.1213\d*\)/u);
+    await expect(callout(page)).toHaveText(/^Intersection \(2\.1213\d*…, 2\.1213\d*…\)/u);
   });
 
   test('reads a region: inside with ✓, its edges included or not, and its corner', async ({ page }, testInfo) => {
     await openGraph(page);
     await enterExpression(page, String.raw`x<y\le2`);
     await hoverAt(page, -1, 1);
-    await expect(callout(page)).toHaveText(/^\(−?-?1(?:\.\d+)?, 1(?:\.\d+)?\) · x < y ✓ · y ≤ 2 ✓$/u);
+    await expect(callout(page)).toHaveText(/^\(−1(?:\.\d+)?, 1(?:\.\d+)?\) · x < y ✓ · y ≤ 2 ✓$/u);
     await hoverAt(page, 3, 1);
     await expect(callout(page)).toBeHidden();
     // A click inside selects the region, so its corner shows; the corner is open because x < y excludes it.
@@ -94,7 +95,7 @@ test.describe('PTX3', () => {
     await page.mouse.click(inside.x, inside.y);
     await expect(dots(page).and(page.locator('.is-open'))).toHaveCount(1, { timeout: 8_000 });
     await hoverAt(page, 2, 2);
-    await expect(callout(page)).toHaveText('Corner (2, 2) · not included');
+    await expect(callout(page)).toHaveText('Corner (2.00000, 2.00000) · not included');
     await page.screenshot({ path: testInfo.outputPath('ptx3-region.png') });
     // Tracing the top edge says it belongs to the region.
     const edge = await realPoint(page, -3, 2);
@@ -110,10 +111,10 @@ test.describe('PTX3', () => {
     await expect(dots(page)).not.toHaveCount(0, { timeout: 8_000 });
     await hoverAt(page, -1.4, 0.96);
     await hoverAt(page, -1, 0);
-    await expect(callout(page)).toHaveText(/^Root \(-1, 0\)/u);
+    await expect(callout(page)).toHaveText(/^Root x = −1/u);
     const meet = (1 - Math.sqrt(5)) / 2;
     await hoverAt(page, meet, meet * meet - 1);
-    await expect(callout(page)).toHaveText(/^Intersection \(-0\.618034, -0\.618034\)/u);
+    await expect(callout(page)).toHaveText(/^Intersection \(−0\.618033…, −0\.618033…\)/u);
   });
 
   test('traces a complex trajectory z(t) exactly and reads z and t', async ({ page }) => {
@@ -123,8 +124,8 @@ test.describe('PTX3', () => {
     const onCircle = await realPoint(page, Math.cos(0.5), Math.sin(0.5));
     await page.mouse.click(onCircle.x, onCircle.y);
     // The default t-range goes round several times, so t is 0.5 plus a whole number of turns.
-    await expect(callout(page)).toHaveText(/^z = 0\.87\d* \+ 0\.47\d*i · t = -?\d+\.\d+$/u);
-    const t = Number(/t = (-?[\d.]+)$/u.exec(await callout(page).textContent() ?? '')![1]);
+    await expect(callout(page)).toHaveText(/^z ≈ 0\.8[78]\d* \+ 0\.4[78]\d*i · t = −?\d+(?:\.\d{1,2})?$/u);
+    const t = Number(/t = (−?[\d.]+)$/u.exec(await callout(page).textContent() ?? '')![1]!.replace('−', '-'));
     expect(Math.abs(((t - 0.5) / (2 * Math.PI)) - Math.round((t - 0.5) / (2 * Math.PI)))).toBeLessThan(1e-3);
   });
 });

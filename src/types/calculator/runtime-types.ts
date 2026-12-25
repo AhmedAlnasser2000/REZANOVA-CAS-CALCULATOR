@@ -21,6 +21,8 @@ import {
   DEFAULT_NOTEBOOK_PREFERENCES,
   type NotebookPreferences,
 } from '../../lib/notebook/preferences';
+import { DEFAULT_GRAPH_THREE_CONTROLS, type GraphThreeControlsSetting } from '../../lib/graphing/three-controls/setting';
+import { PLAIN_AXES, type AxisUnits } from '../../lib/graphing/axes/units';
 
 export * from './mode-types';
 export * from './execution-types';
@@ -137,7 +139,7 @@ export type GuideArticle = {
   title: string;
   summary: string;
   sections: { id: string; title: string; paragraphs: string[]; keywords?: string[]; messages?: string[];
-    depth?: 'Why it works' | 'Go deeper'; formula?: string; diagram?: 'axis' | 'interval' | 'slope' | 'distance' }[];
+    depth?: 'Why it works' | 'Go deeper'; formula?: string; diagram?: 'axis' | 'interval' | 'slope' | 'distance' | 'axis-balls' }[];
   examples: GuideExample[];
   relatedArticleIds: GuideArticleId[];
 };
@@ -263,6 +265,10 @@ export type Settings = {
   scientificNotationStyle: ScientificNotationStyle;
   detailedFactsEnabled: boolean;
   graphGpuRendering: 'auto' | 'off';
+  /** What the mouse, the trackpad and the keys do on 3D graphs (GRAPH-TRUTH1 T2). */
+  graph3dControls: GraphThreeControlsSetting;
+  /** Plain numbers or multiples of π on the x and the y axis of 2D graphs (GRAPH-TRUTH1 T3). */
+  graphAxes: AxisUnits;
   /** Warning and hint rules of the Equation input language the user hid (W0B-1 WIRING1 part 1b); errors never. */
   equationHiddenRules: string[];
   notebook: NotebookPreferences;
@@ -323,6 +329,8 @@ export const DEFAULT_SETTINGS: Settings = {
   scientificNotationStyle: 'times10',
   detailedFactsEnabled: false,
   graphGpuRendering: 'auto',
+  graph3dControls: DEFAULT_GRAPH_THREE_CONTROLS,
+  graphAxes: PLAIN_AXES,
   equationHiddenRules: [],
   notebook: DEFAULT_NOTEBOOK_PREFERENCES,
 };

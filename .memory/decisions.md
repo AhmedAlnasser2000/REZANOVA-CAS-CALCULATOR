@@ -5229,11 +5229,17 @@
   - **Recorded in:** `docs/architecture/numerics/n1-spec.md` §7, the roadmap's N1 row, the open questions, the current state, and `speed-chrome.md` in the N1 dossier.
 - 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-E0's rest, the look of Graphing (owner, from a mock sheet of seven choices: "go with your suggestions, and brighten the green"):
   - **The seven:** proof is quiet; an undecided place gets four corner brackets; a label shows six digits and more on a click; one slim bar; three backgrounds (Dark, Light, Midnight), a plain or glowing line, and eight colours; a medium grid; satin 3D surfaces.
-  - **The grid's strength is a setting** (owner's addition: "have it as a setting so people who wants light, medium or strong grid"): Light, Medium, Strong, opening on Medium. That it is remembered for the person and holds for every graph is Claude's default, for the owner to correct.
+  - **The grid's strength is a setting** (owner's addition: "have it as a setting so people who wants light, medium or strong grid"): Light, Medium, Strong, opening on Medium. It is remembered for the person and holds for every graph ("For the person").
   - **The brighter green** moved the other dark colours too, because no brighter green kept its distance from them. The closest pair is 17.2 on dark, against 18.3 before and 2.8 in today's app.
   - **The order:** the mock sheets first, then what is untrue or broken, then the new look ("With the mock sheets").
   - **3D is part of E0** (owner, 2026-12-24).
   - **Changes a contract:** a label shows six digits instead of the ladder's 16 by default.
+  - **Exponent typing: "Keep it as today".** `x^2-4` keeps the −4 in the power, as the shared editor does on purpose; only Graphing's hint changes. Not chosen: `+`, `−` and `=` leaving the power, everywhere or in Graphing only.
+  - **"Checking…" after "Half a second".** Not chosen: one second; today's 120 ms.
+  - **The 3D controls come with the 3D fixes, and people can change them** (owner: "i hope we also fix the controls because i didnt like them for now and also set key binding in case users want to change controls"). They move from the second group to the first (GRAPH-TRUTH1, step T2).
+  - **The compact slider row: "With the new rows".** This replaces his thinking of 2026-12-09, after the switch to Rust.
+  - **GRAPH-TRUTH1, the first group, goes ahead** in six steps (T1–T6), interface work only, one commit per step after its report, and one pull request at the end.
+  - **How a proved number close to a round one is written: "Zeros after the point".** `Maximum (−1.00000, 3.00000)`; a plain −1 is only for a value proved exactly, a long number is cut with dots, and "≈" marks what is not proved.
   - **Recorded in:** `docs/architecture/graphing/graphing-look.md` (new), the roadmap, the outcome ladder, the current state, the journal and E0's dossier (`look-report.md`).
 - 2026-12-24 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-6 | verified_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS N2, before its plan (owner, in plan mode on 2026-12-24).
   - **Rounded numbers without an error bound:** "Yes, separate type". Integration's L² step uses them. Not chosen: only balls; later than N2.
@@ -5265,3 +5271,29 @@
   - **Why it fits:** N6 brings √, exp, log, sin and cos, which strangers expect; by then Graphing and Integration have used the interface, and the work costs are final (N4). A published version can't be deleted.
   - **Before it:** a published bigint with `Fixed::from_abs`, a readme that names what is still assumed about bigint, the licence files and the oldest supported Rust version. The owner publishes it.
   - **Recorded in:** `docs/architecture/numerics/numerics-roadmap.md`, under the gates.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-TRUTH1 T2, the 3D controls (owner, after trying them on a page):
+  - **What the controls are at first: "Suggested".** Left drag turns, right drag moves, scroll zooms toward the pointer, a double-click brings a point to the middle, arrows turn, Shift with an arrow moves.
+  - **Ready sets: "Four sets".** Suggested, Trackpad, Like Blender and Like Unity, each changeable input by input.
+  - **Glide: "Off at first",** with a switch. **Walking: "Yes, behind a button"** (W, A, S, D).
+  - **The bar stays short:** Perspective, Height, Wireframe and Walk. The buttons Top, Front, Right and Iso go; the **axis balls** in the corner replace them, on computer and phone.
+  - **The arrow buttons are hidden at first** (owner: "make it off and on in demand as a setting"). On a touch screen a small button opens them.
+  - **Where to change them: "Settings, with a shortcut".** Settings, Graphing, and a "Change controls" link on the 3D graph.
+  - **The Guide explains the controls** (owner: "make sure to explain the controls in guide"): the article "Control a 3D graph".
+  - **Controls and words must be readable on light backgrounds** (owner: "make sure controls or text is visible on white themes"), done with this step and measured by a browser test.
+  - **Subagents are allowed** (owner: "you can spawn subagents to facilitate work like reviewr, implementer, researcher (if needed), and tester"). T2 used a researcher, a reviewer and a tester; the root agent built it, checked their findings and commits.
+  - **Recorded in:** `docs/architecture/graphing/graphing-look.md` §6, the current state, the journal and the step's dossier.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-TRUTH1 T3, the numbers of the axes (owner, from a page with working examples), and one rule for the whole page:
+  - **Place: on the axes.** When an axis is out of view, its numbers wait at the nearest edge.
+  - **Long numbers: the digits shared with the number before are fainter.** Very large and very small numbers use powers of ten.
+  - **Curves behind numbers: an outline** in the background's colour; numbers stand above the curves.
+  - **π is a setting for each axis** (owner: "why we dont set a setting for those who wants the axis in pi?"): plain numbers or multiples of π, for x and y apart, remembered for the person. Not chosen: guessing it from the formula. It never changes a curve.
+  - **Steps 1, 2, 5; numbers fade with the zoom.** Known cost: 5, 15 and 25 leave once while zooming in and come back.
+  - **Zooming without an end is a later step of its own, in Rust.** Until then zooming in ends where the computer's numbers end, and says so.
+  - **The key binder stays as T2 built it** ("Leave it as it is"): Alt with a right drag and similar combinations work.
+  - **The 2D/3D switch moves to the toolbar** ("B: move it to the toolbar"), because it lay over the graph and its panels.
+  - **Nothing interferes with another thing** (owner: "a general rule that no panel shall overlay with others in graphing", made precise: "it shouldnt overlapp them such that one interferes with the other as in the 2D/3D overlay"). An open menu or panel may lie over other things, but is then wholly on top. While nothing is open, no two things share a place. It is an extra objective of T3 and holds for every later step; a browser test keeps it.
+  - **The chip that names the view** ("Real · SVG reference") goes to the bottom right beside REZANOVA | Graphing (owner: "reposition the svg refrence chip at the top right to be bottom right with rezanova graphing so we reclaim that space for others"). Part of T3.
+  - **GRAPH-TRUTH1 pauses after T3** (owner: "once T3 is done please open a PR, i will stop at T3 for now and record the changes. T4 and others start later"). T1 to T3 go to `main` in one pull request; T4 to T6 get their own later. This replaces "one pull request at the end" above.
+  - **Recorded in:** `docs/architecture/graphing/graphing-look.md` §6, the Graphing roadmap §2.3, the current state, the journal and the step's dossier.

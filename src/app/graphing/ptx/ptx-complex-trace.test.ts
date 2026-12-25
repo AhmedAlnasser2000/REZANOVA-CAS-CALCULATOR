@@ -52,20 +52,20 @@ describe('PTX Complex tracing', () => {
     const dot: PtxDot = { key: 'i', plane: 'complex', feature: 'intersection', itemIds: ['circle', 'other'], x: 1, y: 2, level: 'sampled-estimate', errorBound: 1e-9 };
     const trace = ptxAcquireLocus(loci, { x: 1, y: 1.98 }, units, [dot], toScreen)!;
     expect(trace.kind === 'locus' && trace.snapped?.key).toBe('i');
-    expect(ptxComplexReadout(trace).lines[0]).toBe('Intersection · z = 1 + 2i');
+    expect(ptxComplexReadout(trace).lines[0]).toBe('Intersection · z ≈ 1 + 2i');
     const away = ptxSweepLocus(trace as Extract<PtxComplexTrace, { kind: 'locus' }>, loci, { x: 2.4, y: 1.5 }, units, [dot], toScreen);
     expect(away.kind === 'locus' && away.snapped).toBeNull();
     // Nine pixels from the dot is not arrival.
     expect(ptxSnapOnArrival({ x: 1.18, y: 2 }, [dot], toScreen, 'circle')).toBeNull();
   });
 
-  it('reads out z with honest digits, the polar form and a badge level', () => {
+  it('reads out z with honest digits and the polar form, and says in words that it is not proved', () => {
     const trace = ptxAcquireLocus(loci, { x: 3.01, y: 0 }, units, [], toScreen)!;
     const readout = ptxComplexReadout(trace);
-    expect(readout.lines[0]).toBe('z = 3');
-    expect(readout.lines[1]).toMatch(/^\|z\| = 3 · arg z = 0$/u);
+    expect(readout.lines[0]).toBe('z ≈ 3');
+    expect(readout.lines[1]).toMatch(/^\|z\| ≈ 3 · arg z ≈ 0$/u);
     expect(readout.level).toBe('numeric-validated');
-    expect(readout.detail).toContain('Verified');
+    expect(readout.sentence).toBe('Checked numerically, not proved.');
   });
 
   it('steps through root points and flags probes near a branch cut', () => {

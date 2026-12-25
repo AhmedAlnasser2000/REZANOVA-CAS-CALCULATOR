@@ -20,6 +20,8 @@ import {
   type PtxFinderOptions,
 } from '../ptx';
 
+import { graphAnalysisExactValue } from './result-document';
+
 type Evidence = (feature: GraphAnalysisFeature, itemIds: string[], level: GraphAnalysisEvidenceV1['level'],
   extra?: Partial<GraphAnalysisEvidenceV1>) => GraphAnalysisEvidenceV1;
 
@@ -60,8 +62,11 @@ export function analyzeGraphCurve(input: {
     if (requested.has('x-intercept') || requested.has('y-intercept')) {
       for (const crossing of ptxCurveAxisCrossings(curve, window, finder)) {
         const feature = crossing.axis === 'x' ? 'x-intercept' : 'y-intercept';
+        const located = where(crossing);
+        // On its own axis the other coordinate is 0 by definition.
+        const zero: GraphFeatureValueV1 = { kind: 'exact', value: graphAnalysisExactValue(0) };
         if (requested.has(feature)) findings.push(evidence(feature, itemIds, crossing.level, {
-          ...where(crossing), basis: { source: 'numeric-validator', validator: `the curve meets the ${crossing.axis}-axis: bracketed root along the curve` },
+          ...located, coordinates: crossing.axis === 'x' ? { x: located.coordinates.x, y: zero } : { x: zero, y: located.coordinates.y }, basis: { source: 'numeric-validator', validator: `the curve meets the ${crossing.axis}-axis: bracketed root along the curve` },
         }));
       }
     }

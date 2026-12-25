@@ -5,6 +5,7 @@ import { ArrowLeftRight, ArrowRightToLine, Check, Infinity as InfinityIcon, Repe
 import { useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { GraphSliderPlayV1 } from '../../lib/graphing';
 import { useLightDismiss } from '../../components/useLightDismiss';
+import { useMenuBeside } from './useMenuBeside';
 import { SLIDER_PLAY_MODES, SLIDER_PLAY_SPEEDS, sliderSpeedLabel, type SliderPlayMode } from './motion/slider-play';
 
 const MODES: Record<SliderPlayMode, { label: string; hint: string; icon: LucideIcon }> = {
@@ -25,6 +26,7 @@ export function GraphSliderPlayOptions({ onChange, play, symbol }: {
   const menuRef = useRef<HTMLDivElement>(null);
   const triggers = useMemo(() => [buttonRef], []);
   useLightDismiss({ open, onClose: () => setOpen(false), layerRef: menuRef, triggerRefs: triggers });
+  useMenuBeside({ open, onClose: () => setOpen(false), menuRef, buttonRef, align: 'end' });
   const Mode = MODES[play.mode].icon;
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {

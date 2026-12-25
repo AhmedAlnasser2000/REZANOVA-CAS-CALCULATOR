@@ -178,6 +178,25 @@ describe('SettingsPage', () => {
     expect(await screen.findByTestId('graphics-diagnostics')).toBeInTheDocument();
   });
 
+  it('patches the numbers of each graph axis from the Graphing category', () => {
+    const onPatch = vi.fn();
+    render(
+      <SettingsPage
+        settings={{ ...DEFAULT_SETTINGS, graphAxes: { x: 'pi', y: 'plain' } } satisfies Settings}
+        onPatch={onPatch}
+        onClearHistory={vi.fn()}
+        onResetCalculatorMemory={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('settings-category-graphing'));
+    const axis = (name: string) => within(screen.getByRole('group', { name: `Numbers on the ${name} axis` }));
+    expect(axis('x').getByRole('button', { name: 'Multiples of π' })).toHaveAttribute('aria-pressed', 'true');
+    expect(axis('y').getByRole('button', { name: 'Plain numbers' })).toHaveAttribute('aria-pressed', 'true');
+    // Each axis changes by itself.
+    fireEvent.click(axis('y').getByRole('button', { name: 'Multiples of π' })); expect(onPatch).toHaveBeenLastCalledWith({ graphAxes: { x: 'pi', y: 'pi' } });
+    fireEvent.click(axis('x').getByRole('button', { name: 'Plain numbers' })); expect(onPatch).toHaveBeenLastCalledWith({ graphAxes: { x: 'plain', y: 'plain' } });
+  });
+
   it('hides and shows Equation warning and hint rules from the Equation category', () => {
     const onPatch = vi.fn();
     const { rerender } = render(
