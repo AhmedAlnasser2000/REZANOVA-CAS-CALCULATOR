@@ -129,6 +129,10 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
     - The approximate L² producer (Nguyen–Stehlé 2009) and interval checks of the Gram–Schmidt norms wait for the shared numerics crate's gate N2 (balls and rounded numbers), which has no date. The numerics session advises the exact path until N2 merges.
     - The certificate (R, U) is the same either way, so the later switch needs no double work.
 
+2026-12-25 (G2c's plan):
+25. **efactor serves fields with algebraic levels over the symbolic constants; Q(c) itself keeps its existing route** (owner: "Keep it there"). That route took 0.5–1 ms on every case measured; the slowness is only with algebraic levels (xⁿ − c over Q(c)(c^{1/n}) unfinished at n = 11).
+26. **G2c recombines by subsets up to 8 local factors and by linear algebra above** (owner: "Linear algebra above 8"). The linear algebra works on D·f·g′/g, whose θ-coordinates are polynomials in c of degree at most d_max by P1 and the repaired P3. It is a producer behind the same certificate (the exact product and a good point); Trager's norms stay the last fallback.
+
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
 - **The structure theorem with algebraic levels.** Bronstein's book, Theorem 9.3.1 (Risch 1979) and Corollary 9.3.1
@@ -656,6 +660,114 @@ About 1,560 production code lines and 620 test lines, in crates/rezanova-integra
   - The proof wire format comes with G2c, when these certificates enter proofs.
   - L² and interval checks wait for the numerics crate's N2.
   - The dispatch threshold stays Belabas's 3n < d.
+
+## 13. G2c's plan (2026-12-25)
+
+Sources: `.task_tmp/integration-9a/g2c/rust-study.md` (with a scratch prototype, no certificate) and `g2c/literature-notes.md`.
+- **Read in full:**
+  - Monagan–Tuncer, CASC 2016, CASC 2018 and JSC 2020;
+  - Chen–Monagan, CASC 2020 and ISSAC 2023;
+  - Monagan–Paluck, ISSAC 2022;
+  - Lecerf 2006 (revised version);
+  - Javadi–Monagan 2009 (earlier, G2).
+- **Read in part:** Lecerf 2010 and 2007.
+- **Not fetched** (bot checks or paywalls, not circumvented): Wang 1978; T. Chen's 2024 thesis; Abbott's 1989 thesis; Weinberger–Rothschild 1976.
+
+**Today** (optimized; Trager's norms over Q(c), the norm factored by the multivariate route over Q):
+- xⁿ − c over Q(c)(c^{1/n}): 22.8 ms at n = 4, 0.67 s at n = 6, 20.7 s at n = 9; not finished in 60 s at n = 11 and 12. Factoring the degree-n² norm takes 19.9 s of the 21.8 s at n = 9.
+- xⁿ − (c + 1): 40.8 s at n = 10, its replay past 60 s.
+- x² − c₁c₂c₃: 15.8 s.
+- Over Q(c) itself, with no algebraic level: 0.5–1 ms on every case measured.
+
+**The prototype** (efactor, one constant, accepted only when the exact product over K matches):
+- xⁿ − c: 7.6 ms at n = 4, 83 ms at n = 9, 193 ms at n = 11, 1.77 s at n = 16;
+- the irreducible family settled at one good point in 1–84 ms;
+- F6, F7, F12: 2–13 ms.
+
+**What it found:**
+- The defect multiplier is required: without it F6 never reconstructs.
+- Unlucky points are common: c₀ = 2 for x⁸ − c, because √2 lies in Q(2^{1/8}).
+- F12's collapsing point is refused for 0.1 ms.
+
+**The method** (Javadi–Monagan 2009, Algorithm 3, with the outside reviews' points):
+1. **Normal form.** f square-free by Yun's decomposition over K (built in G2a, wired here), content removed; the tower's integral presentation and its conversion denominators.
+2. **Good points.** Several integer points, varied rather than along one line, because Hilbert's thin sets are infinite (x² − (c₁² + c₂²) at Pythagorean points). A point is good when:
+   - the leading coefficients and conversion denominators survive;
+   - the specialized tower is a field (χ(c₀, T) irreducible over Q, which also gives separability);
+   - f(c₀) is square-free.
+
+   G2b factors each image; the point with the fewest factors is kept.
+3. **Lifting back** in the constants, one at a time (k ≤ 3; sparse Hensel lifting pays only with many variables), by the crate's Hensel lifting over L[[c − c₀]] (`series.rs`), with the tower's roots lifted by Newton.
+4. **Denominators.** A proved bound, checked by me: with D the square part of disc(χ) (computed by square-free decomposition, no factoring) and ℓ the leading coefficient, D·ℓ·gᵢ is integral for every monic factor gᵢ. That is the integral-closure index bound at each height-one prime of Q[c], with Gauss's content lemma in each discrete valuation ring of the integral closure; it is sharp (α² = c¹³ gives D = c⁶). Rational function reconstruction with one common denominator is the producer; D·ℓ caps the precision.
+5. **Precision and recombination.** Abbott's degree heuristic, doubled on failure up to the cap; recombination by subsets with exact division; a watchdog with Trager's norms as the fallback. Lecerf's linear recombination needs a precision bound no paper proves for this ring, so it is not used.
+6. **Certificates** (decision 19), cheapest first:
+   - the exact product;
+   - irreducibility from one good point, by:
+     - (a) the factor count: f(c₀) has exactly as many factors over L as were lifted;
+     - (b) degree patterns across good points and degree-one places of K, with the Jacobian condition at a place;
+     - (c) one good point per factor with an irreducible image;
+     - (d) Trager's norm.
+
+   The good-point theorem, checked by me: if χ(c₀, T) is irreducible over Q and ℓ(c₀) and the conversion denominators are nonzero, the specialization extends to A[1/(D·ℓ)]. Every factorization over K then maps to one over L with the same degrees.
+7. **Wire format** for G2b's and G2c's certificates. The Trager factorization's frozen wire inside PORT4 G15's proofs stays exactly as it is (six items when the new field is absent).
+8. **Wiring** (decision 25). A per-square-free-part hook in `alg_factor`'s route for fields with algebraic levels over the symbolic constants, and a new route variant; Q(c) itself keeps its route. Fields over Q and Q(x), and the frozen data, are unchanged.
+
+About 1,300–1,450 production lines.
+
+**Next** (owner, 2026-12-25): the owner brings the five sources not fetched; they are read in full; then the outside review's handoff for G2c's plan is written (refined by those papers), and the plan is decided before building.
+
+**Open, to measure in G2c:** presenting the tower over Q(c) once (1.7 ms for one constant, 2.9 s for three) against specializing level by level and presenting at the point over Q.
+
+**Exit evidence:**
+- xⁿ − c to n = 16 and the irreducible family xⁿ − (c + 1);
+- two and three constants;
+- F6–F12 and the study's X1–X9 (denominators c and c⁶, a denominator from ℓ, an unlucky point, Pythagorean bad points, collapsing towers, recombination);
+- a V₄ case (x⁴ − 2(2c + 1)x² + 1, to be checked);
+- every certificate replayed with producers refused, and tamper tests;
+- the frozen data unchanged, both digit sizes, the static checks, and planted faults on the final code.
+
+Reported before its commit.
+
+### G2c's plan, amended after the outside review (2026-12-25)
+
+Each point was checked: the review's counterexample and nine fixtures factor exactly as stated (sympy, `python3 -I`); its proofs were checked against P1–P3. The owner brought five of the six missing sources (Wang 1978; Weinberger–Rothschild 1976; Encarnación 1997; T. Chen's 2024 thesis; Lecerf 2006 as published), all read in full. They confirm P1 (Weinberger–Rothschild's Lemma 7.1, whose route is coarser) and contradict nothing. Abbott's 1989 thesis is not available online. Its degree bound is described in print as poor, and its proof as incomplete; a repaired P3 replaces it.
+
+**Adopted:**
+- **P3 repaired.**
+  - The coefficient of x^{q−r} of a monic factor has degree ≤ r·B₁′ ≤ q·max(B₁′, 0). The bound with q·B₁′ fails when B₁′ < 0: on α² = c, the factor c⁶x² − c⁴x − c²(c + 1) has degree 6 where it said 3.
+  - ‖βᵢ‖ is bounded through N(ℓ) ∈ Q[c], never as ‖aᵢ‖ − ‖ℓ‖.
+  - The θ^j coordinate's Cramer term is (n(n − 1)/2 − j)·A, with A ≥ 0 automatically.
+  - Bounds per constant and by total degree are both sound for k ≥ 2.
+
+  With P1, this proves the lifting cap.
+- **The producer multiplies the lifted monic factors by D·ℓ and truncates** at the P3 cap: precision d_max + 1 instead of 2·d_max + 1 for reconstruction. Rational function reconstruction stays only as an early heuristic; its common denominator divides D·N(ℓ), not D·ℓ.
+- **Points:**
+  - The possible factor degrees are first intersected over a few places of K (under a millisecond). If only {m} remains, f is irreducible with no lifting.
+  - A point whose image factor has a degree outside the set is unlucky and is discarded before lifting.
+  - Several points, never along one line.
+- **Places of K for degree patterns:**
+  - p divides no integer denominator of χ or f;
+  - the local Jacobian condition gcd(M_j, ∂χ̄/∂T) = 1;
+  - gcd(M_j, ℓ̄) = 1;
+  - χ already certified irreducible;
+  - for a non-square-free N_j = res_T(M_j, f̄) = Π P_t^{m_t}, the degrees over F_{p^{d_j}} are k_t/gcd(d_j, k_t), with m_t·gcd(d_j, k_t)/d_j copies each.
+- **P2's guards:** f(c₀) square-free (or image factors counted with their multiplicity), every lifted factor of positive degree. With f taken into θ-coordinates in A[x] first, P2 needs only χ(c₀, T) irreducible and ℓ(c₀) ≠ 0. That also proves χ irreducible over Q(c), by Gauss's lemma.
+- **One primitive element over Q(c),** presented once per tower and kept. P1 needs the joint discriminant: on α₁² = c₁c₂, α₂² = c₂c₃, the factor of x² − c₁c₃ has the denominator c₂, which only disc χ = 4096·c₁²c₂⁶c₃²(c₁ − c₃)² shows. Specializing level by level serves only as a quick filter for points.
+- **Fixtures added**, all checked:
+  - P3's counterexample;
+  - a defect together with an algebraic ℓ;
+  - the V₄ case x⁴ − 2(2c + 1)x² + 1 over Q(c)(√(c + 2)), irreducible, unlucky at c₀ = 1, 3, 4 and certified at 5; over Q(c)(√c) it splits;
+  - x⁴ − 2(c + 3)x² + (c − 1)² over Q(c)(√c), irreducible, unlucky at 2, 3, 7, certified at 5;
+  - a collapsing two-level tower;
+  - the Pythagorean thin set;
+  - a two-constant defect c₁ + c₂;
+  - the three-constant cross-level denominator;
+  - the Jacobian trap at p = 2 for α² = 4c + 1;
+  - the non-square-free norm.
+
+**Decided (decision 26):** recombination by linear algebra on D·f·g′/g, whose θ-coordinates are polynomials in c of degree ≤ d_max by P1 and P3. It is polynomial instead of exponential, a producer behind the same certificate, with subsets kept for r ≤ 8.
+
+**Not adopted:** normal integral bases (overkill for G2c; for G11 if it builds them); Voloch 2024 and Weimann's work (leads only).
 
 ## Attribution
 

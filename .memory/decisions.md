@@ -5107,3 +5107,11 @@
     - xⁿ − 2 at n = 12: 0.10 s against Trager's 33 s;
     - S₅ over a degree-8 tower: 0.15 s against 57 s.
   - **Decision 24, amended** (owner: "yes"): the producer is the exact integral LLL without TR 249's deferred size-reduction. With U exact, the deferral took S₇ from 1.2 s to over 300 s.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] INTEGRATION 9A G2c planned (spec §13 and its amendment after the outside review); decisions 25 and 26.
+  - **Decision 25** (owner: "Keep it there"): efactor serves fields with algebraic levels over the symbolic constants; Q(c) itself keeps its existing route (0.5–1 ms measured).
+  - **Decision 26** (owner: "Linear algebra above 8"): recombination by subsets up to 8 local factors, by linear algebra on D·f·g′/g above; Trager's norms last.
+  - **The plan:** good points (χ(c₀, T) irreducible over Q), G2b on each image, Hensel lifting back one constant at a time, the lifted factors times D·ℓ truncated at the proven cap (P1 and the repaired P3), certificates by factor count, degree patterns at places of K, one good point per factor, or Trager's norm.
+  - **Today xⁿ − c is unfinished at n = 11;** a prototype does n = 16 in 1.8 s.
+  - **The review's bug in P3 was repaired** (max(B₁′, 0)); one primitive element over Q(c) is required, since per-level discriminants miss joint denominators.
+  - **Papers:** five brought by the owner and read in full; Abbott's 1989 thesis is not available online and is replaced by the repaired P3.
