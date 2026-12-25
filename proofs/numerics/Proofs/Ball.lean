@@ -71,7 +71,7 @@ theorem around_spec {p : U64} (hp : Precise p.val) {m : ℤ} {q : ℚ} {x : roun
   obtain ⟨g1, g2, g3, g4⟩ := hr
   change Good H mid at g1; change IsRnd .near p.val q (value H mid) at g2
   change ex = true → value H mid = q at g3; change ex = false → value H mid ≠ q at g4
-  obtain ⟨hf, hb, hroom, hs⟩ := h
+  obtain ⟨hf, hb, ⟨_, hroom⟩, hs⟩ := h
   have p1 := hp; unfold Precise at p1
   step with (top_exact H hf hb (fun h0 => by have := hroom h0; unfold Roomy at this; omega)) as ⟨t, ht⟩
   -- Something was lost only if the number is not 0; then its top is the exact one's top.

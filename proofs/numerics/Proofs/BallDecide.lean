@@ -66,7 +66,7 @@ theorem short_precise : Precise ball.SHORT.val := by rw [short_val]; decide
 /-- The room of an unrounded number is more than `size` needs. -/
 theorem room_wide {m : ℤ} {p : ℕ} {q : ℚ} {x : round.Exact} (h : ReadyIn H m p q x) (hm : 0 ≤ m) :
     H.val x.mant ≠ 0 → -2^62 - 2^31 < x.exp.val ∧ x.exp.val + bits (H.val x.mant) + 1 < 2^62 + 2^31 := fun h0 => by
-  have := h.2.2.1 h0; unfold Roomy at this; omega
+  have := h.2.2.1.2 h0; unfold Roomy at this; omega
 
 /-- `exceeds` for a number that stands for q at 30 bits. -/
 theorem exceeds_ready {m : ℤ} {q : ℚ} {x : round.Exact} (h : ReadyIn H m 30 q x) (hm : 0 ≤ m) {r : radius.Radius} (hr : Radii.Fine r) :
@@ -81,10 +81,18 @@ theorem exceeds_mid {b : ball.Ball} (hb : Fine H b) : ball.exceeds b.mid.mant b.
 
 /-- `size` for a number that stands for q at 30 bits. -/
 theorem size_ready {m : ℤ} {q : ℚ} {x : round.Exact} (h : ReadyIn H m 30 q x) (hm : 0 ≤ m) (w : round.Way) :
-    radius.size x.mant x.exp w ⦃ r => Radii.Fine r.1 ∧ IsRnd (way w) 30 |q| (Radii.val r.1) ⦄ := by
+    radius.size x.mant x.exp w ⦃ r => Radii.Stored r.1 ∧ IsRnd (way w) 30 |q| (Radii.val r.1) ∧
+      Radii.Between (-2^62 + 2^28) (2^62 - 2^28) r.1 ⦄ := by
   apply WP.spec_mono (Radii.size_spec H h.1 h.2.1 (room_wide H h hm) w)
   rintro r ⟨r1, r2, _⟩
-  exact ⟨r1, h.2.2.2.abs.rnd r2⟩
+  have hb : Radii.Between (-2^62 + 2^28) (2^62 - 2^28) r.1 := Radii.between_of_top r1 r2 (fun h0 => by
+    have m0 : H.val x.mant ≠ 0 := by intro h'; rw [h'] at h0; simp at h0
+    have ht : top |(H.val x.mant : ℚ) * 2^x.exp.val| = x.exp.val + bits (H.val x.mant) := by
+      unfold top; rw [abs_abs]; exact top_int m0 x.exp.val
+    have := h.2.2.1.2 m0; unfold Roomy at this
+    have := bits_pos m0
+    rw [ht]; omega)
+  exact ⟨⟨r1, fun h0 => by have := hb h0; omega⟩, h.2.2.2.abs.rnd r2, hb⟩
 
 /-! ### The sign -/
 

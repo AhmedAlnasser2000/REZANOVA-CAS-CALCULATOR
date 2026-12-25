@@ -23,10 +23,10 @@ variable (H : Facts ops)
 /-- An unrounded number of n bits with exponent e, with room for its error bound and for m steps down. -/
 def Roomy (m e : ℤ) (n : ℕ) : Prop := -2^62 + 2^29 + m < e ∧ e + n + 1 < 2^62 - 2^29
 
-/-- `x` is stored well, in range, and stands for the number q at p bits. -/
+/-- `x` is stored well, in range, and stands for the number q at p bits. The exponent of 0 has room for m steps down too. -/
 def ReadyIn (m : ℤ) (p : ℕ) (q : ℚ) (x : round.Exact) : Prop :=
   H.fine x.mant ∧ bits (H.val x.mant) ≤ 2^30 - 1 ∧
-    (H.val x.mant ≠ 0 → Roomy m x.exp.val (bits (H.val x.mant))) ∧
+    ((-2^62 - 3 + m < x.exp.val ∧ x.exp.val < 2^62) ∧ (H.val x.mant ≠ 0 → Roomy m x.exp.val (bits (H.val x.mant)))) ∧
     StandsFor p ((H.val x.mant : ℚ) * 2^x.exp.val) q
 
 /-- What the program's sums, products and quotients are: ready, with room for two steps down. -/
@@ -37,7 +37,7 @@ theorem ready_round {p : U64} (hp : 2 ≤ p.val ∧ p.val ≤ 2^27) {m : ℤ} {q
     (hm : 0 ≤ m := by norm_num) :
     round.round x.mant x.exp p w ⦃ r => IsRound H (way w) p.val q r ⦄ := by
   obtain ⟨hf, hb, hr, hs⟩ := h
-  apply WP.spec_mono (round_spec H hf hb hp (fun h0 => by have := hr h0; unfold Roomy at this; omega) w)
+  apply WP.spec_mono (round_spec H hf hb hp (fun h0 => by have := hr.2 h0; unfold Roomy at this; omega) w)
   rintro r ⟨h1, h2, h3, h4⟩
   exact ⟨h1, hs.rnd h2, fun h => hs.exact h2 (h3 h), fun h => hs.inexact h2 (h4 h)⟩
 
@@ -71,7 +71,8 @@ theorem exact_spec {a : dyadic.Dyadic} (ha : Good H a) (minus : Bool) (hr : H.va
       Ready H p (sgn minus * value H a) { mant := y, exp := a.exp } ∧ H.val y = sgn minus * H.val a.mant ∧ a.exp = a.exp := by
     intro y hf hv
     have hby : bits (H.val y) = bits (H.val a.mant) := by rw [hv, bits_sgn]
-    refine ⟨⟨hf, by show bits (H.val y) ≤ _; omega, fun h0 => ?_, Or.inl ?_⟩, hv, rfl⟩
+    have he := ha.exp_lt
+    refine ⟨⟨hf, by show bits (H.val y) ≤ _; omega, ⟨(by omega : -2^62 - 3 + 2 < a.exp.val ∧ a.exp.val < 2^62), fun h0 => ?_⟩, Or.inl ?_⟩, hv, rfl⟩
     · have h0 : H.val a.mant ≠ 0 := fun h => h0 (by show H.val y = 0; rw [hv, h, mul_zero])
       have := hr h0; unfold Inside at this
       have := ha.exp_lt
@@ -149,7 +150,7 @@ theorem with_tail_spec {x : dyadic.Dyadic} (hx : Good H x) (h0 : H.val x.mant �
     refine bits_add_le (n := bits (H.val x.mant) + s.val + 1) ?_ ?_
     · rw [mul_comm, show (2:ℤ) = 2^1 by norm_num, bits_shift hM0]; omega
     · split <;> simp [bits_one, bits_neg]
-  refine ⟨hfm, (by omega : bits (H.val m) ≤ 2^30 - 1), fun _ => (show Roomy 2 e.val (bits (H.val m)) by unfold Roomy; omega), ?_⟩
+  refine ⟨hfm, (by omega : bits (H.val m) ≤ 2^30 - 1), ⟨(by omega : -2^62 - 3 + 2 < e.val ∧ e.val < 2^62), fun _ => (show Roomy 2 e.val (bits (H.val m)) by unfold Roomy; omega)⟩, ?_⟩
   -- What it stands for.
   have hlow : (2:ℤ)^(p.val + 1) ≤ M ∨ M ≤ -2^(p.val + 1) := by
     have h1 := two_pow_le hM0
@@ -187,7 +188,7 @@ theorem aligned_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (a0 :
       e.val = min a.exp.val b.exp.val → (H.val m : ℚ) * 2^e.val = value H a + sgn minus * value H b →
       Ready H p (value H a + sgn minus * value H b) { mant := m, exp := e } := by
     intro m e hf hbm he hv
-    exact ⟨hf, (by omega : bits (H.val m) ≤ 2^30 - 1), fun _ => (show Roomy 2 e.val (bits (H.val m)) by unfold Roomy; omega), Or.inl hv⟩
+    exact ⟨hf, (by omega : bits (H.val m) ≤ 2^30 - 1), ⟨(by omega : -2^62 - 3 + 2 < e.val ∧ e.val < 2^62), fun _ => (show Roomy 2 e.val (bits (H.val m)) by unfold Roomy; omega)⟩, Or.inl hv⟩
   simp only [bind_ok]
   split
   · next he =>
@@ -346,7 +347,7 @@ theorem zero_ready : (do
   obtain ⟨z, hz, hf, hv⟩ := zero_big H
   rw [hz, bind_ok, WP.spec_ok]
   intro p
-  exact ⟨hf, by show bits (H.val z) ≤ _; rw [hv, bits_zero]; norm_num, fun h => absurd hv h, Or.inl (by show (H.val z : ℚ) * _ = 0; rw [hv]; simp)⟩
+  exact ⟨hf, by show bits (H.val z) ≤ _; rw [hv, bits_zero]; norm_num, ⟨(by decide : -2^62 - 3 + 2 < (0#i64 : I64).val ∧ (0#i64 : I64).val < 2^62), fun h => absurd hv h⟩, Or.inl (by show (H.val z : ℚ) * _ = 0; rw [hv]; simp)⟩
 
 /-- **`product`:** a · b, exactly. -/
 theorem product_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (hs : bits (H.val a.mant) + bits (H.val b.mant) ≤ 2^28)
@@ -372,7 +373,7 @@ theorem product_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (hs 
       step with (mul_big_spec H ha.fine hb.fine (by omega)) as ⟨m, hf, hv⟩
       step as ⟨e, he⟩
       have hbm : bits (H.val m) ≤ bits (H.val a.mant) + bits (H.val b.mant) := by rw [hv]; exact bits_mul_le _ _
-      refine ⟨hf, (by omega : bits (H.val m) ≤ 2^30 - 1), fun _ => (show Roomy 2 e.val (bits (H.val m)) by unfold Roomy; omega), Or.inl ?_⟩
+      refine ⟨hf, (by omega : bits (H.val m) ≤ 2^30 - 1), ⟨(by omega : -2^62 - 3 + 2 < e.val ∧ e.val < 2^62), fun _ => (show Roomy 2 e.val (bits (H.val m)) by unfold Roomy; omega)⟩, Or.inl ?_⟩
       show (H.val m : ℚ) * 2^e.val = ((H.val a.mant : ℚ) * 2^a.exp.val) * ((H.val b.mant : ℚ) * 2^b.exp.val)
       rw [hv, he, zpow_add₀ (by norm_num : (2:ℚ) ≠ 0)]; push_cast; ring
 
@@ -497,7 +498,7 @@ theorem quotient_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (b0
     · next h' =>
       have t0 : H.val t = 0 := by rw [hy] at h'; simpa using h'
       rw [WP.spec_ok]
-      refine ⟨hfq, (by omega : bits (H.val q) ≤ 2^30 - 1), fun _ => (show Roomy 2 e.val (bits (H.val q)) by unfold Roomy; omega), Or.inl ?_⟩
+      refine ⟨hfq, (by omega : bits (H.val q) ≤ 2^30 - 1), ⟨(by omega : -2^62 - 3 + 2 < e.val ∧ e.val < 2^62), fun _ => (show Roomy 2 e.val (bits (H.val q)) by unfold Roomy; omega)⟩, Or.inl ?_⟩
       show (H.val q : ℚ) * 2^e.val = _
       rw [hval]; congr 1
       rw [eq_div_iff b0q, ← hdiv, t0]; push_cast; ring
@@ -539,7 +540,7 @@ theorem quotient_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (b0
         refine bits_add_le (n := bits (H.val q) + 1) (by rw [← hvl]; omega) ?_
         have := bits_pos hq0
         split <;> simp [bits_one, bits_neg]
-      refine ⟨hfw, (by omega : bits (H.val w) ≤ 2^30 - 1), fun _ => (show Roomy 2 e1.val (bits (H.val w)) by unfold Roomy; omega), ?_⟩
+      refine ⟨hfw, (by omega : bits (H.val w) ≤ 2^30 - 1), ⟨(by omega : -2^62 - 3 + 2 < e1.val ∧ e1.val < 2^62), fun _ => (show Roomy 2 e1.val (bits (H.val w)) by unfold Roomy; omega)⟩, ?_⟩
       have hlow : (2:ℤ)^(p.val + 1) ≤ H.val q ∨ H.val q ≤ -2^(p.val + 1) := by
         have h3 := Int.ofNat_le.mpr size1
         rw [show p.val + 2 - 1 = p.val + 1 by omega] at h3

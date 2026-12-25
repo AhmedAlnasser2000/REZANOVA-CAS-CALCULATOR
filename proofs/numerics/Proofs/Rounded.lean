@@ -99,10 +99,10 @@ theorem rounded_new_spec {x : dyadic.Dyadic} (hx : Good H x) (p : U64) :
   obtain ⟨hp, hc⟩ := round_range hf
   have hready : Ready H p.val (value H x) { mant := x.mant, exp := x.exp } := by
     have := hx.bits_le
-    refine ⟨hx.fine, by show bits (H.val x.mant) ≤ _; omega, fun h0 => ?_, Or.inl rfl⟩
+    have h2 := hx.exp_lt
+    refine ⟨hx.fine, by show bits (H.val x.mant) ≤ _; omega, ⟨(by omega : -2^62 - 3 + 2 < x.exp.val ∧ x.exp.val < 2^62), fun h0 => ?_⟩, Or.inl rfl⟩
     have h1 := hc h0; unfold Inside at h1
     have h1 : -2^62 + 2^30 < x.exp.val + bits (H.val x.mant) ∧ x.exp.val + bits (H.val x.mant) < 2^62 - 2^30 := h1
-    have h2 := hx.exp_lt
     show Roomy 2 x.exp.val (bits (H.val x.mant))
     unfold Roomy; omega
   obtain ⟨⟨d, e⟩, hd, h1, h2, _⟩ := of_spec (ready_round H hp hready .Near)
