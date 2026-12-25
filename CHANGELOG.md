@@ -20,6 +20,7 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 ### Added — the standard functions of integers in rezanova-bigint 0.1.1
 
 - `rezanova-bigint` gains what Rust programs expect of an integer: `+=` and its relatives in place, `Sum` and `Product`, `& | ^ !` and shift operators, conversions from and to every integer type and bytes, text in every base from 2 to 36, `Hash`, `lcm`, and random numbers from the caller's own source. Everything that used version 0.1.0 works unchanged.
+- After 0.1.1: `fixed::Fixed::from_abs` reads the size of a number whatever its sign.
 
 ### Added — rezanova-bigint on crates.io
 
