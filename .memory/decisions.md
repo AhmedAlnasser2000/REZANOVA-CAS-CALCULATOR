@@ -5464,3 +5464,8 @@
   - **The chip that names the view** ("Real · SVG reference") goes to the bottom right beside REZANOVA | Graphing (owner: "reposition the svg refrence chip at the top right to be bottom right with rezanova graphing so we reclaim that space for others"). Part of T3.
   - **GRAPH-TRUTH1 pauses after T3** (owner: "once T3 is done please open a PR, i will stop at T3 for now and record the changes. T4 and others start later"). T1 to T3 go to `main` in one pull request; T4 to T6 get their own later. This replaces "one pull request at the end" above.
   - **Recorded in:** `docs/architecture/graphing/graphing-look.md` §6, the Graphing roadmap §2.3, the current state, the journal and the step's dossier.
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] CI: a newer commit of a pull request stops the checks of the older one (owner: "yes add the rule").
+  - Reason: several sessions share GitHub's machines, and the checks of #180 waited behind runs for commits that were already replaced.
+  - Runs on `main` are never stopped or dropped: each has a group of its own. With one shared group for `main`, GitHub would drop a waiting run when the next commit arrives.
+  - The price: a replaced commit of a pull request keeps no complete result. A merged pull request's own last run is not stopped by this rule.
+  - Guarded by `CI_CONCURRENCY` in `tools/ci-supply-chain-core.mjs` (`test:ci-gate-alignment`).

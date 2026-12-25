@@ -38,6 +38,14 @@ export const PROOFS_COMMAND = 'node tools/proofs-check.mjs';
 export const PROOFS_FAULTS_COMMAND = 'node tools/proofs-check.mjs --faults "$PART"';
 export const PROOFS_FAULTS_PARTS = "part: ['1/2', '2/2']";
 
+/** A newer commit of a pull request stops the checks of the older one. Each run on `main` has a group of its own, so none is
+ * stopped there, and none that still waits is dropped. */
+export const CI_CONCURRENCY = [
+  'concurrency:',
+  '  group: ci-${{ github.event.pull_request.number || github.run_id }}',
+  '  cancel-in-progress: true',
+].join('\n');
+
 const ZIZMOR_PIN = /^zizmor==\d+\.\d+\.\d+( --hash=sha256:[0-9a-f]{64})+$/u;
 
 /** Where a workflow runs the command as a whole line (`run: x`, or a line of a `run: |` block), or -1. */
@@ -160,6 +168,9 @@ export function assertSupplyChain({
   }
 
   // --- every pull request
+  if (ciWorkflow.split(/^\s*concurrency:/mu).length !== 2 || !`\n${ciWorkflow}`.includes(`\n${CI_CONCURRENCY}\n`)) {
+    throw new Error('CI workflow must stop the checks of a replaced commit in a pull request, and never a run on main (CI_CONCURRENCY)');
+  }
   for (const [name, command] of [['proofs', PROOFS_COMMAND], ['proofs-faults', PROOFS_FAULTS_COMMAND]]) {
     const proofsJob = job(ciWorkflow, name);
     if (proofsJob === null) throw new Error(`CI workflow must have a ${name} job`);
@@ -184,7 +195,7 @@ export function supplyChainFixture(packageCommand) {
   return {
     packageCommand,
     ciWorkflow: [
-      'jobs:', '  workflow-lint:', `      - run: ${WORKFLOW_LINT_COMMAND}`, '  ci-linux:', '      - run: true',
+      CI_CONCURRENCY, 'jobs:', '  workflow-lint:', `      - run: ${WORKFLOW_LINT_COMMAND}`, '  ci-linux:', '      - run: true',
       '  fuzz-replay:', `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`, `      - run: ${FUZZ_REPLAY_COMMAND}`,
       '  proofs:', `      - run: ${PROOFS_COMMAND}`,
       '  proofs-faults:', `        ${PROOFS_FAULTS_PARTS}`, `      - run: ${PROOFS_FAULTS_COMMAND}`, '',
