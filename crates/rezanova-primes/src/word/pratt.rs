@@ -312,6 +312,9 @@ mod tests {
         let tallied = Tallied::new(Mont128::new(p).unwrap());
         assert!(witness(&tallied, &quotients(p, &primes), 100, &mut Unmetered).is_ok());
         assert!(tallied.products.get() <= through * 13 * 2 * 127);
+        // And exactly these: the bound above is loose (a rejected candidate stops early), so it alone would not see
+        // the power loop start to run more products.
+        assert_eq!(tallied.products.get(), 12_914);
     }
 
     #[test]

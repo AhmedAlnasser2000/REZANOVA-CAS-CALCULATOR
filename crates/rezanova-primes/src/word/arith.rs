@@ -133,15 +133,7 @@ impl Mont64 {
 
     /// `base_m` to the power `e`, left to right; e = 0 gives [`Mont64::one`].
     pub(crate) fn pow(&self, base_m: u64, e: u64) -> u64 {
-        let mut acc = self.one();
-        // At most 64 passes, one per bit of e.
-        for i in (0..u64::BITS - e.leading_zeros()).rev() {
-            acc = self.sqr(acc);
-            if (e >> i) & 1 == 1 {
-                acc = self.mul(acc, base_m);
-            }
-        }
-        acc
+        Modular::pow(self, base_m, u128::from(e))
     }
 }
 
@@ -254,15 +246,7 @@ impl Mont128 {
 
     /// `base_m` to the power `e`, left to right; e = 0 gives [`Mont128::one`].
     pub(crate) fn pow(&self, base_m: u128, e: u128) -> u128 {
-        let mut acc = self.one();
-        // At most 128 passes, one per bit of e.
-        for i in (0..u128::BITS - e.leading_zeros()).rev() {
-            acc = self.sqr(acc);
-            if (e >> i) & 1 == 1 {
-                acc = self.mul(acc, base_m);
-            }
-        }
-        acc
+        Modular::pow(self, base_m, e)
     }
 }
 
@@ -696,8 +680,20 @@ pub(crate) trait Modular {
     fn add(&self, a: Self::W, b: Self::W) -> Self::W;
     /// The difference of two residues.
     fn sub(&self, a: Self::W, b: Self::W) -> Self::W;
-    /// A residue to the power `e`, which is below 2^[`Modular::BITS`] (as every `e` below the modulus is).
-    fn pow(&self, base: Self::W, e: u128) -> Self::W;
+    /// A residue to the power `e`, left to right; e = 0 gives [`Modular::one`]. The one power loop:
+    /// [`Mont64::pow`] and [`Mont128::pow`] are this.
+    #[inline]
+    fn pow(&self, base: Self::W, e: u128) -> Self::W {
+        let mut acc = self.one();
+        // At most 128 passes, one per bit of e.
+        for i in (0..u128::BITS - e.leading_zeros()).rev() {
+            acc = self.sqr(acc);
+            if (e >> i) & 1 == 1 {
+                acc = self.mul(acc, base);
+            }
+        }
+        acc
+    }
     /// gcd(a, n). For a residue x·R mod n this is gcd(x, n), since R is a power of 2 and n is odd.
     fn gcd(&self, a: Self::W) -> Self::W;
     /// The inverse of a value (not a residue) modulo n, or `None` when gcd(a, n) > 1.
@@ -736,13 +732,6 @@ macro_rules! impl_modular {
             #[inline(always)]
             fn sub(&self, a: $w, b: $w) -> $w {
                 <$mont>::sub(self, a, b)
-            }
-            fn pow(&self, base: $w, e: u128) -> $w {
-                debug_assert!(
-                    e >> (<$w>::BITS - 1) >> 1 == 0,
-                    "the exponent is wider than the modulus"
-                );
-                <$mont>::pow(self, base, e as $w)
             }
             fn gcd(&self, a: $w) -> $w {
                 $gcd(a, self.n)
@@ -816,12 +805,6 @@ pub(crate) mod tally {
         }
         fn sub(&self, a: M::W, b: M::W) -> M::W {
             self.inner.sub(a, b)
-        }
-        fn pow(&self, base: M::W, e: u128) -> M::W {
-            // Left to right: a square per bit of e and a product per set bit.
-            let products = u128::BITS - e.leading_zeros() + e.count_ones();
-            self.products.set(self.products.get() + u64::from(products));
-            self.inner.pow(base, e)
         }
         fn gcd(&self, a: M::W) -> M::W {
             bump(&self.gcds);
