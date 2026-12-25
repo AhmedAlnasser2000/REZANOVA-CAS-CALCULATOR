@@ -28,7 +28,7 @@ impl BigInt {
     /// # Panics
     /// When the result is too long for memory to hold. Where the allocator itself refuses, the program aborts instead.
     pub fn add_shl(&mut self, other: &BigInt, bits: u64) {
-        *self = core::mem::take(self).shifted_sum_into(other, bits, false);
+        self.shifted_sum(other, bits, false);
     }
 
     /// Subtracts `other · 2^bits` in place, without making the shifted number.
@@ -36,7 +36,7 @@ impl BigInt {
     /// # Panics
     /// As [`add_shl`](Self::add_shl).
     pub fn sub_shl(&mut self, other: &BigInt, bits: u64) {
-        *self = core::mem::take(self).shifted_sum_into(other, bits, true);
+        self.shifted_sum(other, bits, true);
     }
 
     /// How many digits the number could hold without new memory.
@@ -47,54 +47,64 @@ impl BigInt {
         }
     }
 
-    /// `−self`, without copying.
-    fn negated(self) -> BigInt {
-        match self.0 {
+    /// Turns the sign round without copying.
+    fn negate(&mut self) {
+        match &mut self.0 {
             // −2^63 is the one long number whose negative is short.
-            Repr::Large { neg, mag } if nat::bit_len(&mag) > 64 => BigInt(Repr::Large { neg: !neg, mag }),
-            _ => -&self,
+            Repr::Large { neg, mag } if nat::bit_len(mag) > 64 => *neg = !*neg,
+            _ => *self = -&*self,
         }
     }
 
-    /// `self + other`, or `self − other` with `flip`, in the memory of `self`.
-    fn sum_into(self, other: &BigInt, flip: bool) -> BigInt {
-        if other.is_zero() {
-            return self;
+    /// Makes the number canonical again after its digits were changed, with this sign.
+    fn settle(&mut self, negative: bool) {
+        if let Repr::Large { neg, mag } = &mut self.0 {
+            *neg = negative;
+            nat::trim(mag);
+            if mag.len() <= (64 / LIMB_BITS) as usize {
+                *self = BigInt::from_parts(negative, core::mem::take(mag));
+            }
         }
-        let Repr::Large { neg, mut mag } = self.0 else {
-            return if flip { &self - other } else { &self + other };
+    }
+
+    /// `self += other`, or `self −= other` with `flip`.
+    fn sum(&mut self, other: &BigInt, flip: bool) {
+        let Repr::Large { neg, mag } = &mut self.0 else {
+            *self = if flip { &*self - other } else { &*self + other };
+            return;
         };
         let (other_neg, other_mag) = other.parts();
         let (other_neg, b) = (other_neg != flip, other_mag.slice());
+        if *neg != other_neg && nat::cmp(mag, b).is_ge() {
+            nat::add::sub_in_place(mag, b);
+            let negative = *neg;
+            self.settle(negative);
+            return;
+        }
         if mag.len() < b.len() {
             mag.resize(b.len(), 0);
         }
-        if neg == other_neg {
-            let carry = nat::add::add_in_place(&mut mag, b);
+        if *neg == other_neg {
+            // Longer than before, so it stays long and has no zero on top.
+            let carry = nat::add::add_in_place(mag, b);
             if carry != 0 {
                 mag.push(carry);
             }
-            // Longer than before, so it stays long and has no zero on top.
-            return BigInt(Repr::Large { neg, mag });
-        }
-        if nat::cmp(nat::trimmed(&mag), b).is_ge() {
-            nat::add::sub_in_place(&mut mag, b);
-            BigInt::from_parts(neg, mag)
         } else {
-            nat::add::rsub_in_place(&mut mag, b);
-            BigInt::from_parts(other_neg, mag)
+            nat::add::rsub_in_place(mag, b);
+            self.settle(other_neg);
         }
     }
 
-    /// `self ± other · 2^bits` in the memory of `self`.
-    fn shifted_sum_into(self, other: &BigInt, bits: u64, flip: bool) -> BigInt {
+    /// `self += other · 2^bits`, or `self −= other · 2^bits` with `flip`.
+    fn shifted_sum(&mut self, other: &BigInt, bits: u64, flip: bool) {
         if other.is_zero() || bits == 0 {
-            return self.sum_into(other, flip);
+            return self.sum(other, flip);
         }
         if let Some(v) = other.to_i64()
             && bits < u64::from(magnitude(v).leading_zeros())
         {
-            return self.sum_into(&BigInt::from(v << bits), flip);
+            return self.sum(&BigInt::from(v << bits), flip);
         }
         let (other_neg, other_mag) = other.parts();
         let (other_neg, b) = (other_neg != flip, other_mag.slice());
@@ -107,50 +117,52 @@ impl BigInt {
         let (digits, part) = (digits as usize, (bits % u64::from(LIMB_BITS)) as u32);
         // Room for the digits of the term and for what its shift moves over the top.
         let room = digits + b.len() + 1;
-        let (neg, mut mag) = match self.0 {
-            Repr::Small(v) => {
-                let (own, len) = u64_digits(magnitude(v));
-                let mut mag = Vec::with_capacity(room.max(len));
-                mag.extend_from_slice(&own[..len]);
-                (v < 0, mag)
-            }
-            Repr::Large { neg, mag } => (neg, mag),
+        if let Repr::Small(v) = self.0 {
+            let (own, len) = u64_digits(magnitude(v));
+            let mut mag = Vec::with_capacity(room.max(len));
+            mag.extend_from_slice(&own[..len]);
+            self.0 = Repr::Large { neg: v < 0, mag };
+        }
+        let Repr::Large { neg, mag } = &mut self.0 else {
+            return;
         };
         if mag.len() < room {
             mag.resize(room, 0);
         }
-        let over = nat::add::add_shifted_in_place(&mut mag, b, digits, part, neg != other_neg);
+        let negative = *neg;
+        let over = nat::add::add_shifted_in_place(mag, b, digits, part, negative != other_neg);
         if over == 0 {
-            BigInt::from_parts(neg, mag)
-        } else if neg == other_neg {
+            self.settle(negative);
+        } else if negative == other_neg {
             mag.push(over);
-            BigInt::from_parts(neg, mag)
         } else {
             // The term was the larger one.
-            nat::add::negate_in_place(&mut mag);
-            BigInt::from_parts(other_neg, mag)
+            nat::add::negate_in_place(mag);
+            self.settle(other_neg);
         }
     }
 }
 
 impl Neg for BigInt {
     type Output = BigInt;
-    fn neg(self) -> BigInt {
-        self.negated()
+    fn neg(mut self) -> BigInt {
+        self.negate();
+        self
     }
 }
 
 impl Add<&BigInt> for BigInt {
     type Output = BigInt;
-    fn add(self, rhs: &BigInt) -> BigInt {
-        self.sum_into(rhs, false)
+    fn add(mut self, rhs: &BigInt) -> BigInt {
+        self.sum(rhs, false);
+        self
     }
 }
 
 impl Add<BigInt> for &BigInt {
     type Output = BigInt;
     fn add(self, rhs: BigInt) -> BigInt {
-        rhs.sum_into(self, false)
+        rhs + self
     }
 }
 
@@ -159,24 +171,25 @@ impl Add<BigInt> for BigInt {
     type Output = BigInt;
     fn add(self, rhs: BigInt) -> BigInt {
         if rhs.room() > self.room() {
-            rhs.sum_into(&self, false)
+            rhs + &self
         } else {
-            self.sum_into(&rhs, false)
+            self + &rhs
         }
     }
 }
 
 impl Sub<&BigInt> for BigInt {
     type Output = BigInt;
-    fn sub(self, rhs: &BigInt) -> BigInt {
-        self.sum_into(rhs, true)
+    fn sub(mut self, rhs: &BigInt) -> BigInt {
+        self.sum(rhs, true);
+        self
     }
 }
 
 impl Sub<BigInt> for &BigInt {
     type Output = BigInt;
     fn sub(self, rhs: BigInt) -> BigInt {
-        rhs.sum_into(self, true).negated()
+        -(rhs - self)
     }
 }
 
@@ -185,10 +198,34 @@ impl Sub<BigInt> for BigInt {
     type Output = BigInt;
     fn sub(self, rhs: BigInt) -> BigInt {
         if rhs.room() > self.room() {
-            rhs.sum_into(&self, true).negated()
+            -(rhs - &self)
         } else {
-            self.sum_into(&rhs, true)
+            self - &rhs
         }
+    }
+}
+
+impl AddAssign<&BigInt> for BigInt {
+    fn add_assign(&mut self, rhs: &BigInt) {
+        self.sum(rhs, false);
+    }
+}
+
+impl SubAssign<&BigInt> for BigInt {
+    fn sub_assign(&mut self, rhs: &BigInt) {
+        self.sum(rhs, true);
+    }
+}
+
+impl AddAssign<BigInt> for BigInt {
+    fn add_assign(&mut self, rhs: BigInt) {
+        *self = core::mem::take(self) + rhs;
+    }
+}
+
+impl SubAssign<BigInt> for BigInt {
+    fn sub_assign(&mut self, rhs: BigInt) {
+        *self = core::mem::take(self) - rhs;
     }
 }
 
@@ -196,20 +233,18 @@ macro_rules! assign {
     ($($trait:ident $method:ident $op:tt)*) => { $(
         impl $trait<&BigInt> for BigInt {
             fn $method(&mut self, rhs: &BigInt) {
-                *self = core::mem::take(self) $op rhs;
+                *self = &*self $op rhs;
             }
         }
         impl $trait<BigInt> for BigInt {
             fn $method(&mut self, rhs: BigInt) {
-                *self = core::mem::take(self) $op rhs;
+                *self = &*self $op &rhs;
             }
         }
     )* };
 }
 
 assign! {
-    AddAssign add_assign +
-    SubAssign sub_assign -
     MulAssign mul_assign *
     DivAssign div_assign /
     RemAssign rem_assign %

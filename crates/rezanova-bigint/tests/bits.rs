@@ -41,7 +41,6 @@ fn value(bits: &[bool]) -> BigInt {
 #[test]
 fn and_or_xor_not_as_on_endless_twos_complement() {
     let all = around_the_edges();
-    // One length for all: every number's sign shows in its last bit.
     let n = all.iter().map(BigInt::bit_len).max().unwrap() + 2;
     let bits: Vec<Vec<bool>> = all.iter().map(|a| plain_bits(a, n)).collect();
     for (a, x) in all.iter().zip(&bits) {
@@ -49,6 +48,9 @@ fn and_or_xor_not_as_on_endless_twos_complement() {
         assert_eq!(!a, not);
         assert_eq!(!a.clone(), not);
         for (b, y) in all.iter().zip(&bits) {
+            // As many bits as show the sign of both.
+            let n = a.bit_len().max(b.bit_len()) as usize + 2;
+            let (x, y) = (&x[..n], &y[..n]);
             macro_rules! same {
                 ($op:tt $assign:tt $bit:expr) => {{
                     let bit: fn(bool, bool) -> bool = $bit;

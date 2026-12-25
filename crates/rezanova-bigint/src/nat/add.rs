@@ -134,28 +134,48 @@ pub fn rsub_in_place(x: &mut [Limb], y: &[Limb]) {
 
 /// `acc ± b · 2^(LIMB_BITS·digits + part)` in place, minus when `subtract` is set, with `part < LIMB_BITS` and
 /// `acc.len() > digits + b.len()`. Returns the carry or borrow out of the top digit.
+///
+/// It takes 64 bits in one step with either digit size. A difference adds the complement of the term and 1, so one loop
+/// does both.
 pub fn add_shifted_in_place(acc: &mut [Limb], b: &[Limb], digits: usize, part: u32, subtract: bool) -> Limb {
-    // `spill`: the bits of the digit before that the shift moved into this one.
-    let (mut spill, mut carry) = (0, 0);
-    let mut i = digits;
-    while i < acc.len() {
-        let j = i - digits;
-        if j >= b.len() && spill == 0 && carry == 0 {
-            break;
+    let (n, step) = (b.len(), (64 / LIMB_BITS) as usize);
+    let (turn, none) = if subtract { (u64::MAX, 1) } else { (0, 0) };
+    // `spill`: the bits that the shift moved out of the step before. `carry == none`: there is nothing to carry.
+    let (mut spill, mut carry) = (0u64, none);
+    let x = &mut acc[digits..];
+    let mut i = 0;
+    {
+        let x = &mut x[..n];
+        while i + step <= n {
+            let (mut u, mut v) = (to_u64(x[i]), to_u64(b[i]));
+            if step == 2 {
+                u |= to_u64(x[i + 1]) << 32;
+                v |= to_u64(b[i + 1]) << 32;
+            }
+            let term = ((v << part) | spill) ^ turn;
+            // In two steps, because a shift by all 64 bits is not allowed.
+            spill = v >> 1 >> (63 - part);
+            let (t, over) = u.overflowing_add(term);
+            let (t, more) = t.overflowing_add(carry);
+            carry = u64::from(over | more);
+            x[i] = low_digit(t);
+            if step == 2 {
+                x[i + 1] = low_digit(t >> 32);
+            }
+            i += step;
         }
-        let d = if j < b.len() { b[j] } else { 0 };
-        let v = (d << part) | spill;
-        spill = if part == 0 { 0 } else { d >> (LIMB_BITS - part) };
-        let (r, c) = if subtract {
-            sub_borrow(acc[i], v, carry)
-        } else {
-            add_carry(acc[i], v, carry)
-        };
-        acc[i] = r;
-        carry = c;
+    }
+    // At most one digit of `b` is left, and then what the shift and the sum carry on.
+    while i < x.len() && (i < n || spill != 0 || carry != none) {
+        let v = if i < n { b[i] } else { 0 };
+        let term = low_digit((to_u64(v) << part) | spill) ^ low_digit(turn);
+        spill = to_u64(v) >> 1 >> (LIMB_BITS - 1 - part);
+        let (t, c) = add_carry(x[i], term, low_digit(carry));
+        x[i] = t;
+        carry = to_u64(c);
         i += 1;
     }
-    carry
+    low_digit(carry ^ none)
 }
 
 /// `B^n − x` in place for the `n` digits of `x`, so the number whose two's complement `x` is.
