@@ -66,7 +66,13 @@ pub fn check(c: &Certificate) -> bool {
 /// the code that builds certificates.
 fn prime_of(node: &Node) -> &BigInt {
     match node {
-        Node::Pratt { p, .. } | Node::Small { p } => p,
+        Node::Pratt { p, .. }
+        | Node::Small { p }
+        | Node::Pocklington { p, .. }
+        | Node::BlsCube { p, .. }
+        | Node::Morrison { p, .. }
+        | Node::BlsCubePlus { p, .. }
+        | Node::BlsCombined { p, .. } => p,
     }
 }
 

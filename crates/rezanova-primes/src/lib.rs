@@ -29,7 +29,7 @@ mod sieve;
 mod word;
 
 pub use big::{is_prime, jacobi, kronecker};
-pub use cert::{Certificate, Node};
+pub use cert::{Bound1, Bound2, Certificate, NMinus1, NPlus1, Node};
 pub use check::check;
 pub use factored::{Factor, FactorStatus, Factorization};
 pub use meter::{
