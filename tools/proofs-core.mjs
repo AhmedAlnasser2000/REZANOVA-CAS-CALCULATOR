@@ -37,14 +37,17 @@ export const twinName = (file) => (/64\.lean$/u.test(file) ? file.replace(/64\.l
 /** A proof file for 32-bit digits, from the one for 64-bit digits: other names everywhere, other digits between the marks. */
 export const twinText = (text) =>
   text
-    .replace(/\b(Integer|Nat|Shift|Sub|BigInt|Square|Mul|Words|integer|bigint)64\b/gu, '$132')
+    .replace(/\b(Integer|Nat|Shift|Sub|Signed|Div|Fixed|FixedMul|Load|Known|BigInt|Bigint|Square|Mul|Words|integer|bigint)64\b/gu, '$132')
     .replace(/with 64-bit(\s)digits/gu, 'with 32-bit$1digits')
     .replace(DIGIT_SIZE, (part) =>
       part
         .replace(/(?<=#)u64\b/gu, 'u32')
         .replace(/\b(Clone|PartialEq|)U64\b/gu, '$1U32')
         .replace(/FromU64Bool/gu, 'FromU32Bool')
-        .replace(/=> 64\b/gu, '=> 32'),
+        .replace(/=> 64\b/gu, '=> 32')
+        // A double digit.
+        .replace(/\bU128\b/gu, 'U64')
+        .replace(/FromU128U64/gu, 'FromU64U32'),
     );
 
 /** The lines `function | theorem | assumptions | conditions` that the lists `Proved*.lean` printed, in the lists' order. */
@@ -90,4 +93,15 @@ const GAPS = [
 export function gapsIn(file, text) {
   const code = text.replace(/\/-[\s\S]*?-\//gu, (c) => c.replace(/[^\n]/gu, ' ')).replace(/--[^\n]*/gu, '');
   return code.split('\n').flatMap((line, i) => (GAPS.some((g) => g.test(line)) ? [`${file}:${i + 1}: ${line.trim()}`] : []));
+}
+
+/** The planted mistakes to run: all, those whose name has a word, or part k of n ("1/2": the first, the third, and so on). */
+export function chooseFaults(faults, choice) {
+  const part = /^(\d+)\/(\d+)$/u.exec(choice);
+  if (part && (Number(part[1]) < 1 || Number(part[1]) > Number(part[2]))) throw new Error(`there is no part ${choice}`);
+  const chosen = part
+    ? faults.filter((_, i) => i % Number(part[2]) === Number(part[1]) - 1)
+    : faults.filter(([name]) => name.includes(choice));
+  if (chosen.length === 0) throw new Error(`no fault has "${choice}" in its name`);
+  return chosen;
 }

@@ -26,11 +26,37 @@ private theorem twos_lt {z : ℤ} (h : z ≠ 0) : twos z < bits z := by
   rw [one_mul, show bits 1 = 1 from by decide] at h2
   omega
 
-/-- What fits a machine integer. -/
-private theorem fits {z : ℤ} (h : -2^63 ≤ z ∧ z < 2^63) : IScalar.cMin .I64 ≤ z ∧ z ≤ IScalar.cMax .I64 := by
-  have h1 : IScalar.cMin .I64 = -2^63 := by simp [IScalar.cMin, IScalar.rMin, I64.rMin]
-  have h2 : IScalar.cMax .I64 = 2^63 - 1 := by simp [IScalar.cMax, IScalar.rMax, I64.rMax]
-  rw [h1, h2]; omega
+/-- The highest 64 bits fit a machine word. -/
+private theorem high (z : ℤ) : z.natAbs * 2^64 / 2^(bits z) < 2^UScalarTy.U64.numBits := by
+  apply Nat.div_lt_of_lt_mul
+  exact Nat.mul_lt_mul_of_pos_right (lt_two_pow_bits z) (by positivity)
+
+/-- A `Fixed` of the model: a number of 32·D bits. -/
+abbrev Bits (D : Usize) := {n : ℕ // n < 2^(32 * D.val)}
+
+theorem signed_lt {D n : ℕ} (h : n < 2^(32 * D)) : (signed D n).natAbs < 2^(32 * D) := by
+  have h1 : (n : ℤ) < 2^(32 * D) := by exact_mod_cast h
+  zify; rw [abs_lt]; unfold signed
+  split
+  · constructor <;> linarith [show (0:ℤ) ≤ n by positivity, show (0:ℤ) < 2^(32 * D) by positivity]
+  · next g =>
+    have g : (2:ℤ)^(32 * D) ≤ 2 * n := by exact_mod_cast not_lt.mp g
+    constructor <;> linarith [show (0:ℤ) < 2^(32 * D) by positivity]
+
+/-- What is left of a number modulo 2^(32·D). -/
+def cut (D : Usize) (z : ℤ) : Bits D := ⟨(z % 2^(32 * D.val)).toNat, by
+  have h1 := Int.emod_nonneg z (show (2:ℤ)^(32 * D.val) ≠ 0 by positivity)
+  have h2 := Int.emod_lt_of_pos z (show (0:ℤ) < 2^(32 * D.val) by positivity)
+  zify; rw [Int.toNat_of_nonneg h1]; exact h2⟩
+
+theorem cut_congr (D : Usize) (z : ℤ) : ((cut D z).1 : ℤ) ≡ z [ZMOD 2^(32 * D.val)] := by
+  show (((z % 2^(32 * D.val)).toNat : ℕ) : ℤ) ≡ z [ZMOD _]
+  rw [Int.toNat_of_nonneg (Int.emod_nonneg z (by positivity))]
+  exact Int.mod_modEq _ _
+
+theorem cut_small (D : Usize) {n : ℕ} (h : n < 2^(32 * D.val)) : (cut D n).1 = n := by
+  show ((n : ℤ) % 2^(32 * D.val)).toNat = n
+  rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast h)]; simp
 
 open Classical in
 /-- Integers as Lean has them. A length that does not fit a machine word is a failure, as it would be in Rust. -/
@@ -43,7 +69,7 @@ noncomputable def model : Ops where
   is_zero z := ok (decide (z = 0))
   is_odd z := ok (decide (z % 2 = 1))
   signum z := ok (if z < 0 then (-1)#i32 else if z = 0 then 0#i32 else 1#i32)
-  to_i64 z := if h : -2^63 ≤ z ∧ z < 2^63 then ok (some (IScalar.ofInt z (fits h))) else ok none
+  top_bits z := ok (UScalar.ofNatCore (z.natAbs * 2^64 / 2^(bits z)) (high z), decide (¬ 2^(bits z) ∣ z.natAbs * 2^64))
   bit_len z := if h : bits z < 2^50 then ok (UScalar.ofNatCore (bits z) (word _ h)) else fail .panic
   trailing_zeros z := if z = 0 then ok none
     else if h : twos z < 2^50 then ok (some (UScalar.ofNatCore (twos z) (word _ h))) else fail .panic
@@ -56,6 +82,14 @@ noncomputable def model : Ops where
   sub x y := ok (x - y)
   mul x y := ok (x * y)
   div_rem x y := if y = 0 then ok none else ok (some (Int.tdiv x y, Int.tmod x y))
+  Fix := Bits
+  fix_zero D := ok ⟨0, by positivity⟩
+  fix_from_abs D z := if h : z.natAbs < 2^(32 * D.val) then ok (some ⟨z.natAbs, h⟩) else ok none
+  fix_set_mul {D _ _} _ a b := ok (cut D ((a.1 * b.1 : ℕ) : ℤ))
+  fix_shr {D} x k := ok (true, ⟨x.1 / 2^k.val, lt_of_le_of_lt (Nat.div_le_self _ _) x.2⟩)
+  fix_add_shl {D _} x a k := ok (cut D (x.1 + a.1 * 2^k.val))
+  fix_sub_shl {D _} x a k := ok (cut D (x.1 - a.1 * 2^k.val))
+  fix_to_bigint_signed {D} x := ok (signed D.val x.1)
 
 private theorem bits_mono {x y : ℤ} (h : x.natAbs ≤ y.natAbs) : bits x ≤ bits y :=
   bits_le.mpr (lt_of_le_of_lt h (lt_two_pow_bits y))
@@ -110,16 +144,34 @@ theorem facts_consistent : Nonempty (Facts model) :=
     is_zero := fun _ => by simp [model]
     is_odd := fun _ => by simp [model]
     signum := fun {z} _ => ⟨_, rfl, sign z⟩
-    to_i64 := fun {z : ℤ} _ => by
-      by_cases h : -2^63 ≤ z ∧ z < 2^63
-      · exact ⟨some _, dite_eq_left h, IScalar.ofInt_val_eq _⟩
-      · exact ⟨none, dite_eq_right h, h⟩
+    top_bits := fun _ => ⟨_, rfl, rfl, by simp⟩
     bit_len := fun h => ⟨_, dite_eq_left h, rfl⟩
     trailing_zeros := fun h => zeros h
     eq := fun _ _ => by simp [model]
     cmp := fun _ _ => rfl
     shl := fun _ hb => ⟨_, rfl, left hb, rfl⟩
     shr_floor := fun k h => ⟨_, rfl, lt_of_le_of_lt (bits_mono (Int.natAbs_ediv_le_natAbs _ _)) h, rfl⟩
+    nat := fun x => x.1
+    nat_lt := fun x => x.2
+    fix_zero := fun _ => ⟨_, rfl, rfl⟩
+    fix_from_abs := fun {D z} _ _ => by
+      by_cases h : z.natAbs < 2^(32 * D.val)
+      · exact ⟨some _, dite_eq_left h, rfl⟩
+      · exact ⟨none, dite_eq_right h, by
+          show 32 * D.val < bits z
+          by_contra hc; exact h (bits_le.mp (not_lt.mp hc))⟩
+    fix_set_mul := fun {D A B} _ a b h _ _ _ => ⟨_, rfl, cut_small D (by
+      have := Nat.mul_lt_mul_of_lt_of_le a.2 b.2.le (by positivity)
+      rwa [← pow_add, ← Nat.mul_add, ← h] at this)⟩
+    fix_shr := fun _ _ _ => ⟨_, rfl, rfl⟩
+    fix_add_shl := fun {D _} _ _ _ _ _ _ => ⟨_, rfl, cut_congr D _⟩
+    fix_sub_shl := fun {D _} _ _ _ _ _ _ => ⟨_, rfl, cut_congr D _⟩
+    fix_to_bigint_signed := fun {D} x hD => ⟨_, rfl, by
+      have h := signed_lt x.2
+      have : bits (signed D.val x.1) ≤ 32 * D.val := bits_le.mpr h
+      have := hD.2.2
+      show bits (signed D.val x.1) < 2^50
+      omega, rfl⟩
     neg := fun {z} h => ⟨_, rfl, (bits_neg z).trans_lt h, rfl⟩
     add := fun _ _ hx hy => ⟨_, rfl, sum hx hy, rfl⟩
     sub := fun {x y} _ _ hx hy => ⟨_, rfl, sum hx ((bits_neg y).trans_le hy), rfl⟩

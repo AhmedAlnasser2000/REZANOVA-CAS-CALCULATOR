@@ -516,4 +516,39 @@ theorem hcast_val (v : I64) : (IScalar.hcast .U64 v).val = if v.val < 0 then 2^6
   have : ((IScalar.hcast .U64 v).val : ℤ) = v.val % 2^64 := by rw [e]; omega
   split <;> omega
 
+/-! ### The highest 64 bits -/
+
+/-- The top of a number of at most 64 bits: nothing is left below it. -/
+theorem top_short {z : ℤ} (h : bits z ≤ 64) {r : U64} (hr : r.val = z.natAbs * 2^(64 - bits z)) : TopBits z (r, false) := by
+  have e : (2:ℕ)^64 = 2^(bits z) * 2^(64 - bits z) := by rw [← pow_add]; congr 1; omega
+  have e' : z.natAbs * 2^64 = 2^(bits z) * (z.natAbs * 2^(64 - bits z)) := by rw [e]; ring
+  unfold TopBits
+  rw [e', Nat.mul_div_cancel_left _ (by positivity)]
+  exact ⟨hr, by simp⟩
+
+/-- The parts of a longer number: the low digits L below K, the digit x just below the top part T, and the shift U with
+U·V = the digit size. -/
+theorem top_parts {N L K x U V T : ℕ} (hN : N = L + K * (x + U * V * T)) (hL : L < K) (hV : 0 < V) :
+    N / (K * V) = T * U + x / V ∧ (K * V ∣ N ↔ x % V = 0 ∧ L = 0) := by
+  have e : x + U * V * T = x + V * (T * U) := by ring
+  have h1 : N / K = x + V * (T * U) := by
+    rw [hN, e, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hL, Nat.zero_add]
+  refine ⟨by rw [← Nat.div_div_eq_div_mul, h1, Nat.add_mul_div_left _ _ hV, Nat.add_comm], fun h => ?_, fun ⟨h, h'⟩ => ?_⟩
+  · have hK : K ∣ L := (Nat.dvd_add_left (Dvd.intro _ rfl)).mp (hN ▸ (Dvd.intro _ rfl : K ∣ K * V).trans h)
+    have h0 := Nat.eq_zero_of_dvd_of_lt hK hL
+    rw [hN, h0, Nat.zero_add, e] at h
+    have hv := (Nat.dvd_add_left (Dvd.intro _ rfl)).mp (Nat.dvd_of_mul_dvd_mul_left (by omega : 0 < K) h)
+    exact ⟨Nat.mod_eq_zero_of_dvd hv, h0⟩
+  · rw [hN, h', Nat.zero_add, e]
+    exact Nat.mul_dvd_mul_left _ (Dvd.dvd.add (Nat.dvd_of_mod_eq_zero h) (Dvd.intro _ rfl))
+
+/-- The top of a longer number, read from its parts. -/
+theorem top_long {N L K x U V T : ℕ} (hN : N = L + K * (x + U * V * T)) (hL : L < K) (hV : 0 < V)
+    (hb : 2^(bits (N : ℤ)) = K * V * 2^64) {r : U64} {b : Bool} (hr : r.val = T * U + x / V)
+    (hb' : b = true ↔ x % V ≠ 0 ∨ L ≠ 0) : TopBits (N : ℤ) (r, b) := by
+  obtain ⟨h1, h2⟩ := top_parts hN hL hV
+  unfold TopBits
+  rw [Int.natAbs_natCast, hb, Nat.mul_div_mul_right _ _ (by positivity), h1, Nat.mul_dvd_mul_iff_right (by positivity), h2, hb']
+  exact ⟨hr, by tauto⟩
+
 end Digits

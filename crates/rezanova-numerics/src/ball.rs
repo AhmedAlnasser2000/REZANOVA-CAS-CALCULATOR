@@ -31,7 +31,7 @@ pub struct Ball {
 }
 
 /// The ball around a number, rounded to `precision` bits, with the radius `inherited` from the operands.
-fn around(x: &Exact, inherited: Radius, precision: u64) -> Ball {
+pub(crate) fn around(x: &Exact, inherited: Radius, precision: u64) -> Ball {
     let (mid, exact) = round::round(&x.mant, x.exp, precision, Way::Near);
     Ball {
         mid,
@@ -41,7 +41,7 @@ fn around(x: &Exact, inherited: Radius, precision: u64) -> Ball {
 
 /// Whether the size of a number is larger than a radius.
 fn exceeds(mant: &BigInt, exp: i64, rad: Radius) -> bool {
-    let (below, exact) = radius::size(mant, exp, Way::Down);
+    let (below, exact) = radius::size(mant, exp, false);
     match below.compare(&rad) {
         Ordering::Greater => true,
         Ordering::Equal => !exact,
@@ -162,7 +162,7 @@ impl Ball {
         if width.mant.signum() < 0 {
             return Ok(None);
         }
-        let half = radius::size(&width.mant, width.exp - 1, Way::Up).0;
+        let half = radius::size(&width.mant, width.exp - 1, true).0;
         let both = round::sum(low, high, false, precision);
         let middle = Exact {
             mant: both.mant,
@@ -188,7 +188,12 @@ impl Ball {
     /// See [`round_cost`](Self::round_cost), and the meter's refusals.
     pub fn round<M: Meter + ?Sized>(&self, precision: u64, budget: &mut M) -> Result<Ball, Refusal> {
         budget.charge(self.round_cost(precision)?)?;
-        Ok(around(&round::exact(&self.mid, false), self.rad, precision))
+        Ok(self.rounded(precision))
+    }
+
+    /// The work of [`round`](Self::round), when its price has not been refused.
+    pub(crate) fn rounded(&self, precision: u64) -> Ball {
+        around(&round::exact(&self.mid, false), self.rad, precision)
     }
 
     /// The cost of [`neg`](Self::neg).
@@ -304,6 +309,11 @@ impl Ball {
     /// See [`mul_cost`](Self::mul_cost), and the meter's refusals.
     pub fn mul<M: Meter + ?Sized>(&self, other: &Ball, precision: u64, budget: &mut M) -> Result<Ball, Refusal> {
         budget.charge(self.mul_cost(other, precision)?)?;
+        Ok(self.product(other, precision))
+    }
+
+    /// [`mul`](Self::mul) after its charge.
+    pub(crate) fn product(&self, other: &Ball, precision: u64) -> Ball {
         let middle = round::product(&self.mid, &other.mid);
         // |u·v − a·b| ≤ |a|·s + (|b| + s)·r, for the middles a, b and the radii r, s.
         let first = if other.rad.is_zero() {
@@ -316,7 +326,7 @@ impl Ball {
         } else {
             radius::above(&other.mid).add_up(other.rad).mul_up(self.rad)
         };
-        Ok(around(&middle, first.add_up(second), precision))
+        around(&middle, first.add_up(second), precision)
     }
 
     /// The cost of [`div`](Self::div).
@@ -350,7 +360,7 @@ impl Ball {
             return Ok(around(&middle, Radius::ZERO, precision));
         }
         // |u/v − a/b| ≤ (r + |a/b|·s) / (|b| − s), for the middles a, b and the radii r, s.
-        let divisor = radius::size(other.mid.mantissa(), other.mid.exponent(), Way::Down).0;
+        let divisor = radius::size(other.mid.mantissa(), other.mid.exponent(), false).0;
         let ratio = radius::above(&self.mid).div_up(divisor);
         let spread = self.rad.add_up(ratio.mul_up(other.rad));
         Ok(around(&middle, spread.div_up(other.least_size()), precision))
@@ -400,7 +410,7 @@ impl Ball {
     /// |b| − s, rounded down to 30 bits, for the middle b and the radius s < |b|.
     fn least_size(&self) -> Radius {
         let least = round::sum(&self.mid, &self.rad.to_dyadic(), self.mid.signum() > 0, SHORT);
-        radius::size(&least.mant, least.exp, Way::Down).0
+        radius::size(&least.mant, least.exp, false).0
     }
 
     /// The sign of every number in the ball: −1, 0 or 1. `None` when the ball does not decide it.
@@ -492,6 +502,6 @@ impl Ball {
     pub fn size_above<M: Meter + ?Sized>(&self, budget: &mut M) -> Result<Radius, Refusal> {
         budget.charge(self.size_cost()?)?;
         let most = round::sum(&self.mid, &self.rad.to_dyadic(), self.mid.signum() < 0, SHORT);
-        Ok(radius::size(&most.mant, most.exp, Way::Up).0)
+        Ok(radius::size(&most.mant, most.exp, true).0)
     }
 }

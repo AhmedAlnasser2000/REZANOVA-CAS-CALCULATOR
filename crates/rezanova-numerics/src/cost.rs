@@ -39,7 +39,7 @@ pub fn plus(a: Cost, b: Cost) -> Cost {
 }
 
 /// The fixed part of every operation: about the time of a call with one short number.
-const CALL: u64 = 16;
+pub(crate) const CALL: u64 = 16;
 
 /// An operation with nothing to pay beyond its call.
 pub(crate) fn fixed() -> Cost {

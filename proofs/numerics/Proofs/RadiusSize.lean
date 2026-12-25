@@ -111,96 +111,161 @@ theorem to_dyadic_spec {r : radius.Radius} (h : Stored r) :
 def IsSize (w : Way) (q : ℚ) (r : radius.Radius × Bool) : Prop :=
   Fine r.1 ∧ IsRnd w 30 |q| (val r.1) ∧ (r.2 = true ↔ val r.1 = |q|)
 
+/-- The way `size` rounds. -/
+def side (up : Bool) : Way := if up then .up else .down
+
+/-- The first 30 of the highest 64 bits t, and whether the rest is 0; a is the number, 2^n the power above it. -/
+theorem first_thirty {a n t : ℕ} (ht : t = a * 2^64 / 2^n) :
+    t / 2^34 = a * 2^30 / 2^n ∧ ((2^n ∣ a * 2^64 ∧ t % 2^34 = 0) ↔ 2^n ∣ a * 2^30) := by
+  have e : a * 2^64 = a * 2^30 * 2^34 := by rw [Nat.mul_assoc, ← pow_add]
+  refine ⟨by rw [ht, e, Nat.div_div_eq_div_mul, Nat.mul_div_mul_right _ _ (by positivity)], fun ⟨h1, h2⟩ => ?_, fun h => ?_⟩
+  · have h3 := Nat.div_mul_cancel h1
+    rw [← ht] at h3
+    have h4 := Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero h2)
+    refine ⟨t / 2^34, Nat.eq_of_mul_eq_mul_right (show 0 < 2^34 by positivity) ?_⟩
+    rw [← e, ← h3, ← h4]; ring_nf; rw [Nat.mul_div_cancel _ (by positivity)]
+  · have h1 : 2^n ∣ a * 2^64 := by rw [e]; exact h.mul_right _
+    refine ⟨h1, ?_⟩
+    rw [ht, e, Nat.mul_comm (a * 2^30), Nat.mul_div_assoc _ h, Nat.mul_mod_right]
+
 /-- **`size`,** for every exponent a number of our crate can have, and a little beyond. -/
 theorem size_spec {x : Big} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^30 - 1) {e : I64}
-    (he : H.val x ≠ 0 → -2^62 - 2^31 < e.val ∧ e.val + bits (H.val x) + 1 < 2^62 + 2^31) (w : round.Way) :
-    radius.size x e w ⦃ r => IsSize (way w) ((H.val x : ℚ) * 2^e.val) r ⦄ := by
-  unfold radius.size dyadic.Dyadic.mantissa dyadic.Dyadic.exponent
-  have h30 : (core.convert.num.FromU64U32.from radius.BITS).val = 30 := by rw [core.convert.num.FromU64U32.from_val_eq, bits_val]
+    (he : H.val x ≠ 0 → -2^62 - 2^31 < e.val ∧ e.val + bits (H.val x) + 1 < 2^62 + 2^31) (up : Bool) :
+    radius.size x e up ⦃ r => IsSize (side up) ((H.val x : ℚ) * 2^e.val) r ⦄ := by
+  unfold radius.size
+  have h30 := bits_val
+  obtain ⟨⟨t, below⟩, hT, ht, hbelow⟩ := H.top_bits hf
+  rw [show rezanova_bigint.arith.BigInt.top_bits x = ok (t, below) from hT, bind_ok]
+  dsimp only at ht hbelow
+  change (if t = 0#u64 then _ else _ : Result _) ⦃ _ ⦄
+  have habs : |(H.val x : ℚ) * 2^e.val| = ((H.val x).natAbs : ℚ) * 2^e.val := by
+    rw [abs_mul, abs_of_pos (Rounding.two_pos _), ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+  by_cases x0 : H.val x = 0
+  · -- The number is 0.
+    have h0 : t = 0#u64 := UScalar.eq_of_val_eq (by rw [ht, x0]; rfl)
+    rw [ite_eq_left h0, WP.spec_ok, x0]
+    unfold IsSize
+    simp only [Int.cast_zero, zero_mul, abs_zero]
+    exact ⟨zero_fine.1, Or.inl ⟨rfl, zero_fine.2⟩, by simp [zero_fine.2]⟩
+  have hx := he x0
+  have hn := two_pow_le x0; have hn' := lt_two_pow_bits (H.val x); have hnp := bits_pos x0
+  set a := (H.val x).natAbs
+  set n := bits (H.val x)
+  obtain ⟨hk, hd⟩ := first_thirty ht
+  -- The kept part has 30 bits.
+  have hk1 : 2^29 ≤ a * 2^30 / 2^n := by
+    rw [Nat.le_div_iff_mul_le (by positivity)]
+    calc 2^29 * 2^n = 2^(n-1) * 2^30 := by rw [← pow_add, ← pow_add]; congr 1; omega
+      _ ≤ a * 2^30 := Nat.mul_le_mul_right _ hn
+  have hk2 : a * 2^30 / 2^n < 2^30 := Nat.div_lt_of_lt_mul (Nat.mul_lt_mul_of_pos_right hn' (by positivity))
+  have h0 : ¬ t = 0#u64 := fun h => by
+    have : t.val = 0 := by rw [h]; rfl
+    rw [this, Nat.zero_div] at hk; omega
+  rw [ite_eq_right h0]
+  step as ⟨i, hi⟩
+  have hi : i.val = 34 := by omega
+  step as ⟨kept, hkept, _⟩
+  have hkept : kept.val = a * 2^30 / 2^n := by rw [hkept, hi, Nat.shiftRight_eq_div_pow, hk]
+  obtain ⟨(l : U64), hl, hln⟩ := H.bit_len hf
+  rw [show rezanova_bigint.repr.BigInt.bit_len x = ok l from hl, bind_ok]
+  have hln : l.val = n := hln
+  have hcast := cast_up (k := l) (by omega)
+  have hc30 : (UScalar.hcast .I64 radius.BITS).val = 30 := by unfold radius.BITS; rfl
   simp only [lift, bind_ok]
-  generalize core.convert.num.FromU64U32.from radius.BITS = p at h30 ⊢
-  have he' : H.val x ≠ 0 → -(2^62 + 2^31) < e.val ∧ e.val + bits (H.val x) + 1 < 2^62 + 2^31 := fun h0 => by have := he h0; omega
-  step with (round_in H (L := 2^62 + 2^31) (by norm_num) hf hb (p := p) (by omega) he' w) as ⟨d, ex, h⟩
-  obtain ⟨hd, hr, h1, h2⟩ := h
-  change Shaped H (2^62 + 2^31) d at hd
-  change IsRnd (way w) p.val _ (value H d) at hr
-  change ex = true → value H d = _ at h1
-  change ex = false → value H d ≠ _ at h2
-  rw [h30] at hr
-  set q := (H.val x : ℚ) * 2^e.val
-  have hshort := hr.short (by norm_num)
-  -- The mantissa has at most 30 bits.
-  have hbd : bits (H.val d.mant) ≤ 30 := by
-    rcases hd.2 with ⟨h0, _⟩ | ⟨ho, _⟩
-    · rw [h0, bits_zero]; norm_num
-    · exact Short.bits_le (by norm_num) ho hshort
-  have habs : (H.val d.mant).natAbs < 2^30 := bits_le.mp hbd
-  obtain ⟨(o : Option I64), ho, hk⟩ := H.to_i64 hd.1
-  rw [show rezanova_bigint.repr.BigInt.to_i64 d.mant = ok o from ho, bind_ok]
-  cases o with
-  | none =>
-    have hk : ¬ (-2^63 ≤ H.val d.mant ∧ H.val d.mant < 2^63) := hk
-    exact absurd ⟨by omega, by omega⟩ hk
-  | some k =>
-    have hk : k.val = H.val d.mant := hk
-    generalize hword : core.option.Option.unwrap_or (some k) 0#i64 = word
-    have hword : word = k := hword.symm
-    simp only [hword.symm] at hk
-    clear hword
-    -- What follows, for the size a of the mantissa.
-    have rest : ∀ a : I64, a.val = (H.val d.mant).natAbs → (do
-        let r ← radius.from_word (IScalar.hcast .U64 a) d.exp
-        ok (r, ex) : Result (radius.Radius × Bool)) ⦃ r => IsSize (way w) q r ⦄ := by
-      intro a ha
-      have hc := cast_down (k := a) (by omega)
-      have hexp : -2^62 - 2^32 < d.exp.val ∧ d.exp.val < 2^62 + 2^32 := by
-        rcases hd.2 with ⟨_, h0⟩ | ⟨_, _, h0, h0'⟩ <;> omega
-      step with (from_word_spec (IScalar.hcast .U64 a) (e := d.exp) hexp) as ⟨r, hup⟩
-      obtain ⟨r1, r2, _⟩ := hup
-      have hv : ((IScalar.hcast .U64 a).val : ℚ) * 2^d.exp.val = |value H d| := by
-        show _ = |(H.val d.mant : ℚ) * 2^d.exp.val|
-        rw [abs_mul, abs_of_pos (Rounding.two_pos _), ← Int.cast_abs, Int.abs_eq_natAbs]
-        congr 1
-        exact_mod_cast (show ((IScalar.hcast .U64 a).val : ℤ) = (H.val d.mant).natAbs by omega)
-      rw [hv] at r2
-      -- 30 bits that already fit come out as they are.
-      have hval : val r = |value H d| := by
-        by_cases h0 : value H d = 0
-        · rcases r2 with ⟨_, h⟩ | ⟨h, _⟩
-          · rw [h, h0, abs_zero]
-          · exact absurd (by rw [h0, abs_zero]) h
-        · have hp := abs_pos.mpr h0
-          obtain ⟨g1, _, g3⟩ := (up_iff (by norm_num) hp).mp r2
-          refine le_antisymm (g3 _ ?_ (le_refl _)) g1
-          obtain ⟨n, f, hn, hn'⟩ := hshort
-          exact ⟨|n|, f, by rw [hn, abs_mul, abs_of_pos (Rounding.two_pos _)]; push_cast; rfl, by rw [abs_abs]; exact hn'⟩
-      refine ⟨r1, by rw [hval]; exact hr.abs, ?_⟩
-      rw [hval]
-      constructor
-      · intro h; rw [h1 h]
-      · intro h
-        by_contra hc
-        have h3 := h2 (by simpa using hc)
-        have hs := hr.same_sign
-        rcases abs_eq_abs.mp h with h | h
-        · exact h3 h
-        · rw [h] at hs
-          have : q = 0 := by nlinarith [mul_self_nonneg q]
-          exact h3 (by rw [h, this, neg_zero])
+  step as ⟨i3, hi3⟩
+  step as ⟨e', he'⟩
+  have he' : e'.val = e.val + n - 30 := by omega
+  -- The number in units of its last kept place.
+  have q0 : |(H.val x : ℚ) * 2^e.val| ≠ 0 := abs_ne_zero.mpr (mul_ne_zero (by exact_mod_cast x0) (Rounding.two_pos _).ne')
+  have htop : top |(H.val x : ℚ) * 2^e.val| - (30:ℕ) = e'.val := by
+    have : top |(H.val x : ℚ) * 2^e.val| = e.val + n := by unfold top; rw [abs_abs]; exact top_int x0 e.val
+    rw [this, he']; push_cast; ring
+  have hunit : |(H.val x : ℚ) * 2^e.val| = (((a * 2^30 : ℕ) : ℤ) : ℚ) / 2^n * 2^e'.val := by
+    rw [habs, he', zpow_sub₀ (by norm_num), zpow_add₀ (by norm_num), zpow_natCast]; push_cast; field_simp
+  have hquot : |(H.val x : ℚ) * 2^e.val| / 2^e'.val = (((a * 2^30 : ℕ) : ℤ) : ℚ) / 2^n := by
+    rw [hunit, mul_div_assoc, div_self (Rounding.two_pos _).ne', mul_one]
+  -- A word of at most 30 bits, or 2^30, comes out as it is.
+  have hword : ∀ w : U64, w.val ≤ 2^30 → radius.from_word w e' ⦃ r => Fine r ∧ val r = (w.val : ℚ) * 2^e'.val ⦄ := by
+    intro w hw
+    apply WP.spec_mono (from_word_spec w (e := e') (by omega))
+    rintro r ⟨r1, r2, _⟩
+    refine ⟨r1, ?_⟩
+    by_cases w0 : w.val = 0
+    · rw [w0] at r2 ⊢
+      rcases r2 with ⟨_, h⟩ | ⟨h, _⟩
+      · rw [h]; simp
+      · exact absurd (by simp) h
+    · have hp : (0:ℚ) < (w.val : ℚ) * 2^e'.val := mul_pos (by exact_mod_cast Nat.pos_of_ne_zero w0) (Rounding.two_pos _)
+      obtain ⟨g1, _, g3⟩ := (up_iff (by norm_num) hp).mp r2
+      refine le_antisymm (g3 _ ⟨w.val, e'.val, by push_cast; rfl, ?_⟩ (le_refl _)) g1
+      rw [abs_of_nonneg (by positivity)]; exact_mod_cast hw
+  have hdz : 2^n ∣ a * 2^30 ↔ (2:ℤ)^n ∣ ((a * 2^30 : ℕ) : ℤ) := by rw [← Int.natCast_dvd_natCast]; push_cast; rfl
+  have hfloor : (((a * 2^30 / 2^n : ℕ) : ℤ)) = ((a * 2^30 : ℕ) : ℤ) / 2^n := by push_cast; rfl
+  have hapos : (0:ℤ) < ((a * 2^30 : ℕ) : ℤ) := by
+    have : 0 < a := by omega
+    positivity
+  -- Something is lost.
+  have hlost : ¬ 2^n ∣ a * 2^30 → (do
+        let word ← if up = true then kept + 1#u64 else ok kept
+        let r ← radius.from_word word e'
+        ok (r, false) : Result (radius.Radius × Bool)) ⦃ r => IsSize (side up) ((H.val x : ℚ) * 2^e.val) r ⦄ := by
+    intro h
+    have hz : ¬ (2:ℤ)^n ∣ ((a * 2^30 : ℕ) : ℤ) := mt hdz.mpr h
+    -- The number is no multiple of the unit.
+    have hne : ∀ c : ℤ, (c : ℚ) * 2^e'.val ≠ |(H.val x : ℚ) * 2^e.val| := by
+      intro c hc
+      rw [hunit] at hc
+      have h1 := mul_right_cancel₀ (Rounding.two_pos e'.val).ne' hc
+      rw [eq_div_iff (by positivity)] at h1
+      exact hz ⟨c, by rw [mul_comm ((2:ℤ)^n)]; exact_mod_cast h1.symm⟩
+    cases up with
+    | true =>
+      simp only [↓reduceIte]
+      step as ⟨w, hw⟩
+      step with (hword w (by omega)) as ⟨r, r1, r2⟩
+      refine ⟨r1, Or.inr ⟨q0, w.val, by rw [htop, r2]; push_cast; rfl, ?_⟩, by simp only [Bool.false_eq_true, false_iff]; rw [r2]; exact_mod_cast hne w.val⟩
+      rw [htop, hquot]
+      have := up_by_floor hz
+      rw [ite_eq_left hapos, ← hfloor] at this
+      rw [show ((w.val : ℕ) : ℤ) = ((a * 2^30 / 2^n : ℕ) : ℤ) + 1 by omega]; exact this
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte, bind_ok]
+      step with (hword kept (by omega)) as ⟨r, r1, r2⟩
+      refine ⟨r1, Or.inr ⟨q0, kept.val, by rw [htop, r2]; push_cast; rfl, ?_⟩, by simp only [Bool.false_eq_true, false_iff]; rw [r2]; exact_mod_cast hne kept.val⟩
+      rw [htop, hquot]
+      have := down_by_floor hz
+      rw [ite_eq_left hapos, ← hfloor] at this
+      rw [hkept]; exact this
+  split
+  · next h => exact hlost (fun h' => (hbelow.mp h) (hd.mpr h').1)
+  · next h =>
+    have h1 : 2^n ∣ a * 2^64 := by by_contra hc; exact h (hbelow.mpr hc)
+    step as ⟨i5, hi5, _⟩
+    have h2 : i5.val = 2^30 * (t.val % 2^34) := by
+      rw [hi5, h30, Nat.shiftLeft_eq, size64, Nat.mul_comm, show (2:ℕ)^64 = 2^30 * 2^34 by rw [← pow_add], Nat.mul_mod_mul_left]
     split
-    · next h =>
-      have h : word.val < 0 := (IScalar.lt_equiv _ _).mp h
-      step as ⟨a, ha⟩
-      exact rest a (by omega)
-    · next h =>
-      have h : ¬ word.val < 0 := fun h' => h ((IScalar.lt_equiv _ _).mpr h')
-      rw [bind_ok]; exact rest word (by omega)
+    · next h' =>
+      refine hlost (fun h3 => (bne_iff_ne.mp h') (UScalar.eq_of_val_eq ?_))
+      rw [h2, (hd.mpr h3).2]; rfl
+    · next h' =>
+      have h3 : i5.val = 0 := by
+        have : i5 = 0#u64 := by by_contra hc; exact h' (bne_iff_ne.mpr hc)
+        rw [this]; rfl
+      have h4 : 2^n ∣ a * 2^30 := hd.mp ⟨h1, by rw [h2] at h3; simpa using h3⟩
+      step with (hword kept (by omega)) as ⟨r, r1, r2⟩
+      have hv : val r = |(H.val x : ℚ) * 2^e.val| := by
+        obtain ⟨c, hc⟩ := h4
+        rw [r2, hkept, hunit, hc, Nat.mul_div_cancel_left _ (by positivity)]; push_cast; field_simp
+      refine ⟨r1, ?_, by simp [hv]⟩
+      rw [hv]
+      refine IsRnd.exact _ (n := kept.val) ?_
+      rw [htop, ← hv, r2]; push_cast; rfl
 
 /-- **`above`:** the size of a number, rounded up. -/
 theorem above_spec {x : dyadic.Dyadic} (hx : Good H x) : radius.above x ⦃ r => Fine r ∧ IsRnd .up 30 |value H x| (val r) ⦄ := by
   unfold radius.above dyadic.Dyadic.mantissa dyadic.Dyadic.exponent
   have h1 := hx.bits_le; have h2 := hx.exp_lt
-  step with (size_spec H hx.fine (by omega) (e := x.exp) (fun _ => by omega) .Up) as ⟨r, ex, h⟩
+  step with (size_spec H hx.fine (by omega) (e := x.exp) (fun _ => by omega) true) as ⟨r, ex, h⟩
   exact ⟨h.1, h.2.1⟩
 
 /-- The exponent of a radius is 30 places below the top of what it was rounded from, or one place higher. -/

@@ -8,6 +8,7 @@
 //! result line, and 2 with no output for input that is not UTF-8.
 
 mod balls;
+mod sums;
 
 use rezanova_bigint::BigInt;
 use rezanova_numerics::cost::{self, COST_MODEL_VERSION, Cost, words, words_of_bits};
@@ -52,6 +53,7 @@ pub fn run_case(line: &str) -> String {
         "budget" => budget_case(&args[1..]),
         "facts" => facts(&args[1..]),
         "price" => price(&args[1..]),
+        op @ ("bsum" | "rsum" | "rparts" | "blow" | "bhigh") => sums::case(op, &args[1..]),
         op if op.starts_with(['b', 'r']) && op != "ratio" => balls::case(op, &args[1..]),
         op => dyadic_case(op, &args[1..]),
     };

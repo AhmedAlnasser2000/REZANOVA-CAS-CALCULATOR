@@ -60,6 +60,18 @@ Chromium 159, medians of 25 rounds, 100 numbers or 100 products of random p-bit 
 | 512 | 406 | 844 | 547 | **422** |
 | 1,024 | 1,375 | 1,937 | **1,437** | not offered |
 
+**Again on 2026-12-25 with bigint 0.1.1 (BIGINT9),** SIMD, to see whether `Fixed` is still needed. It is:
+
+| p | bare | bare, `+=` | window in `BigInt` | the same, `+=` | window in `Fixed` |
+|---|---|---|---|---|---|
+| 64 | 102 | 86 | 172 | 148 | **47** |
+| 128 | 113 | 94 | 199 | 180 | **57** |
+| 256 | 188 | 152 | 281 | 242 | **125** |
+| 512 | 414 | 352 | 523 | 484 | **398** |
+| 1,024 | 1,281 | 1,219 | 1,406 | **1,312** | not offered |
+
+**The proof tool reads everything a window needs from `Fixed`** (`from_bigint`, `set_mul` with its Karatsuba step, `shr`, `add_shl`, `sub_shl`, `to_bigint_signed`) without a gap.
+
 With exponents spread over 200 bits, products below the window are skipped: 20 ns at 64 bits in `Fixed`. Both windows gave the same numbers for 8 precisions and 5 spreads. The radii are not in these times.
 
 **Chosen for the draft:** to nearest, because a long sum rounds only once and the error is half as large; one window, in `Fixed` up to 512 bits.

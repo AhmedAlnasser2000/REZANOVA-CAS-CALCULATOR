@@ -209,7 +209,7 @@ theorem up_ne {q : ℚ} {e : ℤ} {r : radius.Radius} (h : Radii.Up q e r) (h0 :
 theorem div_radius {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (h0 : (disc H b).rad < |(disc H b).mid|)
     (hq : QuotientFits (num H a.mid) (pair a.rad) (num H b.mid) (pair b.rad)) (b0 : H.val b.mid.mant ≠ 0)
     (hbits : bits (H.val b.mid.mant) ≤ 2^28) (hr : H.val a.mid.mant ≠ 0 → Inside (a.mid.exp.val - b.mid.exp.val)) :
-    ∃ D ex A Q P S l R, radius.size b.mid.mant b.mid.exp round.Way.Down = ok (D, ex) ∧ radius.above a.mid = ok A ∧
+    ∃ D ex A Q P S l R, radius.size b.mid.mant b.mid.exp false = ok (D, ex) ∧ radius.above a.mid = ok A ∧
       radius.Radius.div_up A D = ok Q ∧ radius.Radius.mul_up Q b.rad = ok P ∧ radius.Radius.add_up a.rad P = ok S ∧
       ball.Ball.least_size b = ok l ∧ radius.Radius.div_up S l = ok R ∧
       Radii.Fine R ∧ Radii.val R = divRad (disc H a) (disc H b) ∧ Kept R := by
@@ -231,7 +231,7 @@ theorem div_radius {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (h0 : (disc
   -- The divisor, rounded down.
   have bv0 : value H b.mid ≠ 0 := (value_lt H b0).2
   have btop : top |value H b.mid| = T - 1 := by rw [(value_top H bv0).2]; omega
-  obtain ⟨⟨D, ex⟩, hD, D1, D2, _⟩ := of_spec (Radii.size_spec H hb.1.fine (by omega) (e := b.mid.exp) (fun _ => by omega) .Down)
+  obtain ⟨⟨D, ex⟩, hD, D1, D2, _⟩ := of_spec (Radii.size_spec H hb.1.fine (by omega) (e := b.mid.exp) (fun _ => by omega) false)
   change Radii.Fine D at D1; change IsRnd .down 30 |value H b.mid| (Radii.val D) at D2
   have D0 : D.mant.val ≠ 0 := fun h => D2.ne_zero (by norm_num) (abs_ne_zero.mpr bv0) (Radii.val_zero_iff.mpr h)
   have Db : Radii.Between (T - 31) (T - 30) D := Radii.between_of_top D1 D2 (fun _ => by rw [btop]; omega)
@@ -402,7 +402,7 @@ theorem div_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64) :
   · refine ⟨c, ⟨c1, by rw [c2, R2]; rfl⟩, fun m' => ?_⟩
     -- The general case, for both orders in which the program asks.
     have tail : (do
-        let (divisor, _) ← radius.size b.mid.mant b.mid.exp round.Way.Down
+        let (divisor, _) ← radius.size b.mid.mant b.mid.exp false
         let r2 ← radius.above a.mid
         let ratio ← radius.Radius.div_up r2 divisor
         let r3 ← radius.Radius.mul_up ratio b.rad

@@ -272,11 +272,10 @@ theorem other_part_spec {y : dyadic.Dyadic} (hy : Good H y) {s r : radius.Radius
       · exact h' rfl
     · have := kb b0; omega
 
-/-- **`Ball::mul`** gives the ball of the product (`mul_inside`). -/
-theorem mul_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64) :
-    Charged I m (ballMulFee (num H a.mid) (pair a.rad) (num H b.mid) (pair b.rad) p.val)
-      (Is H (mulDisc p.val (disc H a) (disc H b))) (ball.Ball.mul I a b p m) := by
-  refine charged I m (mul_cost_spec H ha hb p) fun hf => ?_
+/-- The work of `mul`, which a long sum of one product shares. -/
+theorem product_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64)
+    (hf : ∀ t, ballMulFee (num H a.mid) (pair a.rad) (num H b.mid) (pair b.rad) p.val ≠ .refuse t) :
+    ball.Ball.product a b p ⦃ r => Is H (mulDisc p.val (disc H a) (disc H b)) r ⦄ := by
   obtain ⟨f1, f2, f3, hf⟩ := mul_fee hf
   obtain ⟨hp, hs, hr⟩ := mul_range hf
   obtain ⟨x, hx, hr⟩ := of_spec (product_ready H ha.1 hb.1 hs hr p.val)
@@ -285,11 +284,20 @@ theorem mul_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64) :
   obtain ⟨u, hu, u1, u2, u3⟩ := of_spec (Radii.add_up_spec s1 t1 (fun h0 => by have := s3 h0; omega) (fun h0 => by have := t3 h0; omega)
     (fun a0 b0 => by have := s3 a0; have := t3 b0; rw [abs_lt]; omega))
   obtain ⟨r, hr, r1, r2⟩ := of_spec (around_spec H hp hr u1 (fun h0 => by have := u3 _ _ s3 t3 h0; omega))
-  refine ⟨r, ⟨r1, by rw [r2, rnd_eq u2, s2, t2]; rfl⟩, fun m' => ?_⟩
-  simp only [hx, bind_ok]
-  rw [radius_zero, bind_ok] at hs ht ⊢
-  rw [hs, bind_ok, radius_zero, bind_ok, ht]
-  simp only [bind_ok, hu, hr]
+  unfold ball.Ball.product
+  rw [radius_zero, bind_ok] at hs ht
+  simp only [hx, bind_ok, radius_zero]
+  rw [hs, bind_ok, ht]
+  simp only [bind_ok, hu, hr, WP.spec_ok]
+  exact ⟨r1, by rw [r2, rnd_eq u2, s2, t2]; rfl⟩
+
+/-- **`Ball::mul`** gives the ball of the product (`mul_inside`). -/
+theorem mul_spec {a b : ball.Ball} (ha : Fine H a) (hb : Fine H b) (p : U64) :
+    Charged I m (ballMulFee (num H a.mid) (pair a.rad) (num H b.mid) (pair b.rad) p.val)
+      (Is H (mulDisc p.val (disc H a) (disc H b))) (ball.Ball.mul I a b p m) := by
+  refine charged I m (mul_cost_spec H ha hb p) fun hf => ?_
+  obtain ⟨r, hr, h⟩ := of_spec (product_spec H ha hb p hf)
+  exact ⟨r, h, fun m' => by rw [hr, bind_ok]⟩
 
 /-! ### Rounding, and fractions of integers -/
 
@@ -307,21 +315,27 @@ theorem round_cost_spec {a : ball.Ball} (ha : Fine H a) (p : U64) :
     have h1 : ¬ Fits (pair a.rad) 0 := mt h1.mpr h
     rw [ite_eq_left h1, WP.spec_ok]; rfl
 
-/-- **`Ball::round`** gives a ball around the old one (`round_inside`). -/
-theorem round_ball_spec {a : ball.Ball} (ha : Fine H a) (p : U64) :
-    Charged I m (ballRoundFee (num H a.mid) (pair a.rad) p.val) (Is H (around p.val (value H a.mid) (Radii.val a.rad)))
-      (ball.Ball.round I a p m) := by
-  refine charged I m (round_cost_spec H ha p) fun hf => ?_
+/-- The work of `round`, which a long sum of the start alone shares. -/
+theorem rounded_ball_spec {a : ball.Ball} (ha : Fine H a) (p : U64) (hf : ∀ t, ballRoundFee (num H a.mid) (pair a.rad) p.val ≠ .refuse t) :
+    ball.Ball.rounded a p ⦃ r => Is H (around p.val (value H a.mid) (Radii.val a.rad)) r ⦄ := by
   unfold ballRoundFee at hf
   split at hf
   · exact absurd rfl (hf _)
   · next h' =>
     obtain ⟨hp, hc⟩ := round_range (unfixed hf)
     have k1 := fits_between (not_not.mp h')
-    obtain ⟨x, hx, h1, _, _⟩ := of_spec (exact_spec H ha.1 false hc p.val)
-    obtain ⟨r, hr, r1, r2⟩ := of_spec (around_spec H hp h1 ha.2.1 (fun h0 => by have := k1 h0; omega))
-    refine ⟨r, ⟨r1, ?_⟩, fun m' => by simp only [hx, hr, bind_ok]⟩
-    rw [r2]; simp [sgn]
+    unfold ball.Ball.rounded
+    step with (exact_spec H ha.1 false hc p.val) as ⟨x, h1, _, _⟩
+    step with (around_spec H hp h1 ha.2.1 (fun h0 => by have := k1 h0; omega)) as ⟨r, r1, r2⟩
+    exact ⟨r1, by rw [r2]; simp [sgn]⟩
+
+/-- **`Ball::round`** gives a ball around the old one (`round_inside`). -/
+theorem round_ball_spec {a : ball.Ball} (ha : Fine H a) (p : U64) :
+    Charged I m (ballRoundFee (num H a.mid) (pair a.rad) p.val) (Is H (around p.val (value H a.mid) (Radii.val a.rad)))
+      (ball.Ball.round I a p m) := by
+  refine charged I m (round_cost_spec H ha p) fun hf => ?_
+  obtain ⟨r, hr, h⟩ := of_spec (rounded_ball_spec H ha p hf)
+  exact ⟨r, h, fun m' => by rw [hr, bind_ok]⟩
 
 /-- **`Ball::from_ratio`** gives a ball that contains n / d; `ZeroDivisor` when d is 0. -/
 theorem from_ratio_spec {n d : Big} (hn : H.fine n) (hd : H.fine d) (p : U64) :

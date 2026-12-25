@@ -44,8 +44,8 @@ pub mod integers {
     pub fn signum(a: &BigInt) -> i32 {
         a.signum()
     }
-    pub fn to_i64(a: &BigInt) -> Option<i64> {
-        a.to_i64()
+    pub fn top_bits(a: &BigInt) -> (u64, bool) {
+        a.top_bits()
     }
     pub fn bit_len(a: &BigInt) -> u64 {
         a.bit_len()
@@ -65,8 +65,41 @@ pub mod integers {
     pub fn shr_floor(a: &BigInt, k: u64) -> BigInt {
         a.shr_floor(k)
     }
-    /// Its digits are subtracted by `nat::add::sub` (step B2). `BigInt`'s own operator is not proved yet.
+    pub fn negative(a: &BigInt) -> BigInt {
+        -a
+    }
+    pub fn sum(a: &BigInt, b: &BigInt) -> BigInt {
+        a + b
+    }
     pub fn difference(a: &BigInt, b: &BigInt) -> BigInt {
         a - b
+    }
+}
+
+/// `Fixed`, the memory of a long sum (gate N2). Its digits have 32 bits in every build.
+pub mod windows {
+    use rezanova_bigint::BigInt;
+    use rezanova_bigint::fixed::Fixed;
+
+    pub fn zero<const D: usize>() -> Fixed<D> {
+        Fixed::ZERO
+    }
+    pub fn from_abs<const D: usize>(x: &BigInt) -> Option<Fixed<D>> {
+        Fixed::from_abs(x)
+    }
+    pub fn set_mul<const D: usize, const A: usize, const B: usize>(x: &mut Fixed<D>, a: &Fixed<A>, b: &Fixed<B>) {
+        x.set_mul(a, b)
+    }
+    pub fn shr<const D: usize>(x: &mut Fixed<D>, bits: u32) -> bool {
+        x.shr(bits)
+    }
+    pub fn add_shl<const D: usize, const A: usize>(x: &mut Fixed<D>, a: &Fixed<A>, shift: u32) {
+        x.add_shl(a, shift)
+    }
+    pub fn sub_shl<const D: usize, const A: usize>(x: &mut Fixed<D>, a: &Fixed<A>, shift: u32) {
+        x.sub_shl(a, shift)
+    }
+    pub fn to_bigint_signed<const D: usize>(x: &Fixed<D>) -> BigInt {
+        x.to_bigint_signed()
     }
 }

@@ -415,6 +415,44 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: node tools/proofs-check.mjs
 
+  # The check's own planted mistakes, in two halves side by side: together they would come near the time limit.
+  proofs-faults:
+    name: proofs-faults (${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/2', '2/2']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether the proofs, or the code they are about, changed
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # An unknown base (a first push) counts as changed.
+          if ! changed="$(git diff --name-only "$BASE" HEAD -- crates/rezanova-numerics crates/rezanova-bigint crates/Cargo.toml proofs tools/proofs-check.mjs tools/proofs-core.mjs 2>/dev/null)" || [ -n "$changed" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the proofs are about has changed; skipping them."
+          fi
+
+      - name: Setup Node
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
       - name: Plant one mistake for each promise of the check
         if: steps.changed.outputs.run == 'true'
-        run: node tools/proofs-check.mjs --faults
+        env:
+          PART: ${{ matrix.part }}
+        run: node tools/proofs-check.mjs --faults "$PART"
