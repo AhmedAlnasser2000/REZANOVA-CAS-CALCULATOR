@@ -93,6 +93,11 @@ Decided after task 4 (2026-12-25, in plan mode; the plan of task 5 is approved w
 31. **A slow problem keeps its answer** ("Keep the answer (Recommended)"): (z + a)/(z + b) + (z + c)/(z + d) = e, with e as Euler's number, is shown as not checked, with the reason. Not chosen: withdrawing such an answer.
 32. **The pull request is opened once the owner has approved the list of changed answers and all checks pass** ("Open it after I approve (Recommended)"). The owner merges it.
 
+**Added on 2026-12-25, with the list for approval** (the dossier's `approval-list.md`; the owner reads it before anything is recorded):
+
+33. **The order of the unknowns still follows their names until W3b** ("W3b (Recommended)"). Decision 19's strict test found one problem: vxy + ux² + x = 0, uy² + x² = 0 is proven for x and y, and only tested, with longer formulas, when the unknown standing for y comes first in the alphabet. The test names it and fails if it gets better or worse. Trying every order in the search for hidden linear equations does not change it (measured): the order in which the unknowns enter the decomposition decides. Not chosen: fixing it in W3a.
+34. **A boundary where two solutions meet becomes a case of its own in W5** ("Later, in W5 (Recommended)"), for all answers together: x + y = 1, x² + y² = a reads "If a ≥ 1/2" with two points that are one at a = 1/2, as x² = a has read since phase 1. The rule of §3 holds for cases with sign conditions. Not chosen: only W3a's new answers now, or never.
+
 ## 3. What you will see
 
 | Problem | Today | After |

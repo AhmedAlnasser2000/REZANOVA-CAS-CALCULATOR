@@ -5284,3 +5284,7 @@
   - **30. Constants in systems without letters: "W3b".** The agent had recommended adding them now.
   - **31. The slow problem: "Keep the answer (Recommended)".** L879 is shown as not checked.
   - **32. Pull request: "Open it after I approve (Recommended)".** The owner merges.
+- [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] W3a, with the list for approval (2026-12-25; design decisions 33 and 34):
+  - **The list: "I will read it first".** Nothing is recorded until the owner has read `approval-list.md` and answered.
+  - **33. The order of the unknowns: "W3b (Recommended)".** One problem's proof depends on what its unknowns are called; the letter-name test names it until then.
+  - **34. Where two solutions meet: "Later, in W5 (Recommended)".** All such answers get a case of their own together.

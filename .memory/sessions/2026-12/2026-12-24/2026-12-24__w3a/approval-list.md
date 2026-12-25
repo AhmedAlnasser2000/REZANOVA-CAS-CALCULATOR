@@ -13,6 +13,8 @@
 
 ## What you decide
 
+**Your answers so far (2026-12-25):** you read the list first (1); W3b (2); W5 (3).
+
 **1. The list itself.** Do you approve Parts 1 to 4?
 - 10 answers change, all proven before and after (Part 1).
 - 17 problems that were refused have a result now: 16 proven, 1 not checked (Part 2).
