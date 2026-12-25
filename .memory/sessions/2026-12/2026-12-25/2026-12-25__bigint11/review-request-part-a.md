@@ -51,9 +51,14 @@ Both may go to other threads, like the context.
 
 `MontgomeryCtx::mod_mul` and `mod_pow`, and `BigInt::mod_pow`, keep their results and became faster (`measurements-part-a.md`). Preparing a context alone is slower below 3,300 bits, by 0.14 µs at 128 bits; the owner accepted that.
 
-## One more line, asked for by the numerics session
+## Three lines, asked for by the numerics session
 
-`neg_ref` in `ops.rs` writes `0i64.checked_sub(*v)` instead of `v.checked_neg()`: the same `Option` for every `i64` (compared on 20 million values and both ends), and the proof tool knows `checked_sub`. Then `BigInt`'s negative and difference can be proved. The two translations in `proofs/numerics/Generated/` were written again with the tool installed here; they change by exactly that line. Lean itself runs in the `proofs` check and in the numerics session.
+Each means the same for every input, and the proof tool knows the new form; with all three, the numerics session proved `BigInt`'s negative and difference on a copy of this branch.
+
+- `neg_ref` in `ops.rs`: `0i64.checked_sub(*v)` instead of `v.checked_neg()` (compared on 20 million values and both ends), and `!*neg` instead of `!neg` on a `&bool`.
+- `From<u64>` in `repr.rs`: `v <= i64::MAX as u64` instead of `i64::try_from(v)`.
+
+The two translations in `proofs/numerics/Generated/` were written again with the tool installed here; three unknown functions disappear from them. Lean itself runs in the `proofs` check and in the numerics session.
 
 ## Answers
 
@@ -61,6 +66,6 @@ Both may go to other threads, like the context.
 |---|---|
 | Primes | **Fine** (2026-12-25): names, meanings and refusals as wanted; nothing missing for the ladder; it switches to the residues in a gate of its own, with its own version bump of its figures. |
 | Numerics | **Fine** while part A stays out of what it proves. It asked for one line in `neg_ref` (below). |
-| Equation | |
-| Graphing | |
-| Integration | |
+| Equation | **Fine** (2026-12-25, from the owner's screenshot): the engine calls none of the changed functions, so no cost figure changes. |
+| Graphing | **Fine**, no points (2026-12-25): it read the overview and the code up to `20397988`, the first `neg_ref` change included. |
+| Integration | **Fine** (2026-12-25): it uses only `BigInt::mod_pow`, four places in `irreducible.rs`; same results, faster, and its recorded work figures stay valid. |

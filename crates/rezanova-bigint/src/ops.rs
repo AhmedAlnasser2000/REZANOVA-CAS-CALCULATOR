@@ -99,7 +99,7 @@ impl BigInt {
                 Some(n) => BigInt::from(n),
                 None => BigInt::from(1u64 << 63),
             },
-            Repr::Large { neg, mag } => BigInt::from_parts(!neg, mag.clone()),
+            Repr::Large { neg, mag } => BigInt::from_parts(!*neg, mag.clone()),
         }
     }
 
