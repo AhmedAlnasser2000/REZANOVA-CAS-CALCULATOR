@@ -111,3 +111,26 @@ fn cost_depends_only_on_bit_lengths() {
     assert_eq!(cost::pow(&BigInt::from(3), u64::MAX).work, u64::MAX, "saturates");
     assert_eq!(cost::MODEL_VERSION, 1);
 }
+
+/// The figures of BIGINT9 part B. Like all figures they may never change without a new `MODEL_VERSION`.
+#[test]
+fn cost_of_the_standard_functions() {
+    let cost = |work, words| cost::Cost { work, words };
+    let (a, b) = (BigInt::ONE.shl(200), BigInt::from(-7)); // 4 words and 1
+    assert_eq!(cost::lcm(&a, &b), cost(cost::gcd(&a, &b).work + 16 + 4, 5));
+    assert_eq!(cost::bitwise(&a, &b), cost(4, 5));
+    assert_eq!(cost::add_shl(&b, &a, 130), cost(7, 8));
+    assert_eq!(cost::add_shl(&a, &b, 5), cost(4, 5));
+    // 201 bits: 201 binary digits, at most 41 in base 36.
+    assert_eq!(cost::to_radix(&a, 2), cost(26, 30));
+    assert_eq!(cost::to_radix(&a, 16), cost(7, 11));
+    assert_eq!(cost::to_radix(&a, 36), cost(16, 10));
+    assert_eq!(cost::from_radix(100, 16), cost(7, 7));
+    assert_eq!(cost::from_radix(100, 36), cost(100, 10));
+    assert_eq!(cost::from_radix(u64::MAX, 3).work, u64::MAX, "saturates");
+    assert_eq!(cost::from_radix(1 << 62, 16).work, 1 << 58, "saturates");
+    // A base that the functions refuse gets a figure all the same.
+    assert_eq!(cost::to_radix(&a, 0).words, cost::to_radix(&a, 2).words);
+    assert_eq!(cost::from_radix(5, u32::MAX).words, 1);
+    assert_eq!((cost::random(0), cost::random(65)), (cost(1, 1), cost(2, 2)));
+}

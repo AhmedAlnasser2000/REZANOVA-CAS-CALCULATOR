@@ -11,19 +11,18 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 | 1 | **CORE-BENCH1** | One speed benchmark for Equation, Graphing and Integration, in place of SPIKE1. How to use it: `benchmarks/core/README.md`. | merged, 2026-12-24 (#159, `66fdb7a5`) |
 | 2 | **CORE-ALLOC1** | A fast allocator for small memory blocks, and a warm first solve. Typed Equation problems are 1.39× faster, Integration 1.21–1.22×. Not bigint code. `docs/architecture/engine/core-alloc1-spec.md` | merged, 2026-12-24 (#161, `ecd21865`; tests #162) |
 | 3 | **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results. | **closed, 2026-12-24: measured, not built.** See §3 |
-| 4 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. Measured first, with CORE-ALLOC1's allocator in place. | **next** (owner, 2026-12-24). Built the same day; the pull request waits for the owner's word. Its part B brings back BIGINT5's add and subtract loops (§2). Spec: `bigint8-spec.md`; plan and measurements: dossier `2026-12-24__bigint8` |
+| 4 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. Measured first, with CORE-ALLOC1's allocator in place. | merged, 2026-12-24 (#167, `4d3fd6c2`). Its part B brings back BIGINT5's add and subtract loops (§2). Spec: `bigint8-spec.md`; plan and measurements: dossier `2026-12-24__bigint8` |
+| 5 | **BIGINT9** | Part A, speed: short cuts for trivial numbers, and a short path for whole numbers in the engines' fractions (Integration 2.83× faster on typed problems, 1.77× on heavy ones; Equation 1.13× and 1.06×). Part B, the standard functions: `lcm`, compound assignment with adding in place, sums and products, conversions, bit operations, bases 2–36, hashing, seeded random integers. Numerics waits for adding in place, before its N4 is tuned. | merged: part A 2026-12-24 (#174, `e12b941d`), part B 2026-12-25 (#175, `a2a8d1b8`), as crate version 0.1.1. Dossier `2026-12-24__bigint9` |
 
-**After BIGINT8 the order is open.** The owner decides it from what the benchmark shows and from what the other sessions wait for:
+**After BIGINT9 the order is open.** The owner decides it from what the benchmark shows and from what the other sessions wait for:
 
 | Gate | What it does | Who waits for it |
 |---|---|---|
 | **BIGINT7** | Fast square roots, k-th roots and perfect powers. | numerics, before its N6 |
-| **BIGINT9** | The standard functions: `lcm`, bit operations, bases 2–36, compound assignment (adding in place), missing conversions, faster decimal input, seeded random integers. | numerics, before its N4 is tuned (adding in place) |
 | **BIGINT10** | A faster transform for very large numbers in the browser; reusing a transform across products. | numerics, before its N8 |
-| **BIGINT11** | Division without repeated allocation, exact division, modular powers, Montgomery values that stay in form. | the primes crate |
+| **BIGINT11** | **Next** (owner, 2026-12-25), being planned. Part A: products that stay in Montgomery form. Part B: division in a form that can be proved, and a quotient without its remainder. Dossier `2026-12-25__bigint11`. | part A the primes crate, now; part B numerics, before its N4 |
 | **BIGINT12** | Product and remainder trees, after measuring the fixed divisor again with Graphing. | numerics, before its N8 |
 | not named yet | High, low and middle products whose results are exact by definition. | numerics, before its N4 is tuned |
-| not named yet | Cost figures for `BigInt` that follow real time, with a version of their own; the frozen figures in `cost.rs` stay for Equation's and Integration's budgets. The owner decides whether they live here or in the numerics crate. | Graphing's X2, for its turns between two methods |
 | later | A native transform with 62-bit primes and the Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |
 
 **BIGINT6 is not used.** The loops and half-GCD had this name for a few hours on 2026-12-24, until they were folded into BIGINT5.
@@ -40,6 +39,7 @@ Every change was decided by the owner on 2026-12-24, for the reason given:
 | BIGINT5 closed without building it | Measured again on top of the allocator, it gives at most 1.06× and slows two problems (§3). |
 | BIGINT5's add and subtract loops taken into BIGINT8 as part B, under a condition | An outside review pointed out, and a measurement confirmed, that they make packed polynomials up to 1.3× faster, which numerics needs. That session proves these loops soon, so a later change would mean proving them twice. |
 | Two things added to BIGINT8 while it was built: small functions reworded, and a defect in very long shifts fixed | The numerics session's proof tool could not read the functions, and it found the defect on the way. |
+| BIGINT9 put before BIGINT7, with short cuts for trivial numbers added and faster decimal reading dropped | Numerics needs adding in place first. Counting found that most gcds and divisions are on 0 and 1. Reading text is at most 0.2% of the work. |
 | Integration's fraction fix added, in the same pull request as this change | It is 1.20× on heavy Integration problems. The GCD work of BIGINT5 was meant for the same problems and gave 1.02×. |
 
 Before the owner approved the first list, the session had proposed other numbers in the chat. Nothing was committed under them:

@@ -13,6 +13,10 @@ import { cosinePolynomial, installClipboardCapture, setMathFieldLatex } from './
  */
 const LONGEST_STEP_MS = process.env.CI ? 200 : 100;
 
+// Playwright's own recorder copies the whole page around every action, on the page's main thread: 300 to 400 ms for an
+// answer of this size, where the app's longest step takes 74 ms.
+test.use({ trace: 'off' });
+
 const answer = (page: Page) => page.getByTestId('new-equation-answer');
 
 const until = (page: Page, ready: () => boolean) => page.waitForFunction(ready, undefined, { polling: 50, timeout: 60000 });

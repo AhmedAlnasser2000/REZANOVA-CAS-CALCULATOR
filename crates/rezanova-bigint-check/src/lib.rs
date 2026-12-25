@@ -10,6 +10,7 @@
 //! 2 for malformed input and 3 for an unknown operation.
 
 mod fixed;
+mod standard;
 
 use rezanova_bigint::{BigInt, EuclidStop, MontgomeryCtx, Round, tiers};
 use std::cell::RefCell;
@@ -190,7 +191,10 @@ pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
             return fixed::run_sums((*wa, *wb), *shift, acc, a, b);
         }
         (42, [U64(words), U64(shift), Int(a), Int(b)]) => return fixed::run_single(*words, *shift, a, b),
-        (1..=42, _) => return Err(Status::BadInput),
+        (55, [U64(words), Int(a)]) => return fixed::run_abs(*words, a),
+        // The standard functions (BIGINT9 part B).
+        (43..=54, _) => return standard::run(op, args),
+        (1..=42 | 55, _) => return Err(Status::BadInput),
         _ => return Err(Status::UnknownOp),
     })
 }

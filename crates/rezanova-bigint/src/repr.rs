@@ -59,7 +59,7 @@ pub(crate) fn u64_digits(m: u64) -> ([Limb; 2], usize) {
 
 /// `|v|`.
 #[inline]
-fn magnitude(v: i64) -> u64 {
+pub(crate) fn magnitude(v: i64) -> u64 {
     if v < 0 { 0u64.wrapping_sub(v as u64) } else { v as u64 }
 }
 
@@ -169,7 +169,7 @@ impl BigInt {
     /// Whether the value is even.
     pub fn is_even(&self) -> bool {
         match &self.0 {
-            Repr::Small(v) => v & 1 == 0,
+            Repr::Small(v) => *v & 1 == 0,
             Repr::Large { mag, .. } => mag[0] & 1 == 0,
         }
     }
@@ -312,6 +312,9 @@ impl From<u32> for BigInt {
 
 impl From<u64> for BigInt {
     fn from(v: u64) -> Self {
+        if let Ok(short) = i64::try_from(v) {
+            return BigInt(Repr::Small(short));
+        }
         let (d, len) = u64_digits(v);
         BigInt::from_parts(false, d[..len].to_vec())
     }

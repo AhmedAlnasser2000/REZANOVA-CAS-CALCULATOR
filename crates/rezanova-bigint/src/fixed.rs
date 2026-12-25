@@ -143,6 +143,21 @@ impl<const D: usize> Fixed<D> {
         Some(Self::from_limbs(mag.slice()))
     }
 
+    /// The size of a `BigInt`, whatever its sign; `None` when it is too long. No new number is made, so a caller that keeps
+    /// the sign apart need not negate the number first.
+    ///
+    /// ```
+    /// use rezanova_bigint::{BigInt, fixed::Words1};
+    /// assert_eq!(Words1::from_abs(&BigInt::from(-7)), Some(Words1::from_u64(7)));
+    /// ```
+    pub fn from_abs(v: &BigInt) -> Option<Self> {
+        if v.bit_len() > u64::from(Self::BITS) {
+            return None;
+        }
+        let (_, mag) = v.parts();
+        Some(Self::from_limbs(mag.slice()))
+    }
+
     /// The value of a magnitude that fits.
     fn from_limbs(limbs: &[Limb]) -> Self {
         let mut out = Self::ZERO;

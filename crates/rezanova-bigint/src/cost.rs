@@ -99,7 +99,7 @@ pub fn pow(base: &BigInt, e: u64) -> Cost {
     }
 }
 
-/// `a · 2^k` or `⌊a / 2^k⌋`.
+/// `a · 2^k` or `⌊a / 2^k⌋`. For `a.low_bits(k)` with a negative `a`, take `shift(&BigInt::ONE, k)`: its result has `k` bits.
 pub fn shift(a: &BigInt, k: u64) -> Cost {
     let n = words(a).saturating_add(k / 64);
     Cost {
@@ -156,6 +156,70 @@ pub fn from_decimal(digits: u64) -> Cost {
         work: w.saturating_mul(w),
         words: w,
     }
+}
+
+/// `lcm(a, b)`: a gcd, a division and a product.
+pub fn lcm(a: &BigInt, b: &BigInt) -> Cost {
+    let (wa, wb) = (words(a), words(b));
+    Cost {
+        work: gcd(a, b)
+            .work
+            .saturating_add(wa.saturating_mul(wa))
+            .saturating_add(wa.saturating_mul(wb)),
+        words: wa.saturating_add(wb),
+    }
+}
+
+/// `a & b`, `a | b`, `a ^ b`, and `!a` with `b = a`.
+pub fn bitwise(a: &BigInt, b: &BigInt) -> Cost {
+    add(a, b)
+}
+
+/// `a ± b · 2^k` in the memory of `a`; also setting bit `k`, with `b = 1`. The number may keep twice as much memory after it
+/// has grown, until `shrink_to_fit`.
+pub fn add_shl(a: &BigInt, b: &BigInt, k: u64) -> Cost {
+    let n = words(a).max(words(b).saturating_add(k / 64).saturating_add(1));
+    Cost {
+        work: n,
+        words: n.saturating_add(1),
+    }
+}
+
+/// Printing in a base from 2 to 36; for base 10 `to_decimal` has a figure of its own.
+pub fn to_radix(a: &BigInt, radix: u32) -> Cost {
+    let w = words(a);
+    // At most this many digits, a byte each.
+    let digits = a.bit_len() / u64::from(radix.clamp(2, 36).ilog2()) + 1;
+    let text = digits.div_ceil(8);
+    Cost {
+        work: if radix.is_power_of_two() {
+            text
+        } else {
+            w.saturating_mul(w)
+        },
+        words: text.saturating_add(w),
+    }
+}
+
+/// Parsing `digits` digits in a base from 2 to 36; for base 10 `from_decimal` has a figure of its own.
+pub fn from_radix(digits: u64, radix: u32) -> Cost {
+    // The bits of a digit, rounded up.
+    let bits = u64::from(radix.clamp(2, 36).next_power_of_two().ilog2());
+    let w = words_of_bits(digits.saturating_mul(bits));
+    Cost {
+        work: if radix.is_power_of_two() {
+            w
+        } else {
+            w.saturating_mul(w)
+        },
+        words: w,
+    }
+}
+
+/// One draw of a random number of `bits` bits. `random_below` draws less than twice on average.
+pub fn random(bits: u64) -> Cost {
+    let w = words_of_bits(bits);
+    Cost { work: w, words: w }
 }
 
 /// Conversion to or from `f64`.
