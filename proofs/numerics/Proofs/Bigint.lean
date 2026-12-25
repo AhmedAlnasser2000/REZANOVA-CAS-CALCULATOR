@@ -19,6 +19,10 @@ namespace Bigint
 /-- The number of bits of the absolute value; 0 for zero. -/
 def bits (z : ℤ) : ℕ := if z = 0 then 0 else Nat.log2 z.natAbs + 1
 
+/-- A division that never reaches bigint's recursive method, at either digit size: the divisor has at most 3,008 bits, or the
+quotient at most about 2,976. -/
+def ShortDivision (x y : ℤ) : Prop := bits y ≤ 3008 ∨ bits x ≤ bits y + 2976
+
 /-- The 64 highest bits of the absolute value, the highest set bit on top, and whether anything is left below them. -/
 def TopBits (z : ℤ) (r : U64 × Bool) : Prop :=
   r.1.val = z.natAbs * 2^64 / 2^(bits z) ∧ (r.2 = true ↔ ¬ 2^(bits z) ∣ z.natAbs * 2^64)
@@ -50,7 +54,7 @@ structure Ops where
   add : T → T → Result T
   sub : T → T → Result T
   mul : T → T → Result T
-  div_rem : T → T → Result (Option (T × T))
+  div_cmp : T → T → Result (Option (T × Ordering))
   Fix : Usize → Type
   fix_zero : (D : Usize) → Result (Fix D)
   fix_from_abs : (D : Usize) → T → Result (Option (Fix D))
@@ -60,7 +64,7 @@ structure Ops where
   fix_sub_shl : {D A : Usize} → Fix D → Fix A → U32 → Result (Fix D)
   fix_to_bigint_signed : {D : Usize} → Fix D → Result T
 
-/-- The facts of step B1, A1 to A4, and those about `Fixed`, A7. They are proved about bigint's own code, for both digit sizes (`BigInt64.lean`).
+/-- The facts of step B1, A1 to A4, sums and the basic division, A5 and A6, and those about `Fixed`, A7. They are proved about bigint's own code, for both digit sizes (`BigInt64.lean`).
 `fine x` says that `x` is stored as `rezanova-bigint` stores its numbers and fits in a real memory
 (below 2^50 bits); `val x` is the integer it stands for. An operation that makes a new number promises something only
 up to 2^30 bits, which is four times our crate's own limit. -/
@@ -96,6 +100,10 @@ structure Known (O : Ops) where
     ∃ z, O.add x y = ok z ∧ fine z ∧ val z = val x + val y
   sub : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →
     ∃ z, O.sub x y = ok z ∧ fine z ∧ val z = val x - val y
+  -- A6, the basic division. `long_division` says that the recursive method for long numbers is exact; it is assumed.
+  long_division : Prop
+  div_cmp_if : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → val y ≠ 0 → ShortDivision (val x) (val y) ∨ long_division →
+    ∃ q o, O.div_cmp x y = ok (some (q, o)) ∧ fine q ∧ val q = Int.tdiv (val x) (val y) ∧ o = compare ((val x : ℚ) / val y) (val q)
   -- A7, `Fixed`: a natural number of 32·D bits in place.
   nat : ∀ {D}, O.Fix D → ℕ
   nat_lt : ∀ {D} (x : O.Fix D), nat x < 2^(32 * D.val)
@@ -113,14 +121,38 @@ structure Known (O : Ops) where
     ∃ r, O.fix_sub_shl x a k = ok r ∧ (nat r : ℤ) ≡ nat x - nat a * 2^k.val [ZMOD 2^(32 * D.val)]
   fix_to_bigint_signed : ∀ {D} (x : O.Fix D), Size D → ∃ r, O.fix_to_bigint_signed x = ok r ∧ fine r ∧ val r = signed D.val (nat x)
 
-/-- All facts: those that are proved, and what is still assumed about products and division (A6). -/
+/-- All facts: those that are proved, and what is still assumed about products and long divisions (A6). -/
 structure Facts (O : Ops) extends Known O where
-  -- A6, products and division.
+  -- A6, products and the recursive method of division.
   mul : ∀ {x y}, fine x → fine y → bits (val x) + bits (val y) ≤ 2^30 →
     ∃ z, O.mul x y = ok z ∧ fine z ∧ val z = val x * val y
-  div_rem : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 → val y ≠ 0 →
-    ∃ q r, O.div_rem x y = ok (some (q, r)) ∧ fine q ∧ fine r ∧
-      val q = Int.tdiv (val x) (val y) ∧ val r = Int.tmod (val x) (val y)
+  long : long_division
+
+/-- Division is exact, for every length: the quotient rounded toward zero, and how the exact fraction compares with it. -/
+theorem Facts.div_cmp {O : Ops} (H : Facts O) {x y : O.T} (hx : H.fine x) (hy : H.fine y) (bx : bits (H.val x) ≤ 2^30) (h0 : H.val y ≠ 0) :
+    ∃ q o, O.div_cmp x y = ok (some (q, o)) ∧ H.fine q ∧ H.val q = Int.tdiv (H.val x) (H.val y) ∧
+      o = compare ((H.val x : ℚ) / H.val y) (H.val q) :=
+  H.div_cmp_if hx hy bx h0 (Or.inr H.long)
+
+/-- The exact fraction is the quotient and what is left, over the divisor. -/
+theorem fraction_split (x : ℤ) {y : ℤ} (h0 : y ≠ 0) : (x : ℚ) / y = (Int.tdiv x y : ℤ) + ((Int.tmod x y : ℤ) : ℚ) / y := by
+  have hy : (y : ℚ) ≠ 0 := by exact_mod_cast h0
+  have h := congrArg (Int.cast : ℤ → ℚ) (Int.tdiv_mul_add_tmod x y)
+  push_cast at h
+  rw [eq_comm, ← h, add_div, mul_div_cancel_right₀ _ hy]
+
+/-- How the exact fraction compares with the quotient, from what is left. -/
+theorem side_of_rest (x : ℤ) {y : ℤ} (h0 : y ≠ 0) : compare ((x : ℚ) / y) ((Int.tdiv x y : ℤ) : ℚ) =
+    if Int.tmod x y = 0 then .eq else if 0 < ((Int.tmod x y : ℤ) : ℚ) / y then .gt else .lt := by
+  have hy : (y : ℚ) ≠ 0 := by exact_mod_cast h0
+  rw [fraction_split x h0]
+  split
+  · next h => exact compare_eq_iff_eq.mpr (by rw [h]; simp)
+  · next h =>
+    have h : ((Int.tmod x y : ℤ) : ℚ) / y ≠ 0 := div_ne_zero (by exact_mod_cast h) hy
+    split
+    · next hp => exact compare_gt_iff_gt.mpr (by linarith)
+    · next hp => exact compare_lt_iff_lt.mpr (by have := lt_of_le_of_ne (not_lt.mp hp) h; linarith)
 
 /-- A program that meets a postcondition returns a result that meets it. -/
 theorem of_spec {α : Type} {x : Result α} {p : α → Prop} (h : x ⦃ v => p v ⦄) : ∃ v, x = ok v ∧ p v := by

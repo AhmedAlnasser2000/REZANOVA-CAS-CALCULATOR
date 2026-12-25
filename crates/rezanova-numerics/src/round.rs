@@ -10,6 +10,8 @@
 //! **A tail:** what lies below every digit that can decide a rounding is replaced by one more bit. That is why adding
 //! numbers 2^(10^12) apart costs no more than adding close ones, and why a quotient needs only p + 2 bits.
 
+use core::cmp::Ordering;
+
 use rezanova_bigint::BigInt;
 
 use crate::cost::{self, Cost};
@@ -240,8 +242,8 @@ pub(crate) fn quotient_shift(num: u64, den: u64, precision: u64) -> u64 {
     wanted.saturating_sub(num)
 }
 
-/// A number that rounds like `a / b` to `precision` bits, in every way; `b` is not 0. With a remainder, one more bit
-/// stands for it.
+/// A number that rounds like `a / b` to `precision` bits, in every way; `b` is not 0. Where the division leaves something,
+/// one more bit stands for it.
 pub(crate) fn quotient(a: &Dyadic, b: &Dyadic, precision: u64) -> Exact {
     if a.is_zero() {
         return Exact {
@@ -252,10 +254,10 @@ pub(crate) fn quotient(a: &Dyadic, b: &Dyadic, precision: u64) -> Exact {
     let shift = quotient_shift(a.mantissa().bit_len(), b.mantissa().bit_len(), precision);
     let num = a.mantissa().shl(shift);
     let exp = a.exponent() - b.exponent() - shift as i64;
-    match num.checked_div_rem_trunc(b.mantissa()) {
-        Some((mant, rest)) if rest.is_zero() => Exact { mant, exp },
-        Some((mant, _)) => Exact {
-            mant: signed_sum(&mant.shl(1), &BigInt::ONE, mant.signum() < 0),
+    match num.checked_div_trunc_cmp(b.mantissa()) {
+        Some((mant, Ordering::Equal)) => Exact { mant, exp },
+        Some((mant, side)) => Exact {
+            mant: signed_sum(&mant.shl(1), &BigInt::ONE, matches!(side, Ordering::Less)),
             exp: exp - 1,
         },
         // Not reached: `b` is not 0.

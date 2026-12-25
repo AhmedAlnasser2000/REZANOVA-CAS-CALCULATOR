@@ -95,18 +95,19 @@ theorem from_ratio_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {n
     intro hdiv
     have := bits_dvd_le hdiv hN0
     omega
-  obtain ⟨(q : Big), (r : Big), hqr, hfq, hfr, hvq, hvr⟩ := H.div_rem hgN.fine hgD.fine (by omega) (by omega) hD0
-  have hqr : rezanova_bigint.division.BigInt.checked_div_rem_trunc N.mant D.mant = ok (some (q, r)) := hqr
-  have hzr : rezanova_bigint.repr.BigInt.is_zero r = ok (decide (H.val r = 0)) := H.is_zero hfr
-  simp only [hqr, bind_ok]
-  by_cases hr : H.val r = 0
-  · have hdiv : H.val D.mant ∣ H.val N.mant := Int.dvd_of_tmod_eq_zero (by rw [← hvr, hr])
+  obtain ⟨(q : Big), o, hqo, hfq, hvq, ho⟩ := H.div_cmp hgN.fine hgD.fine (by omega) hD0
+  have hqo : rezanova_bigint.division.BigInt.checked_div_trunc_cmp N.mant D.mant = ok (some (q, o)) := hqo
+  rw [hvq, side_of_rest _ hD0] at ho
+  simp only [hqo, bind_ok]
+  by_cases hr : Int.tmod (H.val N.mant) (H.val D.mant) = 0
+  · have ho : o = .eq := by rw [ho, ite_eq_left hr]
+    have hdiv : H.val D.mant ∣ H.val N.mant := Int.dvd_of_tmod_eq_zero hr
     have hNq : H.val N.mant = H.val q * H.val D.mant := by rw [hvq]; exact (Int.tdiv_mul_cancel hdiv).symm
     have hen := hgN.exp_lt; have hed := hgD.exp_lt
     obtain ⟨e, he, hve⟩ := of_spec (x := N.exp - D.exp) (p := fun e => e.val = N.exp.val - D.exp.val) (by
       step as ⟨e, h⟩; exact h)
     refine ⟨some { exp := e, mant := q }, ⟨hd0, ⟨hfq, Or.inr ⟨?_, ?_, ?_⟩⟩, ?_⟩,
-      fun m' => by simp [hd0, hn0, hlen, hzr, hr, he]⟩
+      fun m' => by simp [hd0, hn0, hlen, ho, he]⟩
     · show H.val q % 2 = 1
       rcases Int.emod_two_eq_zero_or_one (H.val q) with h | h
       · rw [hNq, Int.mul_emod, h] at hoddN; simp at hoddN
@@ -119,9 +120,10 @@ theorem from_ratio_spec {M : Type} (I : rezanova_bigint.cost.Meter M) (m : M) {n
       have two : (2:ℚ) ≠ 0 := by norm_num
       have hD' : (H.val D.mant : ℚ) ≠ 0 := by exact_mod_cast hD0
       rw [hns, hdt, hNq, hve, hs, ht, zpow_sub₀ two, zpow_natCast, zpow_natCast]; push_cast; field_simp
-  · refine ⟨none, Or.inr ?_, fun m' => by simp [hd0, hn0, hlen, hzr, hr]⟩
+  · have ho : o = .gt ∨ o = .lt := by rw [ho, ite_eq_right hr]; split <;> simp
+    refine ⟨none, Or.inr ?_, fun m' => by rcases ho with ho | ho <;> simp [hd0, hn0, hlen, ho]⟩
     rw [exact_iff]
     intro hdiv
-    exact hr (by rw [hvr]; exact Int.tmod_eq_zero_of_dvd hdiv)
+    exact hr (Int.tmod_eq_zero_of_dvd hdiv)
 
 end Dyadics

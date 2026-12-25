@@ -74,6 +74,12 @@ pub mod integers {
     pub fn difference(a: &BigInt, b: &BigInt) -> BigInt {
         a - b
     }
+    pub fn quotient(a: &BigInt, b: &BigInt) -> Option<(BigInt, Ordering)> {
+        a.checked_div_trunc_cmp(b)
+    }
+    pub fn quotient_and_remainder(a: &BigInt, b: &BigInt) -> Option<(BigInt, BigInt)> {
+        a.checked_div_rem_trunc(b)
+    }
 }
 
 /// `Fixed`, the memory of a long sum (gate N2). Its digits have 32 bits in every build.

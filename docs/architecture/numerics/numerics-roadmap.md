@@ -98,7 +98,7 @@ N0 is a milestone of its own: the proof tool decides how the code is written, so
 | Step | What | Used for products of | Before this gate closes |
 |---|---|---|---|
 | B1 | Basic multiplication (N0), basic squaring, comparison, shifts, sign, bit length, trailing zeros. **Proved, both digit sizes** (2026-12-24) | up to 960 bits | N1 |
-| B2 | Add, subtract, basic division. **Adding and subtracting digits is proved, both digit sizes** (2026-12-24). **The five functions under the basic division are proved too** (2026-12-25): the two reciprocals, two digits by one, three by two, and the subtraction of a multiple. **Also proved** (2026-12-25): everything a long sum uses from `Fixed`, and `BigInt`'s own sum, difference and negative. **Left:** the division, with bigint's new form from BIGINT11 part B; the proof of its digit loop is ready | | N2 |
+| B2 | Add, subtract, basic division. **Adding and subtracting digits is proved, both digit sizes** (2026-12-24). **Also proved** (2026-12-25): everything a long sum uses from `Fixed`, and `BigInt`'s own sum, difference and negative. **The division is proved** (2026-12-25), from `BigInt` down to its digits, for a divisor of up to 3,008 bits or a dividend at most 2,976 bits longer. Longer ones rest on the recursive method, which is assumed; it needs the fast products, so its proof comes after B3 | | N2 |
 | B3 | Karatsuba; needs about 5 changed lines in bigint (`bigint-request-karatsuba.md` in the N0 dossier) | up to about 12,000 bits | N3 |
 | B4 | Toom-3 and Toom-4 | up to about 61,000 bits | N4 |
 | B5 | The transform. A study at N4 says whether it is possible | above about 61,000 bits | N8 |

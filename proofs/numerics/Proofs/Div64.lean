@@ -4,13 +4,11 @@
 /- `rezanova-bigint`'s basic division of digits, with 64-bit digits (`crates/rezanova-bigint/src/limb.rs`; step B2). -/
 import Aeneas
 import Mathlib.Tactic
-import Generated.Bigint64
-import Proofs.Digits
 import Proofs.Division
 import Proofs.DivisionThree
-import Proofs.Mul64
+import Proofs.Nat64
 open Aeneas Aeneas.Std Result
-open bigint64 Digits
+open integer64 rezanova_bigint Digits
 
 set_option maxRecDepth 4096
 
@@ -50,6 +48,23 @@ theorem wsub (a b : Digit) : (wrapSub a b).val = (a.val + (2^BITS - b.val)) % 2^
   rw [wrapSub_val, digit_size]
 theorem wmul (a b : Digit) : (wrapMul a b).val = (a.val * b.val) % 2^BITS := by
   rw [wrapMul_val, digit_size]
+
+/-- `a·b + c + d` in two digits. -/
+theorem mul_add2_spec (a b c d : Digit) : limb.mul_add2 a b c d ⦃ r => r.1.val + r.2.val * 2^BITS = a.val * b.val + c.val + d.val ⦄ := by
+  unfold limb.mul_add2
+  have hab : a.val * b.val ≤ (2^BITS - 1) * (2^BITS - 1) := Nat.mul_le_mul (by have := digit_lt a; omega) (by have := digit_lt b; omega)
+  have hc := digit_lt c; have hd := digit_lt d
+  simp only [lift]
+  step as ⟨i2, h2⟩
+  step as ⟨i4, h4⟩
+  step as ⟨p, hp⟩
+  step as ⟨i7, h7⟩
+  · rw [limb_bits]; norm_num
+  simp only [widen_val] at h2 h4 hp
+  rw [limb_bits, Nat.shiftRight_eq_div_pow] at h7
+  simp only [UScalar.cast_val_eq, UScalarTy.numBits]
+  rw [h7, Nat.mod_eq_of_lt (a := p.val / 2^BITS) (Nat.div_lt_of_lt_mul (by omega))]
+  omega
 
 theorem mul_wide_spec (a b : Digit) : limb.mul_wide a b ⦃ r => r.2.val * 2^BITS + r.1.val = a.val * b.val ⦄ := by
   unfold limb.mul_wide
@@ -455,7 +470,7 @@ theorem submul_low (w d : Slice Digit) (m : Digit) (n : Usize) (hn : n.val = d.v
       have hir : it.start.val < r.val.length := by omega
       simp only
       step as ⟨x, hx⟩
-      step with (Mul64.mul_add2_spec x m c ZERO) as ⟨lo, hi', hlo⟩
+      step with (mul_add2_spec x m c ZERO) as ⟨lo, hi', hlo⟩
       step as ⟨y, hy⟩
       step with (sub_borrow_spec y lo b h5) as ⟨diff, b', hdiff, hb'⟩
       step as ⟨r', hr'⟩

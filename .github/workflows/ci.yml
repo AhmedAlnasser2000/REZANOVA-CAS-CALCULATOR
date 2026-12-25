@@ -9,10 +9,9 @@ on:
 permissions:
   contents: read
 
-# A newer commit of a pull request stops the checks of the older one. Each run on main has a group of its own, so every
-# commit there keeps its complete result.
+# A newer commit stops the checks of the older one: in each pull request, and on main when the next merge arrives.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -31,14 +31,11 @@ const leanFolder = path.join(cache, tools.lean.folder);
 const aeneasFolder = path.join(cache, `aeneas-${tools.aeneas.version}`);
 
 /** bigint's methods, read through the helper crate proofs/numerics/door. */
-const THROUGH_THE_DOOR = ['--include=rezanova_bigint::_', '--opaque=rezanova_bigint::nat::mul::mul', '--opaque=rezanova_bigint::nat::mul::square'];
+const THROUGH_THE_DOOR = ['--include=rezanova_bigint::_', '--opaque=rezanova_bigint::nat::mul::mul', '--opaque=rezanova_bigint::nat::mul::square',
+  '--opaque=rezanova_bigint::nat::bz::div_rem', '--opaque=rezanova_bigint::nat::newton::div_rem'];
 const INTEGERS = ['--start-from=crate::integers', '--start-from=crate::windows'];
-/** bigint's functions on digits: the basic product, the basic squaring, and the parts of the basic division. */
-const ON_DIGITS = [
-  ...['mul_basecase_into', 'square_basecase_into'].map((f) => `nat::mul::${f}`),
-  ...['reciprocal_word', 'div_2by1', 'reciprocal_3by2', 'div_3by2'].map((f) => `limb::${f}`),
-  'nat::div::submul',
-].map((f) => `--start-from=crate::${f}`);
+/** bigint's functions on digits: the basic product and the basic squaring. */
+const ON_DIGITS = ['mul_basecase_into', 'square_basecase_into'].map((f) => `--start-from=crate::nat::mul::${f}`);
 /** What is translated: a file of proofs/numerics/Generated/, the crate, the Lean namespace, and Charon's arguments. */
 const UNITS = [
   { file: 'Numerics.lean', crate: 'rezanova-numerics', namespace: 'numerics', args: [] },
@@ -228,6 +225,7 @@ const MUL = 'rezanova-bigint/src/nat/mul.rs';
 const OPS = 'rezanova-bigint/src/ops.rs';
 const ADD = 'rezanova-bigint/src/nat/add.rs';
 const LIMB = 'rezanova-bigint/src/limb.rs';
+const DIV = 'rezanova-bigint/src/nat/div.rs';
 const inProof = (name) => (from, to) => (file, text) => (file === `Proofs/${name}.lean` ? replaceOnce(text, from, to) : text);
 const inMeter = inProof('Meter');
 /** Each promise of the check, broken on purpose: the options that break it, and what the check must then say. */
@@ -239,6 +237,8 @@ const FAULTS = [
   ['a difference loses the borrow into its 100th digit', () => ({ crates: crateCopy(ADD, 'out.push(d);\n        borrow = br;', 'out.push(d);\n        borrow = if i == 98 { 0 } else { br };'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sub/u],
   // Two equal digits by chance: random tests do not meet it.
   ['three digits by two forget a rare correction', () => ({ crates: crateCopy(LIMB, 'if r1 > d1 || (r1 == d1 && r0 >= d0) {', 'if r1 > d1 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Div/u],
+  // About one digit in 2^31 needs the correction with 32-bit digits: only made cases meet it.
+  ['the long division forgets to add the divisor back', () => ({ crates: crateCopy(DIV, 'add_back(w, d);\n    qhat.wrapping_sub(1)', 'qhat.wrapping_sub(1)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Knuth/u],
   // No test can see this one: the answers and the charges stay the same.
   ['the work comes before the charge', () => ({ crates: crateCopy(DYADIC, 'budget.charge(self.add_cost(other)?)?;\n        Ok(self.combine(other, false))', 'let cost = self.add_cost(other)?;\n        let sum = self.combine(other, false);\n        budget.charge(cost)?;\n        Ok(sum)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Sum/u],
   ['a tie is not rounded to even', () => ({ crates: crateCopy(ROUND, 'Some(1) => &half - &BigInt::ONE,', 'Some(1) => up,'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Round\.lean/u],
