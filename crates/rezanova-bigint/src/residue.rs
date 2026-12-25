@@ -88,9 +88,12 @@ impl fmt::Debug for Residue {
 pub struct MontScratch {
     /// For the product.
     pub(crate) wide: Vec<Limb>,
-    /// For a result that takes the place of an operand.
+    /// For a result that takes the place of an operand: it changes places with the digits of residues, so it never needs
+    /// more digits than a residue has.
     out: Vec<Limb>,
+    /// For a product with a small number; never given to a residue.
     more: Vec<Limb>,
+    times: Vec<Limb>,
 }
 
 impl fmt::Debug for MontScratch {
@@ -281,17 +284,17 @@ impl MontgomeryCtx {
         self.check(x);
         let size = k.unsigned_abs();
         let (high, low) = (size >> 32, size & 0xffff_ffff);
+        let MontScratch { wide, more, times, .. } = scratch;
         if high == 0 {
-            self.times(&mut x.digits, low, &mut scratch.wide, &mut scratch.out);
+            self.times(&mut x.digits, low, wide, times);
         } else {
             // x·k = (x·high)·2^16·2^16 + x·low
-            let part = &mut scratch.more;
-            part.clone_from(&x.digits);
-            self.times(part, low, &mut scratch.wide, &mut scratch.out);
+            more.clone_from(&x.digits);
+            self.times(more, low, wide, times);
             for factor in [high, 1 << 16, 1 << 16] {
-                self.times(&mut x.digits, factor, &mut scratch.wide, &mut scratch.out);
+                self.times(&mut x.digits, factor, wide, times);
             }
-            let carry = nat::add::add_in_place(&mut x.digits, part);
+            let carry = nat::add::add_in_place(&mut x.digits, more);
             reduce_once(&mut x.digits, carry, &self.m);
         }
         if k < 0 {

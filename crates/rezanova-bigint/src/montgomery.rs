@@ -53,7 +53,8 @@ impl MontgomeryCtx {
             inv = inv.wrapping_mul((2 as Limb).wrapping_sub(m0.wrapping_mul(inv)));
         }
         debug_assert_eq!(m0.wrapping_mul(inv), 1);
-        // R² mod m from R mod m: together as much work as R² mod m at once.
+        // R mod m first: its quotient has one digit, so this division is short. Then R² mod m from it, the one long
+        // division that was needed before too.
         let r_bits = n as u64 * u64::from(LIMB_BITS);
         let one = BigInt::ONE.shl(r_bits).checked_rem_euclid(m)?;
         let square = one.shl(r_bits).checked_rem_euclid(m)?;
