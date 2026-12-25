@@ -94,4 +94,5 @@ W(b) = max(1, ⌈b / 64⌉). Provisional until gate N4 sets version 1 in Chrome.
     - equal exponents (target 2.5): 4.3 to 4.5 times at 53 bits; at 128 bits 2.74 times in the plain build and 2.35 in the SIMD build;
     - different exponents (target 1.25): up to 1.34 times at 53 and 128 bits.
   - **Accepted for now by the owner on 2026-12-24; the target stays.** The main cause is bigint's right shift, which has no direct path for a number that fits in one machine word. That path comes with BIGINT9 part A and gave 1.8 times at 53 bits in a trial (`bigint-request-short-shifts.md`). **Then the speed is measured again.**
+  - **Measured again on 2026-12-25 with BIGINT9 part A** (`e12b941d`): at 53 bits 2.0 to 2.5 times with equal exponents, so the target is met; at 128 bits 2.2 in the SIMD build and **2.49 to 2.51 in the plain build, at the limit**; with different exponents 1.04 to 1.21, met.
 - The reworded bigint functions are on `main`; Graphing has reviewed the interface; N0 is merged. Then the owner's word on the pull request.
