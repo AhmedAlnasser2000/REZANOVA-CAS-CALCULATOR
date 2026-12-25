@@ -3444,7 +3444,7 @@ def radius.Radius.units
     if other.mant = 0#u32
     then ok 0#u64
     else
-      let exp ← self.exp + other.exp
+      let exp ← lift (core.num.I64.saturating_add self.exp other.exp)
       let i ← unit - 63#i64
       if exp < i
       then ok 1#u64

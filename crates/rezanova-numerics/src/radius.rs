@@ -131,7 +131,8 @@ impl Radius {
         if self.mant == 0 || other.mant == 0 {
             return 0;
         }
-        let exp = self.exp + other.exp;
+        // Two tiny radii may have a sum below every `i64`; it is far below the unit all the same.
+        let exp = self.exp.saturating_add(other.exp);
         if exp < unit - 63 {
             return 1;
         }

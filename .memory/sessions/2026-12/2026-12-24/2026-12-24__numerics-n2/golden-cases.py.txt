@@ -416,6 +416,10 @@ for x in ENDS:
     for y in (x, ENDS[0], ENDS[3], ENDS[4]): cases += [f'{o} 53 0@0 2 0 1 {l} 0 1 {k}' for o in ('bsum', 'rsum', 'rparts') for l, k in ((f'{x},1@0', f'{y},1@0'), (f'1@0,{x}', f'1@0,{y}'), (f'{x},{x}', f'{y},{y}'))]
     for r in (f'1@{LIMIT - 3}', f'5@{LIMIT - 40}', f'1@-{T - 40}'):
         cases += [f'bsum 53 0@0 2 0 1 {x},1@0 0 1 1@0+{r},1@0', f'bsum 53 0@0 2 0 1 1@0+{r},1@0 0 1 {x},1@0', f'bsum 53 0@0 2 0 1 0@0+{r},1@0 0 1 0@0+{r},1@0', f'bsum 53 1@0+{r} 1 0 1 {x} 0 1 0@0+{r}']
+# The same at the lower end, beside a product of ordinary size: then the sum is in range, and the tiny product must not count for more than 1 unit.
+for x in (f'1@-{T}', f'-3@-{T}', f'1@-{T - 5}', f'{(1 << 99) + 1}@-{T}'):
+    for r in (f'1@-{T - 30}', f'1@-{T - 40}', f'5@-{T - 90}', f'{(1 << 30) - 1}@-{T}'):
+        cases += [f'bsum 53 0@0 2 0 1 {l} 0 1 {k}' for l, k in ((f'{x},1@0', f'1@0+{r},1@0+1@5'), (f'1@0+{r},1@0', f'{x},1@0+1@5'), (f'{x}+{r},1@0', f'{x}+{r},1@0+1@-9'), (f'0@0+{r},1@0', f'0@0+{r},1@0+1@-9'), (f'1@0+{r},{x}', f'{x}+{r},7@0'))]
 # log2 of a ball's smallest and largest size.
 for q in (1, 2, 3, 8, 30, 57, 58, 59, 71, 128, 200, 1024):
     for x in ('1@0', '-1@5', '3@0', '1@-1000000', f'{(1 << 60) - 1}@-60', f'{(1 << 60) + 1}@-60', '0@0', '0@0+3@7', '5@0+1@0', '5@0+5@0', f'5@0+{(1 << 30) - 1}@-28', mant(100) + '@-50', mant(700) + '@9+1@600', f'3@{10 ** 12}+1@0', f'1@0+1@-{10 ** 12}', mant(64) + '@0+1@30'): cases += [f'blow {q} {x}', f'bhigh {q} {x}']
