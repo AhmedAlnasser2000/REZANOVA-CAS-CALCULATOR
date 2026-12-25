@@ -86,3 +86,14 @@ One product in a sum of 64 products with equal exponents, against the bare `BigI
 **Balls at 64 and 128 bits lie on the limit.** Half of the factors are negative, and each of those is negated first, because `Fixed::from_bigint` refuses it. With a function that reads the size of any number (`from_abs`, tried in a private copy) balls take 0.76 at 64 bits, 0.73 and 0.74 at 128, 0.81 and 0.84 at 256, 1.04 and 1.12 at 512. Requested from the bigint session on 2026-12-25.
 
 **With `Fixed::from_abs` (#177, on `main` since 2026-12-25)** in our code: balls 0.79 and 0.82 at 64 bits, 0.72 and 0.76 at 128, 0.83 at 256, 1.00 at 512; rounded numbers 0.43 and 0.47, 0.52 and 0.53, 0.64, 0.91. **Every target is met.** The machine was busy during this run; the final numbers come before the pull request.
+
+## Final measurement of part 2 (2026-12-25, SIMD, the code as it is proved)
+
+Nothing else was running. Since the last measurement the overflow corrections and the split of single operations into cost and work came in.
+
+| Against the bare product and sum | 64 | 128 | 256 | 512 | Target |
+|---|---|---|---|---|---|
+| one product in a long sum of balls | 0.80 | 0.78 | 0.90 to 0.91 | 1.04 to 1.06 | 1.0, 1.0, 1.5, 1.5: **met** |
+| the same with rounded numbers | 0.43 | 0.50 | 0.74 | 0.91 | the same: **met** |
+
+One product of two balls against the bare product: **1.44 to 1.45 at 1,000 bits (target 1.5, met),** 1.28 at 1,500, 1.20 at 2,000.
