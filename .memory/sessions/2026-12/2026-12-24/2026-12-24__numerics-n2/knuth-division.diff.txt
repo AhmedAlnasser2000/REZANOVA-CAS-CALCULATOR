@@ -1,0 +1,221 @@
+--- a/crates/rezanova-bigint/src/nat/div.rs
++++ b/crates/rezanova-bigint/src/nat/div.rs
+@@ -10,7 +10,7 @@
+ 
+ use super::thresholds::{DIV_BZ, DIV_NEWTON};
+ use super::{shift, trim};
+-use crate::limb::{LIMB_BITS, Limb, div_2by1, div_3by2, mul_add2, reciprocal_3by2, reciprocal_word, sub_borrow};
++use crate::limb::{LIMB_BITS, Limb, div_2by1, div_3by2, mul_add2, reciprocal_3by2, reciprocal_word, sub_borrow, add_carry};
+ 
+ /// How many times Algorithm D had to add the divisor back (a quotient digit estimate one too large). Test builds
+ /// only: the pitfall tests prove the rare path really runs.
+@@ -45,41 +45,54 @@
+     /// `(⌊a/d⌋, a mod d)`.
+     pub fn div_rem(&self, a: &[Limb]) -> (Vec<Limb>, Limb) {
+         let mut q = vec![0; a.len()];
+-        let r = self.walk(a, Some(&mut q));
++        let r = self.quotient(a, &mut q);
+         trim(&mut q);
+         (q, r)
+     }
+ 
+     /// `a mod d`.
+     pub fn rem(&self, a: &[Limb]) -> Limb {
+-        self.walk(a, None)
++        let dn = self.d << self.shift;
++        let mut r = self.top(a);
++        let mut i = a.len();
++        while i > 0 {
++            i -= 1;
++            r = div_2by1(r, self.digit(a, i), dn, self.v).1;
++        }
++        r >> self.shift
+     }
+ 
+-    /// Divides `a·2^shift` by the normalized `d·2^shift` from the top digit down; the shifted digits are formed on
+-    /// the fly, and the quotient is unchanged by the common shift.
+-    fn walk(&self, a: &[Limb], mut q: Option<&mut Vec<Limb>>) -> Limb {
+-        let s = self.shift;
+-        let dn = self.d << s;
+-        let n = a.len();
+-        if n == 0 {
+-            return 0;
+-        }
+-        // The extra top digit of a·2^s is below 2^s ≤ dn.
+-        let mut r: Limb = if s == 0 { 0 } else { a[n - 1] >> (LIMB_BITS - s) };
+-        for i in (0..n).rev() {
+-            let low = if s == 0 || i == 0 {
+-                0
+-            } else {
+-                a[i - 1] >> (LIMB_BITS - s)
+-            };
+-            let digit = (a[i] << s) | low;
+-            let (qi, ri) = div_2by1(r, digit, dn, self.v);
+-            if let Some(q) = q.as_deref_mut() {
+-                q[i] = qi;
+-            }
++    /// The digits of `⌊a/d⌋` into `q`, as long as `a`, and `a mod d`.
++    fn quotient(&self, a: &[Limb], q: &mut [Limb]) -> Limb {
++        let dn = self.d << self.shift;
++        let mut r = self.top(a);
++        let mut i = a.len();
++        while i > 0 {
++            i -= 1;
++            let (qi, ri) = div_2by1(r, self.digit(a, i), dn, self.v);
++            q[i] = qi;
+             r = ri;
+         }
+-        r >> s
++        r >> self.shift
++    }
++
++    /// The extra top digit of `a·2^shift`, below `2^shift`.
++    fn top(&self, a: &[Limb]) -> Limb {
++        if self.shift == 0 || a.is_empty() {
++            0
++        } else {
++            a[a.len() - 1] >> (LIMB_BITS - self.shift)
++        }
++    }
++
++    /// Digit `i` of `a·2^shift`.
++    fn digit(&self, a: &[Limb], i: usize) -> Limb {
++        let low = if self.shift == 0 || i == 0 {
++            0
++        } else {
++            a[i - 1] >> (LIMB_BITS - self.shift)
++        };
++        (a[i] << self.shift) | low
+     }
+ }
+ 
+@@ -116,10 +129,14 @@
+ /// powers of two, frequent in dyadic arithmetic, costs only the nonzero part.
+ pub fn div_rem(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
+     assert!(!b.is_empty(), "division by zero");
+-    if super::cmp(a, b) == core::cmp::Ordering::Less {
++    if matches!(super::cmp(a, b), core::cmp::Ordering::Less) {
+         return (Vec::new(), a.to_vec());
+     }
+-    let s = b.iter().take_while(|&&d| d == 0).count();
++    // `b` is not zero, so this ends.
++    let mut s = 0;
++    while b[s] == 0 {
++        s += 1;
++    }
+     if s == 0 {
+         let tier = if b.len() == 1 {
+             DivTier::Knuth
+@@ -139,7 +156,7 @@
+ /// `(⌊a/b⌋, a mod b)` by the given tier (normalized inputs, `b` nonzero). With `force`, Burnikel–Ziegler splits at
+ /// the top even below its crossover (tier timing and tests).
+ pub fn div_with(tier: DivTier, a: &[Limb], b: &[Limb], force: bool) -> (Vec<Limb>, Vec<Limb>) {
+-    if super::cmp(a, b) == core::cmp::Ordering::Less || b.len() == 1 {
++    if matches!(super::cmp(a, b), core::cmp::Ordering::Less) || b.len() == 1 {
+         return knuth_or_small(a, b);
+     }
+     match tier {
+@@ -151,12 +168,16 @@
+ 
+ /// Knuth's division for any normalized `a` and nonzero normalized `b` (the recursive tiers' basecase).
+ pub fn knuth_or_small(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
+-    if super::cmp(a, b) == core::cmp::Ordering::Less {
++    if matches!(super::cmp(a, b), core::cmp::Ordering::Less) {
+         return (Vec::new(), a.to_vec());
+     }
+     if b.len() == 1 {
+         let (q, r) = LimbDivisor::new(b[0]).div_rem(a);
+-        return (q, if r == 0 { Vec::new() } else { vec![r] });
++        let mut rem = Vec::new();
++        if r != 0 {
++            rem.push(r);
++        }
++        return (q, rem);
+     }
+     knuth(a, b)
+ }
+@@ -168,31 +189,8 @@
+     let d = shift::shl_small_into(b, s, 0);
+     let mut u = shift::shl_small_into(a, s, 1);
+     let m = a.len() - n;
+-    let (d1, d0) = (d[n - 1], d[n - 2]);
+-    let v = reciprocal_3by2(d1, d0);
+     let mut q = vec![0; m + 1];
+-    for j in (0..=m).rev() {
+-        // Window u[j .. j+n] (n+1 digits); its top n digits are below d.
+-        let (u2, u1, u0) = (u[j + n], u[j + n - 1], u[j + n - 2]);
+-        let mut qhat = if u2 == d1 && u1 == d0 {
+-            #[cfg(test)]
+-            TOP_EQUAL.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+-            Limb::MAX
+-        } else {
+-            div_3by2(u2, u1, u0, d1, d0, v).0
+-        };
+-        // u[j..=j+n] −= qhat · d.
+-        let mut borrow = submul(&mut u[j..=j + n], &d, qhat);
+-        while borrow != 0 {
+-            #[cfg(test)]
+-            ADD_BACKS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+-            qhat = qhat.wrapping_sub(1);
+-            let carry = super::add::add_in_place(&mut u[j..=j + n], &d);
+-            // The add-back wraps the window past zero exactly once.
+-            borrow = borrow.wrapping_sub(carry);
+-        }
+-        q[j] = qhat;
+-    }
++    knuth_digits(&mut u, &d, &mut q);
+     trim(&mut q);
+     // The remainder is u[0..n] shifted back.
+     let mut r = shift::shr(&u[..n], u64::from(s));
+@@ -200,6 +198,51 @@
+     (q, r)
+ }
+ 
++/// The quotient digits of Algorithm D, from the top.
++fn knuth_digits(u: &mut [Limb], d: &[Limb], q: &mut [Limb]) {
++    let n = d.len();
++    let v = reciprocal_3by2(d[n - 1], d[n - 2]);
++    let mut j = q.len();
++    while j > 0 {
++        j -= 1;
++        q[j] = quotient_digit(&mut u[j..j + n + 1], d, v);
++    }
++}
++
++/// One digit of Algorithm D.
++fn quotient_digit(w: &mut [Limb], d: &[Limb], v: Limb) -> Limb {
++    let n = d.len();
++    let (d1, d0) = (d[n - 1], d[n - 2]);
++    let (u2, u1, u0) = (w[n], w[n - 1], w[n - 2]);
++    let qhat = if u2 == d1 && u1 == d0 {
++        #[cfg(test)]
++        TOP_EQUAL.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
++        Limb::MAX
++    } else {
++        div_3by2(u2, u1, u0, d1, d0, v).0
++    };
++    // w −= qhat · d.
++    if submul(w, d, qhat) == 0 {
++        return qhat;
++    }
++    #[cfg(test)]
++    ADD_BACKS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
++    add_back(w, d);
++    qhat.wrapping_sub(1)
++}
++
++/// `w += d` over `w.len() = d.len() + 1` digits, without the carry out of the top.
++fn add_back(w: &mut [Limb], d: &[Limb]) {
++    let mut carry: Limb = 0;
++    for i in 0..d.len() {
++        let (sum, c) = add_carry(w[i], d[i], carry);
++        w[i] = sum;
++        carry = c;
++    }
++    let top = d.len();
++    w[top] = w[top].wrapping_add(carry);
++}
++
+ /// `w −= d · m` over `w.len() = d.len() + 1` digits; returns the borrow out of the top (0 when no wrap).
+ fn submul(w: &mut [Limb], d: &[Limb], m: Limb) -> Limb {
+     let mut carry: Limb = 0;
