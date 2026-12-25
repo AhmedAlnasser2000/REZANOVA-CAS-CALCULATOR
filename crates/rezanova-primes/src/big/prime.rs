@@ -30,7 +30,7 @@
 
 use alloc::vec::Vec;
 
-use rezanova_bigint::{BigInt, MontgomeryCtx};
+use rezanova_bigint::{BigInt, MontScratch, MontgomeryCtx};
 
 use super::lucas::strong_lucas;
 use super::symbols::jacobi;
@@ -158,17 +158,26 @@ fn search(n: &BigInt, m: &mut dyn Meter, limit: i64) -> Result<Option<Witness>, 
 fn strong_probable_prime(ctx: &MontgomeryCtx, n_minus_1: &BigInt, base: u64) -> bool {
     // n − 1 > 0 has a lowest set bit.
     let s = n_minus_1.trailing_zeros().unwrap_or(0);
-    // The exponent is not negative, so there is a power.
-    let Some(mut x) = ctx.mod_pow(&BigInt::from(base), &n_minus_1.shr_floor(s)) else {
+    let k = n_minus_1.shr_floor(s);
+    let mut scratch = MontScratch::default();
+    // The exponent is not negative, so there is a power. A power of 2 doubles where another base multiplies.
+    let power = if base == 2 {
+        ctx.pow2(&k)
+    } else {
+        let mut x = ctx.zero();
+        let base = ctx.enter(&BigInt::from(base));
+        ctx.pow_into(&mut x, &base, &k, &mut scratch).map(|()| x)
+    };
+    let Some(mut x) = power else {
         return false;
     };
-    if x.is_one() || x == *n_minus_1 {
+    if ctx.is_one(&x) || ctx.is_minus_one(&x) {
         return true;
     }
     // Below bits(n) squarings.
     for _ in 1..s {
-        x = ctx.mod_mul(&x, &x);
-        if x == *n_minus_1 {
+        ctx.square_assign(&mut x, &mut scratch);
+        if ctx.is_minus_one(&x) {
             return true;
         }
     }

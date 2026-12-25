@@ -2,15 +2,13 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! The Lucas part of strengthened BPSW on `BigInt` (PRIMES2): the (U, V, Q) chain with halving of `word/prime.rs`,
-//! with the same three checks, on [`MontgomeryCtx::mod_mul`]. Residues are ordinary ones in `[0, n)`.
+//! with the same three checks. U, V and Q^k are [`Residue`]s of [`MontgomeryCtx`], in Montgomery form for the whole
+//! chain. P, D and Q are small, so a multiplication by one of them is bigint's product with a small number.
 //!
 //! The number of products depends only on the bits of (n + 1) and on whether P is 1, so it is counted and charged
-//! before the chain runs, once.
+//! before the chain runs, once. A multiplication by P, D or Q counts as a product.
 
-#[cfg(test)]
-use core::cell::Cell;
-
-use rezanova_bigint::{BigInt, MontgomeryCtx};
+use rezanova_bigint::{BigInt, MontScratch, MontgomeryCtx, Residue};
 
 use super::symbols::jacobi;
 use crate::meter::{Meter, Stop, jacobi_cost, modmul_chain_cost};
@@ -33,66 +31,62 @@ impl LucasChecks {
     }
 }
 
-/// Arithmetic on residues in `[0, n)`, modulo the odd n > 1 of `ctx`.
-struct Residues<'a> {
+/// The multiplications of the chain, modulo the odd n > 1 of `ctx`, with the working memory they share. Every
+/// multiplication that [`chain_products`] counts goes through here.
+struct Products<'a> {
     ctx: &'a MontgomeryCtx,
+    scratch: MontScratch,
     /// The products made, for the tests.
     #[cfg(test)]
-    products: Cell<u64>,
+    made: u64,
 }
 
-impl<'a> Residues<'a> {
-    fn new(ctx: &'a MontgomeryCtx) -> Residues<'a> {
-        Residues {
+impl<'a> Products<'a> {
+    fn new(ctx: &'a MontgomeryCtx) -> Products<'a> {
+        Products {
             ctx,
+            scratch: MontScratch::default(),
             #[cfg(test)]
-            products: Cell::new(0),
+            made: 0,
         }
     }
 
-    fn n(&self) -> &BigInt {
-        self.ctx.modulus()
-    }
-
-    /// The residue of any value.
-    fn residue(&self, a: &BigInt) -> BigInt {
-        // n > 1, so there is always a remainder.
-        a.checked_rem_euclid(self.n()).unwrap_or(BigInt::ZERO)
-    }
-
-    /// The product of two residues; every product of the chain goes through here.
-    fn mul(&self, a: &BigInt, b: &BigInt) -> BigInt {
+    fn count(&mut self) {
         #[cfg(test)]
-        self.products.set(self.products.get() + 1);
-        self.ctx.mod_mul(a, b)
-    }
-
-    fn add(&self, a: &BigInt, b: &BigInt) -> BigInt {
-        let sum = a + b;
-        if sum < *self.n() { sum } else { &sum - self.n() }
-    }
-
-    fn sub(&self, a: &BigInt, b: &BigInt) -> BigInt {
-        let difference = a - b;
-        if difference.is_negative() {
-            &difference + self.n()
-        } else {
-            difference
+        {
+            self.made += 1;
         }
     }
 
-    /// a/2 mod n: a/2 for even a, (a + n)/2 for odd a, both below the odd n.
-    fn half(&self, a: BigInt) -> BigInt {
-        if a.is_even() {
-            a.shr_floor(1)
-        } else {
-            (&a + self.n()).shr_floor(1)
-        }
+    /// x ← x·y.
+    fn mul(&mut self, x: &mut Residue, y: &Residue) {
+        self.count();
+        self.ctx.mul_assign(x, y, &mut self.scratch);
     }
 
-    /// V_2j = V_j² − 2Q^j.
-    fn double_v(&self, v: &BigInt, qk: &BigInt) -> BigInt {
-        self.sub(&self.mul(v, v), &self.add(qk, qk))
+    /// x ← x².
+    fn square(&mut self, x: &mut Residue) {
+        self.count();
+        self.ctx.square_assign(x, &mut self.scratch);
+    }
+
+    /// x ← x·k.
+    fn mul_small(&mut self, x: &mut Residue, k: i64) {
+        self.count();
+        self.ctx.mul_small_assign(x, k, &mut self.scratch);
+    }
+
+    /// out ← x·k.
+    fn mul_small_into(&mut self, out: &mut Residue, x: &Residue, k: i64) {
+        self.count();
+        self.ctx.mul_small_into(out, x, k, &mut self.scratch);
+    }
+
+    /// V_2j = V_j² − 2Q^j, in place; `twice` is overwritten.
+    fn double_v(&mut self, v: &mut Residue, qk: &Residue, twice: &mut Residue) {
+        self.square(v);
+        self.ctx.double_into(twice, qk);
+        self.ctx.sub_assign(v, twice);
     }
 }
 
@@ -118,16 +112,17 @@ pub(crate) fn strong_lucas(
     m: &mut dyn Meter,
 ) -> Result<LucasChecks, Stop> {
     debug_assert_eq!(ctx.modulus(), n);
-    lucas(&Residues::new(ctx), n, p, q, m)
+    lucas(&mut Products::new(ctx), n, p, q, m)
 }
 
-/// [`strong_lucas`] on residues the caller holds.
-fn lucas(ring: &Residues<'_>, n: &BigInt, p: i64, q: i64, m: &mut dyn Meter) -> Result<LucasChecks, Stop> {
+/// [`strong_lucas`] with the products the caller holds.
+fn lucas(products: &mut Products<'_>, n: &BigInt, p: i64, q: i64, m: &mut dyn Meter) -> Result<LucasChecks, Stop> {
+    let ctx = products.ctx;
     let small_q = BigInt::from(q);
-    let p_m = ring.residue(&BigInt::from(p));
-    let q_m = ring.residue(&small_q);
-    let d_m = ring.residue(&BigInt::from(p * p - 4 * q));
-    let p_is_one = p_m.is_one();
+    let d = p * p - 4 * q;
+    let p_m = ctx.enter(&BigInt::from(p));
+    let q_m = ctx.enter(&small_q);
+    let p_is_one = ctx.is_one(&p_m);
     // n + 1 = k·2^s with k odd; n + 1 > 0 has a lowest set bit, and s ≥ 1.
     let above = n + &BigInt::ONE;
     let s = above.trailing_zeros().unwrap_or(0);
@@ -137,38 +132,54 @@ fn lucas(ring: &Residues<'_>, n: &BigInt, p: i64, q: i64, m: &mut dyn Meter) -> 
     m.charge(modmul_chain_cost(n, chain_products(&bytes, k_bits, s, p_is_one)))?;
 
     // The chain starts at (U_1, V_1, Q^1) = (1, P, Q) and reads k's bits below the top one.
-    let (mut u, mut v, mut qk) = (BigInt::ONE, p_m.clone(), q_m.clone());
-    let times_p = |x: &BigInt| if p_is_one { x.clone() } else { ring.mul(&p_m, x) };
+    let (mut u, mut v, mut qk) = (ctx.one(), p_m, q_m.clone());
+    // D·U in an add-one step, and 2Q^j in a doubling of V.
+    let mut spare = ctx.zero();
     for i in (0..k_bits - 1).rev() {
-        u = ring.mul(&u, &v);
-        v = ring.double_v(&v, &qk);
-        qk = ring.mul(&qk, &qk);
+        products.mul(&mut u, &v);
+        products.double_v(&mut v, &qk, &mut spare);
+        products.square(&mut qk);
         if (bytes[(i / 8) as usize] >> (i % 8)) & 1 == 1 {
-            let (pu, pv, du) = (times_p(&u), times_p(&v), ring.mul(&d_m, &u));
-            u = ring.half(ring.add(&pu, &v));
-            v = ring.half(ring.add(&du, &pv));
-            qk = ring.mul(&qk, &q_m);
+            // U ← (P·U + V)/2 and V ← (D·U + P·V)/2: D·U first, then the new U from the old V.
+            products.mul_small_into(&mut spare, &u, d);
+            if !p_is_one {
+                products.mul_small(&mut u, p);
+            }
+            ctx.add_assign(&mut u, &v);
+            ctx.halve_assign(&mut u);
+            if !p_is_one {
+                products.mul_small(&mut v, p);
+            }
+            ctx.add_assign(&mut v, &spare);
+            ctx.halve_assign(&mut v);
+            products.mul_small(&mut qk, q);
         }
     }
     // Strong: U_k ≡ 0, or V_{k·2^r} ≡ 0 for some 0 ≤ r < s.
-    let mut strong = u.is_zero() || v.is_zero();
+    let mut strong = ctx.is_zero(&u) || ctx.is_zero(&v);
     // s − 1 doublings, to V_{(n+1)/2} and Q^{(n+1)/2}.
     for _ in 1..s {
-        v = ring.double_v(&v, &qk);
-        qk = ring.mul(&qk, &qk);
-        strong |= v.is_zero();
+        products.double_v(&mut v, &qk, &mut spare);
+        products.square(&mut qk);
+        strong |= ctx.is_zero(&v);
     }
-    let v_n_plus_1 = ring.double_v(&v, &qk);
+    // V_{n+1}.
+    products.double_v(&mut v, &qk, &mut spare);
 
     m.charge(jacobi_cost(&small_q, n))?;
     let euler = match jacobi(&small_q, n) {
         Some(1) => q_m.clone(),
-        Some(-1) => ring.sub(&BigInt::ZERO, &q_m),
-        _ => BigInt::ZERO,
+        Some(-1) => {
+            let mut minus_q = ctx.zero();
+            ctx.neg_into(&mut minus_q, &q_m);
+            minus_q
+        }
+        _ => ctx.zero(),
     };
+    ctx.double_into(&mut spare, &q_m);
     Ok(LucasChecks {
         strong,
-        v: v_n_plus_1 == ring.add(&q_m, &q_m),
+        v: v == spare,
         euler: qk == euler,
     })
 }
@@ -222,11 +233,11 @@ mod tests {
             let ctx = MontgomeryCtx::new(n).unwrap();
             // P = Q = 5, and P = 1 with Q of either sign.
             for (p, q) in [(5, 5), (1, 2), (1, -2)] {
-                let ring = Residues::new(&ctx);
+                let mut products = Products::new(&ctx);
                 let mut meter = Counting::default();
-                lucas(&ring, n, p, q, &mut meter).unwrap();
+                lucas(&mut products, n, p, q, &mut meter).unwrap();
                 let jacobi = jacobi_cost(&BigInt::from(q), n);
-                let calls = ring.products.get();
+                let calls = products.made;
                 assert_eq!(meter.work, calls * modmul_cost(n).work + jacobi.work, "{n} ({p}, {q})");
                 assert_eq!(meter.words, modmul_cost(n).words + jacobi.words, "{n} ({p}, {q})");
             }
@@ -238,13 +249,13 @@ mod tests {
     fn a_refused_chain_does_not_run() {
         let n = &BigInt::ONE.shl(200) + &BigInt::from(235);
         let ctx = MontgomeryCtx::new(&n).unwrap();
-        let ring = Residues::new(&ctx);
+        let mut products = Products::new(&ctx);
         let mut short = crate::meter::Budget {
             work_left: 1,
             words_left: u64::MAX,
         };
-        assert_eq!(lucas(&ring, &n, 1, 2, &mut short), Err(Stop::Work));
-        assert_eq!(ring.products.get(), 0);
+        assert_eq!(lucas(&mut products, &n, 1, 2, &mut short), Err(Stop::Work));
+        assert_eq!(products.made, 0);
     }
 
     /// Every check equals the word test's, over small odd numbers and 128-bit ones.

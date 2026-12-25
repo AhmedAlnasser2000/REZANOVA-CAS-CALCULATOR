@@ -54,7 +54,7 @@
 use alloc::vec::Vec;
 
 use rezanova_bigint::cost::{self, Cost};
-use rezanova_bigint::{BigInt, MontgomeryCtx};
+use rezanova_bigint::{BigInt, MontScratch, MontgomeryCtx, Residue};
 
 use crate::factored::FactorStatus;
 use crate::meter::{Meter, Stop, gcd_cost, modmul_chain_cost, modpow_cost, trial_cost};
@@ -303,32 +303,32 @@ fn p_minus_1(c: &BigInt, ctx: &MontgomeryCtx, state: &mut State, m: &mut dyn Met
     Ok((!g.is_one() && g != *c).then_some(g))
 }
 
-/// `(x² + k) mod c`.
-fn step(ctx: &MontgomeryCtx, c: &BigInt, k: u64, x: &BigInt) -> BigInt {
-    let y = &ctx.mod_mul(x, x) + &BigInt::from(k);
-    if y >= *c { &y - c } else { y }
-}
-
-/// `(x − y) mod c` for x, y in [0, c).
-fn difference(c: &BigInt, x: &BigInt, y: &BigInt) -> BigInt {
-    if x >= y { x - y } else { &(x + c) - y }
+/// y ← y² + k, in Montgomery form.
+fn step(ctx: &MontgomeryCtx, k: &Residue, y: &mut Residue, scratch: &mut MontScratch) {
+    ctx.square_assign(y, scratch);
+    ctx.add_assign(y, k);
 }
 
 /// Pollard–Brent rho with f(x) = x² + k from x₀ = 2: the factor found, if it is neither 1 nor c.
 ///
 /// y runs ahead r steps, then the differences x − y over the next r steps are multiplied together with a gcd every
 /// [`RHO_BATCH`] products; r doubles each round. A gcd of c backtracks one step at a time over the last batch.
+///
+/// x, y and the product of the differences are residues of `ctx`; a number leaves the form only for a gcd.
 fn rho(c: &BigInt, ctx: &MontgomeryCtx, k: u64, m: &mut dyn Meter) -> Result<Option<BigInt>, Stop> {
-    let mut y = BigInt::from(2);
+    let mut scratch = MontScratch::default();
+    let k = ctx.enter(&BigInt::from(k));
+    let mut y = ctx.enter(&BigInt::from(2));
     let (mut x, mut ys) = (y.clone(), y.clone());
-    let mut q = BigInt::ONE;
+    let mut q = ctx.one();
+    let mut difference = ctx.zero();
     let mut g = BigInt::ONE;
     let (mut last, mut iterations, mut r) = (0, 0, 1u64);
     // The bound leaves one batch for the backtracking, which is not counted.
     let bound = RHO_ITERATIONS;
     // At most 2^16 rounds: each runs at least one iteration, or ends the search.
     'search: for _ in 0..bound {
-        x = y.clone();
+        x.clone_from(&y);
         let mut ahead = r;
         // At most 2^9 passes per round: r < 2^16 and each pass runs up to 128 iterations, or ends the search.
         while ahead > 0 {
@@ -338,7 +338,7 @@ fn rho(c: &BigInt, ctx: &MontgomeryCtx, k: u64, m: &mut dyn Meter) -> Result<Opt
             }
             m.charge(modmul_chain_cost(c, len))?;
             for _ in 0..len {
-                y = step(ctx, c, k, &y);
+                step(ctx, &k, &mut y, &mut scratch);
             }
             ahead -= len;
             iterations += len;
@@ -351,15 +351,16 @@ fn rho(c: &BigInt, ctx: &MontgomeryCtx, k: u64, m: &mut dyn Meter) -> Result<Opt
                 break 'search;
             }
             m.charge(block_cost(c, len))?;
-            ys = y.clone();
+            ys.clone_from(&y);
             for _ in 0..len {
-                y = step(ctx, c, k, &y);
-                q = ctx.mod_mul(&q, &difference(c, &x, &y));
+                step(ctx, &k, &mut y, &mut scratch);
+                ctx.sub_into(&mut difference, &x, &y);
+                ctx.mul_assign(&mut q, &difference, &mut scratch);
             }
             iterations += len;
             done += len;
             last = len;
-            g = q.gcd(c);
+            g = ctx.leave(&q).gcd(c);
             if !g.is_one() {
                 break 'search;
             }
@@ -377,8 +378,9 @@ fn rho(c: &BigInt, ctx: &MontgomeryCtx, k: u64, m: &mut dyn Meter) -> Result<Opt
         ))?;
         // At most 128 steps.
         for _ in 0..last {
-            ys = step(ctx, c, k, &ys);
-            g = difference(c, &x, &ys).gcd(c);
+            step(ctx, &k, &mut ys, &mut scratch);
+            ctx.sub_into(&mut difference, &x, &ys);
+            g = ctx.leave(&difference).gcd(c);
             if !g.is_one() {
                 break;
             }
