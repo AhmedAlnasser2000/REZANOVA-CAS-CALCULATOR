@@ -34,9 +34,47 @@ Please write no library code from GMP, FLINT, OpenSSL or others into your answer
 - **Constraints:** stable Rust, minimum 1.88; `no_std` with `alloc`; no outside crates; no `unsafe`; no CPU-specific code; the same results and work counts on every build. Existing public functions keep their signatures, meaning and results.
 - Two crates are being built on it: **primes** (prime tests, certificates, later factoring) and **certified numerics** (balls, machine-checked with Lean 4 and Aeneas).
 
-## 3. What became of your last review (BIGINT9)
+## 3. What has been done since BIGINT5
 
-Your best point, a short path for whole numbers in the engines' fractions, is built and merged: typed integrals are 2.83 times faster and heavy ones 1.77 times, together with the short cuts for 0 and 1. Thank you. The standard functions are merged too, as version 0.1.1.
+A gate is one planned step. The numbers are names, not an order; the order was chosen by what measured problems need.
+
+### 3.1 The gates, in the order in which they were done
+
+| Gate | What it is | Result |
+|---|---|---|
+| **CORE-BENCH1** | One speed benchmark: 630 real problems of the equation, integral and graph engines, in Chromium. Every answer is compared, single problems may not get slower | in use. Beside it we count executed WebAssembly instructions, which do not vary |
+| **CORE-ALLOC1** | An allocator for small blocks (a list of freed blocks per size, up to 512 bytes), because 15 to 20% of the time went into memory | typed equations 1.39× faster, integrals 1.21 to 1.22× |
+| **BIGINT5** | Faster gcd, add and subtract loops, half-gcd, a division with half the allocations | **closed without being built.** Measured on top of the allocator: at most 1.06×, and two problems slower. The division alone gave 0.98 to 1.007×. Real problems have small numbers |
+| **BIGINT6** | — | the name is not used; it was folded into BIGINT5 |
+| **BIGINT8** | `Fixed`: numbers of 1 to 25 words of 64 bits without memory allocation, with 32-bit digits on every build; `Meter`, a shared work meter; BIGINT5's add and subtract loops, two digits at a time, for long numbers | merged. Sums of a·b·2ᵏ 2.2 to 22× faster than with `BigInt`. Integrals 1.06× (typed) and 1.19× (heavy), mostly from fewer gcds in their fractions |
+| **BIGINT9, part A** | Short cuts for 0, ±1 and numbers of one word; a short path for whole numbers in the engines' fractions; a gcd of two words without branches | merged. Integrals **2.83×** (typed) and **1.77×** (heavy), equations 1.13× and 1.06× |
+| **BIGINT9, part B** | The standard functions, listed below | merged as version 0.1.1. Adding in place 1.8 to 3.5× faster than making a new number |
+
+**Still open besides BIGINT11:** BIGINT7 (fast roots), BIGINT10 (a faster transform in the browser, reused transforms), BIGINT12 (product and remainder trees), and high, low and middle products.
+
+### 3.2 What became of your three reviews
+
+- **Allocator:** adopted: your 20 block sizes, and small chunks that grow, with their leftovers reused. Your 4 KiB slabs with reclaiming were built and raced: the same speed, more memory on average, twice the `unsafe` code, so we kept simple lists. Slabs are the known next step if a problem ever comes near the memory limit.
+- **BIGINT8:** adopted: shift and add in one pass, one level of Karatsuba on the stack, 32-bit digits on every build, and reopening the add and subtract loops for packed polynomials (products 1.2 to 1.3× faster). Measured and not adopted: Comba, and digits of 28 bits with late carries.
+- **BIGINT9:** your best point was the short path for whole numbers in the fractions. Most of part A's gain comes from it. Thank you.
+
+### 3.3 What the crate has today
+
+- **Products:** schoolbook; Karatsuba from 31 digits of 32 bits; Toom-3 from 380; Toom-4 from 625; forms for unequal lengths; a transform with three primes from 1,922 digits (SIMD build) or 7,384 (plain build). Squares have their own schoolbook loop and their own switch points.
+- **Division:** Knuth's Algorithm D; Burnikel and Ziegler from 95 digits; Newton exists and never wins. A divisor of one digit uses a stored reciprocal.
+- **Gcd:** binary for two words, Lehmer above; half-gcd only for the extended gcd, from 364 digits. An extended gcd that stops at a bound.
+- **Modular:** `MontgomeryCtx` with `new`, `modulus`, `mod_mul`, `mod_pow` (fixed window of 1 to 6 bits, interleaved product, no square of its own); `BigInt::mod_pow` for any modulus; `mod_inverse`.
+- **Roots:** integer square and k-th roots and perfect powers, by Newton steps at full length (slow; BIGINT7).
+- **In place:** `+=`, `-=`, `add_shl`, `sub_shl` (± b·2ᵏ); sums of owned numbers reuse memory and take exactly what they need.
+- **The rest of 0.1.1:** `lcm`, `is_multiple_of`, `div_ceil`, `abs_diff`, `top_bits`; bit operations as on endless two's complement; text in bases 2 to 36; conversions to every integer type and to bytes; `Hash`; random numbers from the caller's words; `Sum`, and `Product` in a balanced tree.
+- **Cost figures** for every operation, from bit lengths only. Two engines stop on them, so existing ones never change.
+- **Proved in Lean 4 with Aeneas** by the numerics session, for the real code: schoolbook product and square, adding and subtracting digits, comparison, shifts, bit length, trailing zeros. Basic division is being proved now, from the bottom up.
+
+### 3.4 What we learned about measuring
+
+- Micro-benchmarks promised much more than real problems gave (BIGINT5), so every gate is measured on the 630 problems.
+- 64 to 95% of all gcds in the engines have a 0 or a 1 in them.
+- Timing on our machine varies by some percent, so small differences are decided by counting instructions.
 
 ## 4. Part A: modular products that stay in their form
 
@@ -58,7 +96,7 @@ Your best point, a short path for whole numbers in the engines' fractions, is bu
 
 **The plan:**
 - The basic division gets a new shape on slices, with one quotient digit as a function of its own, so that the numerics session can prove it in Lean. The five small functions below it stay, because they are being proved now.
-- A new public function gives the quotient and one bit: is anything left over? The numerics session needs only that for rounding. Proposed: rounded toward zero, `None` for a zero divisor.
+- A new public function gives the quotient and one bit: is anything left over? The numerics session needs only that for rounding. Agreed with it: rounded toward zero; the bit is true exactly when the division is not exact, also when the quotient is 0; `None` for a zero divisor.
 - Not planned: exact division from the low end (Hensel), because nobody has asked for it.
 
 ## 6. Pass conditions and tests
@@ -83,8 +121,8 @@ Your best point, a short path for whole numbers in the engines' fractions, is bu
 2. **The mark of the modulus:** are its length and lowest 64 bits a good choice? Two different moduli can share both. Is there a cheap way that misses nothing, without a global counter (results must not depend on the order of calls)?
 3. **`invert`:** the gcd as the error, and the modulus itself for 0. Would you expect something else?
 4. **2^e:** squaring and doubling, or a window with shifts by several bits, kept fully reduced? From which length does the difference count?
-5. **The quotient with one bit:** toward zero, or down? What do people expect who round afterwards?
-6. **Smaller digits later:** in a published measurement (Koh, "clientside", Node, one fixed field) 29-bit digits are 5 times faster than 32-bit CIOS. In our own test, plain products of 1 to 8 words with 28-bit digits were not faster. What explains the difference, and what should we measure to decide it for lengths known only at run time?
+5. **The quotient with one bit,** rounded toward zero: is there a trap for people who round afterwards, with signed numbers above all?
+6. **Smaller digits later:** in a published measurement (Koh, "clientside", Node, one fixed field) 29-bit digits are 5 times faster than 32-bit CIOS. In our own test (BIGINT8, Chromium), plain products with 28-bit digits were not faster: 7.8 ns against 6.9 at one word of 64 bits, 85 against 60 at four, 219 against 225 at eight. What explains the difference, and what should we measure to decide it for lengths known only at run time?
 7. **What did we not ask?**
 
 ## 9. Sources
