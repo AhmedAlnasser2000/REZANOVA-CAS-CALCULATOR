@@ -32,7 +32,7 @@
 
 ## Hamburg's prime test, in short
 
-- Today's strengthened test needs 2 squares, 1 product and 2 small products per bit for its Lucas part. His form needs 1 square and 1 product, on V alone: (V, W) becomes (V² − 2, V·W − P) or (V·W − P, W² − 2).
-- It needs the inverse of a small number T modulo N, and one more strong Fermat test, with base T or 5. When T is a power of 2, no Fermat test with base T is needed.
-- In Montgomery form this takes product, square and subtracting a constant. No halving and no product with a small number.
-- The choice belongs to the primes session.
+- His Lucas part needs 1 square and 1 product per bit on V alone, against 2 squares, 1 product and 2 small products for the strengthened test of today (BFW).
+- **That is not the whole cost.** To keep BFW's answers, a Fermat test with base T is added whenever T is not a power of 2: 1 square and half a small product per bit. Together that is 2 squares, 1 product and half a small product, so the saving is small products only. A real saving comes when T is a power of 2.
+- The primes session read the sections itself and puts the gain at about 7% of its whole test. It keeps the ladder that it has, which halves at every odd step. **This session had first passed the paper on as "about half the work"; that was wrong.**
+- The paper says that some of its techniques may be covered by patents (§5.2).

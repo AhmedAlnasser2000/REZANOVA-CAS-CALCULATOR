@@ -35,19 +35,18 @@ One new type, `Residue`, a number modulo the modulus of its context, always full
 | `is_zero`, `is_one`, `is_minus_one`, `==` | without leaving the form |
 | `mul_into(out, a, b, scratch)`, `square_into(out, a, scratch)` | no memory is asked for once `out` and `scratch` have been used |
 | `mul_assign(x, b, scratch)`, `square_assign(x, scratch)` | the same for `x = x·b`, which Rust's borrowing rules do not allow with `mul_into` |
-| `add_into`, `sub_into`, `neg_into`, `double_into` | |
+| `add_into`, `sub_into`, `neg_into`, `double_into`, `halve_into` | halving is x/2 modulo m, for the Lucas ladder of the primes session |
 | `mul_small_into(out, a, k: i64, scratch)` | for Lucas parameters and curve constants |
 | `pow_into(out, base, e: &BigInt, scratch)`, `pow_u64_into` | base and result in the form; a negative exponent is refused |
 | `pow2(e: &BigInt) -> Residue` | 2^e by squaring and doubling, for base-2 tests |
 | `invert(a) -> Result<Residue, BigInt>` | the error is gcd(a, m), which is what a factoring method looks for |
 | `Residue::clone_from` | reuses memory |
 
-- **Halving is left out:** the primes session no longer needs it, and doubling's inverse can be added later.
 - **The form itself stays hidden.** Which power of 2 is used, and into how many bits per digit the number is cut, may differ between builds. So `Residue` has no `Hash`, no byte output, and its `Debug` prints no digits.
 - **Two contexts:** a residue belongs to its context. Debug builds check it; release builds do not, and the documentation says so.
 - **`mod_mul` and `mod_pow` keep their results** and use the same new code inside (standing rule in `AGENTS.md`: the inside may change when every result stays identical).
 
-**Cost figures,** from bit lengths only, one for each operation: to and from the form, product, square, add (also subtract, negate, double), `mul_small`, power, base-2 power, inverse. Existing figures stay. The primes session moves to them with its own version bump.
+**Cost figures,** from bit lengths only, one for each operation: to and from the form, product, square, add (also subtract, negate, double, halve), `mul_small`, power, base-2 power, inverse. Existing figures stay. The primes session moves to them with its own version bump.
 
 ## 3. Part A: what must be measured before the plan is final
 

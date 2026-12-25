@@ -23,7 +23,7 @@ Nothing is approved for building yet.
 - power in the form, exponent BigInt and u64; base-2 power with its own figure (2^(N−1))
 - P3: an inverse that returns the gcd when there is none
 - mixing moduli: debug check is enough
-- after Hamburg's paper (2026-12-25): halve becomes optional, only if it is trivial; mul_small stays (ECM curves, the N+1 checker)
+- halve stays: for a short time it was optional because of Hamburg's paper, until the primes session had read it itself (`sources.md`); mul_small stays too (ECM curves, the N+1 checker)
 - sizes: P2 300–3,400 bits mostly (128 to 2^15); P3 ECM 128–700 bits
 - cost figures for every operation, from bit lengths only; MODEL_VERSION rises if one changes later
 - later: fixed width without heap, batch inversion, faster gcd at 1,000 digits
