@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { emulateUiScale } from './helpers';
+import { emulateUiScale, openTab } from './helpers';
 
 type StoredPageNotebook = {
   document?: {
@@ -26,8 +26,7 @@ type StoredPageNotebook = {
 
 async function openBlankNotebook(page: Page) {
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Notebook' }).click();
+  await openTab(page, 'Notebook');
   await expect(page.getByLabel('Notebook rich document')).toBeVisible();
 }
 

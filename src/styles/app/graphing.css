@@ -4,31 +4,8 @@
 @import './graphing-three.css';
 @import './graphing-analyze.css';
 
-/*
- * GRAPHING-UI1: the Graph page fills the window: the surface takes the window's
- * height less the shell's chrome and the page fills it. UI scale is the
- * webview's (or browser's) native zoom, so no length here needs adjusting for
- * it. The surface clips instead of scrolling.
- */
-.active-surface--page.active-surface--graphing {
-  height: max(320px, calc(100vh - 154px));
-  min-height: 0;
-  overflow: clip;
-}
-
-.app-page--graphing {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  min-height: 0;
-  margin-inline: 0;
-}
-
-/* The shell's narrow-window padding (shell.css, 840 px) leaves less chrome above and below the page. */
-@media (max-width: 840px) {
-  .active-surface--page.active-surface--graphing { height: max(320px, calc(100vh - 120px)); }
-  .graph-page-loading, .graph-page-load-failure { height: calc(100vh - 120px); }
-}
+/* The Graph page takes all the room its window has and clips instead of scrolling. */
+.active-surface--graphing { overflow: clip; }
 
 .graph-page {
   --graph-rail-width: 332px;
@@ -1264,12 +1241,9 @@
 .graph-page-loading,
 .graph-page-load-failure {
   width: 100%;
-  height: calc(100vh - 154px);
-  min-height: 320px;
+  flex: 1 1 auto;
   display: grid;
   place-items: center;
-  border: 1px solid var(--page-border);
-  border-radius: 9px;
   background: #081315;
   color: var(--page-muted);
 }
@@ -1713,13 +1687,8 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
  * and below a usable minimum the window scrolls vertically, never sideways.
  */
 @media (max-height: 520px) {
-  .active-surface--page.active-surface--graphing { height: max(240px, calc(100vh - 154px)); }
   .graph-page { grid-template-rows: minmax(0, 1fr); }
   .graph-page > .graph-page-footer { display: none; }
-}
-
-@media (max-height: 520px) and (max-width: 840px) {
-  .active-surface--page.active-surface--graphing { height: max(240px, calc(100vh - 120px)); }
 }
 
 /* A slider is moving: markers found for the saved values wait, hidden, until the motion rests (GRAPH-MOTION1). */
@@ -1735,7 +1704,6 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
  * typed stays in view above MathLive's keyboard; the status bar keeps one line.
  */
 @media (max-width: 599px) {
-  .active-surface--page.active-surface--graphing { height: max(320px, calc(100dvh - 100px)); }
   .graph-page { grid-template-rows: minmax(0, 1fr) 38px; }
   .graph-page-footer .graph-footer-brand { gap: 5px; font-size: 0.75rem; }
   .graph-page-footer .graph-brand-mark { width: 20px; height: 20px; }

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 
 // GRAPHING-PIECEWISE2: piecewise branches in their own colours, the brace
 // editor (otherwise row, reorder, examples), the coverage strip and gap note,
@@ -10,8 +11,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function openGraph(page: Page, size = { width: 1440, height: 900 }) {
   await page.setViewportSize(size);
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -186,7 +186,7 @@ test.describe('Graph examples gallery (GRAPHING-PIECEWISE2)', () => {
     await gallery.getByRole('tab', { name: 'Complex' }).click();
     await gallery.locator('[data-example-id="domain-colour"]').click();
     await gallery.getByRole('button', { name: 'Open in new graph tab' }).click();
-    await expect(page.getByRole('tab', { name: /Untitled Graph 2/u })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /Graphing 2/u })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('graph-expression-row')).toHaveCount(1);
   });
 });

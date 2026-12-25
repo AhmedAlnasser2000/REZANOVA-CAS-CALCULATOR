@@ -10,7 +10,7 @@ export const equationArticles: GuideArticle[] = [
     summary: 'Type a relation in a row, check the names and press Solve. Use a new row for each additional condition.',
     sections: [
       section('rows', 'Your first solution',
-        'Menu (Ctrl+K) → New Equation tab. Use Cmd+K on a Mac. Type the left side, a relation (=, ≠, <, ≤, > or ≥) and the right side. Press Enter or choose Solve. To add a condition use Shift+Enter or + Add row.',
+        'Press + beside the tabs, or Ctrl+K (Cmd+K on a Mac), and choose Equation. Type the left side, a relation (=, ≠, <, ≤, > or ≥) and the right side. Press Enter or choose Solve. To add a condition use Shift+Enter or + Add row.',
         'All rows must hold together. A second equation makes a system. An inequality restricts the search and ≠ excludes a value. For alternatives within a row use ∨. Select Example to load a sample in the current tab. Start a fresh tab first if you need to keep the rows.'),
       section('domain', 'Real or Complex?',
         'Choose Real for points on the number line and ordered inequalities. Choose Complex to allow a real and imaginary part. For instance, a negative real number cannot be the square of a real number. The choice changes the question, even when the symbols look identical.',

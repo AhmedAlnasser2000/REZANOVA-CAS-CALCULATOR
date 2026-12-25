@@ -79,8 +79,9 @@ async function waitFor(find, what, ms = 30000) {
   }
 }
 async function menuItem(name) {
-  (await waitFor(() => byTestId('workspace-tab-add-menu'), 'the tab menu button')).click();
-  const menu = await waitFor(() => byTestId('workspace-tab-create-menu'), 'the tab menu');
+  const inAppMenu = ['Guide', 'History', 'Settings'].includes(name);
+  (await waitFor(() => byTestId(inAppMenu ? 'workspace-tab-add-menu' : 'workspace-tab-add'), 'the tab strip')).click();
+  const menu = await waitFor(() => byTestId(inAppMenu ? 'workspace-tab-app-menu' : 'workspace-tab-create-menu'), 'the menu');
   const item = await waitFor(() => [...menu.querySelectorAll('[role="menuitem"]')].find((el) => el.textContent.trim().startsWith(name)), name);
   item.click();
   await sleep(300);
@@ -120,14 +121,14 @@ setField(await waitFor(() => byTestId('new-equation-row-1'), 'row 1'), 'x^2=4');
 await waitFor(() => byTestId('new-equation-answer')?.getAttribute('data-outdated') === 'false' && /Answer/.test(byTestId('new-equation-answer').textContent), 'a current answer', 60000);
 `),
   scene('integration', 'Integration: a verified antiderivative of 1/(x^2+1)', String.raw`
-await menuItem('New Integration');
+await menuItem('Integration');
 const page = await waitFor(() => byTestId('new-integration-page'), 'Integration');
 setField(await waitFor(() => byTestId('new-integration-editor'), 'the integrand'), '\\int \\frac{1}{x^2+1}\\,dx');
 (await waitFor(() => button(page, 'Integrate'), 'Integrate')).click();
 await waitFor(() => [...page.querySelectorAll('h1,h2,h3,h4')].find((el) => el.textContent.trim() === 'Verified antiderivative'), 'a verified antiderivative', 60000);
 `),
   scene('graphing', 'Graphing: x^2-4 drawn in 2D', String.raw`
-await menuItem('New Graph');
+await menuItem('Graphing');
 await waitFor(() => byTestId('graph-page'), 'Graphing');
 const fields = () => [...document.querySelectorAll('.graph-expression-rail math-field')];
 await waitFor(() => fields().length > 0, 'an expression row');
@@ -136,7 +137,7 @@ await waitFor(() => /1 visible item/.test(document.body.textContent), 'one visib
 await waitFor(() => byTestId('graph-viewport')?.getAttribute('data-scene-pending') === 'false', 'a drawn scene', 60000);
 `),
   scene('notebook', 'Notebook: a typed line', String.raw`
-await menuItem('New Notebook');
+await menuItem('Notebook');
 await waitFor(() => byTestId('notebook-page'), 'Notebook');
 const editor = await waitFor('.ProseMirror', 'the Notebook editor');
 editor.focus();
@@ -144,7 +145,7 @@ document.execCommand('insertText', false, 'desktop policy check');
 await waitFor(() => /desktop policy check/.test(editor.textContent), 'the typed line');
 `),
   scene('pages', 'Guide, History and Settings open', String.raw`
-for (const [item, id] of [['Open Guide Page', 'guide-page'], ['Open History Page', 'history-page'], ['Open Settings Page', 'settings-page']]) {
+for (const [item, id] of [['Guide', 'guide-page'], ['History', 'history-page'], ['Settings', 'settings-page']]) {
   await menuItem(item);
   await waitFor(() => byTestId(id), id);
 }

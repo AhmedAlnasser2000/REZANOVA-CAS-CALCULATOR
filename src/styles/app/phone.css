@@ -3,91 +3,7 @@
    smallest supported screens are 360 px wide (Android) and the iPhone X's 375 x 812. Page-specific rules sit in each
    page's own stylesheet under the same queries. */
 
-/* Every width: the page is never wider than the screen. The tab strip scrolls inside itself (before, its tabs widened
-   the whole page and a phone zoomed the app out), and its + and Menu buttons stay in view at its right end. */
-.app-stage,
-.app-frame > * {
-  min-width: 0;
-}
-
-.workspace-tab-add,
-.workspace-tab-add-menu {
-  position: sticky;
-  z-index: 2;
-}
-
-.workspace-tab-add-menu {
-  right: 0;
-}
-
-.workspace-tab-add {
-  right: 48px;
-}
-
-/* An opaque underlay, so tabs scrolling beneath the pinned buttons do not show through them. */
-.workspace-tab-add::before,
-.workspace-tab-add-menu::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--surface-page);
-}
-
-@media (max-width: 840px) {
-  .workspace-tab-add {
-    right: 44px;
-  }
-}
-
 @media (max-width: 640px) {
-  .app-shell {
-    padding: 8px;
-  }
-
-  .workspace-tabs-shell {
-    padding-inline: 6px;
-  }
-
-  /* Only the open tab carries its Menu and Close buttons; the others are an icon and a name to tap. They keep their
-     whole name (decision 20, F: shrinking cut them to three letters) and the strip scrolls instead. */
-  .workspace-tab:not(.is-active) {
-    flex: 0 0 auto;
-    min-width: 44px;
-    max-width: 180px;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .workspace-tab:not(.is-active) .workspace-tab-menu-button,
-  .workspace-tab:not(.is-active) .workspace-tab-close {
-    display: none;
-  }
-
-  .workspace-tab:not(.is-active) .workspace-tab-main {
-    padding-inline: 10px;
-  }
-
-  /* The open tab is as wide as its name needs, up to most of the screen (its name was cut at a fixed 200 px). */
-  .workspace-tab.is-active {
-    flex: 0 0 auto;
-    min-width: 170px;
-    max-width: min(300px, 72vw);
-    grid-template-columns: minmax(0, 1fr) 40px 40px;
-  }
-
-  .workspace-tab-meta {
-    display: none;
-  }
-
-  .app-page {
-    width: 100%;
-  }
-
-  .app-frame {
-    gap: 10px;
-  }
-
   /* Guide: less nested padding, and a card's title and its tag share the width by wrapping. */
   .guide-page-workbench {
     padding: 8px;
@@ -114,11 +30,6 @@
   [role='tab'],
   [role='menuitem'] {
     touch-action: manipulation;
-  }
-
-  .workspace-tab-menu [role='menuitem'],
-  .workspace-tab-create-menu [role='menuitem'] {
-    min-height: 44px;
   }
 
   /* Small switches and check boxes keep their look and get a finger-sized target around them. */
@@ -251,10 +162,6 @@
 /* OFFLINE1 decision 20 (G): on a touch screen every control is 40 px or more in both directions, and on a phone no
    label is smaller than 12 px. Notebook has its own pass. */
 @media (pointer: coarse) {
-  .workspace-tab-add-menu {
-    flex-basis: 44px;
-  }
-
   .history-page-filter-chips button,
   .graph-add-point-button,
   .graph-examples-open,

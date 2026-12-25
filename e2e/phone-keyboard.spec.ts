@@ -140,10 +140,10 @@ test('the letters page types a keyword and a space into a declaration row', asyn
 test('an empty graph opens ready to type, and Integration brings its answer into view', async ({ page }, testInfo) => {
   await page.goto('/');
   const menu = async (name: string) => {
-    await page.getByTestId('workspace-tab-add-menu').tap();
+    await page.getByTestId('workspace-tab-add').tap();
     await page.getByTestId('workspace-tab-create-menu').getByRole('menuitem', { name, exact: true }).tap();
   };
-  await menu('New Graph');
+  await menu('Graphing');
   const rail = page.locator('.graph-expression-rail');
   await expect(rail).toBeVisible();
   await expect(rail.locator('math-field').first()).toBeVisible();
@@ -159,7 +159,7 @@ test('an empty graph opens ready to type, and Integration brings its answer into
   await page.getByTestId('graph-empty-open').tap();
   await expect(rail).toBeVisible();
 
-  await menu('New Integration');
+  await menu('Integration');
   await expect(page.locator('.new-integration-page > header')).toBeHidden();
   await page.getByTestId('new-integration-editor').evaluate((el) => {
     (el as HTMLElement & { setValue(value: string): void }).setValue('\\int \\frac{1}{x^2+1}\\,dx');
@@ -168,8 +168,10 @@ test('an empty graph opens ready to type, and Integration brings its answer into
   await page.getByRole('button', { name: 'Integrate', exact: true }).tap();
   const result = page.getByTestId('integration-result');
   await expect(result).toHaveAttribute('data-checked', 'yes', { timeout: 60_000 });
-  await expect.poll(async () => (await result.boundingBox())!.y, { timeout: 5000 }).toBeLessThan(40);
-  await expect.poll(async () => (await result.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  // Right under the tab strip, which stays on the screen.
+  const underStrip = async () => { const strip = (await page.locator('.workspace-tabs-shell').boundingBox())!; return (await result.boundingBox())!.y - strip.y - strip.height; };
+  await expect.poll(underStrip, { timeout: 5000 }).toBeLessThan(40);
+  await expect.poll(underStrip).toBeGreaterThanOrEqual(0);
   await testInfo.attach('phone-integration-answer', { body: await page.screenshot(), contentType: 'image/png' });
 });
 

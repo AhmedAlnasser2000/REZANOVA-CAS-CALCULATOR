@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 
 // Nothing on the Graphing page interferes with another thing (GRAPH-TRUTH1 T3, owner's rule of 2026-12-25). An open menu
 // or panel may lie over other things, but it is then wholly on top: nothing is drawn over it or shines through, and every
@@ -23,7 +24,7 @@ const WAVE = String.raw`z=\sin(x)\cos(y)`;
 
 async function openGraph(page: Page, latex: string) {
   page.setDefaultTimeout(8000);
-  await page.goto('/'); await page.getByTestId('workspace-tab-add-menu').click(); await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await page.goto('/'); await openTab(page, 'Graphing');
   const field = page.locator('.graph-expression-rail math-field').last();
   await expect(page.locator('.graph-toolbar')).toBeVisible(); await page.waitForTimeout(200);
   if (!await field.isVisible()) await page.getByRole('button', { name: 'Expand expression rail' }).click();
@@ -33,7 +34,7 @@ async function openGraph(page: Page, latex: string) {
   }, latex);
   await page.waitForTimeout(500);
   // The on-screen keyboard goes away with a tap beside the field: on the page's corner, where no button is near.
-  if (await page.locator('.ML__keyboard.is-visible').count()) await page.touchscreen.tap(3, 3);
+  if (await page.locator('.ML__keyboard.is-visible').count()) await page.locator('.workspace-tab.is-active [role="tab"]').tap();
   await expect(page.locator('.ML__keyboard.is-visible')).toHaveCount(0);
 }
 /** In a small window the open list lies over the graph's left side; this puts it away. */

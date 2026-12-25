@@ -2,11 +2,10 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emulateUiScale } from './helpers';
+import { emulateUiScale, openTab } from './helpers';
 
 async function openGraph(page: Page) {
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -127,7 +126,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(page.getByTestId('graph-expression-blank-row')).toHaveCount(1);
     await expect(page.getByTestId('graph-scene-paths').locator('path')).toHaveCount(3);
     await expect(page.locator('.graph-status')).toContainText('Ready');
-    await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
+    await expect(page.locator('.workspace-tab-busy')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Analyze/i })).toHaveCount(1);
     await expect(page.getByRole('button', { name: /Export/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Complex', exact: true })).toHaveCount(1);
@@ -299,7 +298,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     const emptyPoint = screen(-8, -5);
     await page.mouse.click(emptyPoint.x, emptyPoint.y);
     await expect(page.locator('.graph-trace-callout')).toBeHidden();
-    await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
+    await expect(page.locator('.workspace-tab-busy')).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath('graphing-relation-routes-1440x940.png'),
       fullPage: true,
@@ -897,7 +896,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [−\d.]+…? · θ = /u);
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [−\d.]+…? · θ = /u);
-    await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
+    await expect(page.locator('.workspace-tab-busy')).toHaveCount(0);
 
     await page.screenshot({
       path: testInfo.outputPath('graphing-polar-grid-1440x940.png'),

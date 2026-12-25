@@ -65,7 +65,7 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
   }
   const beginImport = (action: 'open' | 'verify') => {importAction.current = action; setNotice(''); file.current?.click();};
   return <main className="new-integration-page" data-testid="new-integration-page">
-    <header><div><h1>New Integration</h1><p>Exact rational and exponential integration · editable mathematical expressions</p></div><button onClick={runtime.open}>New tab</button></header>
+    <header><div><h1>Integration</h1><p>Exact rational and exponential integration · editable mathematical expressions</p></div><button onClick={runtime.open}>New tab</button></header>
     <section className="ni-editor" aria-label="Integral expression">
       <MathEditor ref={editor} value={draft.source} onChange={changeSource} onSubmit={() => void runtime.run(instance.id)}
         onPasteCanonicalize={text => text} placeholder="Enter an integral with its differential" dataTestId="new-integration-editor" />

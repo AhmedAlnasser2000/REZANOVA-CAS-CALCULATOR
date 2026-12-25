@@ -1,0 +1,23 @@
+# Commit log — APP-FRAME1
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-6
+- primary_agent_family: opus-5.6
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-6
+- recorded_by_agent_family: opus-5.6
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-6
+- verified_by_agent_family: opus-5.6
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-6
+- committed_by_agent_family: opus-5.6
+- attribution_basis: live
+
+## Commits
+
+Authored in the user's name with Claude as co-author. Branch `claude/app-frame1`, from `main` `8563254c1`, in the agent's own worktree. One commit per step, each after its pictures are shown and the user approves.
+
+- F1, the frame and the tabs: the commit that carries this line.

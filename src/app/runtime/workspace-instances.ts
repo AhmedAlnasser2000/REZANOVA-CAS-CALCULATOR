@@ -8,13 +8,14 @@ import type {
 import type { CompartmentId } from '../../lib/compartments/manifest';
 import {
   appPageWorkspaceTitle,
+  freeWorkspaceTitle,
   GRAPHING_PAGE_WORKSPACE_KIND,
   type AppPageWorkspaceKind,
   type SingletonAppPageWorkspaceKind,
+  workspaceTitleFor,
 } from './app-page-workspaces';
 import {
   createGraphWorkspaceSessionState,
-  graphWorkspaceDefaultTitle,
   renameGraphWorkspaceSessionState,
 } from '../graphing/graph-workspace-session';
 
@@ -45,7 +46,6 @@ type WorkspaceInstancesState = {
   activeInstanceId: WorkspaceInstanceId;
   instances: WorkspaceInstance[];
   nextOrder: number;
-  nextGraphSequence: number;
 };
 
 export type WorkspaceInstanceFactoryOptions = {
@@ -71,12 +71,8 @@ function resolveFactoryOptions(options: WorkspaceInstanceFactoryOptions = {}) {
   };
 }
 
-function defaultWorkspaceInstanceTitle(workspaceKind: WorkspaceKind) {
-  return appPageWorkspaceTitle(workspaceKind);
-}
-
 function resolveWorkspaceInstanceCompartment(workspaceKind: WorkspaceKind) {
-  if (workspaceKind === 'new-integration') return {compartmentId: 'calculus' as CompartmentId, compartmentLabel: 'Calculus', surfaceLabel: 'New Integration'};
+  if (workspaceKind === 'new-integration') return {compartmentId: 'calculus' as CompartmentId, compartmentLabel: 'Calculus', surfaceLabel: 'Integration'};
   if (workspaceKind === 'new-equation') return { compartmentId: 'equation' as CompartmentId, compartmentLabel: 'Equation', surfaceLabel: 'Equation' };
 
   if (workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND) {
@@ -126,7 +122,7 @@ export function createWorkspaceInstance(
   const { idFactory, now } = resolveFactoryOptions(options);
   const timestamp = now();
   const compartment = resolveWorkspaceInstanceCompartment(workspaceKind);
-  const title = options.title?.trim() || defaultWorkspaceInstanceTitle(workspaceKind);
+  const title = options.title?.trim() || appPageWorkspaceTitle(workspaceKind);
   const titleSource = options.titleSource ?? (options.title?.trim() ? 'custom' : 'default');
   const id = idFactory(workspaceKind, order);
 
@@ -156,7 +152,6 @@ export function createInitialWorkspaceInstancesState(
     activeInstanceId: instance.id,
     instances: [instance],
     nextOrder: 2,
-    nextGraphSequence: 1,
   };
 }
 
@@ -221,21 +216,15 @@ export function createBlankWorkspaceInstance(
   workspaceKind: WorkspaceKind = DEFAULT_WORKSPACE_KIND,
   options: WorkspaceInstanceFactoryOptions = {},
 ): WorkspaceInstancesState {
-  const isGraphing = workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND;
   const instance = createWorkspaceInstance(workspaceKind, state.nextOrder, {
     ...options,
-    ...(isGraphing && !('title' in options)
-      ? {
-          title: graphWorkspaceDefaultTitle(state.nextGraphSequence),
-          titleSource: 'default' as const,
-        }
-      : {}),
+    title: freeWorkspaceTitle(workspaceKind, state.instances.map(({ title }) => title)),
+    titleSource: 'default',
   });
   return {
     activeInstanceId: instance.id,
     instances: [...state.instances, instance],
     nextOrder: state.nextOrder + 1,
-    nextGraphSequence: state.nextGraphSequence + (isGraphing ? 1 : 0),
   };
 }
 
@@ -269,21 +258,24 @@ export function renameWorkspaceInstance(
   title: string,
   options: Pick<WorkspaceInstanceFactoryOptions, 'now'> = {},
 ): WorkspaceInstancesState {
+  const target = state.instances.find((instance) => instance.id === instanceId);
+  if (!target) {
+    return state;
+  }
   const timestamp = (options.now ?? defaultNow)();
-  const trimmedTitle = title.trim();
+  const others = state.instances.filter((instance) => instance !== target).map((instance) => instance.title);
+  const { title: next, source } = workspaceTitleFor(
+    target.workspaceKind, title, others, target.titleSource === 'default' ? target.title : null);
   return {
     ...state,
     instances: state.instances.map((instance) =>
-      instance.id === instanceId
+      instance === target
         ? {
             ...instance,
-            title: trimmedTitle || defaultWorkspaceInstanceTitle(instance.workspaceKind),
-            titleSource: trimmedTitle ? 'custom' : 'default',
+            title: next,
+            titleSource: source,
             surfaceState: instance.workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND
-              ? renameGraphWorkspaceSessionState(
-                  instance.surfaceState,
-                  trimmedTitle || defaultWorkspaceInstanceTitle(instance.workspaceKind),
-                ) as WorkspaceInstanceStateSlot
+              ? renameGraphWorkspaceSessionState(instance.surfaceState, next) as WorkspaceInstanceStateSlot
               : instance.surfaceState,
             updatedAt: timestamp,
           }

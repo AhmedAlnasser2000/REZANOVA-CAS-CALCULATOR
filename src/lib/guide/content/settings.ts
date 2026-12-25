@@ -12,10 +12,10 @@ export const settingsArticles: GuideArticle[] = [
     summary: 'Equation and Integration restore input drafts. The current workspaces do not add entries to History, so it holds earlier records only.',
     sections: [
       section('drafts', 'Keep work you need',
-        'Return to the original tab for a result that is still open. After a restart, look in the restored Equation tabs or reopen New Integration to load its saved problems. Run the draft again to regenerate a result. If you see a restore size warning, export or copy important material before closing.',
+        'Return to the original tab for a result that is still open. After a restart, look in the restored Equation tabs or reopen Integration to load its saved problems. Run the draft again to regenerate a result. If you see a restore size warning, export or copy important material before closing.',
         'Record graph expressions, slider values and view settings separately before closing. Use a notebook for a lasting explanation or export an Integration derivation for rechecking.'),
       section('ledger', 'Inspect older entries',
-        'Choose Open History Page in the tab menu. Search or filter the ledger, then select a row to inspect its Input, Result, Approx value and Facts. Copy Result copies the result, or the approximate value or the input when there is no result. Delete removes the selected record.',
+        'Choose History in the menu behind the three lines. Search or filter the ledger, then select a row to inspect its Input, Result, Approx value and Facts. Copy Result copies the result, or the approximate value or the input when there is no result. Delete removes the selected record.',
         'Replay in Current Tab and Open in New Tab are shown, but every stored record comes from a workspace that is being rebuilt. Both answer with that workspace’s name and its rebuilding notice. Reset History in Settings → Privacy clears entries. Reset Calculator Memory is a separate action. Neither is the way to remove Guide bookmarks.'),
       section('filters', 'Search and filter the ledger',
         'Search history matches the workspace name, the input, the result, its title and approximate value, and the detail text of a record. Case is ignored. The workspace chips show All and one chip for each workspace that has records. Date range and the Timeline panel narrow the ledger to one day.',
@@ -24,7 +24,7 @@ export const settingsArticles: GuideArticle[] = [
         'Click a row to inspect it. The click also ticks that row and clears every other tick. Ctrl-click or Cmd-click toggles one row and keeps the rest. Shift-click replaces the ticks with a range within the current filter. Each row also has a Select entry checkbox. Select visible entries ticks only the rows currently drawn in the scrolling list, roughly a screenful. It does not tick every row that matches the filter.',
         'Ticks survive a change of search, workspace or date. Delete Selected removes only the ticked records that the current filter shows. A ticked record the filter hides stays ticked and is not deleted, and Delete Selected is unavailable while every ticked record is hidden. History offers no undo for a deletion.'),
       { ...section('notices', 'Why History is empty or shorter',
-        'No current workspace writes to History. Equation, Graphing, New Integration and Notebook keep their own work, as Keep work you need explains. The page therefore shows only records stored by earlier versions.',
+        'No current workspace writes to History. Equation, Graphing, Integration and Notebook keep their own work, as Keep work you need explains. The page therefore shows only records stored by earlier versions.',
         'A one-time notice says that History was cleared when Equation was upgraded. Another gives the number of incompatible History records removed, when stored records use a format this version cannot read. Dismiss closes either notice. The History page can display running jobs, but no workspace sends it any in this version.'),
         messages: ['History was cleared when Equation was upgraded.', 'incompatible History records were removed.',
           'incompatible History record was removed.',
@@ -33,7 +33,7 @@ export const settingsArticles: GuideArticle[] = [
   },
   {
     id: 'settings', domainId: 'app', title: 'Adjust appearance and defaults',
-    summary: 'Choose Open Settings Page in the tab menu. Changes affect the app as you make them.',
+    summary: 'Choose Settings in the menu behind the three lines. Changes affect the app as you make them.',
     sections: [
       section('display', 'Read comfortably',
         'Use Display for Math Size, Result Size and High Contrast. Use UI Scale on desktop or browser zoom on the web. Math Notation switches between Rendered, Plain Text and LaTeX where supported. History has its own notation preference. Large rendered histories may take longer to display.',

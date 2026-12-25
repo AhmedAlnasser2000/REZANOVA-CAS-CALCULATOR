@@ -63,7 +63,7 @@ function WorkedExample({ example, guide }: { example: GuideExample; guide: Guide
     if (isGuidePictureId(example.id)) void loadGuidePicture(example.id).then((data) => { if (current) setPicture(data); });
     return () => { current = false; };
   }, [example.id]);
-  const workspace = target.kind === 'equation' ? 'Equation' : target.kind === 'integration' ? 'New Integration' : 'Graphing';
+  const workspace = target.kind === 'equation' ? 'Equation' : target.kind === 'integration' ? 'Integration' : 'Graphing';
   return <section className="guide-section guide-example" data-section={example.id} tabIndex={-1}>
     <span className="guide-breadcrumb">Worked example · {workspace}</span>
     <h3>{example.title}</h3>

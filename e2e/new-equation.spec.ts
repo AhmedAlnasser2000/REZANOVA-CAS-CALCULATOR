@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { test, expect, type Page } from '@playwright/test';
-import { installClipboardCapture, setMathFieldLatex, getMathFieldLatex } from './helpers';
+import { installClipboardCapture, setMathFieldLatex, getMathFieldLatex, openTab } from './helpers';
 
 // EQUATION-ADOPTION1: the New Equation workspace on the real app (worker, presentation, drafts), with screenshots.
 const open = async (page: Page) => {
@@ -214,7 +214,7 @@ test('New Equation: plain non-answers, ℂ refusals, keys, Stop, tabs, drafts an
   await expect(answer(page)).toHaveCount(0);
   expect(await getMathFieldLatex(page, 'new-equation-row-1')).toContain('x');
 
-  // Narrow screens: nothing inside the workspace overflows it (the shell's tab strip is not this page's).
+  // Narrow screens: nothing shown inside the workspace overflows it (a closed list has no place yet; the tab strip is not this page's).
   await page.setViewportSize({ width: 390, height: 860 });
   await row(page, 1, 'x^2+y^2=5');
   await row(page, 2, 'xy=2');
@@ -222,7 +222,7 @@ test('New Equation: plain non-answers, ℂ refusals, keys, Stop, tabs, drafts an
   await page.screenshot({ path: testInfo.outputPath('narrow.png'), fullPage: true });
   const overflow = await workspace.evaluate(el => {
     const box = el.getBoundingClientRect();
-    return [...el.querySelectorAll('*')].filter(c => c.getBoundingClientRect().right > box.right + 1 && !c.closest('.ne-rows-out, .ne-math')).length + Math.max(0, el.scrollWidth - el.clientWidth);
+    return [...el.querySelectorAll('*')].filter(c => c.checkVisibility({ contentVisibilityAuto: true }) && c.getBoundingClientRect().right > box.right + 1 && !c.closest('.ne-rows-out, .ne-math')).length + Math.max(0, el.scrollWidth - el.clientWidth);
   });
   expect(overflow).toBe(0);
 });
@@ -448,8 +448,7 @@ test('New Equation: the Names and Problems panels, hiding a rule, and the layout
   await page.keyboard.press('Tab');
   await expect(problems.getByRole('button', { name: '1 hidden' })).toBeFocused();
 
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'Open Settings Page' }).click();
+  await openTab(page, 'Settings');
   await page.getByTestId('settings-category-equation').click();
   const unusedSwitch = page.getByTestId('equation-rule-unused');
   await expect(unusedSwitch).not.toBeChecked();
@@ -503,16 +502,15 @@ test('New Equation: the look, spaces, full-window pages, focus and high contrast
   for (const viewport of [{ width: 1280, height: 860 }, { width: 1920, height: 1080 }]) {
     await page.setViewportSize(viewport);
     const boxes: Record<string, { width: number; height: number }> = {};
-    for (const [item, id] of [['Open Settings Page', 'settings-page'], ['Open Guide Page', 'guide-page'], ['Open History Page', 'history-page']] as const) {
-      await page.getByTestId('workspace-tab-add-menu').click();
-      await page.getByRole('menuitem', { name: item }).click();
+    for (const [item, id] of [['Settings', 'settings-page'], ['Guide', 'guide-page'], ['History', 'history-page']] as const) {
+      await openTab(page, item);
       await expect(page.getByTestId(id)).toBeVisible();
       const box = await page.locator('.app-page').first().boundingBox();
       boxes[id] = { width: Math.round(box!.width), height: Math.round(box!.height) };
     }
     expect(boxes['settings-page']).toEqual(boxes['history-page']);
     expect(boxes['guide-page']).toEqual(boxes['history-page']);
-    expect(boxes['settings-page'].width).toBeGreaterThan(viewport.width - 80);
+    expect(boxes['settings-page'].width).toBe(viewport.width);
   }
   await page.screenshot({ path: testInfo.outputPath('full-window.png') });
 
@@ -547,7 +545,9 @@ test('Equation pickers fit a wide short window without scrolling the page', asyn
   await expect(workspace.locator('.ne-row')).toHaveCount(2);
   const size = await workspace.boundingBox();
   expect(size!.width).toBeGreaterThan(2100);
-  expect(size!.height).toBeGreaterThanOrEqual(650);
+  // The frame around the page reaches the window's bottom (APP-FRAME1).
+  const frame = await page.locator('.active-surface--page').boundingBox();
+  expect(Math.round(frame!.y + frame!.height)).toBeGreaterThanOrEqual(809);
   const position = () => workspace.evaluate(el => [window.scrollY, document.documentElement.scrollHeight, el.scrollTop, el.scrollHeight]);
   for (const label of ['Example ▾', '+ Declaration ▾']) {
     const before = await position();

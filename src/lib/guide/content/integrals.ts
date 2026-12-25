@@ -7,7 +7,7 @@ import { deeper, example, section, why } from './builders';
 export const integrationArticles: GuideArticle[] = [
   {
     id:'integrate', domainId:'integrals', title:'Enter an indefinite integral',
-    summary:'Choose New Integration. Enter one integral with its differential and press Integrate.',
+    summary:'Open an Integration tab. Enter one integral with its differential and press Integrate.',
     sections:[
       { ...section('input','Which variable changes?',
         'Type the integrand and choose Insert Integral to wrap it. If you select part of the expression first, the template wraps that selection. Complete the differential, for example dx. Example loads a rational integral. Integrate starts a run and Restart replaces a running request.',

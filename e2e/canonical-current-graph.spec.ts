@@ -3,6 +3,7 @@
 
 import { mkdir } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { openTab } from './helpers';
 
 test('Graph analysis uses current authority without changing proof levels or runtime output', async ({ page }) => {
   const directory = '.task_tmp/canonical-result-consolidation/graph-browser';
@@ -23,8 +24,7 @@ test('Graph analysis uses current authority without changing proof levels or run
   });
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
   await page.locator('math-field').last().evaluate(element => {
     const field = element as HTMLElement & { setValue(value: string): void };

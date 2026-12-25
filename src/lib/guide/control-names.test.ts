@@ -15,10 +15,11 @@ it('names a control without the state the app appends or the numbers it counts',
 });
 
 it('folds names a person wrote into one placeholder, so the control is counted once', () => {
-  expect(censusName('tabs', 'tab', 'Untitled Graph 2 Graphing')).toBe('<tab>');
-  expect(censusName('tabs', 'button', 'Open actions for Untitled Graph 2')).toBe('Open actions for <tab>');
+  expect(censusName('tabs', 'tab', 'Graphing 2')).toBe('<tab>');
+  expect(censusName('tabs', 'button', 'Open actions for Graphing 2')).toBe('Open actions for <tab>');
   expect(censusName('tabs', 'button', 'Close Equation')).toBe('Close <tab>');
-  expect(censusName('tabs', 'button', 'New Equation tab')).toBe('New Equation tab');
+  expect(censusName('tabs', 'menuitem', 'Close others')).toBe('Close others');
+  expect(censusName('tabs', 'button', 'New tab')).toBe('New tab');
   expect(censusName('graphing', 'slider', 'a slider')).toBe('<parameter> slider');
   expect(censusName('graphing', 'button', 'Play a')).toBe('Play <parameter>');
   expect(censusName('graphing', 'spinbutton', 'a step')).toBe('<parameter> step');

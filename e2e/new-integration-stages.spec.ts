@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import {test,expect} from '@playwright/test';
-import {installClipboardCapture,openWorkspaceFromMenu,setMathFieldLatex} from './helpers';
+import { installClipboardCapture, openTab, setMathFieldLatex } from './helpers';
 
 // Real computation in Rust's module (Integration PORT4 G1: the shared loader's engine worker); only delivery of the
 // checked answer (the worker's `done` reply, after the early answer) is held. Rust writes the saved file with the
@@ -36,7 +36,7 @@ test('Integration shows unchecked output, Verified with its saved file, and hone
       override set onmessage(value:Worker['onmessage']){this.callback=value;}
     };
   });
-  await installClipboardCapture(page);await page.goto('/');await openWorkspaceFromMenu(page, 'New Integration');
+  await installClipboardCapture(page);await page.goto('/');await openTab(page, 'Integration');
   const workspace=page.getByTestId('new-integration-page'),result=workspace.getByTestId('integration-result');
   const begin=async(input:string)=>{await setMathFieldLatex(page,input,'new-integration-editor');await workspace.getByRole('button',{name:'Integrate',exact:true}).click();await expect(result).toHaveAttribute('data-checked','no',{timeout:30000});};
   const release=async(kind:'checked')=>page.evaluate(k=>(window as unknown as {integrationStageTest:{release:(k:'checked')=>void}}).integrationStageTest.release(k),kind);

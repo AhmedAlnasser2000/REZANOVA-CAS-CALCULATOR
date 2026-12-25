@@ -75,8 +75,10 @@ async function enterCalcwizRow(page, row) {
 
 async function prepareCalcwiz(page, entry, rows = entry.calcwizRows ?? [entry.calcwiz]) {
   await page.goto(url);
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  // A build from before APP-FRAME1, measured for comparison, has "New Graph" in its other menu.
+  await page.getByTestId('workspace-tab-add').click();
+  if (await page.getByRole('menuitem', { name: 'Graphing', exact: true }).count() === 0) await page.getByTestId('workspace-tab-add-menu').click();
+  await page.getByRole('menuitem', { name: /^(?:Graphing|New Graph)$/u }).click();
   await page.getByTestId('graph-page').waitFor();
   // Rows are entered in order; each one makes a new empty row below it.
   for (const row of rows) {

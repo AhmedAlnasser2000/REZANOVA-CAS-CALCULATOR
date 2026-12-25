@@ -136,7 +136,7 @@ export function ActiveSurfaceHost({
 
   if (surfaceDescriptor.pageKind === 'new-integration' && activeInstance && newIntegrationRuntime) {
     return <section className={pageSurfaceClassName} data-surface-kind="new-integration" data-testid="active-surface-page" style={pageSurfaceStyle}>
-      <PageSurfaceSuspense label="New Integration"><NewIntegrationPage key={activeInstance.id} instance={activeInstance} runtime={newIntegrationRuntime} /></PageSurfaceSuspense>
+      <PageSurfaceSuspense label="Integration"><NewIntegrationPage key={activeInstance.id} instance={activeInstance} runtime={newIntegrationRuntime} /></PageSurfaceSuspense>
     </section>;
   }
 

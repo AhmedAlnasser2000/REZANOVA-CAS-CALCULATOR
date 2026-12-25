@@ -33,20 +33,47 @@ export const APP_PAGE_WORKSPACE_KINDS: readonly AppPageWorkspaceKind[] = [
   GRAPHING_PAGE_WORKSPACE_KIND,
 ];
 
+const WORKSPACE_NAMES: Readonly<Record<AppPageWorkspaceKind, string>> = {
+  [NEW_EQUATION_PAGE_WORKSPACE_KIND]: 'Equation',
+  [GRAPHING_PAGE_WORKSPACE_KIND]: 'Graphing',
+  [NEW_INTEGRATION_PAGE_WORKSPACE_KIND]: 'Integration',
+  [NOTEBOOK_PAGE_WORKSPACE_KIND]: 'Notebook',
+  [GUIDE_PAGE_WORKSPACE_KIND]: 'Guide',
+  [HISTORY_PAGE_WORKSPACE_KIND]: 'History',
+  [SETTINGS_PAGE_WORKSPACE_KIND]: 'Settings',
+};
+
+/** A workspace's own name, which its first open tab carries (APP-FRAME1). */
 export function appPageWorkspaceTitle(workspaceKind: AppPageWorkspaceKind) {
-  if (workspaceKind === NEW_INTEGRATION_PAGE_WORKSPACE_KIND) return 'New Integration';
-  if (workspaceKind === NEW_EQUATION_PAGE_WORKSPACE_KIND) return 'Equation';
-  if (workspaceKind === SETTINGS_PAGE_WORKSPACE_KIND) {
-    return 'Settings';
+  return WORKSPACE_NAMES[workspaceKind];
+}
+
+/** What an unnamed tab was called before APP-FRAME1, and what an unnamed notebook still calls itself. */
+const UNNAMED: Partial<Record<AppPageWorkspaceKind, string>> = {
+  [NEW_INTEGRATION_PAGE_WORKSPACE_KIND]: 'New Integration',
+  [GRAPHING_PAGE_WORKSPACE_KIND]: 'Untitled Graph',
+  [NOTEBOOK_PAGE_WORKSPACE_KIND]: 'Untitled Notebook',
+};
+const isNumbered = (title: string, name: string) => title === name || (title.startsWith(`${name} `) && /^\d+$/u.test(title.slice(name.length + 1)));
+
+/** The first free one of "Graphing", "Graphing 2", "Graphing 3"… */
+export function freeWorkspaceTitle(workspaceKind: AppPageWorkspaceKind, taken: readonly string[]) {
+  const name = appPageWorkspaceTitle(workspaceKind);
+  if (!taken.includes(name)) return name;
+  let number = 2; while (taken.includes(`${name} ${number}`)) number += 1;
+  return `${name} ${number}`;
+}
+
+/**
+ * The title a tab gets when it is given one: a name a person chose stays as it is; no name, or a name of the app's own
+ * making, is an automatic one, and no two open tabs share an automatic one. `before` is the tab's automatic title, if
+ * it has one, which it keeps.
+ */
+export function workspaceTitleFor(workspaceKind: AppPageWorkspaceKind, wanted: string, taken: readonly string[], before: string | null) {
+  const title = wanted.trim(); const unnamed = UNNAMED[workspaceKind];
+  if (title === '' || (unnamed !== undefined && isNumbered(title, unnamed))) {
+    return { title: before ?? freeWorkspaceTitle(workspaceKind, taken), source: 'default' as const };
   }
-  if (workspaceKind === HISTORY_PAGE_WORKSPACE_KIND) {
-    return 'History';
-  }
-  if (workspaceKind === GUIDE_PAGE_WORKSPACE_KIND) {
-    return 'Guide';
-  }
-  if (workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND) {
-    return 'Untitled Graph';
-  }
-  return 'Notebook';
+  if (!isNumbered(title, appPageWorkspaceTitle(workspaceKind))) return { title, source: 'custom' as const };
+  return { title: taken.includes(title) ? freeWorkspaceTitle(workspaceKind, taken) : title, source: 'default' as const };
 }

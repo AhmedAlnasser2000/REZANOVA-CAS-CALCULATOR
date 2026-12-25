@@ -13,7 +13,7 @@ export const WORKSPACE_CHAPTERS = [
   chapter('input', 'Mathematical input', 'Type expressions, name quantities and read symbols.', 'notation', 'keyboard', 'declarations', 'logic-rows', 'input-help'),
   chapter('algebra', 'Equation', 'Solve relations and understand their conditions.', 'algebra-new-equation', 'parameters', 'declarations', 'equation-families', 'systems', 'logic-rows', 'answer'),
   chapter('graphs', 'Graphing', 'Draw curves, explore surfaces and trace a point.', 'graph', 'graph-types', 'graph-analysis', 'complex', 'surfaces', 'graph-3d-controls'),
-  chapter('integrals', 'New Integration', 'Enter an integral, check a primitive and save a derivation.', 'integrate', 'primitive', 'derivation'),
+  chapter('integrals', 'Integration', 'Enter an integral, check a primitive and save a derivation.', 'integrate', 'primitive', 'derivation'),
   chapter('notebook', 'Notebook', 'Write, format, lay out, recover and share your work.', 'write', 'format', 'pages', 'library', 'share'),
   chapter('app', 'Settings and History', 'Find earlier work and adjust your display.', 'history', 'settings', 'notebook-settings', 'offline'),
   chapter('help', 'Troubleshooting', 'Find a message and the next step.', 'equation-help', 'graph-help', 'integration-help', 'input-help', 'offline'),

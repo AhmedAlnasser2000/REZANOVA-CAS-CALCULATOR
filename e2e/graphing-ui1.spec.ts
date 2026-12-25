@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { openWorkspaceFromMenu } from './helpers';
+import { openTab } from './helpers';
 
 // GRAPHING-UI1: the Graph page fills the window at every size and zoom, its
 // menus close on an outside press, Escape or Tab, a press on the graph that
@@ -11,8 +11,7 @@ import { openWorkspaceFromMenu } from './helpers';
 
 async function openGraph(page: Page) {
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -314,7 +313,7 @@ test('stacks the Both view in a compact window with its own remembered split', a
 
 test('closes the New Equation Example picker on an outside press and Escape', async ({ page }) => {
   await page.goto('/');
-  await openWorkspaceFromMenu(page, 'Equation');
+  await openTab(page, 'Equation');
   const workspace = page.getByTestId('new-equation-page');
   // Two pickers share the class since W0B-1 part 1a (+ Declaration beside Example): take the Example one.
   const picker = workspace.locator('details.ne-examples').filter({ has: page.locator('summary', { hasText: 'Example' }) });

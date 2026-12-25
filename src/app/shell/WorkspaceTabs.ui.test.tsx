@@ -26,7 +26,6 @@ function tab(input: Partial<WorkspaceTabItem> & Pick<WorkspaceTabItem, 'id'>): W
   return {
     activeJobCount: 0,
     actionPolicy: COMPUTING_PAGE_TAB_ACTION_POLICY,
-    compartmentLabel: 'Graphing',
     id,
     isActive: false,
     surfaceKind: 'page',
@@ -63,60 +62,91 @@ function openMenu(label: string) {
 }
 
 describe('WorkspaceTabs', () => {
-  it('renders open workspace tabs and creates a blank Equation tab from plus', () => {
-    const handlers = renderTabs([
+  it('shows the open tabs, each with its workspace mark, and the two buttons', () => {
+    renderTabs([
       tab({ id: 'workspace.graphing.1', isActive: true }),
-      tab({
-        id: 'workspace.new-equation.2',
-        title: 'Equation',
-        workspaceKind: 'new-equation',
-        compartmentLabel: 'Equation',
-      }),
+      tab({ id: 'workspace.new-equation.2', title: 'Equation', workspaceKind: 'new-equation' }),
     ]);
 
-    expect(screen.getByRole('tab', { name: /Sketch/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: /Equation/ })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'Sketch' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Equation' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('tablist', { name: 'Open workspaces' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Sketch' }).querySelector('.workspace-icon')).toHaveAttribute('data-kind', 'graphing');
+    expect(screen.getByRole('tab', { name: 'Equation' }).querySelector('.workspace-icon')).toHaveAttribute('data-kind', 'new-equation');
+    // Only the open tab carries its "…"; every tab can be closed.
     expect(screen.getByLabelText('Open actions for Sketch')).toBeInTheDocument();
-    expect(screen.getByLabelText('New Equation tab')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('workspace-tab-add'));
-    expect(handlers.onCreateBlankTab).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('Open actions for Equation')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Close Equation')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New tab' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();
   });
 
-  it('opens Graph, Guide, Notebook, Settings, and History pages from the adjacent plus menu', () => {
-    const handlers = renderTabs([
-      tab({ id: 'workspace.graphing.1', isActive: true }),
-    ]);
+  it('keeps a number apart from its name, so that the name shortens first', () => {
+    renderTabs([tab({ id: 'workspace.graphing.1', isActive: true, title: 'Graphing 12' })]);
+    const parts = screen.getByRole('tab', { name: 'Graphing 12' }).querySelectorAll('.workspace-tab-title > span');
+    expect([...parts].map((part) => part.textContent)).toEqual(['Graphing', '12']);
+  });
 
-    fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
-    expect(screen.getByTestId('workspace-tab-create-menu')).toHaveTextContent('New workspace');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'New Graph' }));
-    expect(handlers.onCreateGraphPageTab).toHaveBeenCalledTimes(1);
+  it('lists the four workspaces under plus and opens each', () => {
+    const handlers = renderTabs([tab({ id: 'workspace.graphing.1', isActive: true })]);
+    const plus = screen.getByTestId('workspace-tab-add');
+    fireEvent.click(plus);
+    expect(plus).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Equation', 'Graphing', 'Integration', 'Notebook']);
+    fireEvent.click(plus);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    for (const [name, handler] of [
+      ['Equation', handlers.onCreateBlankTab], ['Graphing', handlers.onCreateGraphPageTab],
+      ['Integration', handlers.onOpenNewIntegration], ['Notebook', handlers.onCreateNotebookPageTab],
+    ] as const) {
+      fireEvent.click(plus);
+      fireEvent.click(screen.getByRole('menuitem', { name }));
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    }
+  });
 
-    fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Open Guide Page' }));
-    expect(handlers.onOpenAppPageTab).toHaveBeenCalledWith('guide-page');
+  it('opens Guide, History and Settings from the app menu', () => {
+    const handlers = renderTabs([tab({ id: 'workspace.graphing.1', isActive: true })]);
+    for (const [name, kind] of [['Guide', 'guide-page'], ['History', 'history'], ['Settings', 'settings']]) {
+      fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
+      fireEvent.click(within(screen.getByTestId('workspace-tab-app-menu')).getByRole('menuitem', { name }));
+      expect(handlers.onOpenAppPageTab).toHaveBeenLastCalledWith(kind);
+    }
+  });
 
-    fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'New Notebook' }));
-    expect(handlers.onCreateNotebookPageTab).toHaveBeenCalledTimes(1);
+  it('opens the plus list with Ctrl+K on its first entry, walks it with the arrows and gives the focus back on Escape', () => {
+    renderTabs([tab({ id: 'workspace.graphing.1', isActive: true })]);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const item = (name: string) => screen.getByRole('menuitem', { name });
+    expect(item('Equation')).toHaveFocus();
+    fireEvent.keyDown(item('Equation'), { key: 'ArrowUp' });
+    expect(item('Notebook')).toHaveFocus();
+    fireEvent.keyDown(item('Notebook'), { key: 'ArrowDown' });
+    expect(item('Equation')).toHaveFocus();
+    fireEvent.keyDown(item('Equation'), { key: 'End' });
+    expect(item('Notebook')).toHaveFocus();
+    fireEvent.keyDown(item('Notebook'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByTestId('workspace-tab-add')).toHaveFocus();
+  });
 
+  it('shows one menu at a time and closes it on a press outside', () => {
+    renderTabs([tab({ id: 'workspace.graphing.1', isActive: true })]);
+    fireEvent.click(screen.getByTestId('workspace-tab-add'));
     fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Open Settings Page' }));
-    expect(handlers.onOpenAppPageTab).toHaveBeenCalledWith('settings');
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+    expect(screen.getByTestId('workspace-tab-app-menu')).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Open History Page' }));
-    expect(handlers.onOpenAppPageTab).toHaveBeenCalledWith('history');
-
-    fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'New Integration' }));
-    expect(handlers.onOpenNewIntegration).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'New Equation tab' }));
-    expect(handlers.onCreateBlankTab).toHaveBeenCalledTimes(1);
+  it('stays open when a page takes the focus by itself, and closes when Tab leaves it', () => {
+    renderTabs([tab({ id: 'one', isActive: true })]); const field = document.createElement('input'); document.body.append(field);
+    fireEvent.click(screen.getByTestId('workspace-tab-add-menu')); fireEvent.focusIn(field);
+    expect(screen.getByTestId('workspace-tab-app-menu')).toBeVisible();
+    fireEvent.keyDown(screen.getByTestId('workspace-tab-app-menu'), { key: 'Tab' }); fireEvent.focusIn(field);
+    expect(screen.queryByTestId('workspace-tab-app-menu')).toBeNull(); field.remove();
   });
 
   it('opens the Patreon page in a separate tab from Support REZANOVA and closes the menu', async () => {
@@ -128,25 +158,24 @@ describe('WorkspaceTabs', () => {
       await waitFor(() => expect(open).toHaveBeenCalledWith(
         'https://www.patreon.com/REZANOVACAS', '_blank', 'noopener,noreferrer'));
       expect(open).toHaveBeenCalledTimes(1);
-      expect(screen.queryByTestId('workspace-tab-create-menu')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('workspace-tab-app-menu')).not.toBeInTheDocument();
     } finally {
       open.mockRestore();
     }
   });
 
-  it('lists workspaces being rebuilt in the plus menu as disabled, signed items', () => {
+  it('lists the workspaces being rebuilt in the app menu, folded, disabled and signed', () => {
     renderTabs([tab({ id: 'workspace.graphing.1', isActive: true })]);
 
     fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
+    expect(screen.queryByTestId('workspace-tab-unavailable-group')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Being rebuilt: 7 workspaces' }));
     const group = screen.getByTestId('workspace-tab-unavailable-group');
-    expect(group).toHaveTextContent('Being rebuilt');
     // Old Calculus was removed entirely (OLD-CODE-REMOVAL, 2026-12-04): it is not listed.
+    expect(within(group).getAllByRole('menuitem')).toHaveLength(7);
     for (const label of ['Calculate', 'Table', 'Matrix', 'Vector', 'Trigonometry', 'Geometry', 'Statistics']) {
-      const item = within(group).getByRole('menuitem', { name: new RegExp(`^${label}`) });
-      expect(item).toBeDisabled();
-      expect(item).toHaveTextContent('Unavailable: being rebuilt');
+      expect(within(group).getByRole('menuitem', { name: `${label}. Unavailable: being rebuilt` })).toBeDisabled();
     }
-    expect(within(group).queryByRole('menuitem', { name: /Equation|New Integration|Calculus/ })).not.toBeInTheDocument();
   });
 
   it('focuses an existing workspace tab', () => {
@@ -156,7 +185,6 @@ describe('WorkspaceTabs', () => {
         id: 'workspace.new-equation.2',
         title: 'Equation',
         workspaceKind: 'new-equation',
-        compartmentLabel: 'Equation',
       }),
     ]);
 
@@ -191,16 +219,15 @@ describe('WorkspaceTabs', () => {
         id: 'workspace.new-equation.2',
         title: 'Equation',
         workspaceKind: 'new-equation',
-        compartmentLabel: 'Equation',
       }),
     ]);
 
     openMenu('Sketch');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Stop Jobs in This Tab' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Stop jobs in this tab' }));
     expect(handlers.onStopJobsInTab).toHaveBeenCalledWith('workspace.graphing.1');
 
     openMenu('Sketch');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Close Others' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Close others' }));
     expect(handlers.onCloseOtherTabs).toHaveBeenCalledWith('workspace.graphing.1');
   });
 
@@ -245,14 +272,13 @@ describe('WorkspaceTabs', () => {
 
     fireEvent.contextMenu(screen.getByTestId('workspace-tab'));
 
-    expect(screen.getByTestId('workspace-tab-menu')).toHaveTextContent('Sketch');
+    expect(screen.getByRole('menu', { name: 'Open actions for Sketch' })).toBeInTheDocument();
   });
 
   it('protects Settings and History app page tabs from rename and solver actions', () => {
     renderTabs([
       tab({
         actionPolicy: APP_PAGE_TAB_ACTION_POLICY,
-        compartmentLabel: 'App Page',
         id: 'settings.2',
         isActive: true,
         surfaceKind: 'page',
@@ -266,7 +292,7 @@ describe('WorkspaceTabs', () => {
     expect(screen.getByTestId('workspace-tab')).toHaveAttribute('data-surface-kind', 'page');
     expect(screen.queryByRole('menuitem', { name: 'Rename' })).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Close' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Close Others' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Stop Jobs in This Tab' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Close others' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Stop jobs in this tab' })).not.toBeInTheDocument();
   });
 });

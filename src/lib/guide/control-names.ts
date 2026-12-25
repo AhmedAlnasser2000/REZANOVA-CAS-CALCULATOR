@@ -42,7 +42,7 @@ export function censusName(page: CensusPage, role: CensusRole, rawName: string):
   const name = normaliseControlName(rawName);
   if (!name || isUserContent(page, role, name)) return null;
   if (page === 'tabs' && role === 'tab') return '<tab>'; // a tab is named by its document's title
-  if (page === 'tabs') {
+  if (page === 'tabs' && role === 'button') { // a menu's Close and Close others keep their names
     const tabAction = /^(Open actions for|Close) (?!Notebook )(.+)$/u.exec(name);
     if (tabAction) return `${tabAction[1]} <tab>`;
   }

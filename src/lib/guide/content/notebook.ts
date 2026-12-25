@@ -9,7 +9,7 @@ import { deeper, section } from './builders';
 export const notebookArticles: GuideArticle[] = [
   {
     id: 'write', domainId: 'notebook', title: 'Build a mathematical notebook',
-    summary: 'Open New Notebook to put the question, the reasoning and the result in one document.',
+    summary: 'Open a Notebook tab to put the question, the reasoning and the result in one document.',
     sections: [
       section('structure', 'Start with an outline',
         'Start blank or choose Lecture Notes, Worked Example, Theorem Sheet or Exercise Set. Give the document a title and make a section for each question. Use headings and the outline to return to a section. Keep definitions beside the first expression that uses them.',

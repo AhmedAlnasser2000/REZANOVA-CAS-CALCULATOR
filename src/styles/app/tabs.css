@@ -1,0 +1,175 @@
+/* The tab strip (APP-FRAME1): slim one-line tabs along the window's top edge. */
+.workspace-tabs-shell {
+  position: sticky;
+  top: 0;
+  z-index: 17;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  background: var(--surface-strip);
+  border-bottom: 1px solid var(--border-2);
+}
+
+.workspace-tabs-list {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: calc(var(--tab-strip-height) - 1px);
+  padding: 0 8px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.workspace-tab {
+  position: relative;
+  display: flex;
+  flex: 0 1 190px;
+  align-items: center;
+  min-width: 96px;
+  height: 32px;
+  padding-inline-end: 4px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  color: var(--ink-secondary);
+}
+
+.workspace-tab:hover { background: var(--surface-tint-1); }
+
+/* The open tab runs into the page under it: it covers the strip's line. */
+.workspace-tab.is-active {
+  height: 34px;
+  border-color: var(--border-2);
+  background: var(--surface-tab-open);
+  color: var(--ink-primary);
+}
+
+.workspace-tab.is-active::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--surface-tab-open);
+}
+
+.workspace-tab button,
+.workspace-tabs-button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.workspace-tab-main {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 11px;
+  border-radius: 7px 7px 0 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: start;
+}
+
+.workspace-tab.is-active .workspace-tab-main { font-weight: 600; }
+
+/* The name gives way before its number: "Gra… 2". */
+.workspace-tab-title { display: flex; gap: 0.28em; min-width: 0; white-space: nowrap; }
+.workspace-tab-title > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.workspace-tab-title > :last-child:not(:first-child) { flex: none; }
+
+.workspace-tab-busy {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-busy-border);
+}
+
+.workspace-tab-menu-button,
+.workspace-tab-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 5px;
+}
+
+.workspace-tab .workspace-tab-menu-button,
+.workspace-tab .workspace-tab-close { color: var(--ink-muted); }
+
+.workspace-tab .workspace-tab-menu-button:is(:hover, [aria-expanded='true']),
+.workspace-tab .workspace-tab-close:hover {
+  background: var(--surface-tint-2);
+  color: var(--ink-primary);
+}
+
+/* "+" and the app's menu stay in view at the strip's right end while the tabs scroll beneath them. */
+.workspace-tabs-button {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 7px;
+  background: var(--surface-strip);
+  color: var(--ink-secondary);
+}
+
+.workspace-tab-add { right: 35px; }
+.workspace-tabs-button:is(:hover, [aria-expanded='true']) { background: var(--surface-strip-hover); color: var(--ink-primary); }
+
+.workspace-tab.is-renaming { flex: 0 0 auto; padding-inline: 6px; }
+.workspace-tab-rename { display: flex; gap: 4px; align-items: center; }
+
+.workspace-tab-rename input {
+  width: 150px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--accent-border-6);
+  border-radius: 5px;
+  background: var(--surface-well-4);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.workspace-tab-rename button { height: 24px; padding: 0 7px; border-radius: 5px; font-size: 0.84rem; }
+.workspace-tab-rename button:hover { background: var(--surface-tint-2); }
+
+/* A workspace's mark, on its tab and in the menus. */
+.workspace-icon { display: inline-grid; flex: none; place-items: center; color: var(--workspace-other); }
+.workspace-icon[data-kind='new-equation'] { color: var(--workspace-equation); }
+.workspace-icon[data-kind='graphing'] { color: var(--workspace-graphing); }
+.workspace-icon[data-kind='new-integration'] { color: var(--workspace-integration); }
+.workspace-icon[data-kind='notebook'] { color: var(--workspace-notebook); }
+
+/* The strip clips what stands out of it, so its buttons draw their focus ring inside (W0B-1 1c). */
+.workspace-tabs-list button:focus-visible { outline-offset: -3px; }
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  :root { --tab-strip-height: 47px; }
+  .workspace-tab { height: 41px; }
+  .workspace-tab.is-active { height: 43px; }
+  .workspace-tab-menu-button, .workspace-tab-close { width: 40px; height: 40px; }
+  .workspace-tabs-button { width: 44px; height: 44px; }
+  .workspace-tab-add { right: 47px; }
+}
+
+/* On a narrow screen a closed tab is its icon and its whole name; the strip scrolls sideways. */
+@media (max-width: 640px) {
+  .workspace-tab { flex: 0 0 auto; max-width: min(280px, 70vw); }
+  .workspace-tab:not(.is-active) .workspace-tab-close { display: none; }
+  .workspace-tab:not(.is-active) .workspace-tab-main { padding-inline-end: 8px; }
+}

@@ -1,0 +1,55 @@
+# APP-FRAME1: the app's frame, tabs, menus and phone layout
+
+Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 is built; F2 to F5 follow. One branch, one pull request, one commit per step, each on the owner's word.
+
+## 1. Why
+
+The owner named the empty bands around the app a critical design issue that had lasted for months. Measured before the work:
+- the graph had 45% of a 1440 × 810 window, 27% of a phone's screen and 21% of a phone on its side;
+- the ☰ menu opened 530 to 770 px from its button, and a tab's "…" menu always under the first tab;
+- Equation and Integration had the same icon, and a new graph was called "Untitled Graph".
+
+## 2. Decisions (owner)
+
+| Subject | Decision |
+| --- | --- |
+| Frame | Edge to edge, slim one-line tabs, thin lines instead of boxes |
+| Icons | Coloured: x= blue (Equation), curve green (Graphing), ∫ violet (Integration), notebook amber. Guide, History and Settings grey |
+| Names | A new tab has its workspace's name; "Graphing 2" from the second on. A small card with the first formulas when the mouse rests on a tab |
+| "+" and ☰ | "+" lists Equation, Graphing, Integration and Notebook. ☰ keeps Guide, History, Settings, Support and the workspaces being rebuilt |
+| What opens | Compact, at the button that was pressed; rows grow to finger size on touch screens |
+| Analyze | Beside the graph on a computer and on a phone on its side; a sheet from the bottom on an upright phone |
+| Phone | The graph fills the screen and the list is a sheet from the bottom. One title bar; a tap on it lists the open tabs |
+| Complex | "Domain color / 2×2 components" goes into the toolbar, only with Complex or Both; on a phone inside the "Complex ▾" list. Its text and the GPU sign go to the bottom line |
+| Settings and History | The "REZANOVA CAS" band goes. On a phone: Settings has a dropdown on top, History's days move into "Date range", and the bottom line goes |
+| Clean look | On all pages: no boxes in boxes, clear headings at the left, one size for each kind of text, names left and controls right, colour only where it says something, the result preview only on the settings pages it belongs to. Each page is drawn first and waits for the owner's word |
+| A wrong key in the 3D controls | The app says why and offers the matching key actions on the spot; the other way round it points to the mouse row. The heading "What does what" becomes "Keys and mouse actions" |
+| Search box | Later, as its own step |
+
+Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a renamed tab keeps its name; a name shortens before its number; an unsaved notebook's title inside the page stays "Untitled Notebook".
+
+## 3. Steps
+
+| Step | Content | State |
+| --- | --- | --- |
+| F0 | Drawings of every page and phone state | approved 2026-12-26 |
+| F1 | Frame and tabs | built |
+| F2 | One look for everything that opens, own dropdowns and tips, the tab card, the clean look, the key messages | drawings first |
+| F3 | Graphing on a computer: flat inside, Analyze beside the graph, the complex switch in the toolbar | |
+| F4 | The phone | |
+| F5 | Fresh-eyes test, review, planted faults, speed, final checks | |
+
+## 4. F1 as built
+
+- **Frame.** The shell is a column: the tab strip, then the page with all the height that is left. The fixed heights (`100vh - 154px` and its variants) are gone. Equation and Integration scroll under the strip, which stays on the screen; the other pages are exactly the window's height.
+- **Strip.** `--tab-strip-height`: 39 px, and 47 px on touch screens.
+- **Placing.** `src/components/anchored-layer.ts` puts a layer under its button, or above it when there is more room there, and never past the window's edge. Notebook did this first; its code moved there and Notebook uses it. `AnchoredMenu` adds the menu's keys, closing, and focus back on the button.
+- **Names.** The first free of "Graphing", "Graphing 2", and so on. Automatic names saved by an older build become new ones; a name the person gave stays.
+- **Icons.** `WorkspaceIcon.tsx`. x= and ∫ are our own SVG drawings.
+- **Tests.** `e2e/app-frame.spec.ts` (pages fill the window, menus open at their button, touch sizes), and `openTab` in `e2e/helpers.ts`, which every spec uses to open a workspace.
+
+## 5. Rules
+
+- Nothing is drawn over an opened panel, and at rest no two things share a place (`e2e/graphing-panels.spec.ts`).
+- Other sessions' areas change in look and place only.
+- The Guide changes in the step that changes what a person sees.

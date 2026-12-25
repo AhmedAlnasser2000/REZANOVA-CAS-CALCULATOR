@@ -36,7 +36,6 @@
   --border-3: rgba(228, 236, 220, 0.19);
   --border-4: rgba(228, 236, 220, 0.26);
   --border-5: rgba(228, 236, 220, 0.36);
-  --border-shade: rgba(0, 0, 0, 0.28);
 
   /* Accent */
   --accent: #b8d49c;
@@ -61,7 +60,6 @@
   --accent-border-8: rgba(215, 223, 171, 0.47);
   --accent-border-9: rgba(190, 218, 160, 0.48);
   --accent-border-10: rgba(190, 218, 160, 0.57);
-  --accent-border-11: rgba(215, 223, 171, 0.62);
   --accent-border-12: rgba(184, 212, 156, 0.76);
   --accent-border-13: rgba(190, 218, 160, 0.82);
   --focus-ring: #6ea8ff; /* blue for the whole app (W0B-1 decision, 2026-12-05) */
@@ -100,9 +98,6 @@
   --paint-page:
     radial-gradient(circle at 15% 6%, rgba(90, 111, 87, 0.14), transparent 34%),
     linear-gradient(180deg, rgba(22, 34, 35, 0.98), rgba(9, 16, 17, 0.98));
-  --shadow-page:
-    0 28px 86px rgba(0, 0, 0, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --paint-page-bar:
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01)),
     rgba(7, 17, 18, 0.58);
@@ -162,31 +157,19 @@
   --shadow-dialog: 0 22px 58px rgba(0, 0, 0, 0.4);
   --backdrop-scrim: blur(5px);
   --shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.32);
-  --paint-tabs:
-    linear-gradient(180deg, rgba(31, 45, 47, 0.98), rgba(5, 18, 19, 0.98)),
-    rgba(8, 20, 21, 0.94);
-  --shadow-tabs:
-    0 22px 54px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.075);
-  --paint-tabs-rule: linear-gradient(90deg, transparent, rgba(215, 223, 171, 0.34), transparent);
-  --paint-tabs-floor: linear-gradient(180deg, rgba(2, 11, 12, 0.7), rgba(2, 9, 10, 0.96));
-  --paint-tab:
-    linear-gradient(180deg, rgba(48, 61, 63, 0.82), rgba(15, 27, 29, 0.94)),
-    rgba(255, 255, 255, 0.04);
-  --paint-tab-glow:
-    radial-gradient(circle at 18px 14px, rgba(215, 223, 171, 0.2), transparent 28px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.08), transparent 34%);
-  --paint-tab-active:
-    linear-gradient(180deg, rgba(75, 94, 70, 0.96), rgba(45, 61, 48, 0.98)),
-    rgba(201, 214, 164, 0.2);
-  --shadow-tab-active:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 16px 34px rgba(0, 0, 0, 0.28),
-    0 0 0 1px rgba(215, 223, 171, 0.08);
-  --paint-tab-active-rule: linear-gradient(90deg, rgba(184, 212, 156, 0.24), rgba(226, 244, 194, 0.88), rgba(184, 212, 156, 0.24));
-  --paint-tab-add:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
-    rgba(14, 27, 29, 0.86);
+  /* The tab strip, what opens at a button, and the workspaces' marks (APP-FRAME1) */
+  --surface-strip: #142022;
+  --surface-strip-hover: #26383a;
+  --surface-tab-open: #0d1b1d;
+  --surface-menu: #152426;
+  --surface-menu-hover: rgba(255, 255, 255, 0.085);
+  --border-menu: rgba(228, 236, 220, 0.19);
+  --shadow-menu: 0 8px 20px rgba(0, 0, 0, 0.36);
+  --workspace-equation: #7fb0ff;
+  --workspace-graphing: #62e690;
+  --workspace-integration: #bda4ff;
+  --workspace-notebook: #f0b86c;
+  --workspace-other: #b5c0b4;
   --paint-guide-header:
     radial-gradient(circle at 92% 18%, rgba(184, 212, 156, 0.16), transparent 42%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.052), rgba(255, 255, 255, 0.02)),
@@ -367,10 +350,6 @@
   --border-2: rgba(242, 246, 236, 0.26);
   --accent: #d3f6b0;
   --page-bg-raised: #101d1e;
-  --shadow-page:
-    0 28px 86px rgba(0, 0, 0, 0.52),
-    0 0 0 1px rgba(236, 255, 215, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 /* High contrast reaches the Equation page too, which is not an .app-page (W0B-1 1c): ink, hairlines, the statuses and

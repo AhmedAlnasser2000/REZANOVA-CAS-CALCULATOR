@@ -745,9 +745,6 @@ export function SettingsPage({
 
   return (
     <section className="app-page app-page--settings" data-testid="settings-page">
-      <div className="app-page-shell-header">
-        <span>REZANOVA CAS</span>
-      </div>
       <div className="settings-page-workbench">
         <aside className="settings-page-nav" aria-label="Settings categories">
           <div className="settings-page-nav-title">

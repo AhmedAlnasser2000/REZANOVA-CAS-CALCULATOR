@@ -36,9 +36,14 @@ async function renderAppAtEquation() {
   return { user };
 }
 
-async function openCreateMenu(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByTestId('workspace-tab-add-menu'));
+async function openNewTabList(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByTestId('workspace-tab-add'));
   return screen.getByTestId('workspace-tab-create-menu');
+}
+
+async function openAppMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByTestId('workspace-tab-add-menu'));
+  return screen.getByTestId('workspace-tab-app-menu');
 }
 
 function activeTab() {
@@ -88,8 +93,8 @@ describe('AppMain workspace tabs', () => {
     expect(screen.queryByTestId('side-surface-host')).not.toBeInTheDocument();
     expect(screen.queryByTestId('left-menu-inspector')).not.toBeInTheDocument();
 
-    const menu = await openCreateMenu(user);
-    await user.click(within(menu).getByRole('menuitem', { name: 'Open Settings Page' }));
+    const menu = await openAppMenu(user);
+    await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('active-surface-page')).toHaveAttribute('data-surface-kind', 'settings');
@@ -100,7 +105,7 @@ describe('AppMain workspace tabs', () => {
   it('opens Guide as a singleton page tab beside Equation', async () => {
     const { user } = await renderAppAtEquation();
 
-    await user.click(within(await openCreateMenu(user)).getByRole('menuitem', { name: 'Open Guide Page' }));
+    await user.click(within(await openAppMenu(user)).getByRole('menuitem', { name: 'Guide' }));
     await waitFor(() => expect(screen.getByTestId('guide-page')).toBeInTheDocument());
 
     let tabs = screen.getAllByTestId('workspace-tab');
@@ -114,33 +119,35 @@ describe('AppMain workspace tabs', () => {
       expect(screen.queryByTestId('guide-page')).not.toBeInTheDocument();
     });
 
-    await user.click(within(await openCreateMenu(user)).getByRole('menuitem', { name: 'Open Guide Page' }));
+    await user.click(within(await openAppMenu(user)).getByRole('menuitem', { name: 'Guide' }));
     await waitFor(() => {
       tabs = screen.getAllByTestId('workspace-tab');
       expect(tabs.filter((tab) => tab.getAttribute('data-workspace-kind') === 'guide-page')).toHaveLength(1);
     });
   });
 
-  it('opens a blank Equation tab from plus and New Integration from the plus menu', async () => {
+  it('opens a blank Equation tab and an Integration tab from the plus list', async () => {
     const { user } = await renderAppAtEquation();
 
-    await user.click(screen.getByTestId('workspace-tab-add'));
+    await user.click(within(await openNewTabList(user)).getByRole('menuitem', { name: 'Equation' }));
     await waitFor(() => {
       expect(screen.getAllByTestId('workspace-tab')).toHaveLength(2);
       expect(activeTab()).toHaveAttribute('data-workspace-kind', 'new-equation');
     });
 
-    await user.click(within(await openCreateMenu(user)).getByRole('menuitem', { name: 'New Integration' }));
+    await user.click(within(await openNewTabList(user)).getByRole('menuitem', { name: 'Integration' }));
     await waitFor(() => expect(activeTab()).toHaveAttribute('data-workspace-kind', 'new-integration'));
   });
 
-  it('lists the workspaces being rebuilt in the plus menu, disabled and signed', async () => {
+  it('lists the workspaces being rebuilt in the app menu, disabled and signed', async () => {
     const { user } = await renderAppAtEquation();
 
-    const group = within(await openCreateMenu(user)).getByTestId('workspace-tab-unavailable-group');
+    const menu = within(await openAppMenu(user));
+    await user.click(menu.getByRole('menuitem', { name: 'Being rebuilt: 7 workspaces' }));
+    const group = menu.getByTestId('workspace-tab-unavailable-group');
     const calculate = within(group).getByRole('menuitem', { name: /^Calculate/ });
     expect(calculate).toBeDisabled();
-    expect(calculate).toHaveTextContent('Unavailable: being rebuilt');
+    expect(calculate).toHaveAccessibleName('Calculate. Unavailable: being rebuilt');
 
     await user.click(calculate);
     expect(screen.getAllByTestId('workspace-tab')).toHaveLength(1);

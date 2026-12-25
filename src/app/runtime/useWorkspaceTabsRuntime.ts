@@ -43,7 +43,6 @@ type WorkspaceTabItem = {
   workspaceKind: WorkspaceKind;
   surfaceKind: WorkspaceSurfaceKind;
   actionPolicy: WorkspaceTabActionPolicy;
-  compartmentLabel: string;
   isActive: boolean;
   activeJobCount: number;
 };
@@ -98,7 +97,6 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
         title: instance.title,
         workspaceKind: instance.workspaceKind,
         surfaceKind: surfaceDescriptor.surfaceKind,
-        compartmentLabel: instance.compartmentLabel,
         isActive: instance.id === workspaceInstances.activeInstanceId,
         activeJobCount: summary.activeJobCount,
       };

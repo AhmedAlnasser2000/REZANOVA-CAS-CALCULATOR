@@ -25,7 +25,9 @@ export async function collectControls(scope: Locator, page: CensusPage,
   skip: readonly string[] = []): Promise<CensusControl[]> {
   const found = new Map<string, CensusControl>();
   let skipping: number | null = null;
-  for (const line of (await scope.ariaSnapshot()).split('\n')) {
+  for (const drawnLine of (await scope.ariaSnapshot()).split('\n')) {
+    // A name with a colon comes in single quotes.
+    const line = drawnLine.replace(/^(\s*- )'(.*)'(:?)$/u, (_, start: string, text: string, end: string) => `${start}${text.replaceAll("''", "'")}${end}`);
     const indent = line.length - line.trimStart().length;
     if (skipping !== null && indent > skipping) continue;
     skipping = null;

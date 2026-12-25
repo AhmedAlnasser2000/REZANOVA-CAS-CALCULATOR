@@ -103,8 +103,8 @@ async function screenshot(session) {
 const execute = (session, script, scriptArgs = []) => webdriver('POST', `/session/${session}/execute/sync`, { script, args: scriptArgs });
 
 async function runGraphThreeSmoke(session) {
-  await click(session, 'css selector', '[data-testid="workspace-tab-add-menu"]');
-  await click(session, 'xpath', "//*[@role='menuitem'][contains(normalize-space(.), 'New Graph')]");
+  await click(session, 'css selector', '[data-testid="workspace-tab-add"]');
+  await click(session, 'xpath', "//*[@role='menuitem'][contains(normalize-space(.), 'Graphing')]");
   await waitFor('graph page', () => execute(session, "return Boolean(document.querySelector('[data-testid=\"graph-page\"]'));"));
   await waitFor('expression field', () => execute(session, `
     const fields = document.querySelectorAll('math-field');

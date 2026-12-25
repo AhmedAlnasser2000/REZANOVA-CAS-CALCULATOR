@@ -15,10 +15,12 @@ let closeOpenMenu: (() => void) | null = null;
 
 const GRAPH_DISMISS_SWALLOW_ATTRIBUTE = 'data-graph-dismiss-swallow';
 
-export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
+export function useLightDismiss({ open, onClose, layerRef, onlyTabLeaves = false, triggerRefs }: {
   open: boolean;
   onClose: () => void;
   layerRef: RefObject<HTMLElement | null>;
+  /** Focus that a page moves by itself, as a document that has just loaded does, leaves the menu open; only Tab closes it. */
+  onlyTabLeaves?: boolean;
   /** What opened the menu; Escape focuses the first one still on the page (a control may have moved into an overflow menu). */
   triggerRefs: readonly RefObject<HTMLElement | null>[];
 }) {
@@ -41,7 +43,10 @@ export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
         event.preventDefault();
       }
     };
+    // The focus a Tab moves arrives before the next task.
+    let tabbed = false;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') { tabbed = true; window.setTimeout(() => { tabbed = false; }); }
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       event.preventDefault();
       event.stopPropagation();
@@ -49,7 +54,7 @@ export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
       triggerRefs.map((ref) => ref.current).find((element) => element?.isConnected)?.focus();
     };
     const handleFocusIn = (event: FocusEvent) => {
-      if (!inside(event.target)) close();
+      if (!inside(event.target) && (tabbed || !onlyTabLeaves)) close();
     };
     document.addEventListener('pointerdown', handlePointerDown, true);
     document.addEventListener('keydown', handleKeyDown, true);
@@ -60,5 +65,5 @@ export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
       document.removeEventListener('focusin', handleFocusIn);
       if (closeOpenMenu === close) closeOpenMenu = null;
     };
-  }, [layerRef, open, triggerRefs]);
+  }, [layerRef, onlyTabLeaves, open, triggerRefs]);
 }

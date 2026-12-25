@@ -7,13 +7,14 @@ import { deeper, example, section, why } from './builders';
 export const appArticles: GuideArticle[] = [
   {
     id: 'welcome', domainId: 'start', title: 'Find your way around REZANOVA',
-    summary: 'Start in Equation. Use + for a new Equation tab or the adjacent menu button for the full workspace list.',
+    summary: 'Start in Equation. Press + for a new tab, and the three lines beside it for Guide, History and Settings.',
     sections: [
       section('tabs', 'Choose a workspace',
-        'Use Ctrl+K (Cmd+K on macOS) from anywhere, even inside an expression. Use the arrow keys and Enter to choose a page. Escape dismisses the menu. Choose New Equation tab to solve, New Graph to plot, New Integration for an indefinite integral or New Notebook to keep a document. Support REZANOVA opens the project’s Patreon page in your browser.',
-        'Each new computing tab has its own inputs. Switch tabs to compare work. Open the tab actions to rename a computing tab, close it or close others. Read the warning before closing a tab with active work. Tabs are a working space, not an archive. The New tab button in a workspace’s header opens another tab of the same kind.'),
+        'Press + beside the tabs, or Ctrl+K (Cmd+K on macOS) from anywhere, even inside an expression. Choose Equation to solve, Graphing to plot, Integration for an indefinite integral or Notebook to keep a document. The arrow keys and Enter choose too, and Escape closes the list.',
+        'The three lines beside + hold the rest: Guide, History, Settings, the workspaces being rebuilt, and Support REZANOVA, which opens the project’s Patreon page in your browser.',
+        'Each new computing tab has its own inputs. Switch tabs to compare work. A tab carries its workspace’s icon and name, and a number from the second one on, such as Graphing 2. The tab actions, under … on the open tab or a right-click on any tab, rename a computing tab, close it or close others. Read the warning before closing a tab with active work. Tabs are a working space, not an archive. The New tab button in a workspace’s header opens another tab of the same kind.'),
       section('guide', 'Read, try and return',
-        'Choose Open Guide Page in the tab menu. Search by a task, typed symbol or message. Bookmark an article to keep it on this device. Back retraces links. Home returns to both reading paths, Use REZANOVA and Explore Mathematics. Clear reading data removes your Guide bookmarks and position independently of History.',
+        'Choose Guide in the menu behind the three lines. Search by a task, typed symbol or message. Bookmark an article to keep it on this device. Back retraces links. Home returns to both reading paths, Use REZANOVA and Explore Mathematics. Clear reading data removes your Guide bookmarks and position independently of History.',
         'Copy Input copies mathematical source. For several Math rows, paste one line into each field. For declarations, use the keyword to select the row type, then fill its main, where or meaning fields separately. Open in New Tab sets the rows up for you. Choose Solve or Integrate there. A graph begins drawing when opened. Return to the Guide tab to pick up where you left off. To find out what a message means, type it into the Guide’s search. Symbols looks up a symbol and the articles that use it.',
         'Some graph examples show a picture of what Graphing draws for them, made ahead of time, so reading starts no computation. One, the moving parabola in A family of parabolas, also has Try it here to try it in the article. Nothing changed there is saved.'),
       section('availability', 'Unavailable: being rebuilt',
@@ -30,7 +31,7 @@ export const appArticles: GuideArticle[] = [
         'Sweep along a long expression to reach the part outside the field. A sweep only scrolls. To select, hold your finger on the field until a small bar appears above it, then drag. The bar offers Cut, Copy, Paste and Select all. With nothing selected it offers Paste and Select all.'),
       section('desktop', 'Move through a formula',
         'Fill the highlighted slot in a power or fraction. Use arrow keys to move between slots and back to the main line. To type a term after an exponent, move right out of the superscript first. Check the displayed structure after pasting.',
-        'In Equation, Enter solves and Shift+Enter inserts another row. The + Add row button is available on touch screens. Other pages have their own controls. Open Settings with Ctrl+, or the tab menu. The menu button at the right end of a math field opens the editor’s own menu of insertions and edits. Some of what it inserts, such as a matrix, is not accepted by every workspace, and the page then reports a problem with the row.'),
+        'In Equation, Enter solves and Shift+Enter inserts another row. The + Add row button is available on touch screens. Other pages have their own controls. Open Settings with Ctrl+, or from the menu behind the three lines. The menu button at the right end of a math field opens the editor’s own menu of insertions and edits. Some of what it inserts, such as a matrix, is not accepted by every workspace, and the page then reports a problem with the row.'),
       section('phone-functions', 'Find a function on a small screen',
         'On the Equation keyboard look for inverse, hyperbolic and reciprocal trigonometric functions, exp, the multiplication dot, imaginary unit and degree sign. Check the rendered symbol before continuing. For named functions use the function key so a string of letters is not mistaken for a product.'),
       deeper('slots', 'How the cursor changes the expression',
@@ -71,7 +72,7 @@ export const appArticles: GuideArticle[] = [
     summary: 'Visit the web app online first. Check the Offline status under Settings → General before disconnecting.',
     sections: [
       section('install', 'Prepare this device',
-        'Open the tab menu and choose Install as app where available. Follow the browser prompt or the device instructions. Installation and readiness are separate. Check the cached version and storage status. A device that has never loaded the app needs a connection first.',
+        'Press the three lines beside the tabs and choose Install as app where available. Follow the browser prompt or the device instructions. Installation and readiness are separate. Check the cached version and storage status. A device that has never loaded the app needs a connection first.',
         'The manual, diagrams and calculations run locally once the application files are ready. The desktop app runs locally too. External references require a connection.'),
       section('updates', 'Updates and missing data',
         'When an update is ready, preserve your work before reloading. If offline loading fails, reconnect, reopen the app in the same browser profile and recheck the Offline row. Private browsing, denied storage and clearing site data can remove saved material.',

@@ -7,7 +7,7 @@ import { deeper, example, section, why } from './builders';
 export const graphArticles: GuideArticle[] = [
   {
     id: 'graph', domainId: 'graphs', title: 'Draw a graph and vary a parameter',
-    summary: 'Choose New Graph and enter a relation. A bare expression in x plots as a function of x.',
+    summary: 'Open a Graphing tab and enter a relation. A bare expression in x plots as a function of x.',
     sections: [
       section('rows', 'Build the scene',
         'Open the expression list if the canvas fills the window. Enter y=x^2 in a row. Use a second row to compare a curve. Use the color control for style, the visibility button to hide a graph without deleting it, and Undo or Redo to revise edits.',
@@ -206,7 +206,7 @@ export const graphArticles: GuideArticle[] = [
         'The arrow buttons are for anyone who does not want to drag. They are Turn left, Turn right, Tip up, Tip down, Zoom in and Zoom out. Press one for a small step or hold it to go on.',
         'They are hidden at first. On a touch screen the button with four arrows, Arrow buttons, shows and hides them. On a computer switch on Arrow buttons in the settings of the 3D controls.'),
       { ...section('sets','Choose a ready set of controls',
-        'Press Change controls on the 3D graph, or choose Open Settings Page in the tab menu and then Graphing. On a phone use the tab menu. Under 3D controls, Start from offers four sets. A left click reads a point in every one of them, and the keys above work in all of them.',
+        'Press Change controls on the 3D graph, or choose Settings in the menu behind the three lines and then Graphing. On a phone use that menu. Under 3D controls, Start from offers four sets. A left click reads a point in every one of them, and the keys above work in all of them.',
         'Suggested turns with Left drag, moves with Right drag, Middle drag or Shift + left drag, and zooms with Scroll or Pinch.',
         'Trackpad turns with Left drag, moves with Scroll, Right drag or Shift + left drag, and zooms with Pinch or Shift + scroll. Scroll here means two fingers on the trackpad.',
         'Like Blender turns with Middle drag, moves with Shift + middle drag, and zooms with Scroll, Ctrl + middle drag or Pinch. The number pad looks from the top with 7, from the front with 1 and from the right with 3, and 5 turns Perspective on or off.',

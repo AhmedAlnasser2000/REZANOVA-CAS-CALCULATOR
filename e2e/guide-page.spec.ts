@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { getMathFieldLatex, openPageFromTabMenu, setMathFieldLatex } from './helpers';
+import { getMathFieldLatex, openTab, setMathFieldLatex } from './helpers';
 
 async function guide(page: Page) {
-  await openPageFromTabMenu(page, 'Open Guide Page');
+  await openTab(page, 'Guide');
   await expect(page.getByTestId('guide-page')).toBeVisible();
 }
 

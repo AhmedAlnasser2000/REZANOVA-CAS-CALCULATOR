@@ -2,13 +2,13 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test } from '@playwright/test';
+import { openTab } from './helpers';
 
 test.describe('Graph GPU diagnostics @gpu', () => {
   test('Settings reports WebGL2 capabilities for the Graph GPU renderer', async ({ page }, testInfo) => {
     await page.goto('/');
     // Every open surface is a page; Settings opens from the tab strip's "+" menu.
-    await page.getByTestId('workspace-tab-add-menu').click();
-    await page.getByRole('menuitem', { name: 'Open Settings Page' }).click();
+    await openTab(page, 'Settings');
     await page.getByTestId('settings-category-graphing').click();
     const card = page.getByTestId('graphics-diagnostics');
     await card.scrollIntoViewIfNeeded();

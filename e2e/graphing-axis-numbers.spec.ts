@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 
 // The numbers of the axes as a person meets them: a real mouse, wheel and fingers (GRAPH-TRUTH1 T3). That every number
 // is exactly the number of its line is checked in src/lib/graphing/axes/axes.test.ts; here the drawn page is measured.
@@ -12,7 +13,7 @@ const graph = (page: Page) => page.getByTestId('graph-viewport');
 
 async function openGraph(page: Page, latex: string, inView = true) {
   const seen: string[] = []; errors.set(page, seen); page.setDefaultTimeout(8000); page.on('pageerror', (error) => seen.push(error.message));
-  await page.goto('/'); await page.getByTestId('workspace-tab-add-menu').click(); await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await page.goto('/'); await openTab(page, 'Graphing');
   await type(page, latex, inView);
 }
 async function type(page: Page, latex: string, inView = true) {
@@ -58,12 +59,12 @@ test('the choice for each axis is made on the graph or in Settings and survives 
   await openGraph(page, String.raw`y=2\sin(x)`); expect(await texts(page)).toEqual(expect.arrayContaining(['−10', '10', '4'])); const curve = await page.locator('[data-testid="graph-scene-paths"] path').first().getAttribute('d');
   await chooseAxis(page, 'x', 'Multiples of π'); await expect.poll(() => texts(page)).toEqual(expect.arrayContaining(['−π', 'π', '2π', '4']));
   expect(await page.locator('[data-testid="graph-scene-paths"] path').first().getAttribute('d')).toBe(curve);
-  await page.waitForTimeout(600); await page.reload(); await page.getByTestId('workspace-tab-add-menu').click(); await page.getByRole('menuitem', { name: 'New Graph' }).click(); await type(page, String.raw`y=2\sin(x)`); await expect.poll(() => texts(page)).toEqual(expect.arrayContaining(['π', '2π', '4']));
-  await page.getByTestId('workspace-tab-add-menu').click(); await page.getByRole('menuitem', { name: 'Open Settings Page' }).click().catch(() => page.getByRole('button', { name: 'Settings' }).first().click());
+  await page.waitForTimeout(600); await page.reload(); await openTab(page, 'Graphing'); await type(page, String.raw`y=2\sin(x)`); await expect.poll(() => texts(page)).toEqual(expect.arrayContaining(['π', '2π', '4']));
+  await openTab(page, 'Settings');
   await page.getByTestId('settings-category-graphing').click(); const axes = page.getByTestId('graph-axes-settings');
   await expect(axes.getByRole('group', { name: 'Numbers on the x axis' }).getByRole('button', { name: 'Multiples of π' })).toHaveAttribute('aria-pressed', 'true');
   await axes.getByRole('group', { name: 'Numbers on the x axis' }).getByRole('button', { name: 'Plain numbers' }).click(); await axes.getByRole('group', { name: 'Numbers on the y axis' }).getByRole('button', { name: 'Multiples of π' }).click();
-  await page.getByRole('tab', { name: /Untitled Graph/u }).first().click(); await expect.poll(() => texts(page)).toEqual(expect.arrayContaining(['4', 'π', '−π'])); expect((await numbers(page)).filter(({ text }) => text === 'π')).toHaveLength(1);
+  await page.getByRole('tab', { name: /Graphing/u }).first().click(); await expect.poll(() => texts(page)).toEqual(expect.arrayContaining(['4', 'π', '−π'])); expect((await numbers(page)).filter(({ text }) => text === 'π')).toHaveLength(1);
 });
 
 test('no number meets another one, a control or the edge, near and far, with long numbers and powers of ten', async ({ page }) => {
@@ -138,7 +139,7 @@ test('no other way leads closer than that, and the note goes with its view', asy
 });
 
 test('the numbers keep clear of the hint of an empty graph, also when Analyze moves it', async ({ page }) => {
-  await openGraph(page, String.raw`y=x`); await page.getByTestId('workspace-tab-add-menu').click(); await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openGraph(page, String.raw`y=x`); await openTab(page, 'Graphing');
   await expect(page.locator('.graph-viewport-empty')).toBeVisible(); await page.waitForTimeout(400); expect(await collisions(page)).toEqual([]);
   const away = async () => (await page.locator('.graph-viewport-empty p').boundingBox())!.x; const before = await away();
   await page.getByRole('button', { name: 'Analyze' }).click(); await page.waitForTimeout(500); expect(await away()).toBeLessThan(before - 60); expect(await collisions(page)).toEqual([]);
@@ -158,7 +159,7 @@ test.describe('with fingers', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
   test('pinching zooms the numbers, and they settle without meeting', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Fingers are sent through Chromium.'); await openGraph(page, String.raw`y=\sin(x)`);
-    await page.touchscreen.tap(3, 3); await page.waitForTimeout(400); const box = (await graph(page).boundingBox())!; const touch = await page.context().newCDPSession(page); const before = await texts(page);
+    await page.locator('.workspace-tab.is-active [role="tab"]').tap(); await page.waitForTimeout(400); const box = (await graph(page).boundingBox())!; const touch = await page.context().newCDPSession(page); const before = await texts(page);
     const fingers = (apart: number) => [-1, 1].map((side) => ({ x: box.x + box.width / 2 + side * apart, y: box.y + box.height / 2, id: side + 2 }));
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(20) });
     for (let apart = 20; apart <= 140; apart += 6) { await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(apart) }); await page.waitForTimeout(16); }

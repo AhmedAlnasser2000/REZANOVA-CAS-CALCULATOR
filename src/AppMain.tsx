@@ -154,7 +154,7 @@ export default function App() {
     >
       <LanguageProvider languageCode={settings.languageCode}>
       <EditorAnalysisControlProvider value={editorAnalysisControl}>
-      <div className="app-shell" lang={settings.languageCode}>
+      <div className="app-shell" data-page={workspaceInstancesRuntime.activeInstance?.workspaceKind} lang={settings.languageCode}>
       <div className="app-stage" data-testid="app-stage">
       <div className="app-frame" data-testid="app-frame">
         <WorkspaceTabs {...workspaceTabsRuntime} onOpenNewIntegration={newIntegrationRuntime.open} />

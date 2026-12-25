@@ -26,7 +26,7 @@ export function useNewIntegrationRuntime(workspaces: ReturnType<typeof useWorksp
   // The Rust engine loads while an Integration tab is open, so the first run does not wait for it (CORE-ALLOC1).
   const hasIntegrationTab = workspaces.workspaceInstances.some(v => v.workspaceKind === 'new-integration');
   useEffect(() => { if (hasIntegrationTab) warmIntegrationEngine(); }, [hasIntegrationTab]);
-  const create = useCallback((draft: IntegrationDraft, title = 'New Integration') => current.current.createNewIntegrationTabs([{title, state: {...draft, formulaView: 'compact'}}])[0], []);
+  const create = useCallback((draft: IntegrationDraft, title = 'Integration') => current.current.createNewIntegrationTabs([{title, state: {...draft, formulaView: 'compact'}}])[0], []);
   const openDraft = useCallback((source?: string) => {
     if (!enteredRef.current) {
       enteredRef.current = true; setEntered(true);

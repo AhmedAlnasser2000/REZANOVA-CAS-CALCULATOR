@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 
 // The 3D controls as a person uses them: a real mouse, wheel, keys and fingers (GRAPH-TRUTH1 T2).
 
@@ -29,7 +30,7 @@ async function view(page: Page): Promise<Seen> {
 }
 async function openSurface(page: Page, latex = WAVE) {
   const seen: string[] = []; errors.set(page, seen); page.setDefaultTimeout(8000); page.on('pageerror', (error) => seen.push(error.message)); page.on('console', (message) => { if (message.type() === 'error') seen.push(message.text()); });
-  await page.goto('/'); await page.getByTestId('workspace-tab-add-menu').click(); await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await page.goto('/'); await openTab(page, 'Graphing');
   await page.locator('math-field').last().evaluate((element, value) => {
     const field = element as HTMLElement & { setValue: (source: string) => void }; field.setValue(value);
     field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' })); field.blur();
@@ -62,7 +63,7 @@ async function readAt(page: Page, x: number, y: number) {
 const numbers = (text: string) => text.replaceAll('−', '-').match(/-?\d+(?:\.\d+)?/gu)!.map(Number) as Vec;
 async function hold(page: Page, key: string, ms = 200) { const before = await view(page); await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); return [before, await view(page)] as const; }
 async function openControls(page: Page) { await page.getByRole('button', { name: 'Change controls' }).click(); await expect(page.getByTestId('graph-controls-settings')).toBeVisible(); }
-async function backToGraph(page: Page) { await page.getByRole('tab', { name: /Untitled Graph/u }).click(); await expect(host(page)).toHaveAttribute('data-ready', 'true'); await expect(host(page)).toHaveAttribute('data-camera-position', /.+/u); }
+async function backToGraph(page: Page) { await page.getByRole('tab', { name: /Graphing/u }).click(); await expect(host(page)).toHaveAttribute('data-ready', 'true'); await expect(host(page)).toHaveAttribute('data-camera-position', /.+/u); }
 async function useSet(page: Page, name: string) { await openControls(page); await page.getByRole('radio', { name }).check(); await backToGraph(page); }
 
 test.describe('3D controls @gpu', () => {
@@ -181,7 +182,7 @@ test.describe('3D controls @gpu', () => {
     let before = await view(page); await drag(page, await at(page, 0.4, 0.5), 100, 0); let now = await view(page); expect(now.az).toBeCloseTo(before.az, 6); expect(away(now.target, before.target)).toBeGreaterThan(0.3);
     const tip = (await page.getByRole('button', { name: 'Tip up' }).boundingBox())!; before = now; await page.mouse.move(tip.x + 9, tip.y + 9); await page.mouse.down(); await page.waitForTimeout(200); await page.mouse.up(); now = await view(page); expect(now.el).not.toBeCloseTo(before.el, 2);
     // Settings are written a moment after they change.
-    await page.waitForTimeout(600); await page.reload(); await page.keyboard.press('Control+k'); await page.getByRole('menuitem', { name: /Settings/u }).first().click(); await page.getByTestId('settings-category-graphing').click();
+    await page.waitForTimeout(600); await page.reload(); await openTab(page, 'Settings'); await page.getByTestId('settings-category-graphing').click();
     await expect(row('Turn')).toContainText('Alt + right drag'); await page.getByRole('button', { name: 'Undo my changes' }).click(); await expect(row('Turn')).toContainText('Left drag'); await expect(row('Turn')).not.toContainText('Alt'); await expect(page.getByRole('button', { name: 'Undo my changes' })).toHaveCount(0);
   });
 
@@ -249,7 +250,8 @@ test.describe('3D controls by touch @gpu', () => {
     await page.getByRole('button', { name: 'Back to the first view' }).tap(); expect(away((await view(page)).eye, first.eye)).toBeLessThan(1e-9);
     [before, now] = await strokes((share) => [[share * 8, 0]]); expect(now).toEqual(before);
     await page.waitForTimeout(350); await page.touchscreen.tap(from.x, from.y); await expect(label(page)).toBeVisible(); await page.waitForTimeout(350);
-    await page.touchscreen.tap(from.x, from.y); await page.touchscreen.tap(from.x, from.y); const middle = await at(page, 0.5, 0.5); const mark = await dot(page); expect(Math.hypot(mark.x - middle.x, mark.y - middle.y)).toBeLessThan(3);
+    // The first tap's label appears beside the finger, so the second tap may land on it.
+    await page.keyboard.press('Escape'); await expect(label(page)).toHaveCount(0); await page.touchscreen.tap(from.x, from.y); await expect(label(page)).toBeVisible(); await page.waitForTimeout(60); await page.touchscreen.tap(from.x, from.y); const middle = await at(page, 0.5, 0.5); const mark = await dot(page); expect(Math.hypot(mark.x - middle.x, mark.y - middle.y)).toBeLessThan(3);
     await expect(page.getByRole('button', { name: 'Turn left' })).toHaveCount(0); await page.getByRole('button', { name: 'Arrow buttons' }).tap(); before = await view(page); await page.getByRole('button', { name: 'Turn left' }).tap(); expect((await view(page)).az).not.toBe(before.az);
     await expect(page.getByRole('button', { name: 'Walk', exact: true })).toHaveCount(0); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });

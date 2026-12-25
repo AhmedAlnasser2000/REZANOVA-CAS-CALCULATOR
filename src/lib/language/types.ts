@@ -25,20 +25,16 @@ type ShellLanguageCatalog = {
   workspaceTabs: {
     workspaceTabs: string;
     openWorkspaces: string;
-    newEquationTab: string;
-    openCreateMenu: string;
-    createMenuTitle: string;
-    newGraphPage: string;
-    newNotebookPage: string;
-    openGuidePage: string;
-    openSettingsPage: string;
-    openHistoryPage: string;
-    openNewIntegrationPage: string;
+    /** The "+" button and the list it opens. */
+    newTab: string;
+    openAppMenu: string;
+    appMenu: string;
     /** OFFLINE1: the Menu's entry that installs the web app (or shows Safari's steps). */
     installApp: string;
     /** SPONSOR1: the Menu's entry that opens the support page. */
     supportApp: string;
     beingRebuiltTitle: string;
+    beingRebuilt: LanguageStringFactory<[count: number]>;
     workspaceTabName: string;
     save: string;
     cancel: string;

@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { GUIDE_ARTICLES } from '../src/lib/guide/content';
 import { GUIDE_CONTROLS, type CensusPage } from '../src/lib/guide/controls';
 import { collectControls, type CensusControl } from './guide7/census';
-import { cosinePolynomial, launchGuideExample, openGuideArticle, openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from './helpers';
+import { cosinePolynomial, launchGuideExample, openGuideArticle, openTab, setMathFieldLatex } from './helpers';
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, actionTimeout: 15_000 });
 test.describe.configure({ mode: 'serial' });
@@ -37,7 +37,11 @@ async function seedHistory(page: Page) {
 
 async function take(page: Page, censusPage: CensusPage, state: string) {
   const scope = censusPage === 'tabs' ? page.getByRole('region', { name: 'Workspace tabs' }) : page.locator('body');
-  for (const control of await collectControls(scope, censusPage, censusPage === 'tabs' ? [] : [TAB_STRIP])) {
+  // The strip's menus open over the page, outside the strip.
+  const opened = censusPage === 'tabs' ? page.locator('.anchored-layer') : null;
+  const found = await collectControls(scope, censusPage, censusPage === 'tabs' ? [] : [TAB_STRIP]);
+  if (opened && await opened.count()) found.push(...await collectControls(opened.first(), censusPage, []));
+  for (const control of found) {
     const entry = drawn.get(key(control)) ?? { ...control, states: new Set<string>() };
     entry.states.add(state);
     drawn.set(key(control), entry);
@@ -76,7 +80,7 @@ async function equationStates(page: Page, at: string) {
 }
 
 async function graphingStates(page: Page, at: string) {
-  await openPageFromTabMenu(page, 'New Graph');
+  await openTab(page, 'Graphing');
   await expect(visible(page, 'graph-page')).toBeVisible();
   await take(page, 'graphing', `${at} graphing 2D`);
   for (const [query, title, id] of [['Zeros and poles', 'See a complex function', 'complex-map'],
@@ -97,7 +101,7 @@ async function graphingStates(page: Page, at: string) {
 }
 
 async function integrationStates(page: Page, at: string) {
-  await openWorkspaceFromMenu(page, 'New Integration');
+  await openTab(page, 'Integration');
   const workspace = visible(page, 'new-integration-page');
   await expect(workspace).toBeVisible();
   await take(page, 'integration', `${at} integration empty`);
@@ -108,7 +112,7 @@ async function integrationStates(page: Page, at: string) {
 }
 
 async function notebookStates(page: Page, at: string) {
-  await openPageFromTabMenu(page, 'New Notebook');
+  await openTab(page, 'Notebook');
   const notebook = visible(page, 'notebook-page');
   await expect(notebook.getByLabel('Notebook title')).toBeVisible();
   await take(page, 'notebook', `${at} notebook`);
@@ -136,10 +140,10 @@ async function notebookStates(page: Page, at: string) {
 }
 
 async function historyAndSettingsStates(page: Page, at: string) {
-  await openPageFromTabMenu(page, 'Open History Page');
+  await openTab(page, 'History');
   await expect(visible(page, 'history-page').locator('.history-page-hero')).toBeVisible();
   await take(page, 'history', `${at} history`);
-  await openPageFromTabMenu(page, 'Open Settings Page');
+  await openTab(page, 'Settings');
   const settings = visible(page, 'settings-page');
   await expect(settings.getByTestId('settings-category-general')).toBeVisible();
   for (const category of await settings.locator('[data-testid^="settings-category-"]').all()) {
@@ -149,7 +153,7 @@ async function historyAndSettingsStates(page: Page, at: string) {
 }
 
 async function guideStates(page: Page, at: string) {
-  await openPageFromTabMenu(page, 'Open Guide Page');
+  await openTab(page, 'Guide');
   await expect(visible(page, 'guide-page')).toBeVisible();
   await take(page, 'guide', `${at} guide home`);
   await page.getByTestId('guide-route-search').click();
@@ -170,10 +174,14 @@ async function guideStates(page: Page, at: string) {
 }
 
 async function tabStates(page: Page, at: string) {
+  // A tab that can be renamed, and whose work can be stopped.
+  await openTab(page, 'Graphing');
   await take(page, 'tabs', `${at} tab strip`);
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await take(page, 'tabs', `${at} tab menu`);
-  await page.keyboard.press('Escape');
+  for (const id of ['workspace-tab-add', 'workspace-tab-add-menu', 'workspace-tab-menu-button']) {
+    await page.getByTestId(id).click();
+    await take(page, 'tabs', `${at} ${id}`);
+    await page.keyboard.press('Escape');
+  }
 }
 
 async function censusAt(browser: Browser, at: string, options: Parameters<Browser['newContext']>[0]) {
