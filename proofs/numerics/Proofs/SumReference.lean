@@ -255,4 +255,71 @@ theorem sum_near {I J : Finset ℕ} (hJ : J ⊆ I) (t : ℕ → Term) (p : ℕ) 
     _ ≤ _ := abs_add_le _ _
     _ ≤ _ := add_le_add (h1.trans h2) (lost_ge p q)
 
+/-! ### Whole calls (§5 to §7)
+
+The products of a call are numbered: product 0 is the start times 1, product i + 1 is number i of the first list times number
+i of the second. -/
+
+/-- 1 if the start is exactly 0 and does not count, else 0. -/
+def firstOf (t : ℕ → Term) : ℕ := if (t 0).a.m = 0 ∧ (t 0).r.m = 0 then 1 else 0
+
+/-- The numbers of the products that count. -/
+def counted (t : ℕ → Term) (pairs : ℕ) : Finset ℕ := Finset.Ico (firstOf t) (pairs + 1)
+
+/-- The fee for n products: none, one, or a window. `alone` is the fee of rounding the start, `single` that of product 1. -/
+noncomputable def callFee (t : ℕ → Term) (pairs p extra : ℕ) (alone single : Fee) : Fee :=
+  if ¬ Precise p ∨ 2^26 < (counted t pairs).card then .refuse .range
+  else if (counted t pairs).card = 0 then .pay ⟨16, 0⟩
+  else if (counted t pairs).card = 1 then if firstOf t = 0 then alone else single
+  else longFee (counted t pairs) t extra p
+
+noncomputable def ballSumOfFee (t : ℕ → Term) (pairs p : ℕ) : Fee :=
+  callFee t pairs p 16 (ballRoundFee (t 0).a (t 0).r p) (ballMulFee (t 1).a (t 1).r (t 1).b (t 1).s p)
+
+noncomputable def roundedSumOfFee (t : ℕ → Term) (pairs p : ℕ) : Fee :=
+  callFee t pairs p 0 (roundFee (t 0).a p) (roundedMulFee (t 1).a (t 1).b p)
+
+/-- All partial sums: from two products on, one more rounding for each of the pairs + 1 numbers. -/
+noncomputable def partsFee (t : ℕ → Term) (pairs p : ℕ) : Fee :=
+  match roundedSumOfFee t pairs p with
+  | .refuse s => .refuse s
+  | .pay q =>
+    if (counted t pairs).card < 2 then .pay q
+    else
+      let w := windowWords p (counted t pairs).card
+      .pay ⟨q.work + (pairs + 1) * (16 + w), q.words + (pairs + 1) * w⟩
+
+/-- **The sum with balls.** -/
+noncomputable def ballSum (t : ℕ → Term) (pairs p : ℕ) : Disc :=
+  if (counted t pairs).card = 0 then ⟨0, 0⟩
+  else if (counted t pairs).card = 1 then
+    if firstOf t = 0 then around p (t 0).a.value (t 0).r.value else mulDisc p (disc1 (t 1).a (t 1).r) (disc1 (t 1).b (t 1).s)
+  else sumDisc (counted t pairs) t p
+
+/-- **The partial sum up to product j**, cut in the window of the whole sum and rounded once. -/
+noncomputable def roundedPart (t : ℕ → Term) (pairs p j : ℕ) : ℚ :=
+  if (counted t pairs).card < 2 then
+    if firstOf t = 0 then rnd .near p (t 0).a.value else if j = 0 then 0 else rnd .near p ((t 1).a.value * (t 1).b.value)
+  else rnd .near p (cutSum (Finset.Ico (firstOf t) (j + 1)) t (lowOf (counted t pairs) t p) * 2^(lowOf (counted t pairs) t p))
+
+/-- The sum is the last partial sum. -/
+noncomputable def roundedSumOf (t : ℕ → Term) (pairs p : ℕ) : ℚ := roundedPart t pairs p pairs
+
+theorem start_zero {t : ℕ → Term} (h : firstOf t = 1) : (t 0).a.m = 0 ∧ (t 0).r.m = 0 := by
+  unfold firstOf at h; split at h
+  · assumption
+  · omega
+
+theorem firstOf_le (t : ℕ → Term) : firstOf t ≤ 1 := by unfold firstOf; split <;> omega
+
+/-- The exact sum over the products that count is the start and the sum of the pairs. -/
+theorem counted_sum {t : ℕ → Term} {pairs : ℕ} {M : Type} [AddCommMonoid M] (f : ℕ → M) (h : firstOf t = 1 → f 0 = 0) :
+    ∑ i ∈ counted t pairs, f i = f 0 + ∑ i ∈ Finset.range pairs, f (i + 1) := by
+  unfold counted
+  rw [add_comm (f 0), ← Finset.sum_range_succ']
+  have := firstOf_le t
+  rcases (by omega : firstOf t = 0 ∨ firstOf t = 1) with h0 | h1
+  · rw [h0, Finset.range_eq_Ico]
+  · rw [h1, Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (a := 0) (b := pairs + 1) (by omega) f, h h1, zero_add]
+
 end Exact

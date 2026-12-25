@@ -188,7 +188,12 @@ impl Ball {
     /// See [`round_cost`](Self::round_cost), and the meter's refusals.
     pub fn round<M: Meter + ?Sized>(&self, precision: u64, budget: &mut M) -> Result<Ball, Refusal> {
         budget.charge(self.round_cost(precision)?)?;
-        Ok(around(&round::exact(&self.mid, false), self.rad, precision))
+        Ok(self.rounded(precision))
+    }
+
+    /// The work of [`round`](Self::round), when its price has not been refused.
+    pub(crate) fn rounded(&self, precision: u64) -> Ball {
+        around(&round::exact(&self.mid, false), self.rad, precision)
     }
 
     /// The cost of [`neg`](Self::neg).

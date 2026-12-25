@@ -99,6 +99,10 @@ pub(crate) trait Factor {
     /// # Errors
     /// `Range`.
     fn rounding_cost(&self, precision: u64) -> Result<Cost, Refusal>;
+    /// The product alone, rounded once. Its price has not been refused.
+    fn single(&self, other: &Self, precision: u64) -> Self;
+    /// This number rounded. Its price has not been refused.
+    fn rounding(&self, precision: u64) -> Self;
     /// What a product in a long sum costs beyond a plain one.
     const EXTRA: u64;
 }
@@ -121,6 +125,14 @@ impl Factor for Ball {
     fn rounding_cost(&self, precision: u64) -> Result<Cost, Refusal> {
         self.round_cost(precision)
     }
+
+    fn single(&self, other: &Ball, precision: u64) -> Ball {
+        self.product(other, precision)
+    }
+
+    fn rounding(&self, precision: u64) -> Ball {
+        self.rounded(precision)
+    }
 }
 
 impl Factor for Rounded {
@@ -140,6 +152,14 @@ impl Factor for Rounded {
 
     fn rounding_cost(&self, precision: u64) -> Result<Cost, Refusal> {
         Rounded::new_cost(self.value(), precision)
+    }
+
+    fn single(&self, other: &Rounded, precision: u64) -> Rounded {
+        rounded::nearest(&round::product(self.value(), other.value()), precision)
+    }
+
+    fn rounding(&self, precision: u64) -> Rounded {
+        rounded::nearest(&round::exact(self.value(), false), precision)
     }
 }
 
@@ -361,6 +381,15 @@ impl<T: Factor> Terms<'_, T> {
         let (x, y) = self.factors(1);
         x.single_cost(y, precision)
     }
+
+    /// The only product.
+    fn short(self, precision: u64) -> T {
+        if self.first == 0 {
+            return self.start.rounding(precision);
+        }
+        let (x, y) = self.factors(1);
+        x.single(y, precision)
+    }
 }
 
 /// Reads the sizes of all products.
@@ -555,7 +584,7 @@ impl Rounded {
         budget.charge(plan.price)?;
         Ok(match terms.count() {
             0 => Rounded::ZERO,
-            1 => single(terms, precision),
+            1 => terms.short(precision),
             _ => {
                 let filled = filled(terms, &plan, precision, false);
                 rounded::nearest(
@@ -610,16 +639,10 @@ impl Rounded {
             parts.push(Rounded::ZERO);
         }
         if terms.count() == 1 {
-            parts.push(single(terms, precision));
+            parts.push(terms.short(precision));
         }
         Ok(parts)
     }
-}
-
-/// The only product, rounded once.
-fn single(terms: Terms<'_, Rounded>, precision: u64) -> Rounded {
-    let (x, y) = terms.factors(terms.first);
-    rounded::nearest(&round::product(x.value(), y.value()), precision)
 }
 
 impl Ball {
@@ -659,10 +682,7 @@ impl Ball {
         budget.charge(plan.price)?;
         Ok(match terms.count() {
             0 => Ball::ZERO,
-            1 => {
-                let (x, y) = terms.factors(terms.first);
-                x.product(y, precision)
-            }
+            1 => terms.short(precision),
             _ => {
                 let filled = filled(terms, &plan, precision, false);
                 let radii = Radius::from_units(filled.units, plan.unit);

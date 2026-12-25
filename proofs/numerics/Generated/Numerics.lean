@@ -1506,6 +1506,12 @@ def ball.Ball.round_cost
         residual
   else ok (core.result.Result.Err meter.Refusal.Range)
 
+/-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::rounded]: -/
+def ball.Ball.rounded
+  (self : ball.Ball) (precision : Std.U64) : Result ball.Ball := do
+  let e ← round.exact self.mid false
+  ball.around e self.rad precision
+
 /-- [rezanova_numerics::ball::{rezanova_numerics::ball::Ball}::round]:
     Visibility: public -/
 def ball.Ball.round
@@ -1521,8 +1527,7 @@ def ball.Ball.round
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
-      let e ← round.exact self.mid false
-      let b ← ball.around e self.rad precision
+      let b ← ball.Ball.rounded self precision
       ok (core.result.Result.Ok b, budget1)
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r2 ←
@@ -4037,6 +4042,20 @@ structure sum.Factor (Self : Type _) where
     rezanova_bigint.cost.Cost meter.Refusal)
   rounding_cost : Self → Std.U64 → Result (core.result.Result
     rezanova_bigint.cost.Cost meter.Refusal)
+  single : Self → Self → Std.U64 → Result Self
+  rounding : Self → Std.U64 → Result Self
+
+/-- [rezanova_numerics::sum::{impl rezanova_numerics::sum::Factor for rezanova_numerics::ball::Ball}::rounding]: -/
+def ball.Ball.Insts.Rezanova_numericsSumFactor.rounding
+  (self : ball.Ball) (precision : Std.U64) : Result ball.Ball := do
+  ball.Ball.rounded self precision
+
+/-- [rezanova_numerics::sum::{impl rezanova_numerics::sum::Factor for rezanova_numerics::ball::Ball}::single]: -/
+def ball.Ball.Insts.Rezanova_numericsSumFactor.single
+  (self : ball.Ball) (other : ball.Ball) (precision : Std.U64) :
+  Result ball.Ball
+  := do
+  ball.Ball.product self other precision
 
 /-- [rezanova_numerics::sum::{impl rezanova_numerics::sum::Factor for rezanova_numerics::ball::Ball}::rounding_cost]: -/
 def ball.Ball.Insts.Rezanova_numericsSumFactor.rounding_cost
@@ -4074,7 +4093,26 @@ def ball.Ball.Insts.Rezanova_numericsSumFactor : sum.Factor ball.Ball := {
   radius := ball.Ball.Insts.Rezanova_numericsSumFactor.radius
   single_cost := ball.Ball.Insts.Rezanova_numericsSumFactor.single_cost
   rounding_cost := ball.Ball.Insts.Rezanova_numericsSumFactor.rounding_cost
+  single := ball.Ball.Insts.Rezanova_numericsSumFactor.single
+  rounding := ball.Ball.Insts.Rezanova_numericsSumFactor.rounding
 }
+
+/-- [rezanova_numerics::sum::{impl rezanova_numerics::sum::Factor for rezanova_numerics::rounded::Rounded}::rounding]: -/
+def rounded.Rounded.Insts.Rezanova_numericsSumFactor.rounding
+  (self : rounded.Rounded) (precision : Std.U64) : Result rounded.Rounded := do
+  let d ← rounded.Rounded.impl.value self
+  let e ← round.exact d false
+  rounded.nearest e precision
+
+/-- [rezanova_numerics::sum::{impl rezanova_numerics::sum::Factor for rezanova_numerics::rounded::Rounded}::single]: -/
+def rounded.Rounded.Insts.Rezanova_numericsSumFactor.single
+  (self : rounded.Rounded) (other : rounded.Rounded) (precision : Std.U64) :
+  Result rounded.Rounded
+  := do
+  let d ← rounded.Rounded.impl.value self
+  let d1 ← rounded.Rounded.impl.value other
+  let e ← round.product d d1
+  rounded.nearest e precision
 
 /-- [rezanova_numerics::sum::{impl rezanova_numerics::sum::Factor for rezanova_numerics::rounded::Rounded}::rounding_cost]: -/
 def rounded.Rounded.Insts.Rezanova_numericsSumFactor.rounding_cost
@@ -4115,6 +4153,8 @@ def rounded.Rounded.Insts.Rezanova_numericsSumFactor : sum.Factor
   single_cost := rounded.Rounded.Insts.Rezanova_numericsSumFactor.single_cost
   rounding_cost :=
     rounded.Rounded.Insts.Rezanova_numericsSumFactor.rounding_cost
+  single := rounded.Rounded.Insts.Rezanova_numericsSumFactor.single
+  rounding := rounded.Rounded.Insts.Rezanova_numericsSumFactor.rounding
 }
 
 /-- [rezanova_numerics::sum::Terms] -/
@@ -4428,6 +4468,18 @@ def sum.Terms.short_price
     else
       let (x, y) ← sum.Terms.factors FactorInst self 1#usize
       FactorInst.single_cost x y precision
+
+/-- [rezanova_numerics::sum::{rezanova_numerics::sum::Terms<'_0, T>}::short]: -/
+def sum.Terms.short
+  {T : Type _} (FactorInst : sum.Factor T) (self : sum.Terms T)
+  (precision : Std.U64) :
+  Result T
+  := do
+  if self.first = 0#usize
+  then FactorInst.rounding self.start precision
+  else
+    let (x, y) ← sum.Terms.factors FactorInst self 1#usize
+    FactorInst.single x y precision
 
 /-- [rezanova_numerics::sum::plan]: -/
 def sum.plan
@@ -4870,19 +4922,6 @@ def sum.Rounded.sum_of_products_cost
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       rezanova_bigint.cost.Cost (core.convert.FromSame meter.Refusal) residual
 
-/-- [rezanova_numerics::sum::single]: -/
-def sum.single
-  (terms : sum.Terms rounded.Rounded) (precision : Std.U64) :
-  Result rounded.Rounded
-  := do
-  let (x, y) ←
-    sum.Terms.factors rounded.Rounded.Insts.Rezanova_numericsSumFactor terms
-      terms.first
-  let d ← rounded.Rounded.impl.value x
-  let d1 ← rounded.Rounded.impl.value y
-  let e ← round.product d d1
-  rounded.nearest e precision
-
 /-- [rezanova_numerics::sum::{rezanova_numerics::rounded::Rounded}::sum_of_products]:
     Visibility: public -/
 def sum.Rounded.sum_of_products
@@ -4916,7 +4955,9 @@ def sum.Rounded.sum_of_products
           let r3 ← rounded.Rounded.ZERO
           ok (core.result.Result.Ok r3, budget1)
         | 1 =>
-          let r3 ← sum.single t precision
+          let r3 ←
+            sum.Terms.short rounded.Rounded.Insts.Rezanova_numericsSumFactor t
+              precision
           ok (core.result.Result.Ok r3, budget1)
         | _ =>
           let filled ←
@@ -5016,7 +5057,9 @@ def sum.Rounded.partial_sums_of_products
             else ok (alloc.vec.Vec.new rounded.Rounded)
           if i = 1#usize
           then
-            let r3 ← sum.single t precision
+            let r3 ←
+              sum.Terms.short rounded.Rounded.Insts.Rezanova_numericsSumFactor
+                t precision
             let parts1 ← alloc.vec.Vec.push parts r3
             ok (core.result.Result.Ok parts1, budget1)
           else ok (core.result.Result.Ok parts, budget1)
@@ -5097,10 +5140,9 @@ def sum.Ball.sum_of_products
         | 0 => let b ← ball.Ball.ZERO
                ok (core.result.Result.Ok b, budget1)
         | 1 =>
-          let (x, y) ←
-            sum.Terms.factors ball.Ball.Insts.Rezanova_numericsSumFactor t
-              t.first
-          let b ← ball.Ball.product x y precision
+          let b ←
+            sum.Terms.short ball.Ball.Insts.Rezanova_numericsSumFactor t
+              precision
           ok (core.result.Result.Ok b, budget1)
         | _ =>
           let filled ←

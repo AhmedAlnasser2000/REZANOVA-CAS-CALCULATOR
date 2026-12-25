@@ -315,21 +315,27 @@ theorem round_cost_spec {a : ball.Ball} (ha : Fine H a) (p : U64) :
     have h1 : ¬ Fits (pair a.rad) 0 := mt h1.mpr h
     rw [ite_eq_left h1, WP.spec_ok]; rfl
 
-/-- **`Ball::round`** gives a ball around the old one (`round_inside`). -/
-theorem round_ball_spec {a : ball.Ball} (ha : Fine H a) (p : U64) :
-    Charged I m (ballRoundFee (num H a.mid) (pair a.rad) p.val) (Is H (around p.val (value H a.mid) (Radii.val a.rad)))
-      (ball.Ball.round I a p m) := by
-  refine charged I m (round_cost_spec H ha p) fun hf => ?_
+/-- The work of `round`, which a long sum of the start alone shares. -/
+theorem rounded_ball_spec {a : ball.Ball} (ha : Fine H a) (p : U64) (hf : ∀ t, ballRoundFee (num H a.mid) (pair a.rad) p.val ≠ .refuse t) :
+    ball.Ball.rounded a p ⦃ r => Is H (around p.val (value H a.mid) (Radii.val a.rad)) r ⦄ := by
   unfold ballRoundFee at hf
   split at hf
   · exact absurd rfl (hf _)
   · next h' =>
     obtain ⟨hp, hc⟩ := round_range (unfixed hf)
     have k1 := fits_between (not_not.mp h')
-    obtain ⟨x, hx, h1, _, _⟩ := of_spec (exact_spec H ha.1 false hc p.val)
-    obtain ⟨r, hr, r1, r2⟩ := of_spec (around_spec H hp h1 ha.2.1 (fun h0 => by have := k1 h0; omega))
-    refine ⟨r, ⟨r1, ?_⟩, fun m' => by simp only [hx, hr, bind_ok]⟩
-    rw [r2]; simp [sgn]
+    unfold ball.Ball.rounded
+    step with (exact_spec H ha.1 false hc p.val) as ⟨x, h1, _, _⟩
+    step with (around_spec H hp h1 ha.2.1 (fun h0 => by have := k1 h0; omega)) as ⟨r, r1, r2⟩
+    exact ⟨r1, by rw [r2]; simp [sgn]⟩
+
+/-- **`Ball::round`** gives a ball around the old one (`round_inside`). -/
+theorem round_ball_spec {a : ball.Ball} (ha : Fine H a) (p : U64) :
+    Charged I m (ballRoundFee (num H a.mid) (pair a.rad) p.val) (Is H (around p.val (value H a.mid) (Radii.val a.rad)))
+      (ball.Ball.round I a p m) := by
+  refine charged I m (round_cost_spec H ha p) fun hf => ?_
+  obtain ⟨r, hr, h⟩ := of_spec (rounded_ball_spec H ha p hf)
+  exact ⟨r, h, fun m' => by rw [hr, bind_ok]⟩
 
 /-- **`Ball::from_ratio`** gives a ball that contains n / d; `ZeroDivisor` when d is 0. -/
 theorem from_ratio_spec {n d : Big} (hn : H.fine n) (hd : H.fine d) (p : U64) :
