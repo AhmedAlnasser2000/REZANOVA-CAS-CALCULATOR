@@ -153,15 +153,17 @@ fn factored_part(p: &BigInt, factors: &[(BigInt, u32)], earlier: &[Node], cited:
             let j = earlier.binary_search_by(|node| prime_of(node).cmp(q)).ok()?;
             cited[j] = true;
         }
-        // The exponent bound, before q^e is formed: q ≥ 2 here, so q^e ≥ 2^((bits(q) − 1)·e), and
-        // q^e ≤ p − 1 < 2^bits(p) needs (bits(q) − 1)·e < bits(p). It implies e < bits(p), and keeps q^e below
-        // 2^(2·bits(p)).
-        if (q.bit_len() - 1).saturating_mul(e) >= bits {
-            return None;
-        }
-        let product = &product * &q.pow(e);
+        // q ≥ 2 here; the exponent bound comes before the power.
+        let product = &product * &bounded_pow(q, e, bits)?;
         (product <= p_minus_1).then_some(product)
     })
+}
+
+/// q^e if (bits(q) − 1)·e < `bits`, else `None`, decided before the power is formed: the exponent bound. For q ≥ 2,
+/// q^e ≥ 2^((bits(q) − 1)·e), so a q^e dividing p − 1 < 2^bits(p) meets the bound with `bits` = bits(p). It implies
+/// e < bits(p), and keeps q^e below 2^(2·bits(p)).
+fn bounded_pow(q: &BigInt, e: u64, bits: u64) -> Option<BigInt> {
+    (q.bit_len().saturating_sub(1).saturating_mul(e) < bits).then(|| q.pow(e))
 }
 
 /// One `pratt` node, given the nodes before it, already checked and in ascending order, and their citation marks.
@@ -302,4 +304,60 @@ fn small_prime(q: &BigInt) -> bool {
     };
     // At most 254 divisions: d² ≤ q < 2^16.
     (2..).take_while(|d| d * d <= q).all(|d| q % d != 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::*;
+
+    fn big(x: u64) -> BigInt {
+        BigInt::from(x)
+    }
+
+    #[test]
+    fn bounded_pow_refuses_before_forming_the_power() {
+        // q = 1185·2^980 + 1, the 991-bit prime that `tests/check_minus.rs` cites to the power 32767.
+        let q = &(&big(1185) * &BigInt::ONE.shl(980)) + &BigInt::ONE;
+        assert_eq!(q.bit_len(), 991);
+        // Each side of (bits(q) − 1)·e < bits: 990·33 = 32670 < 32768 ≤ 33660 = 990·34. These come first, so that a
+        // checker without the bound fails here at once.
+        assert_eq!(bounded_pow(&q, 33, 32_768), Some(q.pow(33)));
+        assert_eq!(bounded_pow(&q, 34, 32_768), None);
+        // Equality is refused: 257 has 9 bits, 8·7 = 56 < 64 = 8·8.
+        assert_eq!(bounded_pow(&big(257), 7, 64), Some(big(257).pow(7)));
+        assert_eq!(bounded_pow(&big(257), 8, 64), None);
+        // For 2 and 3, bits(q) − 1 = 1: the bound is e < bits exactly.
+        assert_eq!(bounded_pow(&big(3), 32_767, 32_768), Some(big(3).pow(32_767)));
+        assert_eq!(bounded_pow(&big(2), 32_768, 32_768), None);
+        // q^32767 would have 32 million bits: (991 − 1)·32767 ≥ 32768.
+        assert_eq!(bounded_pow(&q, 32_767, 32_768), None);
+        assert_eq!(bounded_pow(&big(2), u64::from(u32::MAX), 32_768), None);
+    }
+
+    #[test]
+    fn factored_part_stops_past_p_minus_1() {
+        // p = 3·2^10 + 1 = 3073, 12 bits.
+        let p = big(3073);
+        let list =
+            |factors: &[(u64, u32)]| -> Vec<(BigInt, u32)> { factors.iter().map(|&(q, e)| (big(q), e)).collect() };
+        assert_eq!(
+            factored_part(&p, &list(&[(2, 10), (3, 1)]), &[], &mut []),
+            Some(big(3072))
+        );
+        // 2^11 ≤ p − 1 and 3^11 meets the exponent bound ((2 − 1)·11 < 12), but 2^11·3^11 passes p − 1.
+        assert_eq!(factored_part(&p, &list(&[(2, 11), (3, 11)]), &[], &mut []), None);
+        // Every prime below 256, each to the largest exponent the bound allows: refused at the second factor.
+        let oversize: Vec<(BigInt, u32)> = (2..256)
+            .filter(|&q| small_prime(&big(q)))
+            .map(|q| {
+                let e = 11 / (big(q).bit_len() - 1);
+                (big(q), u32::try_from(e).expect("e"))
+            })
+            .collect();
+        assert_eq!(oversize.len(), 54);
+        assert_eq!(factored_part(&p, &oversize, &[], &mut []), None);
+        assert_eq!(factored_part(&p, &oversize[..1], &[], &mut []), Some(big(2048)));
+    }
 }

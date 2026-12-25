@@ -74,6 +74,11 @@ fn trial_prime(q: &BigInt) -> bool {
 /// checker: the names of those that fail. Where a condition's quantities do not exist (no R₁ when F₁ ∤ N − 1), it
 /// takes the floor quotient, as a checker without the failed condition would.
 fn failing(c: &Certificate) -> Vec<&'static str> {
+    broken(c, true)
+}
+
+/// As [`failing`], leaving out the conditions that need modular powers ((I) and (II)) unless `powers`.
+fn broken(c: &Certificate, powers: bool) -> Vec<&'static str> {
     let (last, before) = c.nodes.split_last().expect("a node");
     let earlier: Vec<&BigInt> = before.iter().map(Node::prime).collect();
     let (n, minus, m) = match last {
@@ -126,17 +131,16 @@ fn failing(c: &Certificate) -> Vec<&'static str> {
     need("R1 > 1", if corollary_1 { r1 >= one } else { r1 > one });
     let mut all_witnesses = witnesses.iter().chain(bound.map(|(_, a)| a));
     need("witness range", all_witnesses.all(|a| *a >= two && *a < n1));
-    need("(I) psp", witnesses.iter().take(factors.len()).all(psp));
-    need(
-        "(I) gcd",
-        factors
-            .iter()
-            .zip(witnesses)
-            .all(|((q, _), a)| n1.div_exact(q).is_some() && coprime(a, q)),
-    );
+    if powers {
+        need("(I) psp", witnesses.iter().take(factors.len()).all(psp));
+        let condition_1 = |((q, _), a): (&(BigInt, u32), &BigInt)| n1.div_exact(q).is_some() && coprime(a, q);
+        need("(I) gcd", factors.iter().zip(witnesses).all(condition_1));
+    }
     if let Some((b, a_r)) = bound {
-        need("(II) psp", psp(a_r));
-        need("(II) gcd", coprime(a_r, &r1));
+        if powers {
+            need("(II) psp", psp(a_r));
+            need("(II) gcd", coprime(a_r, &r1));
+        }
         need("B1 range", (2..=CAP).contains(&b));
         need(
             "R1 trial",
@@ -501,6 +505,22 @@ fn minus_forgeries_factor_list() {
         &small(61, Form::Pock, &[], &[], None),
         &["canonical factors", "F1 even", "Cor 1"],
     );
+}
+
+#[test]
+#[ignore = "34,352 bits: refused at once, but one power of that size without the size limit"]
+fn minus_forgeries_size_limit() {
+    // N = 3·2^34350 + 1 (34,352 bits) is prime, by Proth's theorem with 5^((N−1)/2) ≡ −1, checked outside the tests
+    // (PARI's `ispseudoprime` agrees). 5 is a non-residue, as N ≡ 3 (mod 5) and 5 ≡ 1 (mod 4), so (I) holds with
+    // F₁ = 2^34350 > √N and R₁ = 3: a valid Corollary 1 step on a prime past the size limit. Its other conditions are
+    // asserted without the powers, which the checker would form only without the limit.
+    let n = &big(3).shl(34_350) + &BigInt::ONE;
+    assert_eq!((n.bit_len(), n.rem_euclid_u64(5)), (34_352, Some(3)));
+    let c = Certificate {
+        nodes: vec![step(n, Form::Pock, vec![(big(2), 34_350)], vec![big(5)], None)],
+    };
+    assert_eq!(broken(&c, false), ["N bits"]);
+    assert!(!check(&c));
 }
 
 #[test]
