@@ -219,7 +219,7 @@ impl MontgomeryCtx {
     /// Whether `x` is −1.
     pub fn is_minus_one(&self, x: &Residue) -> bool {
         self.check(x);
-        // x + 1 = m, digit by digit.
+        // x + 1 = m, digit by digit. Both are below m, so no carry leaves the top when the digits match.
         let mut carry = 0;
         let mut same = true;
         for i in 0..self.m.len() {
@@ -227,7 +227,7 @@ impl MontgomeryCtx {
             (sum, carry) = add_carry(x.digits[i], self.one[i], carry);
             same &= sum == self.m[i];
         }
-        same && carry == 0
+        same
     }
 
     // ---- products ----

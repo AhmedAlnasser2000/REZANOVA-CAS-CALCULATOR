@@ -75,7 +75,13 @@ fn every_operation_equals_the_plain_one() {
                     ctx.$assign(&mut y);
                     assert_eq!(
                         (ctx.leave(&out), ctx.leave(&y)),
-                        (want.clone(), want),
+                        (want.clone(), want.clone()),
+                        "{} of {a} modulo {m}",
+                        stringify!($into)
+                    );
+                    // Fully reduced: the same digits as the residue of the right number.
+                    assert!(
+                        out == ctx.enter(&want) && y == out,
                         "{} of {a} modulo {m}",
                         stringify!($into)
                     );
@@ -94,6 +100,7 @@ fn every_operation_equals_the_plain_one() {
                 (plain(a * a), plain(a * a)),
                 "{a} squared modulo {m}"
             );
+            assert!(out == ctx.enter(&plain(a * a)) && y == out, "{a} squared modulo {m}");
             for k in [
                 0,
                 1,
@@ -113,9 +120,10 @@ fn every_operation_equals_the_plain_one() {
                 ctx.mul_small_assign(&mut y, k, scratch);
                 assert_eq!(
                     (ctx.leave(&out), ctx.leave(&y)),
-                    (want.clone(), want),
+                    (want.clone(), want.clone()),
                     "{a} times {k} modulo {m}"
                 );
+                assert!(out == ctx.enter(&want) && y == out, "{a} times {k} modulo {m}");
             }
             for b in &all {
                 let z = ctx.enter(b);
@@ -126,7 +134,8 @@ fn every_operation_equals_the_plain_one() {
                         let (mut out, mut y) = (ctx.minus_one(), x.clone());
                         ctx.$into(&mut out, &x, &z $(, $scratch)?);
                         ctx.$assign(&mut y, &z $(, $scratch)?);
-                        assert_eq!((ctx.leave(&out), ctx.leave(&y)), (want.clone(), want), "{a} {} {b} modulo {m}", stringify!($op));
+                        assert_eq!((ctx.leave(&out), ctx.leave(&y)), (want.clone(), want.clone()), "{a} {} {b} modulo {m}", stringify!($op));
+                        assert!(out == ctx.enter(&want) && y == out, "{a} {} {b} modulo {m}", stringify!($op));
                     }};
                 }
                 two!(mul_into mul_assign * scratch);
