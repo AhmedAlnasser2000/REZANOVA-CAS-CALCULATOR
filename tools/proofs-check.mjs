@@ -221,6 +221,8 @@ const DYADIC = 'rezanova-numerics/src/dyadic.rs';
 const ROUND = 'rezanova-numerics/src/round.rs';
 const RADIUS = 'rezanova-numerics/src/radius.rs';
 const BALL = 'rezanova-numerics/src/ball.rs';
+const SUM = 'rezanova-numerics/src/sum.rs';
+const LOG = 'rezanova-numerics/src/log2.rs';
 const MUL = 'rezanova-bigint/src/nat/mul.rs';
 const OPS = 'rezanova-bigint/src/ops.rs';
 const ADD = 'rezanova-bigint/src/nat/add.rs';
@@ -242,6 +244,11 @@ const FAULTS = [
   // One divisor in 2^29: random tests do not meet it.
   ['a radius forgets the remainder for one divisor', () => ({ crates: crateCopy(RADIUS, 'if quotient * den == num {', 'if quotient * den == num || den == 987_654_321 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Radius\.lean/u],
   ['a quotient of balls checks its range once less', () => ({ crates: crateCopy(BALL, '        if !in_range(part - least) {\n            return false;\n        }\n', ''), retranslate: true }), /Lean refuses a proof: error: Proofs\/BallDiv\.lean/u],
+  // The mistake the proofs found on 2026-12-25: a release build answered instead of refusing.
+  ['a sum of two exponents leaves 64 bits', () => ({ crates: crateCopy(SUM, 'a.saturating_add(b)', 'a.wrapping_add(b)'), retranslate: true }), /Lean refuses a proof: error: Proofs\/SumSizes\.lean/u],
+  ['a long sum stops counting its cuts', () => ({ crates: crateCopy(SUM, 'if self.lose(x.middle(), y.middle(), plan.low) {', 'if self.lose(x.middle(), y.middle(), plan.low) && self.cut < 100_000 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/SumFill\.lean/u],
+  ['a long sum chooses a window that is one bit too short', () => ({ crates: crateCopy(SUM, 'if plan.bits <= 512 {', 'if plan.bits <= 513 {'), retranslate: true }), /Lean refuses a proof: error: Proofs\/SumFill\.lean/u],
+  ['one step of a logarithm rounds to the wrong side', () => ({ crates: crateCopy(LOG, '2 * (z.exponent() - shift), precision, way)', '2 * (z.exponent() - shift), precision, if i == 900 { Way::Down } else { way })'), retranslate: true }), /Lean refuses a proof: error: Proofs\/Log\.lean/u],
   ['two assumed facts contradict each other', () => ({ edit: inProof('Bigint')('fine x → bits (val x) + k.val ≤ 2^30 →', 'fine x →') }), /Lean refuses a proof: .*Proofs\/Model/u],
   ['a theorem gets one more condition', () => ({ edit: inProof('Dyadic')('theorem refusal_from (s : rezanova_bigint.cost.Stop) :', 'theorem refusal_from (s : rezanova_bigint.cost.Stop) (_more : s = s) :') }), /not in proved\.txt: \S+ \| Dyadics\.refusal_from \| [^|]+ \| Eq/u],
   ['a proof has a gap', () => ({ edit: inMeter('  unfold cost.plus\n', '  sorry\n') }), /a gap in our proofs: Proofs\/Meter\.lean/u],

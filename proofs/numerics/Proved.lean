@@ -17,6 +17,7 @@ import Proofs.BallOps
 import Proofs.BallDiv
 import Proofs.BallBasics
 import Proofs.BallWidth
+import Proofs.SumWidth
 import Proofs.SumRounded
 import Proofs.Log
 import Proofs.ReferenceExamples
@@ -169,6 +170,7 @@ import Proofs.ReferenceExamples
 -- and the bounds are on the right side of every logarithm in the ball.
 #proved Exact.ballSum by Sums.ball_sum_inside
 #proved Exact.roundedPart by Exact.part_near
+#proved Exact.sumDisc by Exact.long_width
 #proved Exact.counted by Exact.counted_sum
 #proved Exact.LogLow by Exact.LogLow.below
 #proved Exact.LogHigh by Exact.LogHigh.above

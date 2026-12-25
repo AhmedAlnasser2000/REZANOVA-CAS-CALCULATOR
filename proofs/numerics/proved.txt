@@ -100,6 +100,7 @@ numerics.ball.Ball.Insts.CoreCmpPartialEqBall.eq | Balls.ball_eq_spec | Bigint.F
 numerics.rounded.Rounded.ONE | Sums.rounded_one_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | always
 numerics.sum.MAX_PRODUCTS | Sums.max_products | Classical.choice, Quot.sound, propext | always
 numerics.sum.Strided.Insts.CoreCloneClone.clone | Sums.strided_clone | Quot.sound, propext | always
+numerics.sum.Terms.Insts.CoreCloneClone.clone | Sums.terms_clone | Quot.sound, propext | always
 numerics.sum.Ball.sum_of_products_cost | Sums.ball_sum_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine, ∀ x ∈ ↑xs.items, Balls.Fine H x, ∀ y ∈ ↑ys.items, Balls.Fine H y
 numerics.sum.Ball.sum_of_products | Sums.ball_sum_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Balls.Fine, ∀ x ∈ ↑xs.items, Balls.Fine H x, ∀ y ∈ ↑ys.items, Balls.Fine H y
 numerics.sum.Rounded.sum_of_products_cost | Sums.rounded_sum_cost_spec | Bigint.Facts, Classical.choice, Dyadics.ops, Quot.sound, propext | Dyadics.Good, ∀ x ∈ ↑xs.items, Dyadics.Good H x.value, ∀ y ∈ ↑ys.items, Dyadics.Good H y.value
