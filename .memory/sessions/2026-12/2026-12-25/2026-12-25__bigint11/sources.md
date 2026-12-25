@@ -30,6 +30,10 @@
 | Mitschabaude, `montgomery`, README, "13 x 30 bit multiplication" | **no** | not reachable; a search result says 30-bit digits took a product from about 140 to 87 ns |
 | "Wasmati" (zkSecurity) | **no** | not reachable |
 
+## What we had measured ourselves
+
+BIGINT8 tried digits of 28 bits with late carries for plain products of 1 to 8 words, in Chromium: not faster than the product with 32-bit digits (`gemini-review-check.md` of that dossier). The five times of the "clientside" text are for a modular product of one fixed length, compared with another C program. So nothing in this gate counts on it.
+
 ## Hamburg's prime test, in short
 
 - His Lucas part needs 1 square and 1 product per bit on V alone, against 2 squares, 1 product and 2 small products for the strengthened test of today (BFW).
