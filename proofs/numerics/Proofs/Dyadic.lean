@@ -178,9 +178,9 @@ theorem aligned_value (m : ℤ) {e f : ℤ} {k : ℕ} (h : e = f + k) : ((m * 2^
 
 /-- `shortest`: the one form of m·2^e, when the zeros cannot push the exponent out of range. For m ≠ 0 the form comes from
 taking t zeros off m. -/
-theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^28 + 1)
+theorem shortest_fits {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x)
     (h : H.val x ≠ 0 → -2^62 < e.val ∧ (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → e.val + t < 2^62) ∧
-      (bits (H.val x) ≤ 2^28 ∨ H.val x % 2 = 0)) :
+      (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → ¬ (2:ℤ)^(t+1) ∣ H.val x → bits (H.val x) ≤ 2^28 + t)) :
     dyadic.shortest x e ⦃ d => Good H d ∧ value H d = (⟨H.val x, e.val⟩ : Num).value ∧
       (H.val x = 0 → H.val d.mant = 0) ∧
       (H.val x ≠ 0 → ∃ t : ℕ, d.exp.val = e.val + t ∧ H.val x = H.val d.mant * 2^t) ⦄ := by
@@ -199,8 +199,10 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
     obtain ⟨h0, hd, hn⟩ := hs
     obtain ⟨he, ht, hsize⟩ := h h0
     have hlt := zeros_lt h0 hd
+    have hsz := H.size hf
     obtain ⟨hodd, heq⟩ := odd_part hd hn
     have ht' := ht t.val hd
+    have hsize := hsize t.val hd hn
     simp only
     by_cases h0t : t = 0#u64
     · subst h0t
@@ -209,10 +211,7 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
       split
       case h_2 hne => exact absurd rfl hne
       rw [WP.spec_ok]
-      have hs : bits (H.val x) ≤ 2^28 := by
-        rcases hsize with h | h
-        · exact h
-        · omega
+      have hs : bits (H.val x) ≤ 2^28 := by rw [hz] at hsize; exact hsize
       have hlim : e.val < 2^62 := by simpa [hz] using ht'
       exact ⟨⟨hf, Or.inr ⟨hodd, hs, he, hlim⟩⟩, rfl, fun h => h, fun _ => ⟨0, by simp, by simp⟩⟩
     · split
@@ -244,6 +243,20 @@ theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x
         have c : ((H.val x : ℤ) : ℚ) = ((H.val y : ℤ) : ℚ) * 2^t.val := by
           rw [hvy]; exact_mod_cast heq
         rw [hi1, zpow_add₀ (by norm_num : (2:ℚ) ≠ 0), zpow_natCast, c]; ring
+
+/-- The same for a number that is short enough, or one bit longer and even. -/
+theorem shortest_spec {x : rezanova_bigint.repr.BigInt} {e : I64} (hf : H.fine x) (hb : bits (H.val x) ≤ 2^28 + 1)
+    (h : H.val x ≠ 0 → -2^62 < e.val ∧ (∀ t : ℕ, (2:ℤ)^t ∣ H.val x → e.val + t < 2^62) ∧
+      (bits (H.val x) ≤ 2^28 ∨ H.val x % 2 = 0)) :
+    dyadic.shortest x e ⦃ d => Good H d ∧ value H d = (⟨H.val x, e.val⟩ : Num).value ∧
+      (H.val x = 0 → H.val d.mant = 0) ∧
+      (H.val x ≠ 0 → ∃ t : ℕ, d.exp.val = e.val + t ∧ H.val x = H.val d.mant * 2^t) ⦄ :=
+  shortest_fits H hf fun h0 => ⟨(h h0).1, (h h0).2.1, fun t hd hn => by
+    rcases (h h0).2.2 with h' | h'
+    · omega
+    · cases t with
+      | zero => rw [zero_add, pow_one] at hn; exact absurd (Int.dvd_of_emod_eq_zero h') hn
+      | succ t => omega⟩
 
 /-! ### Charging -/
 
