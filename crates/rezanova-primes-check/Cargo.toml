@@ -18,4 +18,5 @@ limb32 = ["rezanova-primes/limb32"]
 bench = ["rezanova-primes/bench"]
 
 [dependencies]
+rezanova-bigint = { path = "../rezanova-bigint" }
 rezanova-primes = { path = "../rezanova-primes" }

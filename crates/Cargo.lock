@@ -130,5 +130,6 @@ dependencies = [
 name = "rezanova-primes-check"
 version = "0.1.0"
 dependencies = [
+ "rezanova-bigint",
  "rezanova-primes",
 ]

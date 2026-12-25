@@ -4,6 +4,7 @@
 //! The golden cases, run natively: `run_case` must reproduce `golden/expected.txt` line by line, at both digit sizes.
 //! `tools/primes-wasm-check.mjs` runs the same files through WebAssembly.
 
+use rezanova_primes::Certificate;
 use rezanova_primes_check::run_case;
 
 const CASES: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/golden/cases.txt"));
@@ -52,6 +53,20 @@ fn certificates_read_back_and_check() {
     }
 }
 
+/// Each version 2 `check` case is a certificate's text, so that its `invalid` is the checker's word and not the
+/// reader's. (Version 1's cases include texts that must not read.)
+#[test]
+fn check_cases_read() {
+    let mut cases = 0;
+    for case in CASES.lines().filter_map(|case| case.strip_prefix("check ")) {
+        if case.starts_with("rezanova-primes certificate v2") {
+            assert!(Certificate::from_text(&case.replace(" | ", "\n")).is_some(), "{case}");
+            cases += 1;
+        }
+    }
+    assert_eq!(cases, 20);
+}
+
 #[test]
 fn bad_lines_are_errors() {
     // The largest count `rng` takes, and the smallest.
@@ -90,6 +105,15 @@ fn bad_lines_are_errors() {
         ("prove 340282366920938463463374607431768211456", "bad number"),
         ("prove -7", "bad number"),
         ("prove 7 8", "extra argument"),
+        ("isprime_big", "missing number"),
+        ("isprime_big 0x11", "bad number"),
+        ("isprime_big 7 8", "extra argument"),
+        ("prove_big", "missing number"),
+        ("prove_big 7 8", "extra argument"),
+        ("prove_bases 340282366920938463463374607431768211456", "bad number"),
+        ("prove_bases 7 8", "extra argument"),
+        ("pari_out", "bad certificate"),
+        ("pari_out 23", "bad certificate"),
     ] {
         assert_eq!(run_case(case), format!("error: {reason}\t0\t0"), "case: {case}");
     }

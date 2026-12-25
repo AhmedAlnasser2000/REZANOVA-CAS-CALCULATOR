@@ -6,13 +6,17 @@
 //! run again with `Budget { work_left: k, .. }` for k in {0, 1, W/3, W/2, W − 1, W}. A budget is honoured exactly:
 //! k = W gives the unmetered answer, every k < W gives a different answer that records the stop, nothing panics,
 //! and the counted work repeats.
+//!
+//! `budget_sweep_big` does the same for `is_prime` and `prove` on 10 inputs above 2^128, and also checks that nothing
+//! is charged after a refusal.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use rezanova_bigint::BigInt;
+use rezanova_bigint::cost::Cost;
 use rezanova_primes::{
     Budget, Counting, Effort, Factor, FactorStatus, Factorization, Meter, Primality, ProbableTest, Stop, Unmetered,
-    check, factor_u64, factor_u128, is_prime_u64, is_prime_u128, prove_u64, prove_u128,
+    check, factor_u64, factor_u128, is_prime, is_prime_u64, is_prime_u128, prove, prove_u64, prove_u128,
 };
 
 const P32: u128 = 4_294_967_311;
@@ -22,6 +26,9 @@ const P64: u128 = (1 << 64) - 59;
 const U64_SEMIPRIMES: &str = include_str!("data/u64-semiprimes.tsv");
 const U96_SEMIPRIMES: &str = include_str!("data/u96-semiprimes.tsv");
 const U128_SEMIPRIMES: &str = include_str!("data/u128-semiprimes.tsv");
+const SPECIAL: &str = include_str!("data/big/special.tsv");
+const COVERAGE: &str = include_str!("data/big/coverage.tsv");
+const BPSW_150: &str = include_str!("data/big/bpsw-150.tsv");
 
 /// The n of the first `rows` rows of a frozen file.
 fn first_rows(text: &str, rows: usize) -> Vec<u128> {
@@ -307,6 +314,112 @@ fn budget_sweep() {
     for (combination, short) in short_cases {
         assert!(short >= 10, "{combination:?}: only {short} k < W cases");
     }
+}
+
+/// The first column of the zero-based row `row` of a frozen file, as an integer of any size.
+fn big_row(text: &str, row: usize) -> BigInt {
+    text.lines()
+        .nth(row)
+        .and_then(|line| line.split('\t').next())
+        .unwrap()
+        .parse()
+        .unwrap()
+}
+
+/// 10 inputs above 2^128, by name.
+fn big_inputs() -> [(&'static str, BigInt); 10] {
+    let int = |text: &str| text.parse::<BigInt>().unwrap();
+    [
+        ("2^128 + 51", &BigInt::ONE.shl(128) + &BigInt::from(51)),
+        // `big_prove.rs`'s hand-built primes: a recursive proof, the word cascade inside `split`, and Theorem 20.
+        ("recursive", int("159252147718999200900859316278067522985277")),
+        ("cascade", int("742688839615052616117838990356119572493")),
+        ("combined", int("5444517870735015415419091642112415269341")),
+        // special.tsv: k·2^n + 1, k·2^n − 1, smooth N − 1 and a random 70-digit prime.
+        ("k·2^n + 1", big_row(SPECIAL, 0)),
+        ("k·2^n − 1", big_row(SPECIAL, 11)),
+        ("smooth N − 1", big_row(SPECIAL, 20)),
+        ("random(70)", big_row(SPECIAL, 25)),
+        // A 150-digit composite that passes the base-2 strong test, and a 60-digit prime the prover leaves open.
+        ("spsp2", big_row(BPSW_150, 130)),
+        ("open", big_row(COVERAGE, 74)),
+    ]
+}
+
+/// A budget that also counts the charges made after its first refusal.
+struct Latch {
+    budget: Budget,
+    refused: bool,
+    late: u64,
+}
+
+impl Meter for Latch {
+    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
+        self.late += u64::from(self.refused);
+        let answer = self.budget.charge(cost);
+        self.refused |= answer.is_err();
+        answer
+    }
+}
+
+/// [`sweep`] for a big input: at every k < W the answer is `Undecided` with the stop, and nothing is charged after the
+/// refusal. Returns W, the number of k < W cases and the unmetered answer.
+fn sweep_big(label: &str, run: impl Fn(&mut dyn Meter) -> Primality) -> (u64, usize, Primality) {
+    let unmetered = run(&mut Unmetered);
+    let mut first = Counting::default();
+    assert_eq!(run(&mut first), unmetered, "{label}: counting changes the answer");
+    let mut again = Counting::default();
+    assert_eq!(run(&mut again), unmetered, "{label}");
+    assert_eq!((again.work, again.words), (first.work, first.words), "{label}");
+    let w = first.work;
+    let mut short = 0;
+    for k in budgets(w) {
+        let mut meter = Latch {
+            budget: Budget {
+                work_left: k,
+                words_left: u64::MAX,
+            },
+            refused: false,
+            late: 0,
+        };
+        let got = run(&mut meter);
+        assert_eq!(meter.late, 0, "{label}: {k} of {w}: charged after the refusal");
+        if k == w {
+            assert_eq!(got, unmetered, "{label}: a budget of exactly W = {w}");
+            assert_eq!((meter.budget.work_left, meter.refused), (0, false), "{label}");
+        } else {
+            assert_ne!(got, unmetered, "{label}: {k} of {w}");
+            assert!(
+                meter.refused && undecided_on_work(&unmetered, &got),
+                "{label}: {k} of {w}: {got:?}"
+            );
+            short += 1;
+        }
+    }
+    (w, short, unmetered)
+}
+
+#[test]
+fn budget_sweep_big() {
+    // The unmetered answers, to show the sweep covers each kind: (proved, composite, left open).
+    let mut kinds = (0, 0, 0);
+    for (name, n) in big_inputs() {
+        assert!(n.bit_len() > 128, "{name}");
+        let (w_test, short_test, _) = sweep_big(&format!("is_prime({name})"), |m| is_prime(&n, m));
+        let (w_prove, short_prove, answer) = sweep_big(&format!("prove({name})"), |m| prove(&n, m));
+        println!("{name}: is_prime W = {w_test} ({short_test} short), prove W = {w_prove} ({short_prove} short)");
+        assert!(short_test >= 5 && short_prove >= 5, "{name}");
+        match answer {
+            Primality::Prime(c) => {
+                assert!(check(&c) && c.prime() == Some(&n), "{name}");
+                kinds.0 += 1;
+            }
+            Primality::Composite(_) => kinds.1 += 1,
+            Primality::Undecided(_) => kinds.2 += 1,
+            other => panic!("{name}: {other:?}"),
+        }
+    }
+    assert_eq!(kinds, (8, 1, 1));
 }
 
 /// One meter across crates: `rezanova-primes`' `Budget`, `Counting`, `Unmetered` and `Stop` are `rezanova-bigint`'s

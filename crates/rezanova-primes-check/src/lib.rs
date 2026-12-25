@@ -7,10 +7,11 @@
 //! Wire format: the input is one UTF-8 case line and the output is one UTF-8 result line ([`run_case`]). `rp_run`
 //! returns 0 with a result line and 2 for input that is not UTF-8 (with no output).
 
+use rezanova_bigint::BigInt;
 use rezanova_primes::{
     Certificate, Counting, FactorStatus, Factorization, Meter, Primality, ProbableTest, Stop, Stream, Witness, check,
-    factor_u64, factor_u128, is_prime_u64, is_prime_u128, mulmod64_cost, mulmod128_cost, next_prime_u64,
-    prev_prime_u64, primes_in, prove_u128,
+    factor_u64, factor_u128, is_prime, is_prime_u64, is_prime_u128, mulmod64_cost, mulmod128_cost, next_prime_u64,
+    prev_prime_u64, primes_in, prove, prove_bases_u64, prove_bases_u128, prove_u128,
 };
 use std::cell::RefCell;
 
@@ -38,7 +39,15 @@ const MAX_COUNT_WIDTH: u64 = 1_000_000;
 ///   newline written ` | ` (for example `prime rezanova-primes certificate v1 | pratt 65537 3 2^16`), a `composite`
 ///   answer as `isprime128` writes it, or `undecided`;
 /// - `check <certificate>`: `valid` if the rest of the line, with each ` | ` read as a newline, is a certificate's
-///   text ([`Certificate::from_text`]) that [`check`] accepts, else `invalid`. It never gives `error`.
+///   text ([`Certificate::from_text`]) that [`check`] accepts, else `invalid`. It never gives `error`;
+/// - `isprime_big <n>` and `prove_big <n>`: [`is_prime`] and [`prove`] on a [`Counting`] meter, for a decimal integer
+///   of any size, written as `isprime128` and `prove` write their answers;
+/// - `prove_bases <n>`: [`prove_bases_u64`] below 2^64 and [`prove_bases_u128`] from there up, on a [`Counting`]
+///   meter, written as `prove` writes its answer;
+/// - `pari_in <text>`: `valid` if [`Certificate::from_pari`] imports the rest of the line on a [`Counting`] meter,
+///   else `invalid`. It never gives `error`;
+/// - `pari_out <certificate>`: [`Certificate::to_pari`] of the certificate, written as for `check`: PARI's text, or
+///   `none`.
 ///
 /// Work and words are 0 for a case that runs no meter. A line that does not parse gives `error: <reason>`.
 pub fn run_case(line: &str) -> String {
@@ -56,6 +65,11 @@ pub fn run_case(line: &str) -> String {
         "factor128" => factor_case(args, factor_u128),
         "prove" => isprime_case(args, prove_u128),
         "check" => Ok((check_text(args).into(), Counting::default())),
+        "isprime_big" => isprime_case(args, |n: BigInt, m: &mut dyn Meter| is_prime(&n, m)),
+        "prove_big" => isprime_case(args, |n: BigInt, m: &mut dyn Meter| prove(&n, m)),
+        "prove_bases" => isprime_case(args, prove_bases),
+        "pari_in" => Ok(pari_in_case(args)),
+        "pari_out" => pari_out_case(args),
         _ => Err("unknown op"),
     };
     match result {
@@ -183,12 +197,39 @@ fn factorization_text(f: &Factorization) -> String {
     factors.join("*")
 }
 
+/// [`prove_bases_u64`] for an n it takes, [`prove_bases_u128`] above, so that the cases pin both.
+fn prove_bases(n: u128, m: &mut dyn Meter) -> Primality {
+    match u64::try_from(n) {
+        Ok(small) => prove_bases_u64(small, m),
+        Err(_) => prove_bases_u128(n, m),
+    }
+}
+
 /// A certificate's text on one line: each newline written ` | `.
 const NEWLINE: &str = " | ";
 
+/// The certificate written on one line with [`NEWLINE`] for each newline.
+fn read_certificate(line: &str) -> Option<Certificate> {
+    Certificate::from_text(&line.replace(NEWLINE, "\n"))
+}
+
+/// Imports the rest of the line as a PARI certificate, with a counting meter.
+fn pari_in_case(args: &str) -> (String, Counting) {
+    let mut meter = Counting::default();
+    let valid = Certificate::from_pari(args, &mut meter).is_some();
+    (if valid { "valid" } else { "invalid" }.into(), meter)
+}
+
+/// Exports the certificate. A line that is no certificate's text is an error, so that a mistyped case is not `none`.
+fn pari_out_case(args: &str) -> CaseResult {
+    let certificate = read_certificate(args).ok_or("bad certificate")?;
+    let text = certificate.to_pari().unwrap_or_else(|| "none".into());
+    Ok((text, Counting::default()))
+}
+
 /// Whether the certificate text, with [`NEWLINE`] for each newline, reads and checks.
 fn check_text(args: &str) -> &'static str {
-    let valid = Certificate::from_text(&args.replace(NEWLINE, "\n")).is_some_and(|c| check(&c));
+    let valid = read_certificate(args).is_some_and(|c| check(&c));
     if valid { "valid" } else { "invalid" }
 }
 
