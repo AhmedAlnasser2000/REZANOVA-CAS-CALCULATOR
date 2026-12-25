@@ -1,12 +1,12 @@
 --- a/crates/rezanova-bigint/src/nat/div.rs
 +++ b/crates/rezanova-bigint/src/nat/div.rs
 @@ -10,7 +10,7 @@
- 
+
  use super::thresholds::{DIV_BZ, DIV_NEWTON};
  use super::{shift, trim};
 -use crate::limb::{LIMB_BITS, Limb, div_2by1, div_3by2, mul_add2, reciprocal_3by2, reciprocal_word, sub_borrow};
 +use crate::limb::{LIMB_BITS, Limb, div_2by1, div_3by2, mul_add2, reciprocal_3by2, reciprocal_word, sub_borrow, add_carry};
- 
+
  /// How many times Algorithm D had to add the divisor back (a quotient digit estimate one too large). Test builds
  /// only: the pitfall tests prove the rare path really runs.
 @@ -45,41 +45,54 @@
@@ -18,7 +18,7 @@
          trim(&mut q);
          (q, r)
      }
- 
+
      /// `a mod d`.
      pub fn rem(&self, a: &[Limb]) -> Limb {
 -        self.walk(a, None)
@@ -31,7 +31,7 @@
 +        }
 +        r >> self.shift
      }
- 
+
 -    /// Divides `a·2^shift` by the normalized `d·2^shift` from the top digit down; the shifted digits are formed on
 -    /// the fly, and the quotient is unchanged by the common shift.
 -    fn walk(&self, a: &[Limb], mut q: Option<&mut Vec<Limb>>) -> Limb {
@@ -88,7 +88,7 @@
 +        (a[i] << self.shift) | low
      }
  }
- 
+
 @@ -116,10 +129,14 @@
  /// powers of two, frequent in dyadic arithmetic, costs only the nonzero part.
  pub fn div_rem(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
@@ -116,7 +116,7 @@
      }
      match tier {
 @@ -151,12 +168,16 @@
- 
+
  /// Knuth's division for any normalized `a` and nonzero normalized `b` (the recursive tiers' basecase).
  pub fn knuth_or_small(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
 -    if super::cmp(a, b) == core::cmp::Ordering::Less {
@@ -170,7 +170,7 @@
 @@ -200,6 +198,51 @@
      (q, r)
  }
- 
+
 +/// The quotient digits of Algorithm D, from the top.
 +fn knuth_digits(u: &mut [Limb], d: &[Limb], q: &mut [Limb]) {
 +    let n = d.len();
