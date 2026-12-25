@@ -44,7 +44,7 @@ impl Ball {
     /// # Errors
     /// `Range`: `places` outside 1 to 1,024, or an exponent.
     pub fn log2_cost(&self, places: u64) -> Result<Cost, Refusal> {
-        if places < 1 || places > MAX_PLACES {
+        if places == 0 || places > MAX_PLACES {
             return Err(Refusal::Range);
         }
         let first = round::sum_cost(self.mid(), &self.rad().to_dyadic(), places + 6)?;

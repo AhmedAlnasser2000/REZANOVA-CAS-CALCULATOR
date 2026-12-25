@@ -63,27 +63,59 @@ impl<T> Strided<'_, T> {
 pub(crate) trait Factor {
     /// The number, or the middle of the ball.
     fn middle(&self) -> &Dyadic;
-    /// Whether it is exactly 0.
-    fn is_nothing(&self) -> bool;
+    /// The radius; 0 for a rounded number.
+    fn radius(&self) -> Radius;
+    /// What a product of its own costs.
+    ///
+    /// # Errors
+    /// `Range`.
+    fn single_cost(&self, other: &Self, precision: u64) -> Result<Cost, Refusal>;
+    /// What rounding costs.
+    ///
+    /// # Errors
+    /// `Range`.
+    fn rounding_cost(&self, precision: u64) -> Result<Cost, Refusal>;
+    /// What a product in a long sum costs beyond a plain one.
+    const EXTRA: u64;
 }
 
 impl Factor for Ball {
+    const EXTRA: u64 = cost::CALL;
+
     fn middle(&self) -> &Dyadic {
         self.mid()
     }
 
-    fn is_nothing(&self) -> bool {
-        self.is_exact() && self.mid().is_zero()
+    fn radius(&self) -> Radius {
+        self.rad()
+    }
+
+    fn single_cost(&self, other: &Ball, precision: u64) -> Result<Cost, Refusal> {
+        self.mul_cost(other, precision)
+    }
+
+    fn rounding_cost(&self, precision: u64) -> Result<Cost, Refusal> {
+        self.round_cost(precision)
     }
 }
 
 impl Factor for Rounded {
+    const EXTRA: u64 = 0;
+
     fn middle(&self) -> &Dyadic {
         self.value()
     }
 
-    fn is_nothing(&self) -> bool {
-        self.value().is_zero()
+    fn radius(&self) -> Radius {
+        Radius::ZERO
+    }
+
+    fn single_cost(&self, other: &Rounded, precision: u64) -> Result<Cost, Refusal> {
+        self.mul_cost(other, precision)
+    }
+
+    fn rounding_cost(&self, precision: u64) -> Result<Cost, Refusal> {
+        Rounded::new_cost(self.value(), precision)
     }
 }
 
@@ -116,7 +148,12 @@ impl<'a, T: Factor> Terms<'a, T> {
         if !xs.holds(pairs) || !ys.holds(pairs) {
             return Err(Refusal::Range);
         }
-        let first = if start.is_nothing() { 1 } else { 0 };
+        // A start that is exactly 0 is no product.
+        let first = if start.middle().is_zero() && start.radius().is_zero() {
+            1
+        } else {
+            0
+        };
         if pairs + 1 - first > MAX_PRODUCTS {
             return Err(Refusal::Range);
         }
@@ -144,11 +181,13 @@ impl<'a, T: Factor> Terms<'a, T> {
     }
 }
 
-/// What the sizes of the products say, before any work.
+/// What a sum will do, from the sizes of its products alone.
 struct Plan {
     price: Cost,
     /// Every product is cut to a multiple of 2^low.
     low: i64,
+    /// Every part of the radius is rounded up to a multiple of 2^unit.
+    unit: i64,
     /// The most bits of a factor, or the precision if that is more.
     bits: u64,
 }
@@ -158,18 +197,68 @@ fn length(count: usize) -> u64 {
     64 - u64::from((count as u64).leading_zeros())
 }
 
-/// Reads the sizes of two or more products. `call` is what each costs beyond a plain product.
+/// The words of the window for a sum of `count` products.
+fn window_words(precision: u64, count: usize) -> u64 {
+    cost::words_of_bits(precision + 2 * length(count) + 3)
+}
+
+/// The higher of two tops.
+fn higher(a: i64, b: i64) -> i64 {
+    if a >= b { a } else { b }
+}
+
+/// The top of a radius, or [`NONE`].
+fn radius_top(rad: Radius) -> i64 {
+    if rad.is_zero() { NONE } else { rad.top() }
+}
+
+/// The top of a product, or [`NONE`] if one factor has none.
+fn product_top(a: i64, b: i64) -> i64 {
+    if a == NONE || b == NONE { NONE } else { a + b }
+}
+
+/// `top - below`, or 0 if there is no top.
 ///
 /// # Errors
-/// `Range`: the length of a product, or the highest top.
-fn plan<T: Factor>(terms: &Terms<'_, T>, precision: u64, call: u64) -> Result<Plan, Refusal> {
-    let count = length(terms.count());
-    let window = cost::words_of_bits(precision + 2 * count + 3);
+/// `Range`: the top is too near the limit.
+fn place(top: i64, below: u64) -> Result<i64, Refusal> {
+    if top == NONE {
+        Ok(0)
+    } else if in_range(top) {
+        Ok(top - below as i64)
+    } else {
+        Err(Refusal::Range)
+    }
+}
+
+/// Reads the sizes of all products.
+///
+/// # Errors
+/// `Range`: the length of a product, or the highest top of a product or of a part of the radius.
+fn plan<T: Factor>(terms: &Terms<'_, T>, precision: u64) -> Result<Plan, Refusal> {
+    let count = terms.count();
+    if count < 2 {
+        let price = if count == 0 {
+            cost::fixed()
+        } else if terms.first == 0 {
+            terms.start.rounding_cost(precision)?
+        } else {
+            let (x, y) = terms.factors(1);
+            x.single_cost(y, precision)?
+        };
+        return Ok(Plan {
+            price,
+            low: 0,
+            unit: 0,
+            bits: 0,
+        });
+    }
+    let window = window_words(precision, count);
     let mut price = Cost {
         work: cost::CALL + window,
         words: window,
     };
-    let (mut top, mut bits) = (NONE, precision);
+    let (mut top, mut spread, mut bits) = (NONE, NONE, precision);
     let mut i = terms.first;
     while i < terms.end {
         let (x, y) = terms.factors(i);
@@ -178,47 +267,71 @@ fn plan<T: Factor>(terms: &Terms<'_, T>, precision: u64, call: u64) -> Result<Pl
         if m + n > MAX_BITS {
             return Err(Refusal::Range);
         }
-        if m != 0 && n != 0 {
-            let here = a.exponent() + m as i64 + (b.exponent() + n as i64);
-            if here > top {
-                top = here;
-            }
-        }
         if m > bits {
             bits = m;
         }
         if n > bits {
             bits = n;
         }
+        let (a, b) = (
+            if m == 0 { NONE } else { a.exponent() + m as i64 },
+            if n == 0 { NONE } else { b.exponent() + n as i64 },
+        );
+        top = higher(top, product_top(a, b));
+        let (r, s) = (radius_top(x.radius()), radius_top(y.radius()));
+        spread = higher(spread, product_top(a, s));
+        spread = higher(spread, product_top(b, r));
+        spread = higher(spread, product_top(r, s));
         let product = cost::product(m, n);
-        let one = Cost {
-            work: product.work.saturating_add(call + product.words + window),
-            words: product.words + window,
-        };
-        price = cost::plus(price, one);
+        price = cost::plus(
+            price,
+            Cost {
+                work: product.work.saturating_add(T::EXTRA + product.words + window),
+                words: product.words + window,
+            },
+        );
         i += 1;
     }
-    let low = if top == NONE {
-        0
-    } else if in_range(top) {
-        top - (precision + count + 2) as i64
-    } else {
-        return Err(Refusal::Range);
-    };
-    Ok(Plan { price, low, bits })
+    Ok(Plan {
+        price,
+        low: place(top, precision + length(count) + 2)?,
+        // Three parts below 2^35 units for each of 2^26 products fit in 64 bits.
+        unit: place(spread, 35)?,
+        bits,
+    })
 }
 
-/// The sum in units of 2^low, and how many products lost something.
+/// What a pass over the products gives.
 struct Filled {
+    /// The sum in units of 2^low.
     sum: BigInt,
+    /// How many products lost something.
     cut: u64,
+    /// The parts |a|·s + |b|·r + r·s of all products, each rounded up to a multiple of 2^unit.
+    units: u64,
     /// Every partial sum, rounded, if they were asked for.
     parts: Vec<Rounded>,
 }
 
-fn fill<T: Factor, W: Window>(terms: &Terms<'_, T>, low: i64, precision: u64, every: bool) -> Filled {
+/// The parts of the radius that one product gives.
+fn spread<T: Factor>(x: &T, y: &T, unit: i64) -> u64 {
+    let (r, s) = (x.radius(), y.radius());
+    let first = if s.is_zero() {
+        0
+    } else {
+        radius::above(x.middle()).units(s, unit) + r.units(s, unit)
+    };
+    let second = if r.is_zero() {
+        0
+    } else {
+        radius::above(y.middle()).units(r, unit)
+    };
+    first + second
+}
+
+fn fill<T: Factor, W: Window>(terms: &Terms<'_, T>, plan: &Plan, precision: u64, every: bool) -> Filled {
     let mut window = W::empty();
-    let mut cut = 0;
+    let (mut cut, mut units) = (0, 0);
     let mut parts = Vec::new();
     if every && terms.first == 1 {
         parts.push(Rounded::ZERO);
@@ -228,137 +341,52 @@ fn fill<T: Factor, W: Window>(terms: &Terms<'_, T>, low: i64, precision: u64, ev
         let (x, y) = terms.factors(i);
         let (a, b) = (x.middle(), y.middle());
         if !a.is_zero() && !b.is_zero() {
-            let lost = if a.top() + b.top() <= low {
+            let lost = if a.top() + b.top() <= plan.low {
                 true
             } else {
-                window.add(a, b, low)
+                window.add(a, b, plan.low)
             };
             if lost {
                 cut += 1;
             }
         }
+        units += spread(x, y, plan.unit);
         if every {
-            parts.push(rounded::nearest(
-                &Exact {
-                    mant: window.total(),
-                    exp: low,
-                },
-                precision,
-            ));
+            parts.push(rounded_total(&window, plan.low, precision));
         }
         i += 1;
     }
     Filled {
         sum: window.total(),
         cut,
+        units,
         parts,
     }
 }
 
-/// The sum in the smallest window that holds it.
+/// The sum so far, rounded.
+fn rounded_total<W: Window>(window: &W, low: i64, precision: u64) -> Rounded {
+    rounded::nearest(
+        &Exact {
+            mant: window.total(),
+            exp: low,
+        },
+        precision,
+    )
+}
+
+/// The pass with the smallest window that holds the sum.
 fn filled<T: Factor>(terms: &Terms<'_, T>, plan: &Plan, precision: u64, every: bool) -> Filled {
     if plan.bits <= 64 {
-        fill::<T, Narrow<2, 4, 6>>(terms, plan.low, precision, every)
+        fill::<T, Narrow<2, 4, 6>>(terms, plan, precision, every)
     } else if plan.bits <= 128 {
-        fill::<T, Narrow<4, 8, 10>>(terms, plan.low, precision, every)
+        fill::<T, Narrow<4, 8, 10>>(terms, plan, precision, every)
     } else if plan.bits <= 256 {
-        fill::<T, Narrow<8, 16, 18>>(terms, plan.low, precision, every)
+        fill::<T, Narrow<8, 16, 18>>(terms, plan, precision, every)
     } else if plan.bits <= 512 {
-        fill::<T, Narrow<16, 32, 34>>(terms, plan.low, precision, every)
+        fill::<T, Narrow<16, 32, 34>>(terms, plan, precision, every)
     } else {
-        fill::<T, Wide>(terms, plan.low, precision, every)
-    }
-}
-
-/// The higher of two tops.
-fn higher(a: i64, b: i64) -> i64 {
-    if a >= b { a } else { b }
-}
-
-/// The top of the product of a number with this top and a radius, or `NONE`.
-fn part_top(is_zero: bool, top: i64, rad: Radius) -> i64 {
-    if is_zero || rad.is_zero() {
-        NONE
-    } else {
-        top + rad.top()
-    }
-}
-
-/// The highest top of a part of the radius, or `NONE` if every ball is exact.
-fn spread_top(terms: &Terms<'_, Ball>) -> i64 {
-    let mut top = NONE;
-    let mut i = terms.first;
-    while i < terms.end {
-        let (x, y) = terms.factors(i);
-        if !x.is_exact() || !y.is_exact() {
-            top = higher(top, part_top(x.mid().is_zero(), x.mid().top(), y.rad()));
-            top = higher(top, part_top(y.mid().is_zero(), y.mid().top(), x.rad()));
-            top = higher(top, part_top(x.is_exact(), x.rad().top(), y.rad()));
-        }
-        i += 1;
-    }
-    top
-}
-
-/// The parts |a|·s + |b|·r + r·s of every product, each rounded up to a multiple of 2^unit, and the sum to 30 bits.
-fn spread(terms: &Terms<'_, Ball>, unit: i64) -> Radius {
-    let mut units = 0;
-    let mut i = terms.first;
-    while i < terms.end {
-        let (x, y) = terms.factors(i);
-        let (r, s) = (x.rad(), y.rad());
-        if !s.is_zero() {
-            units += radius::above(x.mid()).units(s, unit) + r.units(s, unit);
-        }
-        if !r.is_zero() {
-            units += radius::above(y.mid()).units(r, unit);
-        }
-        i += 1;
-    }
-    Radius::from_units(units, unit)
-}
-
-/// What a sum will do, or refuses to do.
-fn plan_rounded(terms: &Terms<'_, Rounded>, precision: u64) -> Result<Plan, Refusal> {
-    match terms.count() {
-        0 => Ok(Plan::single(cost::fixed())),
-        1 if terms.first == 0 => Ok(Plan::single(Rounded::new_cost(terms.start.value(), precision)?)),
-        1 => {
-            let (x, y) = terms.factors(1);
-            Ok(Plan::single(x.mul_cost(y, precision)?))
-        }
-        _ => plan(terms, precision, 0),
-    }
-}
-
-/// The same for balls, and the unit of the radii.
-fn plan_balls(terms: &Terms<'_, Ball>, precision: u64) -> Result<(Plan, i64), Refusal> {
-    match terms.count() {
-        0 => Ok((Plan::single(cost::fixed()), NONE)),
-        1 if terms.first == 0 => Ok((Plan::single(terms.start.round_cost(precision)?), NONE)),
-        1 => {
-            let (x, y) = terms.factors(1);
-            Ok((Plan::single(x.mul_cost(y, precision)?), NONE))
-        }
-        _ => {
-            let plan = plan(terms, precision, cost::CALL)?;
-            let top = spread_top(terms);
-            if top == NONE {
-                return Ok((plan, NONE));
-            }
-            if !in_range(top) {
-                return Err(Refusal::Range);
-            }
-            // Three parts below 2^35 units for each of 2^26 products fit in 64 bits.
-            Ok((plan, top - 35))
-        }
-    }
-}
-
-impl Plan {
-    /// A sum of at most one product.
-    fn single(price: Cost) -> Plan {
-        Plan { price, low: 0, bits: 0 }
+        fill::<T, Wide>(terms, plan, precision, every)
     }
 }
 
@@ -368,7 +396,7 @@ fn price_of_parts(plan: &Plan, terms: &Terms<'_, Rounded>, precision: u64) -> Co
     if count < 2 {
         return plan.price;
     }
-    let window = cost::words_of_bits(precision + 2 * length(count) + 3);
+    let window = window_words(precision, count);
     let parts = terms.end as u64;
     cost::plus(
         plan.price,
@@ -394,7 +422,7 @@ impl Rounded {
     ) -> Result<Cost, Refusal> {
         let one = Rounded::ONE;
         let terms = Terms::new((start, &one), xs, ys, pairs, precision)?;
-        Ok(plan_rounded(&terms, precision)?.price)
+        Ok(plan(&terms, precision)?.price)
     }
 
     /// `start` + x₀·y₀ + x₁·y₁ + … with `pairs` products, added in one window and rounded once. **It is not the exact sum
@@ -413,7 +441,7 @@ impl Rounded {
     ) -> Result<Rounded, Refusal> {
         let one = Rounded::ONE;
         let terms = Terms::new((start, &one), xs, ys, pairs, precision)?;
-        let plan = plan_rounded(&terms, precision)?;
+        let plan = plan(&terms, precision)?;
         budget.charge(plan.price)?;
         Ok(match terms.count() {
             0 => Rounded::ZERO,
@@ -444,7 +472,7 @@ impl Rounded {
     ) -> Result<Cost, Refusal> {
         let one = Rounded::ONE;
         let terms = Terms::new((start, &one), xs, ys, pairs, precision)?;
-        Ok(price_of_parts(&plan_rounded(&terms, precision)?, &terms, precision))
+        Ok(price_of_parts(&plan(&terms, precision)?, &terms, precision))
     }
 
     /// Every partial sum of [`sum_of_products`](Self::sum_of_products) in one pass: first the start alone, then one more
@@ -462,7 +490,7 @@ impl Rounded {
     ) -> Result<Vec<Rounded>, Refusal> {
         let one = Rounded::ONE;
         let terms = Terms::new((start, &one), xs, ys, pairs, precision)?;
-        let plan = plan_rounded(&terms, precision)?;
+        let plan = plan(&terms, precision)?;
         budget.charge(price_of_parts(&plan, &terms, precision))?;
         if terms.count() > 1 {
             return Ok(filled(&terms, &plan, precision, true).parts);
@@ -499,7 +527,7 @@ impl Ball {
     ) -> Result<Cost, Refusal> {
         let one = Ball::exact(Dyadic::ONE);
         let terms = Terms::new((start, &one), xs, ys, pairs, precision)?;
-        Ok(plan_balls(&terms, precision)?.0.price)
+        Ok(plan(&terms, precision)?.price)
     }
 
     /// A ball that contains every u + v₀·w₀ + v₁·w₁ + … with `pairs` products, for u in `start` and each v and w in its
@@ -517,7 +545,7 @@ impl Ball {
     ) -> Result<Ball, Refusal> {
         let one = Ball::exact(Dyadic::ONE);
         let terms = Terms::new((start, &one), xs, ys, pairs, precision)?;
-        let (plan, unit) = plan_balls(&terms, precision)?;
+        let plan = plan(&terms, precision)?;
         budget.charge(plan.price)?;
         Ok(match terms.count() {
             0 => Ball::ZERO,
@@ -527,11 +555,7 @@ impl Ball {
             }
             _ => {
                 let filled = filled(&terms, &plan, precision, false);
-                let radii = if unit == NONE {
-                    Radius::ZERO
-                } else {
-                    spread(&terms, unit)
-                };
+                let radii = Radius::from_units(filled.units, plan.unit);
                 // Each cut is less than one unit of the window.
                 let cuts = Radius::from_units(filled.cut, plan.low);
                 ball::around(

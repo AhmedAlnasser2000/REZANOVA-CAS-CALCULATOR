@@ -59,8 +59,13 @@ pub(crate) struct Narrow<const W: usize, const T: usize, const S: usize> {
     sum: Fixed<S>,
 }
 
-/// The size of a number of at most `W` digits.
+/// The size of a number that is not 0 and has at most `W` digits.
 fn digits<const W: usize>(x: &BigInt) -> Fixed<W> {
+    let bits = x.bit_len();
+    if bits <= 64 {
+        // No new number, even for a negative one.
+        return Fixed::from_u64(x.top_bits().0 >> (64 - bits));
+    }
     let found = if x.signum() < 0 {
         Fixed::from_bigint(&-x)
     } else {
