@@ -6,6 +6,10 @@
 //   vite-node tools/graph-kernel/corpus.ts            writes crates/rezanova-graph/tests/vectors/corpus/k1-corpus.json
 //   vite-node tools/graph-kernel/corpus.ts --check    fails if the file in the repository is not what this writes
 //
+// Two Rust tests pin what the kernel answers on this file. When it is written again, both pins follow in the same
+// change: crates/rezanova-graph/tests/vectors/corpus/expected.txt (the sorted counts) and
+// crates/rezanova-graph-wasm/tests/corpus-digest.txt (every answer through the boundary).
+//
 // The corpus holds every formula of the repository that Graphing reads, each as the kernel's tape in both readings
 // (tools/graph-kernel/tape-writer.ts), a fixed set of boxes, and what today's TypeScript evaluator answers on each
 // box. TypeScript's kernel is frozen, so its answers are recorded once and only checked afterwards; the comparison

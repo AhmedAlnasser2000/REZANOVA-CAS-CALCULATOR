@@ -66,7 +66,7 @@ All on the final code, after the reviewer's and the tester's findings were fixed
 | Longest task while zooming with ten curves, slowed down four times | 52 ms, `main` 54 ms; the whole work of twelve steps 1,340 ms, `main` 1,254 ms |
 | Moving and zooming at full speed, 90 steps, five alternated runs | plain grid 501 and 761 ms, `main` 589 and 747 ms; polar grid 629 and 808 ms, `main` 564 and 861 ms; every frame 16.7 ms |
 | Planted faults, one at a time in separate copies | 76 of 76 in the code and 10 of 10 on the page caught |
-| The corpus of formulas for the Rust kernel, pinned again | 4 of 4 tests pass; 661 formulas, no new difference between the engines |
+| The corpus of formulas for the Rust kernel, pinned again | 4 of 4 tests pass; 661 formulas, no new difference between the engines. The second pin, of the WebAssembly boundary, was missed here and failed on CI; put right after the merge and checked natively at both digit sizes and in both WebAssembly builds |
 | The desktop app's Rust tests | 86 pass; `cargo fmt` clean |
 | Type check, eslint, stylelint, dead code, file sizes, license headers, colour literals, graph contracts with the boundary ratchet, memory protocol, whitespace, and the pull request's other static checks | pass |
 | Saved graphs from before | the code that reads, upgrades and checks them is the same as on `main`, and its 14 tests pass |
