@@ -5469,3 +5469,4 @@
   - Runs on `main` are never stopped or dropped: each has a group of its own. With one shared group for `main`, GitHub would drop a waiting run when the next commit arrives.
   - The price: a replaced commit of a pull request keeps no complete result. A merged pull request's own last run is not stopped by this rule.
   - Guarded by `CI_CONCURRENCY` in `tools/ci-supply-chain-core.mjs` (`test:ci-gate-alignment`).
+  - **Changed the same day (owner: "Stop main's older run"):** a new merge also stops the checks of the merge before it on `main`; this replaces the point "Runs on `main` are never stopped or dropped" above. The newest `main` holds all earlier changes, so everything is still checked once. The price: after several quick merges it is harder to see which one broke something. The rule that a run goes on after a failure (`fail-fast: false`, 2026-12-19) stays.
