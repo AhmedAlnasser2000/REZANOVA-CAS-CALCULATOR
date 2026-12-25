@@ -171,6 +171,30 @@ fn big_work_repeats() {
     assert_eq!(meter.words, 1 + 4 + 12 + 2 + 12);
 }
 
+/// 1021# + 1, a 428-digit probable prime (PARI's `ispseudoprime`): (n/q) = 1 for every odd prime q ≤ 1021, so no
+/// |D| below 1031 has (D/n) = −1, and D = −1031.
+#[test]
+fn a_primorial_prime_needs_d_past_1024() {
+    let mut n = BigInt::ONE;
+    for p in 2..=1021u64 {
+        if (2..).take_while(|d| d * d <= p).all(|d| p % d != 0) {
+            n = &n * &BigInt::from(p);
+        }
+    }
+    let n = &n + &BigInt::ONE;
+    assert_eq!(n.bit_len(), 1420);
+    let mut meter = Counting::default();
+    assert_eq!(is_prime(&n, &mut meter), PROBABLE);
+    // 23 words: trial division 171·23, the square root 23·23·2·12, the base-2 power 2841·529, 515 Jacobi symbols of
+    // 529 (514 tries and Euler's), and a chain of 5,726 products at 1,058 (P = 1, Q = 258).
+    assert_eq!(
+        meter.work,
+        171 * 23 + 23 * 23 * 2 * 12 + 2841 * 529 + 515 * 529 + 5726 * 1058
+    );
+    assert_eq!(meter.work, 7_850_061);
+    assert_eq!(meter.words, 735);
+}
+
 /// Records every charge.
 #[derive(Default)]
 struct Charges(Vec<Cost>);

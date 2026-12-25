@@ -178,6 +178,7 @@ mod tests {
     use alloc::vec::Vec;
 
     use super::*;
+    use crate::big::prime::{Selfridge, d_limit, selfridge};
     use crate::meter::{Counting, Unmetered, modmul_cost};
     use crate::word::prime::lucas_triple;
 
@@ -191,9 +192,10 @@ mod tests {
 
     /// Selfridge's parameters, as `big/prime.rs` chooses them.
     fn parameters(n: &BigInt) -> (i64, i64) {
-        crate::big::prime::selfridge(n, crate::big::prime::D_BITS, &mut Unmetered)
-            .unwrap()
-            .unwrap()
+        match selfridge(n, d_limit(n), &mut Unmetered) {
+            Ok(Selfridge::Params(p, q)) => (p, q),
+            other => panic!("{n}: {other:?}"),
+        }
     }
 
     fn rows(kinds: [&str; 2]) -> impl Iterator<Item = BigInt> {
