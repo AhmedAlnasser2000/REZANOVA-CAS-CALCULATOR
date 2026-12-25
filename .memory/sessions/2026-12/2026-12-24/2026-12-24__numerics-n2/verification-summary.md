@@ -30,7 +30,7 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
 - **The answers are right and not evasive:** the sign is decided whenever all numbers in the ball share one.
 - **Not too wide:** a radius is at most 1 + 2^−20 times the bound without rounding it. A single rounding is right to half a unit.
 - **Step B2 so far,** with 64-bit and 32-bit digits: adding and subtracting digit lists, and `to_i64`. The basic division is the next step of B2 and not in this part.
-- **Still assumed** (`proofs/numerics/ASSUMPTIONS.md`): bigint's sum, difference, negative, product and division on `BigInt`; that memory does not run out; and `&` on a reference.
+- **Still assumed** (`proofs/numerics/ASSUMPTIONS.md`): bigint's product and division on `BigInt` (its sum, difference and negative were still assumed after part 1, and are proved since); that memory does not run out; and `&` on a reference.
 
 ## Found by the proofs
 
@@ -90,6 +90,7 @@ Specification: `docs/architecture/numerics/n2-spec.md`. Kind: `backend`. Nothing
 - **The same 45 mistakes judged by the proofs: all 45 caught,** and with nothing planted every file passes (the control).
 - **The `proofs` job on GitHub is split:** the check stays in `proofs`, and its planted mistakes, now 20, run in two halves side by side (`proofs-faults`). `test:ci-gate-alignment` guards both halves (79 tests pass), and the workflow checker has no finding.
 - `node tools/run-rust-core.mjs`: all steps pass, 9,969 golden cases on all four builds, with the final code.
-- **`BigInt`'s own sum** is proved for bigint's code on `main` (#177), in both builds, and no longer assumed (`Signed64.lean`). The negative and the difference use three things the proof tool does not know (`i64::checked_neg`, `i64::try_from`, `!` on a reference). bigint has changed these three lines on its branch (`3d03b78e`), and with them both are proved (`signed64-with-negative.lean.txt`, both digit sizes). The full check of `main`'s own theorems passes on that branch too (162 theorems, 158 s).
+- **`BigInt`'s own sum** is proved for bigint's code on `main` (#177), in both builds, and no longer assumed (`Signed64.lean`). **The negative and the difference followed** with bigint's three changed lines (#180, `127e1612`): the proof tool did not know `i64::checked_neg`, `i64::try_from` and `!` on a reference. All of A5 has left the assumptions; the full check passes with 212 theorems (259 s).
+- **Prepared for step B2, not yet in `proofs/`:** the digit loop of the long division (`knuth64.lean.txt`, both digit sizes, standard axioms only), for the form the bigint session drafted for BIGINT11 part B.
 - Speed: every target of N2 is met (`speed-chrome.md`, final measurement).
 - **The last full run on the final code:** `node tools/proofs-check.mjs --update` passed in 227 s with 208 theorems, all 98 public functions among them. **All 20 mistakes planted in the check were caught:** 10 in the half `1/2` (20 minutes), 10 in `2/2`.
