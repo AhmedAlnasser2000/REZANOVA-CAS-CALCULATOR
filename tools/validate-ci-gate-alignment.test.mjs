@@ -31,6 +31,7 @@ import {
   WEEKLY_AUDIT_COMMANDS,
 } from './ci-gate-alignment-core.mjs';
 import {
+  CI_CONCURRENCY,
   CARGO_FUZZ_INSTALL_COMMAND,
   FUZZ_REPLAY_COMMAND,
   PROOFS_COMMAND,
@@ -63,6 +64,7 @@ function fixture(overrides = {}) {
       '  push:',
       '    branches:',
       '      - main',
+      CI_CONCURRENCY,
       'jobs:',
       '  codex-agent-workflow:',
       `      - run: ${CODEX_AGENT_WORKFLOW_COMMAND}`,

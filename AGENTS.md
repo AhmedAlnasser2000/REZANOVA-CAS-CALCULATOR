@@ -52,6 +52,7 @@
 - `opus-5.6` is approved for attribution from 2026-12-23 for agent `claude` with model `claude-opus-5-6`. It likewise does not change delegated role assignments or spawning authority.
 - `sonnet-5.5` is approved for attribution from 2026-09-29 for agent `claude` with model `claude-sonnet-5-5`. It likewise does not change delegated role assignments or spawning authority.
 - `fable-5.2` is approved for attribution from 2026-12-02 for agent `claude` with model `claude-fable-5-2`. It likewise does not change delegated role assignments or spawning authority.
+- `opus-5.6` is approved for attribution from 2026-12-23 for agent `claude` with model `claude-opus-5-6`. It likewise does not change delegated role assignments or spawning authority.
 - Family fields are prospective from `2026-07-09`. Do not infer or backfill a family for older artifacts.
 - The user-confirmed attribution correction maps exact model-field values `gpt-5` and `gpt-5-codex` to `gpt-5.5`. Explicit `gpt-5.4`, `gpt-5.3-codex`, and lower/versioned historical values are protected and must not be rewritten by that correction.
 - `primary_agent` means milestone owner, not merely the last editor.

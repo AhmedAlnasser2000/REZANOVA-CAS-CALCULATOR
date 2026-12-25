@@ -18,7 +18,7 @@ The steps B1 to B5, with deadlines, are in `docs/architecture/numerics/numerics-
 
 ### Proved
 
-A1 to A4 (step B1), A7 and A8 are proved about bigint's own Rust code, with 64-bit and with 32-bit digits, from `BigInt` down to its digits (`BigInt64.known` and `BigInt32.known`; `proved.txt` lists each function). `Bigint.Known` holds them.
+A1 to A5 and A7 are proved about bigint's own Rust code, with 64-bit and with 32-bit digits, from `BigInt` down to its digits (`BigInt64.known` and `BigInt32.known`; `proved.txt` lists each function). `Bigint.Known` holds them.
 
 | | The fact | Functions |
 |---|---|---|
@@ -26,18 +26,17 @@ A1 to A4 (step B1), A7 and A8 are proved about bigint's own Rust code, with 64-b
 | A2 | Zero or not, odd or not, and the sign are right. The highest 64 bits are those of the absolute value, the highest set bit on top, and it is said rightly whether anything is left below them. The length is the number of bits of the absolute value, 0 for zero. The trailing zeros are how often 2 divides the number, and none for zero. | `numerics.rezanova_bigint.repr.BigInt.is_zero` `numerics.rezanova_bigint.repr.BigInt.is_odd` `numerics.rezanova_bigint.repr.BigInt.signum` `numerics.rezanova_bigint.arith.BigInt.top_bits` `numerics.rezanova_bigint.repr.BigInt.bit_len` `numerics.rezanova_bigint.repr.BigInt.trailing_zeros` |
 | A3 | Equality and order are those of the numbers. | `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpPartialEqBigInt.eq` `numerics.rezanova_bigint.repr.BigInt.Insts.CoreCmpOrd.cmp` |
 | A4 | A shift to the left multiplies by 2^k. A shift to the right divides by 2^k and rounds down. | `numerics.rezanova_bigint.ops.BigInt.shl` `numerics.rezanova_bigint.ops.BigInt.shr_floor` |
+| A5 | The negative is exact, and so are the sum and the difference of two numbers of up to 2^30 bits. | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` |
 | A7 | A `Fixed` with D digits of 32 bits is a number below 2^(32·D), for an even D up to 64. The constant is 0. The absolute value of a `BigInt` is taken over if it fits, and only then. The product of two factors of up to 16 digits, with exactly the room it needs, is exact. A shift to the right divides and rounds down. Adding or subtracting a number that is shifted by less than 32·D bits is right modulo 2^(32·D). Read as a number with a sign, a `Fixed` becomes the same `BigInt`. | `numerics.rezanova_bigint.fixed.Fixed` `numerics.rezanova_bigint.fixed.Fixed.ZERO` `numerics.rezanova_bigint.fixed.Fixed.from_abs` `numerics.rezanova_bigint.fixed.Fixed.set_mul` `numerics.rezanova_bigint.fixed.Fixed.shr` `numerics.rezanova_bigint.fixed.Fixed.add_shl` `numerics.rezanova_bigint.fixed.Fixed.sub_shl` `numerics.rezanova_bigint.fixed.Fixed.to_bigint_signed` |
-| A8 | The sum of two numbers of up to 2^30 bits is exact. | `numerics.Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add` |
 
 **What is left to trust here:**
 - **The same functions.** Our crate's proofs and these proofs read two separate translations. That both mean the same Rust functions is not a theorem; we read it off their names.
-- **A stored number is as bigint stores it:** in an `i64` when it fits, otherwise without a zero digit on top, below 2^50 bits. The proofs show that every function of A1 and A4 gives such a number.
+- **A stored number is as bigint stores it:** in an `i64` when it fits, otherwise without a zero digit on top, below 2^50 bits. The proofs show that every function of A1, A4 and A5 gives such a number.
 
 ### Still assumed
 
 | | We assume | Functions | Proved in step |
 |---|---|---|---|
-| A5 | The negative and the difference are exact. (They use three things of Rust's own that the tool does not know. bigint writes these three lines differently on its branch for BIGINT11, and there both are proved; the proof joins this folder once that code is on `main`.) | `numerics.Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg` `numerics.Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub` | B2 |
 | A6 | The product is exact. Division by a number that is not zero gives the quotient rounded toward zero, and its remainder. | `numerics.Shared1BigInt.Insts.CoreOpsArithMulShared0BigIntBigInt.mul` `numerics.rezanova_bigint.division.BigInt.checked_div_rem_trunc` | B2; large products B3 to B5 |
 
 **Also proved,** with 64-bit and with 32-bit digits: the basic product `mul_basecase_into` and the basic squaring `square_basecase_into`. If the output has as many digits as the factors together, its number is exactly the product, or the square. And from step B2 the sum and the difference of two digit lists, `nat::add::add` and `nat::add::sub`; the difference for a ≥ b without zero digits on top, as `BigInt` calls it.

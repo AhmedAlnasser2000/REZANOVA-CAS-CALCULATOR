@@ -168,7 +168,9 @@ integer32.integers.equal | BigInt32.eq_fact | Classical.choice, Quot.sound, prop
 integer32.integers.compare | BigInt32.cmp_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.shl | BigInt32.shl_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine, LE.le
 integer32.integers.shr_floor | BigInt32.shr_floor_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
+integer32.integers.negative | BigInt32.negative_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine
 integer32.integers.sum | BigInt32.sum_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine, LE.le
+integer32.integers.difference | BigInt32.difference_fact | Classical.choice, Quot.sound, propext | BigInt32.Fine, LE.le
 BigInt32.ops | BigInt32.step_b1 | Classical.choice, Quot.sound, propext | always
 BigInt32.val | BigInt32.stored_once | Classical.choice, Quot.sound, propext | BigInt32.Fine, Eq
 integer32.rezanova_bigint.nat.add.add | Nat32.add_spec | Classical.choice, Quot.sound, propext | LE.le
@@ -194,7 +196,9 @@ integer64.integers.equal | BigInt64.eq_fact | Classical.choice, Quot.sound, prop
 integer64.integers.compare | BigInt64.cmp_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.shl | BigInt64.shl_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine, LE.le
 integer64.integers.shr_floor | BigInt64.shr_floor_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
+integer64.integers.negative | BigInt64.negative_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine
 integer64.integers.sum | BigInt64.sum_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine, LE.le
+integer64.integers.difference | BigInt64.difference_fact | Classical.choice, Quot.sound, propext | BigInt64.Fine, LE.le
 BigInt64.ops | BigInt64.step_b1 | Classical.choice, Quot.sound, propext | always
 BigInt64.val | BigInt64.stored_once | Classical.choice, Quot.sound, propext | BigInt64.Fine, Eq
 integer64.rezanova_bigint.nat.add.add | Nat64.add_spec | Classical.choice, Quot.sound, propext | LE.le

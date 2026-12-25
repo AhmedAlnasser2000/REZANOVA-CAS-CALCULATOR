@@ -192,6 +192,33 @@ pub fn verify_descent(ctx: &mut Ctx, tower: &Tower, h: usize, system: &TowerSyst
     )
 }
 
+/// Fails unless every entry of `system` is canonical with `arity` variables.
+fn flat_entries(ctx: &mut Ctx, flat: &Tower, arity: usize, system: &TowerSystem) -> Res<()> {
+    for v in system.matrix.iter().flatten().chain(&system.rhs) {
+        flat.check_flat(ctx, arity, v)?;
+    }
+    Ok(())
+}
+
+/// [`descend_evidence`] over the flat field Q(y₁, …, y_arity) of [`Tower::flat`] (9A G1: the Q-coordinates of
+/// symbolic constants: a common denominator in Z[y], then the numerators' monomial coefficients), every entry first
+/// checked canonical at that arity. The clearing reads no levels, and the descent is exact for any variables: a
+/// rational vector solves a cleared row exactly when it solves the equation of every monomial.
+pub fn descend_flat_evidence(ctx: &mut Ctx, arity: usize, system: &TowerSystem) -> Res<Descended> {
+    let flat = Tower::flat();
+    shape(system)?;
+    flat_entries(ctx, &flat, arity, system)?;
+    descend_evidence(ctx, &flat, arity, system)
+}
+
+/// [`verify_descent`] over the flat field Q(y₁, …, y_arity), every entry first checked canonical at that arity.
+pub fn verify_flat_descent(ctx: &mut Ctx, arity: usize, system: &TowerSystem, e: &Descended) -> Res<()> {
+    let flat = Tower::flat();
+    shape(system)?;
+    flat_entries(ctx, &flat, arity, system)?;
+    verify_descent(ctx, &flat, arity, system, e)
+}
+
 /// The constant solutions of a system over the field of height h: its particular solution and nullspace over Q.
 pub fn solve_tower_system(
     ctx: &mut Ctx,

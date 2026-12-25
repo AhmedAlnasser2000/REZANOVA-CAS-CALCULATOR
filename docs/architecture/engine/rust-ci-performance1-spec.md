@@ -3,7 +3,8 @@
 **Status (2026-12-20):** complete, merged as #140 (`613476ee5`, 2026-12-19): G1–G3, G5 and G6 built and accepted; G4
 dropped (measured). A third run on the pull request (its records commit) passed in 31 min 19 s, `wasm-plain` 31.0
 min: the same steps vary by runner, so the check takes about 26–31 minutes. Main's first run of the new workflow
-(`613476ee5`, run 50544172757) passed in 28 min 04 s. The `rust-core`
+(`613476ee5`, run 50544172757) passed in 28 min 04 s. The slowest run seen since is #142's (50548841320): 34 min 42 s,
+`native-64` 34.5 min, so 26–35 minutes is the honest range and the 30-minute target is not met on slow runners. The `rust-core`
 check takes about 26–27 minutes from the first job's start, against 2 h 51 min on #136 main. Branch `claude/rust-ci-performance1` from main `c77c4b2e0`.
 Handoff and evidence: `.memory/sessions/2026-12/2026-12-19/2026-12-19__rust-ci-performance1/`.
 

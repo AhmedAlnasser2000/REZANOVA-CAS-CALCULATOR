@@ -118,7 +118,7 @@ A product that is 0 or below the window costs the same. For n = 1 the price is t
 - **Accurate:** log₂ to 2^−q; `Rounded`'s single operations to half a unit, its long sums to the bound of §5.
 - **Not too wide:** the radius is at most (1 + 2^−20) times the bound without radius rounding, for every p and for up to 1,000 products.
 - The same answers with 64-bit and 32-bit digits. Both kinds of window are proved equal to one abstract sum, not to each other.
-- **Bigint, step B2:** add, subtract and basic division on digits now; `BigInt`'s own operators after BIGINT9.
+- **Bigint, step B2:** add, subtract and basic division on digits, and `BigInt`'s own operators. Proved so far: everything but the division, which waits for bigint's new form (BIGINT11 part B).
 
 ## 9. What is tested
 
