@@ -87,6 +87,8 @@ Each gate follows the same steps: a specification, the owner's approval, the cod
 | ~~N10~~ | **Not used.** It was the machine check of N6–N9, now part of each gate. | | |
 | Later | Gamma and similar functions, fast repeated evaluation for Graphing, partition counts for the primes crate | | Each planned with the owner |
 
+**The first release on crates.io comes after N6** (owner, 2026-12-25): then the crate has √, exp, log, sin and cos, Graphing and Integration have used its interface, and the work costs are final. The owner publishes it, as with bigint. Before that: a readme, the licence files, the oldest Rust version it supports, and a published bigint with everything we use (0.1.1 lacks `Fixed::from_abs`). The readme must say what is still assumed about bigint.
+
 N0 is a milestone of its own: the proof tool decides how the code is written, so no code of N1 starts before it is chosen.
 
 **The proof tool is Lean 4 with Aeneas and Mathlib** (owner, 2026-12-24, after the trials; `n0-spec.md` §3).

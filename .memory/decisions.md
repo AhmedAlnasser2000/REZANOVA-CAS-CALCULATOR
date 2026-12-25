@@ -5259,3 +5259,9 @@
   - **Why:** Gemini suggested the fractions. In a prototype Integration is 2.66× faster on typed problems and 1.77× on heavy ones, Equation 1.15× and 1.04×, with identical answers and work counts.
   - **"The useful ones"** of the functions the review lists are added: the assigning bit operations, `set_bit`, `is_multiple_of`, `div_ceil`, `abs_diff`, more byte forms, `shrink_to_fit`, Rust's error trait and padding.
   - **Recorded in:** the final draft of the plan and `gemini-review-check.md`, dossier `2026-12-24__bigint9`. The plan waits for the owner's approval.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] NUMERICS: `rezanova-numerics` goes to crates.io after gate N6 (owner: "after N6").
+  - The owner asked whether the crate is big enough after N2. Offered: after N2 closes, after N4 (the numerics session's pick), after N6.
+  - **Why it fits:** N6 brings √, exp, log, sin and cos, which strangers expect; by then Graphing and Integration have used the interface, and the work costs are final (N4). A published version can't be deleted.
+  - **Before it:** a published bigint with `Fixed::from_abs`, a readme that names what is still assumed about bigint, the licence files and the oldest supported Rust version. The owner publishes it.
+  - **Recorded in:** `docs/architecture/numerics/numerics-roadmap.md`, under the gates.
