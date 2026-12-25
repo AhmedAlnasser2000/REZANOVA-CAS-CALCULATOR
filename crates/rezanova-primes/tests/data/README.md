@@ -52,3 +52,15 @@ Cross-checks:
 - The k·2^n−1 rows with no certificate were proved by a Lucas–Lehmer–Riesel test written in `special.gp`. A certificate is `-` when PARI did not finish one within the time limit (N−1 too hard to factor).
 - Strong base-2 tests use the script's own `sprp2`: `ispseudoprime(n, k)` with k ≥ 1 uses random bases.
 - **Forgeries:** `[15,[2,7]]`, `[4,[3]]` and `[341,[2,5,17]]` each give `primecertisvalid` = 1 on 2.15.4 (confirmed by the generator, with `isprime(N)` = 0), as they did on 2.19.1 in the earlier study.
+
+### PARI exports (`pari-exports.tsv`, PRIMES2 Task 11)
+
+Our own export, frozen: `Certificate::to_pari` of hand-built certificates of `special.tsv`'s eleven k·2^n+1 rows (lines 1–9 with all of N−1 factored; lines 10 and 11 with PARI's part of it, as `bls-cube` with m = 1), and PARI **2.15.4**'s verdict on each. Rows: `n<TAB>our text<TAB>primecertisvalid`; every verdict is 1.
+
+Generated once by `pari-exports.sh` (in `.task_tmp/primes2-frozen/gen/`, not in git), run from the repository root: it appends a printing test (`pari-exports.rs.snippet`) to `tests/interop_pari.rs` for one run, restores the file, and asks each text of gp:
+
+```sh
+echo "v = alarm(110, primecertisvalid($text)); print(if(type(v) == \"t_INT\", v, \"timeout\")); quit" | gp -q -f --default parisizemax=1000000000
+```
+
+The nested-triple text pinned in `interop_pari.rs` (`pari_export_pratt`, N = 811656739243220271677) was checked the same way, with `primecertisvalid` = 1 and `isprime` = 1.

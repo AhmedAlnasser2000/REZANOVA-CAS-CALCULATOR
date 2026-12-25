@@ -22,6 +22,7 @@ mod big;
 pub mod cert;
 mod check;
 mod factored;
+pub mod interop;
 mod meter;
 mod outcome;
 pub mod rng;
