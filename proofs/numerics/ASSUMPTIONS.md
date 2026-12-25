@@ -29,7 +29,6 @@ A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit di
 
 **What is left to trust here:**
 - **The same functions.** Our crate's proofs and these proofs read two separate translations. That both mean the same Rust functions is not a theorem; we read it off their names.
-- **One Rust detail.** `is_odd` uses `&` on a reference to an `i64`, which the tool does not know: `integer64.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand` and `integer32.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand`. We assume that it is `&` on the `i64` itself (`AndOnReference`).
 - **A stored number is as bigint stores it:** in an `i64` when it fits, otherwise without a zero digit on top, below 2^50 bits. The proofs show that every function of A1 and A4 gives such a number.
 
 ### Still assumed

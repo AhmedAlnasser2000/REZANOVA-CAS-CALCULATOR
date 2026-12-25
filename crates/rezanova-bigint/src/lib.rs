@@ -27,6 +27,8 @@ mod root;
 mod round;
 #[doc(hidden)]
 pub mod tiers;
+#[cfg(test)]
+mod trivial_tests;
 
 pub use gcd::EuclidStop;
 pub use montgomery::MontgomeryCtx;

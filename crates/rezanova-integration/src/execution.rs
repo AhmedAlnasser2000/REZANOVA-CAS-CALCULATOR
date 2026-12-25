@@ -202,6 +202,20 @@ impl Ctx {
         Ok(())
     }
 
+    /// Charges a known sum of steps at once and answers whether it did: only when both budgets cover all of it.
+    /// Otherwise nothing is charged, and the caller runs the steps one by one, so that they stop where they always did.
+    #[inline]
+    pub fn charge_sum(&mut self, work: u64, allocation: u64) -> bool {
+        let covered = self.stopped.is_none()
+            && work <= self.limits.work - self.used.work
+            && allocation <= self.limits.allocation - self.used.allocation;
+        if covered {
+            self.used.work += work;
+            self.used.allocation += allocation;
+        }
+        covered
+    }
+
     /// Charges an integer operation's cost: its work, and its result size as allocation.
     pub fn charge(&mut self, cost: Cost) -> Res<()> {
         self.tick(cost.work)?;
