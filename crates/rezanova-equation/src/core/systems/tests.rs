@@ -11,10 +11,11 @@ use crate::core::algebra::domain::QQ;
 use crate::core::algebra::rational::rational;
 use crate::core::algebraic::root_of::{RootOf, real_decimal};
 use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Ctx, Res, Stop};
 use crate::core::parameters::verify::{Values, case_at};
 use crate::core::representation::expression::ExpressionStore;
-use crate::core::representation::relation::{Domain, RelationProblem};
+use crate::core::representation::relation::{Condition, ConditionKind, Domain, RelationProblem};
 use crate::core::representation::solution_set::{EquationOutcome, PointValue, SolutionSet};
 use crate::core::test_support::{TEST_BUDGET, describe, describe_set, lowered_with, problem_in, store};
 
@@ -37,7 +38,7 @@ fn setup(json: &str) -> Setup {
 /// Decide, verify independently and describe (`run`).
 fn run_in(json: &str, targets: &[&str], domain: Domain) -> (Setup, String) {
     let mut r = setup_with(store(), json, targets, domain);
-    verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
+    let _ = verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
     let text = describe(&mut r.s, &r.outcome);
     (r, text)
 }
@@ -68,7 +69,7 @@ impl Setup {
         }
     }
 
-    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+    fn verify(&mut self, o: &EquationOutcome) -> Res<Evidence> {
         verify_equation_outcome(&mut self.s, &self.problem, o)
     }
 
@@ -85,7 +86,7 @@ impl Setup {
 }
 
 /// A verification failure whose reason contains one of `any`.
-fn rejects(r: Res<()>, any: &[&str]) {
+fn rejects<T: std::fmt::Debug>(r: Res<T>, any: &[&str]) {
     let e = r.expect_err("the verifier accepted a tampered answer");
     assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
     assert!(any.iter().any(|a| e.reason.contains(a)), "{}", e.reason);
@@ -157,7 +158,7 @@ const AXY_AY: &str =
 fn verified(json: &str) -> Setup {
     let mut r = setup(json);
     let o = r.outcome.clone();
-    r.verify(&o).unwrap();
+    let _ = r.verify(&o).unwrap();
     r
 }
 
@@ -486,7 +487,8 @@ fn nonlinear_verifier_rejects_tampering() {
         panic!("not a union")
     };
     let o = c.with_set(sets[0].clone());
-    rejects(c.verify(&o), &["differ"]);
+    rejects(c.verify(&o), &["misses a point"]);
+    assert_eq!(c.s.ctx.refutation(), Some("x = 1, y = 0"));
 }
 
 #[test]
@@ -530,7 +532,7 @@ fn the_degree_7_system_verifies_in_one_number_field() {
         };
         assert_eq!(points.len(), count, "{domain}");
         let o = r.outcome.clone();
-        r.verify(&o).unwrap_or_else(|e| panic!("{domain}: {e:?}"));
+        let _ = r.verify(&o).unwrap_or_else(|e| panic!("{domain}: {e:?}"));
     }
 }
 
@@ -676,7 +678,7 @@ fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim
     let claim = solved(&p.outcome).1.rur.clone().expect("a claimed representation");
     assert_eq!(claim.f.len(), 5, "four simple solutions");
     let outcome = p.outcome.clone();
-    p.verify(&outcome).unwrap();
+    let _ = p.verify(&outcome).unwrap();
     let with = |p: &Setup, c: RurClaim| {
         let mut proof = solved(&p.outcome).1.clone();
         proof.rur = Some(Arc::new(c));
@@ -747,7 +749,7 @@ fn the_verifier_follows_the_solvers_recipe_and_refuses_tampered_ones() {
     assert_eq!(p.text(), "{(-2, -1), (2, 1)}");
     let steps: Vec<Step> = (*solved(&p.outcome).1.recipe.clone().expect("a recipe")).clone();
     let outcome = p.outcome.clone();
-    p.verify(&outcome).unwrap();
+    let _ = p.verify(&outcome).unwrap();
     let with = |p: &Setup, recipe: Option<Vec<Step>>| {
         let mut proof = solved(&p.outcome).1.clone();
         proof.recipe = recipe.map(Arc::new);
@@ -775,7 +777,7 @@ fn the_verifier_follows_the_solvers_recipe_and_refuses_tampered_ones() {
     rejects(p.verify(&o), &["signature is missing"]);
     // No recipe: the tracked cofactors decide, and the answer still verifies.
     let o = with(&p, None);
-    p.verify(&o).unwrap();
+    let _ = p.verify(&o).unwrap();
 }
 
 #[test]
@@ -807,4 +809,74 @@ fn the_modular_route_gives_each_coordinate_its_own_eliminant() {
     let x = vec![q(&mut s, -2), q(&mut s, 0), q(&mut s, 1)];
     let y = vec![q(&mut s, -1), q(&mut s, -2), q(&mut s, 1)];
     assert_eq!(claim.eliminants, vec![x, y]);
+}
+
+/// EQUATION-CHECK1 part 1: x + 9y = 6z, 6x + y = 9/(xy) leaves one equation, irreducible and cubic in two of its
+/// unknowns. Solved for either of those the triangular route can only refuse, and before the check it spent 9.2
+/// billion units on the way. The answer now comes within one small limit whatever the order of the unknowns.
+#[test]
+fn an_irreducible_cubic_is_refused_before_its_work_in_every_order_of_the_unknowns() {
+    const SYSTEM: &str = r#"["And",["Equal",["Add","x",["Multiply",9,"y"]],["Multiply",6,"z"]],["Equal",["Add",["Multiply",6,"x"],"y"],["Divide",9,["Multiply","x","y"]]]]"#;
+    let orders = [
+        ["x", "y", "z"],
+        ["x", "z", "y"],
+        ["y", "x", "z"],
+        ["y", "z", "x"],
+        ["z", "x", "y"],
+        ["z", "y", "x"],
+    ];
+    for targets in orders {
+        let limited = ExpressionStore::new(Ctx::new(5_000_000, TEST_BUDGET));
+        let r = setup_with(limited, SYSTEM, &targets, Domain::Real);
+        assert!(
+            matches!(r.outcome, EquationOutcome::Solved { .. }),
+            "{targets:?}: {:?}",
+            r.outcome.kind()
+        );
+    }
+}
+
+/// The odd degree the solver does answer keeps the triangular route: a pure power.
+#[test]
+fn a_pure_power_keeps_its_closed_form() {
+    assert_eq!(
+        run(r#"["Equal",["Power","x",3],["Multiply",2,"y"]]"#),
+        r#"{(["Multiply",["Power","y",["Rational",1,3]],["Power",2,["Rational",1,3]]], "y") : y free}"#
+    );
+}
+
+/// Rows that only exclude values: proven over ℝ and ℂ, denominators included; a condition too few, too many or moved is
+/// not proven.
+#[test]
+fn unequal_rows_are_proven_by_their_factors() {
+    for domain in [Domain::Real, Domain::Complex] {
+        for json in [
+            r#"["NotEqual",["Subtract","x","y"],0]"#,
+            r#"["NotEqual",["Divide",1,["Multiply",15,"x",["Add","x","y"]]],0]"#,
+            r#"["And",["NotEqual",["Multiply","x","y"],1],["NotEqual","x",2]]"#,
+        ] {
+            let mut p = setup_with(store(), json, &["x", "y"], domain);
+            let o = p.outcome.clone();
+            assert_eq!(p.verify(&o).unwrap(), Evidence::Proven, "{json}");
+            let SolutionSet::Parametric {
+                variables,
+                values,
+                free_parameters,
+                constraints,
+            } = solved(&p.outcome).0.clone()
+            else {
+                panic!("{json}: every unknown free");
+            };
+            let more = Condition::unary(ConditionKind::Nonzero, p.s.symbol("y").unwrap());
+            for wrong in [constraints[1..].to_vec(), [constraints.clone(), vec![more]].concat()] {
+                let o = p.with_set(SolutionSet::Parametric {
+                    variables: variables.clone(),
+                    values: values.clone(),
+                    free_parameters: free_parameters.clone(),
+                    constraints: wrong,
+                });
+                assert!(p.verify(&o).is_err(), "{json}");
+            }
+        }
+    }
 }

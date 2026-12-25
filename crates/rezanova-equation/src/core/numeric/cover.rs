@@ -21,6 +21,7 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::rational::{Rational, r_abs, r_add, r_compare, r_divide, r_subtract, rational};
 use crate::core::composition::derivative::derivative;
 use crate::core::composition::range::{XRange, excludes_zero, range_of};
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Ctx, EqError, Res};
 use crate::core::js_sort::js_sort_by;
 use crate::core::numeric::isolated::{certify_isolated, domain_needs, range_bound};
@@ -35,6 +36,14 @@ const BITS: u64 = 64;
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -101,12 +110,17 @@ fn at_rational(store: &mut ExpressionStore, f: ExprId, x: &str, q: &Rational) ->
     substitute_one(store, f, x, v)
 }
 
-/// `verifyNumericAnswer`: the claimed set's isolated zeros re-proven, and for one equation the exclusion cover.
-pub fn verify_numeric_answer(store: &mut ExpressionStore, problem: &RelationProblem, claimed: &SolutionSet) -> Res<()> {
+/// `verifyNumericAnswer`: the claimed set's isolated zeros re-proven, and for one equation the exclusion cover. Proven
+/// when the cover shows that nothing is missing, or when no isolated zero is claimed.
+pub fn verify_numeric_answer(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    claimed: &SolutionSet,
+) -> Res<Evidence> {
     let values = set_values(store, claimed)?;
     let nodes = isolated_nodes(store, &values)?;
     if nodes.is_empty() {
-        return Ok(());
+        return Ok(Evidence::Proven);
     }
     for n in nodes {
         let Node::Isolated { expr, lo, hi, lo_sign } = store.node(n).clone() else {
@@ -118,17 +132,17 @@ pub fn verify_numeric_answer(store: &mut ExpressionStore, problem: &RelationProb
     }
     // 2. The exclusion cover, for one equation with optional constant range rows.
     let SolutionSet::Finite { points, .. } = claimed else {
-        return Ok(());
+        return Ok(Evidence::Tested);
     };
     if problem.targets.len() != 1 {
-        return Ok(());
+        return Ok(Evidence::Tested);
     }
     let x = problem.targets[0].as_str();
     let eqs: Vec<usize> = (0..problem.relations.len())
         .filter(|&i| problem.relations[i].op == Op::Eq)
         .collect();
     if eqs.len() != 1 {
-        return Ok(());
+        return Ok(Evidence::Tested);
     }
     let (mut lo, mut hi) = (End::Inf, End::Inf);
     for (i, r) in problem.relations.iter().enumerate() {
@@ -136,7 +150,7 @@ pub fn verify_numeric_answer(store: &mut ExpressionStore, problem: &RelationProb
             continue;
         }
         let Some((side, at)) = range_bound(store, r.lhs, r.rhs, r.op, x)? else {
-            return Ok(());
+            return Ok(Evidence::Tested);
         };
         if side == 1 {
             hi = tighter(store, hi, at, 1)?;
@@ -147,7 +161,7 @@ pub fn verify_numeric_answer(store: &mut ExpressionStore, problem: &RelationProb
     let eq = &problem.relations[eqs[0]];
     let f = store.sub(eq.lhs, eq.rhs)?;
     let Some(df) = derivative(store, f, x)? else {
-        return Ok(());
+        return Ok(Evidence::Tested);
     };
     // Claimed roots, each with an interval where f has exactly one zero.
     let mut intervals: Vec<(Rational, Rational)> = Vec::new();
@@ -160,10 +174,10 @@ pub fn verify_numeric_answer(store: &mut ExpressionStore, problem: &RelationProb
             continue;
         }
         if !isolated_nodes(store, &[id])?.is_empty() {
-            return Ok(());
+            return Ok(Evidence::Tested);
         }
         let Some(around) = unique_around(store, f, df, x, id)? else {
-            return Ok(());
+            return Ok(Evidence::Tested);
         };
         intervals.push(around);
     }
@@ -185,7 +199,7 @@ pub fn verify_numeric_answer(store: &mut ExpressionStore, problem: &RelationProb
             exclude(store, f, x, a.clone(), b.clone())?;
         }
     }
-    Ok(())
+    Ok(Evidence::Proven)
 }
 
 /// The tighter of two bounds on one side (side −1: lower bounds, the larger wins).
@@ -257,7 +271,7 @@ fn exclude(store: &mut ExpressionStore, f: ExprId, x: &str, a: End, b: End) -> R
             End::Q(q) => Ok(Some(q.clone())),
             End::C(id) => match enclose(store, *id, bits)? {
                 Enclosed::Bounds(b) => Ok(Some(if side < 0 { b.lo } else { b.hi })),
-                _ => fail("a range bound is not a real number"),
+                _ => no_method("an end of the range is not a real number"),
             },
         }
     };

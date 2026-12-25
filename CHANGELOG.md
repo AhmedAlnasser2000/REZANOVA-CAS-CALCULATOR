@@ -13,9 +13,20 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 - `CITATION.cff` gives the author's ORCID iD, and `TRADEMARK.md` states that the R logo and the coast backgrounds were made with AI image tools, with no copyright claimed in them and their use governed by the trademark policy.
 - Versions up to and including v0.3.0 were released under the MIT License, and those releases stay under it.
 
+### Changed — Faster integrals and equations
+
+- Integrals are solved about 2.8 times faster on typical problems and 1.8 times on heavy ones; equations 1.13 and 1.06 times (measured in Chromium). Most of the numbers are small whole numbers, and the engines no longer do the full work of fractions for them. Answers are unchanged.
+
+### Added — the standard functions of integers in rezanova-bigint 0.1.1
+
+- `rezanova-bigint` gains what Rust programs expect of an integer: `+=` and its relatives in place, `Sum` and `Product`, `& | ^ !` and shift operators, conversions from and to every integer type and bytes, text in every base from 2 to 36, `Hash`, `lcm`, and random numbers from the caller's own source. Everything that used version 0.1.0 works unchanged.
+- After 0.1.1: `fixed::Fixed::from_abs` reads the size of a number whatever its sign.
+- After 0.1.1: `Residue` and `MontScratch`, numbers modulo an odd number that stay in Montgomery form, for the primes crate. A chain of products is about 6 times faster than with `mod_mul`, which itself became 2 to 3 times faster; `mod_pow` is faster too.
+
 ### Added — rezanova-bigint on crates.io
 
 - The `rezanova-bigint` crate (REZANOVA's arbitrary-precision integers) is ready to publish to crates.io as version 0.1.0, with its own README, `LICENSE` and `NOTICE`, and a minimum supported Rust version of 1.88 that CI tests. It is the only crate of the workspace that is published.
+- `rezanova-bigint` gains `fixed::Fixed`, numbers of 1 to 25 words that never allocate, and `cost::Meter`, a shared work meter. In WebAssembly, shifts by 2^37 bits or more no longer give a wrong answer: right shifts are correct, and a left shift that cannot fit in memory stops.
 
 ## v0.3.0 - 2026-09-07
 

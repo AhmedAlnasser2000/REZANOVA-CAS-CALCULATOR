@@ -38,7 +38,7 @@ V6 adds them before adoption, as V5 did before New Integration.
 | `targets`, `parameters` | distinct symbols; a target is never a parameter |
 | `roots` | root binders, each with a fresh symbol (below) |
 | `outcome` | `solved{set}`, `empty`, `undecided{reason}`, `incomplete{owner, reason}`, `unsupported{reason}`, `stopped{stop}` with stop ∈ work, allocation, cancelled, result-size |
-| `provenance` | `independent` verification for answers, `not-applicable` for non-answers, and the transform rules used; derivations stay outside the document, as in V5 |
+| `provenance` | `independent` verification for answers, `tested` for answers whose check has no proof (EQUATION-CHECK1, 2026-12-23), `not-applicable` for non-answers, and the transform rules used; derivations stay outside the document, as in V5 |
 
 `outcomeKind` (from V2) is `success` exactly for `solved` and `empty`. Non-answers are `error` documents, but their meaning is the typed outcome, not the error text.
 

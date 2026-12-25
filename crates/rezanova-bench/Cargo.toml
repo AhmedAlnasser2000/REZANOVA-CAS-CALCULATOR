@@ -1,0 +1,25 @@
+[package]
+name = "rezanova-bench"
+version = "0.1.0"
+description = "The core benchmark's own cases (CORE-BENCH1, not shipped): Equation and Graphing kernels the app's modules do not export, run raw from WebAssembly."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
+limb32 = ["rezanova-bigint/limb32"]
+
+[dependencies]
+# The allocator the app's modules use (CORE-ALLOC1), so these cases run as theirs do.
+rezanova-alloc = { path = "../rezanova-alloc" }
+rezanova-bigint = { path = "../rezanova-bigint" }
+rezanova-contract = { path = "../rezanova-contract" }
+rezanova-equation = { path = "../rezanova-equation" }
+rezanova-graph = { path = "../rezanova-graph" }

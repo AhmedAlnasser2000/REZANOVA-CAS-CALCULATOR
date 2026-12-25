@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { GraphViewportV1 } from '../../lib/graphing';
+import { withinZoomLimit, zoomViewport } from './graph-pointer-gesture';
 import { isMeasurableGraphPane, isSquareGraphViewport, squareGraphViewport } from './graph-equal-axes';
 
 const viewport: GraphViewportV1 = { coordinateSystem: 'cartesian', xMin: -10, xMax: 10, yMin: -6, yMax: 6 };
@@ -21,6 +22,17 @@ describe('Graph equal axes', () => {
     expect(y).toBeCloseTo(0.03, 12);
     expect(squared.xMax - squared.xMin).toBeGreaterThanOrEqual(20);
     expect(squared.yMax - squared.yMin).toBeGreaterThanOrEqual(12);
+  });
+
+  it('settles at the closest zoom on a low graph, where one step between the numbers is more than the tolerance', () => {
+    let state = 5; const random = () => { state = (state * 1_103_515_245 + 12_345) % 2_147_483_648; return state / 2_147_483_648; }; let most = 0; let rough = 0;
+    for (let run = 0; run < 3000; run += 1) {
+      const size = { width: 390, height: 60 + Math.round(random() * 200) }; let view = squareGraphViewport(viewport, size); const [x, y] = [random() * size.width, random() * size.height];
+      for (let step = 0; step < 60; step += 1) view = zoomViewport(view, 2.3, x, y, size);
+      let rounds = 0; for (; rounds < 50 && !isSquareGraphViewport(view, size); rounds += 1) view = withinZoomLimit(squareGraphViewport(view, size), size);
+      most = Math.max(most, rounds); const [a, b] = scale(view, size); if (Math.abs(a! - b!) > 0.002 * Math.max(a!, b!)) rough += 1;
+    }
+    expect(most).toBeLessThan(5); expect(rough).toBeGreaterThan(0);
   });
 
   it('recognises a square viewport and leaves it alone', () => {

@@ -11,18 +11,18 @@ import type {
   GraphPinnedAnnotationV2,
   GraphViewportV1,
 } from '../../lib/graphing';
-import { graphAnalysisAnnotationId, graphFeatureNumber } from './graph-analysis-overlay-support';
+import { graphFeatureNumber, graphPinOf } from './graph-analysis-overlay-support';
+import { ptxShownComplex, ptxShownEquation, ptxShownFeature } from './ptx/ptx-number-text';
 import { asymptoteLabelNumber } from './ptx/ptx-asymptote-layer';
 import { graphIntervalWords } from './graph-piecewise-coverage';
-/** Exact values as read: \frac{1}{2} → 1/2, \sqrt{13} → √13 (roots first, so \frac{\sqrt{13}}{2} → √13/2). */
-function latexText(latex: string) {
-  return latex.replace(/\\sqrt\{([^{}]*)\}/gu, '√$1').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/gu, '$1/$2')
-    .replace(/\\(?:left|right)/gu, '');
-}
-function featureText(value: GraphFeatureValueV1 | undefined) {
-  if (!value) return '—';
-  return value.kind === 'exact' ? latexText(value.value.canonicalLatex) : `≈ ${Number(value.value.toPrecision(7))}`;
-}
+const shownCoordinate = (value: GraphFeatureValueV1, level: GraphAnalysisEvidenceV1['level']) => ptxShownFeature(value, graphFeatureNumber(value) ?? Number.NaN, level);
+/** "x = 2√3", "x = 0.347296…" or "x ≈ 0.5": the same words as the label on the graph. */
+const coordinateText = (axis: string, value: GraphFeatureValueV1, level: GraphAnalysisEvidenceV1['level']) => ptxShownEquation(axis, shownCoordinate(value, level));
+/** How a finding is known, in one wording everywhere. */
+const LEVEL_WORDS: Record<GraphAnalysisEvidenceV1['level'], string> = {
+  'exact-proved': 'Exact', 'interval-proved': 'Proved', conditional: 'Under a condition', 'numeric-validated': 'Checked numerically',
+  'sampled-estimate': 'Read from samples', suspected: 'Possible', inconclusive: 'Undecided', unsupported: 'Not supported',
+};
 const short = (value: number) => String(Number(value.toPrecision(6))).replace('-', '−');
 /** A stretch card: "Zero for x ≤ −2" (the curve lies on the axis) or "Same curve for x ≥ 0" (two curves coincide). */
 function stretchText(entry: GraphAnalysisEvidenceV1) {
@@ -143,11 +143,10 @@ export function GraphAnalyzeOverlay({
           <h3>{label(feature)}</h3>
           {entries.map((entry) => {
             const mayPin = entry.level === 'exact-proved' || entry.level === 'interval-proved' || entry.level === 'numeric-validated';
-            const pinnedNow = pinned.some((candidate) => candidate.annotationId === graphAnalysisAnnotationId(entry));
+            const pinnedNow = graphPinOf(entry, pinned) !== undefined;
             const complexCoordinate = (entry.feature.startsWith('complex-') || entry.feature === 'branch-point')
               && entry.coordinates?.x && entry.coordinates?.y
-              ? `z ${featureText(entry.coordinates.x)} ${graphFeatureNumber(entry.coordinates.y) !== undefined
-                && (graphFeatureNumber(entry.coordinates.y) ?? 0) < 0 ? '−' : '+'} ${featureText(entry.coordinates.y).replace('≈ -', '≈ ')}i`
+              ? ptxShownComplex('z', shownCoordinate(entry.coordinates.x, entry.level), shownCoordinate(entry.coordinates.y, entry.level))
               : null;
             return <article className="graph-feature-card" key={entry.evidenceId} onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) onPreview(null);
@@ -155,14 +154,16 @@ export function GraphAnalyzeOverlay({
               {entry.detail?.interval || entry.detail?.shared ? <div><strong>{stretchText(entry)}</strong><span>{entry.feature === 'root'
                 ? 'every point here is a root' : 'every point here is on both curves'}</span></div>
                 : boundaryText(entry) ? <div><strong>{boundaryText(entry)!.title}</strong><span>{boundaryText(entry)!.sides}</span></div>
-                : <div><strong>{asymptoteEquation(entry) ?? complexCoordinate ?? (entry.coordinates?.x ? `x ${featureText(entry.coordinates.x)}` : label(entry.feature))}</strong>
-                  {!asymptoteEquation(entry) && !complexCoordinate && entry.coordinates?.y ? <span>y {featureText(entry.coordinates.y)}</span> : null}</div>}
-              {entry.coordinates?.z ? <span className="graph-feature-z">z {featureText(entry.coordinates.z)}</span> : null}
-              <span className={`graph-evidence-badge is-${entry.level}`}>{entry.level.replaceAll('-', ' ')}</span>
+                : <div><strong>{asymptoteEquation(entry) ?? complexCoordinate ?? (entry.coordinates?.x ? coordinateText('x', entry.coordinates.x, entry.level) : label(entry.feature))}</strong>
+                  {!asymptoteEquation(entry) && !complexCoordinate && entry.coordinates?.y ? <span>{coordinateText('y', entry.coordinates.y, entry.level)}</span> : null}</div>}
+              {entry.coordinates?.z ? <span className="graph-feature-z">{coordinateText('z', entry.coordinates.z, entry.level)}</span> : null}
+              {/* Proof is quiet: only a finding that is not proved says so. */}
+              {entry.level === 'exact-proved' || entry.level === 'interval-proved' ? null
+                : <span className="graph-feature-doubt">{LEVEL_WORDS[entry.level]}</span>}
               <div className="graph-feature-actions">
                 <button disabled={!entry.coordinates} onClick={() => onRecenter(entry)} type="button"><LocateFixed size={14} /> Recenter</button>
                 <button disabled={!mayPin || !entry.coordinates} onClick={() => onPin(entry)}
-                  title={mayPin ? undefined : 'Only exact or numerically validated findings can be pinned.'} type="button">
+                  title={mayPin ? undefined : 'Only exact, proved or numerically checked findings can be pinned.'} type="button">
                   {pinnedNow ? <PinOff size={14} /> : <Pin size={14} />} {pinnedNow ? 'Unpin' : 'Pin'}
                 </button>
               </div>
@@ -183,13 +184,13 @@ export function GraphAnalyzeOverlay({
         </section> : null}
       </> : null}
       {activeTab === 'evidence' ? analysis.map((entry) => <article className="graph-evidence-card" key={entry.evidenceId}>
-        <header><strong>{label(entry.feature)}</strong><span>{entry.level.replaceAll('-', ' ')}</span></header>
+        <header><strong>{label(entry.feature)}</strong><span>{LEVEL_WORDS[entry.level]}</span></header>
         <dl><div><dt>Scope</dt><dd>{entry.itemIds.join(', ')}</dd></div>
           <div><dt>Method</dt><dd>{entry.basis.validator ?? entry.basis.source}</dd></div>
-          <div><dt>Certainty</dt><dd>{entry.level === 'exact-proved' ? 'Proved in the supported symbolic family.'
-            : entry.level === 'interval-proved' ? 'Proved by interval arithmetic: the true value lies within the stated bound.'
-            : entry.level === 'numeric-validated' ? 'Validated inside the stated numeric window.'
-              : 'Not eligible for a persistent annotation.'}</dd></div>
+          <div><dt>Certainty</dt><dd>{entry.level === 'exact-proved' ? 'Exact value.'
+            : entry.level === 'interval-proved' ? 'Proved: every digit shown is right.'
+            : entry.level === 'numeric-validated' ? 'Checked numerically in this view, not proved.'
+              : 'Not proved, so it cannot be pinned.'}</dd></div>
           {entry.basis.residualBound !== undefined ? <div><dt>Residual</dt><dd>≤ {entry.basis.residualBound}</dd></div> : null}</dl>
       </article>) : null}
     </div>

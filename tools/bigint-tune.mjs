@@ -21,7 +21,10 @@
 // one (the keep-or-drop evidence, tuning-2c-keep-*.json, which also holds the SIMD basecase kernels' sweeps from
 // before they were removed) and set 2c the SIMD build's full set (tuning-2c-*.json). Node timing runs only on
 // package.json's Node version.
-// Usage: node tools/bigint-tune.mjs [--set 2a|2b|2c-keep|2c|3|3-simd] [--wasm plain|simd] [--only NAME,…] [native|node|chromium]…
+// BIGINT8: set 8 times sums of products with `Fixed` against `BigInt` at 1 to 8 words, and measures the Karatsuba and
+// Toom crossovers again after the shared loops in place changed. It runs on both WebAssembly builds and writes
+// benchmarks/bigint8/.
+// Usage: node tools/bigint-tune.mjs [--set 2a|2b|2c-keep|2c|3|3-simd|8] [--wasm plain|simd] [--only NAME,…] [native|node|chromium]…
 // Needs: cargo build --release -p rezanova-bigint-check --bin bigint-tune, and the WebAssembly check module
 // (cargo build --release --target wasm32-unknown-unknown -p rezanova-bigint-check; for the SIMD build the same with
 // the environment of tools/wasm-builds.mjs's buildEnv('simd')). Chromium: SPIKE_CHROMIUM.
@@ -38,13 +41,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const nativeBin = path.join(root, 'crates/target/release/bigint-tune');
 // Tier codes per kind (rezanova_bigint_check::TierCase): 0 multiply, 1 square, 2 divide, 3 GCD, 4 extended GCD,
 // 5 decimal output, 6 decimal input (sized in chunks of one digit's worth of decimal digits), 7 and 8 a product and a
-// square by a transform variant (padded or truncated, scalar or four lanes).
+// square by a transform variant (padded or truncated, scalar or four lanes), 9 a sum of 256 products (sized in words).
 const TIER = { basecase: 0, karatsuba: 1, toom3: 2, toom4: 3, toom32: 4, toom42: 5, block: 6, ntt: 7, 'ntt-simd': 8 };
 const DIV = { knuth: 0, bz: 1, newton: 2 };
 const GCD = { euclid: 0, lehmer: 1, hgcd: 2 };
 const CONV = { chunked: 0, dc: 1 };
 const TRANSFORM = { padded: 0, truncated: 1, 'padded-simd': 2, 'truncated-simd': 3 };
-const CODES = [TIER, TIER, DIV, GCD, GCD, CONV, CONV, TRANSFORM, TRANSFORM];
+const SUMS = { bigint: 0, fixed: 1 };
+const CODES = [TIER, TIER, DIV, GCD, GCD, CONV, CONV, TRANSFORM, TRANSFORM, SUMS];
 
 const grid = (lo, hi, step = 1.25) => {
   const out = [];
@@ -128,7 +132,12 @@ export const SWEEPS_3_SIMD = [
   { name: 'TFT_SQR', kind: 8, ratio: 1, lower: 'padded-simd', higher: 'truncated-simd', sizes: tftSizes(1) },
   ...fillSweeps('truncated-simd', 'padded-simd', 1),
 ];
-const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B, '2c-keep': SWEEPS_2C_KEEP, '2c': SWEEPS_2C, 3: SWEEPS_3, '3-simd': SWEEPS_3_SIMD };
+const SWEEPS_8 = [
+  { name: 'FIXED_SUMS', kind: 9, ratio: 1, lower: 'bigint', higher: 'fixed', sizes: [1, 2, 3, 4, 5, 6, 7, 8] },
+  ...SWEEPS.filter((s) => s.lower !== 'toom3'),
+  SWEEPS_3[0], SWEEPS_3[1],
+].map((s) => (s.kind === 9 ? s : { ...s, rule: 'confirm' }));
+const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B, '2c-keep': SWEEPS_2C_KEEP, '2c': SWEEPS_2C, 3: SWEEPS_3, '3-simd': SWEEPS_3_SIMD, 8: SWEEPS_8 };
 
 const pairs = (sweep) => sweep.sizes.map((b) => [sweep.kind, CODES[sweep.kind][sweep.lower], CODES[sweep.kind][sweep.higher],
   sweep.kind === 1 || sweep.kind >= 3 ? b : Math.round(sweep.ratio * b), b]);
@@ -257,7 +266,7 @@ if ((set.startsWith('2c') || set === '3-simd') && (wasmBuild !== 'simd' || targe
 }
 if (set === '3' && wasmBuild !== 'plain') throw new Error('set 3 times the plain WebAssembly build (set 3-simd the SIMD one)');
 if (targets.includes('node')) requireTimingNode();
-const dir = set.startsWith('3') ? 'benchmarks/bigint3' : 'benchmarks/bigint2';
+const dir = `benchmarks/bigint${{ 3: 3, 8: 8 }[set[0]] ?? 2}`;
 mkdirSync(path.join(root, dir), { recursive: true });
 for (const target of targets) {
   const list = (only ? SETS[set].filter((s) => only.includes(s.name)) : SETS[set])
@@ -279,7 +288,7 @@ for (const target of targets) {
     rule: s.rule ?? 'dip',
     crossover: (s.rule === 'confirm' ? crossoverConfirmed : crossover)(s, ns[i].map((v) => v[2])),
   }));
-  const stem = { 3: 'tuning', '3-simd': 'tuning-simd', '2a': 'tuning' }[set] ?? `tuning-${set}`;
+  const stem = { 3: 'tuning', '3-simd': 'tuning-simd', '2a': 'tuning', 8: `tuning-${wasmBuild}` }[set] ?? `tuning-${set}`;
   const file = `${dir}/${stem}-${target}.json`;
   let record = { version: 1, set, environment, sweeps };
   if (only) {

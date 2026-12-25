@@ -63,17 +63,17 @@ pub fn extract_power(store: &mut ExpressionStore, n: &BigInt, k: u64) -> Res<(Bi
             e += 1;
         }
         if e > 0 {
-            s = s * ipow(&mut store.ctx, &d, e / k)?;
-            m = m * ipow(&mut store.ctx, &d, e % k)?;
+            s *= ipow(&mut store.ctx, &d, e / k)?;
+            m *= ipow(&mut store.ctx, &d, e % k)?;
         }
         d = if d == big(2) { d + big(1) } else { d + big(2) };
     }
     // Every remaining prime exceeds r^(1/(k+1)), so r has at most k of them: a k-th power part means r = t^k.
     let t = iroot(&mut store.ctx, &r, k)?;
     if r > big(1) && ipow(&mut store.ctx, &t, k)? == r {
-        s = s * t;
+        s *= t;
     } else {
-        m = m * r;
+        m *= r;
     }
     Ok((s, m))
 }

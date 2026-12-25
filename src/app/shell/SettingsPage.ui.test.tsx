@@ -5,7 +5,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '../../types/calculator';
 import { getLanguageCatalog } from '../../lib/language';
-import { GuideLinkContext } from './guide-link-context';
 import { SettingsPage } from './SettingsPage';
 import '../../styles/app/shell.css';
 
@@ -179,6 +178,25 @@ describe('SettingsPage', () => {
     expect(await screen.findByTestId('graphics-diagnostics')).toBeInTheDocument();
   });
 
+  it('patches the numbers of each graph axis from the Graphing category', () => {
+    const onPatch = vi.fn();
+    render(
+      <SettingsPage
+        settings={{ ...DEFAULT_SETTINGS, graphAxes: { x: 'pi', y: 'plain' } } satisfies Settings}
+        onPatch={onPatch}
+        onClearHistory={vi.fn()}
+        onResetCalculatorMemory={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('settings-category-graphing'));
+    const axis = (name: string) => within(screen.getByRole('group', { name: `Numbers on the ${name} axis` }));
+    expect(axis('x').getByRole('button', { name: 'Multiples of π' })).toHaveAttribute('aria-pressed', 'true');
+    expect(axis('y').getByRole('button', { name: 'Plain numbers' })).toHaveAttribute('aria-pressed', 'true');
+    // Each axis changes by itself.
+    fireEvent.click(axis('y').getByRole('button', { name: 'Multiples of π' })); expect(onPatch).toHaveBeenLastCalledWith({ graphAxes: { x: 'pi', y: 'pi' } });
+    fireEvent.click(axis('x').getByRole('button', { name: 'Plain numbers' })); expect(onPatch).toHaveBeenLastCalledWith({ graphAxes: { x: 'plain', y: 'plain' } });
+  });
+
   it('hides and shows Equation warning and hint rules from the Equation category', () => {
     const onPatch = vi.fn();
     const { rerender } = render(
@@ -312,28 +330,5 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('button', { name: 'Increase Default object width' })).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Text distance' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+' })).toBeNull();
-  });
-
-  it('opens the Guide section for the category in view', () => {
-    const openGuide = vi.fn();
-    render(
-      <GuideLinkContext.Provider value={openGuide}>
-        <SettingsPage
-          settings={DEFAULT_SETTINGS}
-          onPatch={vi.fn()}
-          onClearHistory={vi.fn()}
-          onResetCalculatorMemory={vi.fn()}
-        />
-      </GuideLinkContext.Provider>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Open in Guide' }));
-    expect(openGuide).toHaveBeenLastCalledWith('settings', 'general');
-    fireEvent.click(screen.getByTestId('settings-category-notebook'));
-    fireEvent.click(screen.getByRole('button', { name: 'Open in Guide' }));
-    expect(openGuide).toHaveBeenLastCalledWith('notebook-settings', 'view');
-    fireEvent.click(screen.getByTestId('settings-category-runtime'));
-    fireEvent.click(screen.getByRole('button', { name: 'Open in Guide' }));
-    expect(openGuide).toHaveBeenLastCalledWith('settings', 'memory');
   });
 });

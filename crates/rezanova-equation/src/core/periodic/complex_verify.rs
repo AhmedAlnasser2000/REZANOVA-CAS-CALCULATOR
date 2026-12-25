@@ -13,7 +13,9 @@ use std::collections::BTreeMap;
 
 use rezanova_bigint::BigInt;
 
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
+use crate::core::parameters::prover::refute_at;
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{Condition, ConditionKind, Domain, Op, RelationProblem};
 use crate::core::representation::solution_set::{
@@ -24,6 +26,7 @@ use crate::core::representation::transform::verify_proof_log;
 use super::complex::{ComplexDecision, decide_complex_leaf};
 use super::complex_rules::COMPLEX_PIPELINE;
 use super::rectangular::{ZeroTest, complex_bounds, complex_is_zero};
+use super::repeats::{slope_of, steps_to_repeat};
 
 const RESIDUAL_BITS: u64 = 192;
 
@@ -37,6 +40,14 @@ enum Check {
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// The checker has no method here: neither proven, tested nor refuted (EQUATION-CHECK1).
+fn no_method<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotChecked,
         reason,
     })
 }
@@ -136,12 +147,12 @@ fn constraints_hold(
     Ok(true)
 }
 
-struct Evidence {
+struct Members {
     atoms: Vec<(ExprId, Op)>,
     x: String,
 }
 
-impl Evidence {
+impl Members {
     fn at(&self, store: &mut ExpressionStore, p: ExprId) -> Res<Vec<Check>> {
         let mut out = Vec::with_capacity(self.atoms.len());
         for &(e, op) in &self.atoms {
@@ -151,31 +162,42 @@ impl Evidence {
         Ok(out)
     }
 
-    fn visit(&self, store: &mut ExpressionStore, set: &SolutionSet) -> Res<()> {
+    /// A contradiction at the value p.
+    fn refuted<T>(&self, store: &mut ExpressionStore, p: ExprId, reason: &'static str) -> Res<T> {
+        refute_at(store, std::slice::from_ref(&self.x), &[p])?;
+        fail(reason)
+    }
+
+    /// The members put back into the problem: proven when every point is decided exactly; a family with infinitely many
+    /// members is tested at a few of them.
+    fn visit(&self, store: &mut ExpressionStore, set: &SolutionSet) -> Res<Evidence> {
+        let mut found = Evidence::Proven;
         match set {
             SolutionSet::Finite { points, .. } => {
                 for p in points {
                     let id = value_expression(store, &p[0])?;
-                    if self.at(store, id)?.contains(&Check::Fails) {
-                        return fail("a point does not satisfy the problem");
+                    let checks = self.at(store, id)?;
+                    if checks.contains(&Check::Fails) {
+                        return self.refuted(store, id, "a point of the answer does not satisfy the rows");
                     }
+                    found = found.and(Evidence::proven_if(!checks.contains(&Check::Unknown)));
                 }
-                Ok(())
+                Ok(found)
             }
             SolutionSet::Cofinite { except, .. } => {
                 for p in except {
                     let id = value_expression(store, &p[0])?;
                     if !self.at(store, id)?.contains(&Check::Fails) {
-                        return fail("an excluded point satisfies the problem");
+                        return self.refuted(store, id, "a value the answer leaves out satisfies the rows");
                     }
                 }
-                Ok(())
+                Ok(found)
             }
             SolutionSet::Union(sets) => {
                 for s in sets {
-                    self.visit(store, s)?;
+                    found = found.and(self.visit(store, s)?);
                 }
-                Ok(())
+                Ok(found)
             }
             SolutionSet::Periodic {
                 values,
@@ -183,6 +205,29 @@ impl Evidence {
                 constraints,
                 ..
             } => {
+                // One integer k, c + k·T, and every row repeats after m steps: k = 0, …, m − 1 are all of them.
+                if let [k] = integer_parameters.as_slice()
+                    && constraints.is_empty()
+                    && let Some(step) = slope_of(store, values[0], k)?
+                {
+                    let rows: Vec<ExprId> = self.atoms.iter().map(|a| a.0).collect();
+                    if let Some(m) = steps_to_repeat(store, &rows, &self.x, step)? {
+                        for j in 0..m {
+                            let at = BTreeMap::from([(k.clone(), store.integer(j)?)]);
+                            let member = store.substitute(values[0], &at)?;
+                            let checks = self.at(store, member)?;
+                            if checks.contains(&Check::Fails) {
+                                return self.refuted(
+                                    store,
+                                    member,
+                                    "a member of the answer's family does not satisfy the rows",
+                                );
+                            }
+                            found = found.and(Evidence::proven_if(!checks.contains(&Check::Unknown)));
+                        }
+                        return Ok(found);
+                    }
+                }
                 for assignment in assignments(integer_parameters.len()) {
                     let mut map = BTreeMap::new();
                     for (i, n) in integer_parameters.iter().enumerate() {
@@ -191,17 +236,28 @@ impl Evidence {
                     let member = store.substitute(values[0], &map)?;
                     if constraints_hold(store, constraints, &map)? {
                         if self.at(store, member)?.contains(&Check::Fails) {
-                            return fail("a family member does not satisfy the problem");
+                            return self.refuted(
+                                store,
+                                member,
+                                "a member of the answer's family does not satisfy the rows",
+                            );
                         }
                     } else if !self.at(store, member)?.contains(&Check::Fails) {
-                        return fail("a member excluded by a constraint satisfies the problem");
+                        return self.refuted(store, member, "a value the answer leaves out satisfies the rows");
                     }
                 }
-                Ok(())
+                Ok(Evidence::Tested)
             }
-            _ => fail("unexpected set kind over ℂ"),
+            _ => no_method("there is no check for this kind of answer over the complex numbers"),
         }
     }
+}
+
+/// The points of an answer over ℂ put back into the problem: proven when each is decided exactly.
+pub fn put_back(store: &mut ExpressionStore, problem: &RelationProblem, set: &SolutionSet) -> Res<Evidence> {
+    let atoms = problem_atoms(store, problem)?;
+    let x = problem.targets[0].clone();
+    Members { atoms, x }.visit(store, set)
 }
 
 /// Checks a complex closed-form outcome; a failure is `verification-failed` naming the broken property.
@@ -209,12 +265,12 @@ pub fn verify_complex_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     assert_outcome(outcome)?;
     let (proof, set) = match outcome {
         EquationOutcome::Solved { set, proof } => (proof, Some(set)),
         EquationOutcome::Empty { proof } => (proof, None),
-        _ => return Ok(()),
+        _ => return Ok(Evidence::Proven),
     };
     if proof.root != problem.hash {
         return fail("proof does not start from the problem");
@@ -235,23 +291,18 @@ pub fn verify_complex_outcome(
         if !matches!(decide_complex_leaf(store, &leaf)?, ComplexDecision::Empty) {
             return fail("claimed empty, but the leaf has solutions");
         }
-        return Ok(());
+        return Ok(Evidence::Proven);
     };
     let claimed = normalize_set(store, set, Domain::Complex)?;
-    let atoms = problem_atoms(store, problem)?;
-    let evidence = Evidence {
-        atoms,
-        x: problem.targets[0].clone(),
-    };
-    evidence.visit(store, &claimed)?;
+    let evidence = put_back(store, problem, &claimed)?;
     let decided = match decide_complex_leaf(store, &leaf)? {
-        ComplexDecision::Refused { .. } => return fail("leaf is not decidable by this slice"),
-        ComplexDecision::Empty => return fail("claimed solutions, but the leaf is empty"),
+        ComplexDecision::Refused { .. } => return no_method("a row could not be decided a second time"),
+        ComplexDecision::Empty => return fail("the answer has solutions where the exact method finds none"),
         ComplexDecision::Set(s) => s,
     };
     let again = normalize_set(store, &decided, Domain::Complex)?;
     if set_key(store, &claimed)? != set_key(store, &again)? {
-        return fail("solution set differs from the re-derived set");
+        return fail("the answer differs from the one the exact method gives when it runs again");
     }
-    Ok(())
+    Ok(evidence)
 }

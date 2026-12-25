@@ -50,9 +50,13 @@ export function censusName(page: CensusPage, role: CensusRole, rawName: string):
     const parameter = /^(.+) (slider|value|min|max|step|play options)$/u.exec(name);
     if (parameter && !/ /u.test(parameter[1])) return `<parameter> ${parameter[2]}`;
     if (/^Play [^ ]+$/u.test(name)) return 'Play <parameter>';
+    if (name.startsWith('Point (')) return 'Point <coordinates>'; // the label of a point read on a surface
   }
   if (page === 'equation' && name.startsWith('Stop solving for ')) return 'Stop solving for <name>';
+  if (page === 'equation' && name.startsWith('Go to ')) return 'Go to <polynomial>'; // p₁ in a row of the answer
   if (page === 'settings' && role === 'button') {
+    if (name.startsWith('Add to ')) return 'Add to <action>'; // one pair per action of the 3D controls
+    if (/^Remove .+ from .+$/u.test(name)) return 'Remove <input> from <action>';
     const category = /^(General|Display|Math|Runtime|Notebook|Equation|Graphing|Privacy|Language) .+$/u.exec(name);
     if (category) return category[1]; // a category, named with a summary of its current values
   }

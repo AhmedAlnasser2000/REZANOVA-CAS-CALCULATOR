@@ -59,7 +59,7 @@ fn the_disjuncts_are_united_intervals_joined_and_points_inside_them_merged() {
 fn any_slice_works_trig_with_a_range_row_and_over_c() {
     let mut r = solve(r"\sin x=0\lor x^2=1 ; -4\le x\le4 | x | real");
     let o = r.outcome.clone();
-    verify_equation_outcome(&mut r.s, &r.problem, &o).unwrap();
+    let _ = verify_equation_outcome(&mut r.s, &r.problem, &o).unwrap();
     assert!(
         matches!(
             r.outcome,
@@ -73,7 +73,7 @@ fn any_slice_works_trig_with_a_range_row_and_over_c() {
     );
     let mut c = solve(r"x^2=-1\lor x=2 | x | complex");
     let o = c.outcome.clone();
-    verify_equation_outcome(&mut c.s, &c.problem, &o).unwrap();
+    let _ = verify_equation_outcome(&mut c.s, &c.problem, &o).unwrap();
     assert!(c.text.contains('2'), "{}", c.text);
 }
 
@@ -95,7 +95,7 @@ fn empty_when_every_disjunct_is_and_quantifiers_off_the_polynomial_reals_are_ref
 fn each_disjunct_is_verified_and_an_answer_that_is_not_their_union_is_rejected() {
     let mut r = solve(r"x<0\lor x=5 | x | real");
     let o = r.outcome.clone();
-    verify_equation_outcome(&mut r.s, &r.problem, &o).unwrap();
+    let _ = verify_equation_outcome(&mut r.s, &r.problem, &o).unwrap();
     let EquationOutcome::Solved { proof, .. } = &r.outcome else {
         panic!("{}", r.text)
     };

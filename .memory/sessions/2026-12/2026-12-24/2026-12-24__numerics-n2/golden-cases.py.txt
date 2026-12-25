@@ -1,0 +1,439 @@
+#!/usr/bin/env python3
+"""Golden cases for the exact numbers of gate N1 and the balls and rounded numbers of gate N2, and for what the proofs assume about bigint (`facts`), from Python's integers and the texts of n1-spec.md and n2-spec.md. No Rust code is used.
+Usage: golden.py <golden folder>: replaces the lines of these operations at the end of cases.txt and expected.txt."""
+import random, sys
+from math import isqrt
+random.seed(20261224)
+MAX, LIMIT, M64 = 1 << 28, 1 << 62, (1 << 64) - 1
+
+def made(bits, seed):
+    out, s = 0, seed
+    for i in range((bits + 31) // 32):
+        s = (s * 6364136223846793005 + 1442695040888963407) & M64
+        out |= (s >> 32) << (32 * i)
+    return out & ((1 << bits) - 1) | 1 << (bits - 1) | 1
+def integer(t):
+    if t.startswith('-'): return -integer(t[1:])
+    if t.startswith('~'): b, s = t[1:].split(':'); return made(int(b), int(s))
+    return int(t)
+def written(x):
+    n = abs(x).bit_length()
+    if n <= 256: return str(x)
+    h = 0xcbf29ce484222325
+    for b in abs(x).to_bytes((n + 7) // 8, 'little'): h = (h ^ b) * 0x100000001b3 & M64
+    return f"{'-' if x < 0 else ''}#{h:016x}:{n}"
+bits = lambda x: abs(x).bit_length()
+zeros = lambda x: (x & -x).bit_length() - 1
+W = lambda b: max(1, (b + 63) // 64)
+def P(a, b):
+    a, b = max(a, b), min(a, b)
+    return a * b if b <= 56 else min(15 * a * isqrt(256 * b) // 32, 33 * (a + b) * (a + b).bit_length() // 4)
+def short(m, e): return (0, 0) if m == 0 else (m >> zeros(m), e + zeros(m))
+def number(t): m, e = t.split('@'); return short(integer(m), int(e))
+show = lambda x: f'{written(x[0])}@{x[1]}'
+RANGE = ('range', 0, 0)
+
+# Gate N2. A size of 30 bits is (k, f); every bound is the smallest such size not below an exact value (n2-spec.md §3 and §4).
+NEAR, UP, DOWN = 'near', 'up', 'down'
+inside = lambda e: abs(e) < LIMIT - (1 << 30)
+good = lambda p: 2 <= p <= MAX // 2
+def rnd(m, e, p, way=NEAR):
+    """m * 2^e to p bits, and whether it is exact."""
+    m, e = short(m, e); drop = bits(m) - p
+    if drop <= 0: return (m, e), True
+    n, rest, half = abs(m) >> drop, abs(m) & (1 << drop) - 1, 1 << (drop - 1)
+    n += way == UP or way == NEAR and (rest > half or rest == half and n & 1)
+    return short(n if m > 0 else -n, e + drop), False
+def size(m, e, way=UP):
+    (k, f), exact = rnd(abs(m), e, 30, way)
+    return ((k << 30 - bits(k), f - 30 + bits(k)) if k else (0, 0)), exact
+def plus(*xs):
+    """The exact sum. What lies more than 9,000 bits below everything else becomes a tiny number of the same sign."""
+    xs = [x for x in xs if x[0]]
+    if not xs: return 0, 0
+    top = max(e + bits(m) for m, e in xs); floor = min(min(e for m, e in xs if e + bits(m) > top - 9000 - bits(m)), top - 9000) - 200000
+    xs = [(m, e) if e + bits(m) > floor + 100 else (1 if m > 0 else -1, floor) for m, e in xs]; low = min(e for _, e in xs)
+    return sum(m << e - low for m, e in xs), low
+times = lambda x, y: size(x[0] * y[0], x[1] + y[1])[0]
+def over(x, y): q, r = divmod(x[0] << 90, y[0]); return size(2 * q + (r > 0), x[1] - y[1] - 91)[0]
+total = lambda x, y: size(*plus(x, y))[0]
+def around(x, e, r, p):
+    """The rounded middle, and the radius with the error of the rounding."""
+    mid, exact = rnd(x, e, p); return mid, r if exact else total(r, (1, e + bits(x) - p - 1))
+def beyond(x, r): return plus((abs(x[0]), x[1]), (-r[0], r[1]))[0] > 0
+def ball(t): m, _, r = t.partition('+'); return number(m), size(*number(r))[0] if r else (0, 0)
+def shown(x): return show(x[0]) + (f'+{x[1][0]}@{x[1][1]}' if x[1][0] else '')
+def span(x, y, p):
+    """The length of the sum before rounding, or None."""
+    if any(m and not inside(e + bits(m)) for m, e in (x, y)): return None
+    if not x[0] or not y[0]: return bits(x[0]) + bits(y[0])
+    (m, e), (n, f) = sorted((x, y), key=lambda v: -(v[1] + bits(v[0]))); top = e + bits(m)
+    n = max(bits(m), p + 2) + 2 if f + bits(n) <= min(e, top - p - 2) else top - min(e, f) + 1
+    return n if n <= MAX else None
+def sum_price(n): return 16 + 3 * W(n), 3 * W(n)
+def quotient_price(m, n, p): w, v = W(max(m, n + p + 2)), W(n); return 16 + w + v + 2 * P(w, v) + W(p + 3), 2 * (w + v) + W(p + 3)
+def quotient(x, y, p):
+    q, r = divmod(abs(x[0]) << (bits(y[0]) + p + 50), abs(y[0])); q = 2 * q + (r > 0)
+    return (q if (x[0] < 0) == (y[0] < 0) else -q), x[1] - y[1] - bits(y[0]) - p - 51
+def long_sum(op, a):
+    """rsum, bsum: start + the sum of the products; rparts: every partial sum. n2-spec.md, §5, §6 and §7."""
+    kind = op[0]; read = ball if kind == 'b' else lambda t: (number(t), (0, 0)); extra = 16 if kind == 'b' else 0
+    p, count = int(a[0]), int(a[2]); first = read(a[1]); exact = lambda x: (x, (0, 0))
+    lists = []
+    for at, step, items in ((int(a[3]), int(a[4]), a[5]), (int(a[6]), int(a[7]), a[8])):
+        items = lists[0][0] if items == '=' else [read(t) for t in items.split(',')] if items != '-' else []
+        lists.append((items, at, step))
+    if not good(p) or count > 1 << 26: return RANGE
+    if count and any(not 0 <= at + i * step < len(items) for items, at, step in lists for i in (0, count - 1)): return RANGE
+    begins = first != ((0, 0), (0, 0)); n = count + begins
+    if n > 1 << 26: return RANGE
+    pairs = [(first, exact((1, 0)))] * begins + [tuple(items[at + i * step] for items, at, step in lists) for i in range(count)]
+    if any(x[0] and y[0] and bits(x[0]) + bits(y[0]) > MAX for (x, _), (y, _) in pairs): return RANGE
+    whole = lambda outs, w, v: (';'.join(t.split('+')[0] for t in outs) if op == 'rparts' else outs[-1].split('+')[0] if kind == 'r' else outs[-1], w, v)
+    zero = [shown(exact((0, 0)))] if not begins else []
+    if n == 0: return whole(zero, 16, 0)
+    if n == 1:
+        out, w, v = answer2(kind + 'new', [a[0], a[1]]) if begins else answer2(kind + 'mul', [a[0], *(f'{m}@{e}' + (f'+{k}@{f}' if k else '') for (m, e), (k, f) in pairs[0])])
+        return RANGE if out == 'range' else whole(zero + [out], w, v)
+    top = lambda x: x[1] + bits(x[0]); g = n.bit_length()
+    tops = [top(x) + top(y) for (x, _), (y, _) in pairs if x[0] and y[0]]
+    parts = [(size(*u)[0], size(*v)[0], top(u) + top(v)) for (x, r), (y, s) in pairs for u, v in ((x, s), (y, r), (r, s)) if u[0] and v[0]]
+    if tops and not inside(max(tops)) or parts and not inside(max(t for *_, t in parts)): return RANGE
+    w = W(p + 2 * g + 3); low = max(tops, default=0) - p - g - 2; S = cut = 0; outs = list(zero)
+    work = 16 + w + sum(16 + extra + P(W(bits(x[0])), W(bits(y[0]))) + W(bits(x[0])) + W(bits(y[0])) + w for (x, _), (y, _) in pairs)
+    words = w + sum(W(bits(x[0])) + W(bits(y[0])) + w for (x, _), (y, _) in pairs)
+    for (x, _), (y, _) in pairs:
+        if x[0] and y[0]:
+            m, e = x[0] * y[0], x[1] + y[1]
+            if top(x) + top(y) <= low: k, lost = 0, True
+            elif e >= low: k, lost = abs(m) << e - low, False
+            else: k, lost = abs(m) >> low - e, abs(m) & (1 << low - e) - 1 != 0
+            S += k if m > 0 else -k; cut += lost
+        outs.append(show(rnd(S, low, p)[0]))
+    if op == 'rparts': k = count + 1; return whole(outs, work + k * (16 + w), words + k * w)
+    spread = (0, 0)
+    if parts:
+        F = max(t for *_, t in parts); unit = F - 35
+        units = lambda m, e: 1 if e < unit - 200 else -(-(m << 200 + e - unit) >> 200)
+        spread = size(sum(units(u[0] * v[0], u[1] + v[1]) for u, v, _ in parts), unit)[0]
+    return whole([shown(around(S, low, total(spread, size(cut, low)[0]), p))], work, words)
+def logarithm(op, a):
+    """blow, bhigh: bounds of log2 of a ball's smallest and largest size, by repeated squaring."""
+    q, (x, r) = int(a[0]), ball(a[1]); side = 1 if op == 'bhigh' else -1
+    if not 1 <= q <= 1024: return RANGE
+    n = span(x, short(*r), q + 6)
+    if n is None: return RANGE
+    s, w, v = W(n), W(q + 6), W(q + 65); cost = 32 + 3 * s + (q + 1) * (16 + P(w, w) + 3 * w + v), 3 * s + (q + 1) * (4 * w + 2 * v)
+    if not (x[0] or r[0]) if side > 0 else not beyond(x, r): return 'none', *cost
+    way = UP if side > 0 else DOWN; z = rnd(*plus((abs(x[0]), x[1]), (side * r[0], r[1])), q + 6, way)[0]
+    t = z[1] + bits(z[0]) - 1; z = z[0], z[1] - t; out = t
+    for _ in range(q + 1):
+        z = rnd(z[0] * z[0], 2 * z[1], q + 6, way)[0]; high = z[1] + bits(z[0]) >= 2
+        out = 2 * out + high; z = z[0], z[1] - high
+    return show(short(out + (side > 0), -(q + 1))), *cost
+def answer2(op, a):
+    """The operations of n2-spec.md: b for balls, r for rounded numbers. A ball costs 16 more than the same rounded operation."""
+    kind, op = op[0], op[1:]; read = ball if kind == 'b' else lambda t: (number(t), (0, 0)); extra = 16 if kind == 'b' else 0
+    if op in ('add', 'sub', 'mul', 'div', 'new', 'ratio', 'ends'):
+        p = int(a[0])
+        if not good(p): return RANGE
+    if op in ('add', 'sub'):
+        (x, r), (y, s) = read(a[1]), read(a[2]); y = (-y[0], y[1]) if op == 'sub' else y; n = span(x, y, p)
+        if n is None or any(k and not inside(f) for k, f in (r, s)): return RANGE
+        w, v = sum_price(n); return shown(around(*plus(x, y), total(r, s), p)), w + extra, v
+    if op == 'mul':
+        (x, r), (y, s) = read(a[1]), read(a[2]); m, n = bits(x[0]), bits(y[0])
+        if m and n and m + n > MAX or any(u[0] and v[0] and not inside(u[1] + v[1]) for u, v in ((x, y), (x, s), (y, r), (r, s))): return RANGE
+        rad = total(times(size(*x)[0], s), times(total(size(*y)[0], s), r)); w = W(m + n)
+        return shown(around(x[0] * y[0], x[1] + y[1], rad, p)), 16 + P(W(m), W(n)) + w + extra, W(m) + W(n) + w
+    if op == 'div':
+        (x, r), (y, s) = read(a[1]), read(a[2]); m, n = bits(x[0]), bits(y[0])
+        if not beyond(y, s): return 'zero divisor', 0, 0
+        least, most = min(y[1], s[1]) if s[0] else y[1], y[1] + n + 1; q = x[1] - y[1]
+        if kind == 'b' and (not inside(least) or not inside(most) or r[0] and not (inside(r[1] - least) and inside(r[1] - most))): return RANGE
+        if m and s[0] and not (inside(q) and inside(q + s[1]) and inside(q + s[1] - least) and inside(q + s[1] - most)): return RANGE
+        if m and (max(m, n + p + 2) > MAX or not inside(q)): return RANGE
+        rad = (0, 0)
+        if r[0] or s[0]:
+            spread = total(r, times(over(size(*x)[0], size(*y, DOWN)[0]), s) if m else (0, 0)); rad = over(spread, size(*plus((abs(y[0]), y[1]), (-s[0], s[1])), DOWN)[0]) if spread[0] else (0, 0)
+        w, v = quotient_price(m, n, p); return shown(around(*(quotient(x, y, p) if m else (0, 0)), rad, p)), w + extra, v
+    if op == 'new':
+        x, r = read(a[1])
+        if x[0] and not inside(x[1] + bits(x[0])) or r[0] and not inside(r[1]): return RANGE
+        w = W(bits(x[0])); return shown(around(*x, r, p)), 16 + w + extra, w
+    if op == 'ratio':
+        n, d = integer(a[1]), integer(a[2])
+        if bits(n) > MAX or bits(d) > MAX: return RANGE
+        if d == 0: return 'zero divisor', 0, 0
+        if max(bits(n), bits(d) + p + 2) > MAX: return RANGE
+        w, v = quotient_price(bits(n), bits(d), p); return shown(around(*(quotient((n, 0), (d, 0), p) if n else (0, 0)), (0, 0), p)), w + extra, v
+    if op == 'ends':
+        lo, hi = number(a[1]), number(a[2]); n, k = span(lo, hi, p), span(lo, hi, 30)
+        if n is None or k is None: return RANGE
+        (w, v), (w2, v2) = sum_price(n), sum_price(k); cost = w + w2 + 16, v + v2; d, e = plus(hi, (-lo[0], lo[1]))
+        if d < 0: return 'none', *cost
+        m, f = plus(lo, hi); return shown(around(m, f - 1, size(d, e - 1)[0], p)), *cost
+    if op == 'neg': (m, e), r = read(a[0]); return shown(((-m, e), r)), 16 + W(bits(m)), W(bits(m))
+    if op == 'mul2':
+        ((m, e), r), k = read(a[0]), int(a[1])
+        if m and abs(e + k) >= LIMIT or r[0] and not -LIMIT < r[1] + k < LIMIT - 30: return RANGE   # its exponent and its top
+        return shown(((m, e + k) if m else (0, 0), (r[0], r[1] + k) if r[0] else (0, 0))), 16 + W(bits(m)), W(bits(m))
+    if op == 'sign': x, r = read(a[0]); return ('1' if x[0] > 0 else '-1') if beyond(x, r) else 'unknown' if r[0] else '0', 0, 0
+    if op == 'in':
+        x, r = read(a[0]); y = number(a[1]); n = span(x, y, 30)
+        if n is None: return RANGE
+        return 'no' if beyond(plus(y, (-x[0], x[1])), r) else 'yes', *sum_price(n)
+    if op == 'cmp' and kind == 'b':
+        (x, r), (y, s) = read(a[0]), read(a[1]); n = span(x, y, 30)
+        if n is None or any(k and not inside(f) for k, f in (r, s)): return RANGE
+        d, t = plus(x, (-y[0], y[1])), total(r, s)
+        return ('greater' if d[0] > 0 else 'less') if beyond(d, t) else 'unknown' if t[0] else 'equal', *sum_price(n)
+    if op == 'cmp': return answer(f'cmp {a[0]} {a[1]}')
+    if op in ('below', 'above'):
+        x, r = read(a[0]); n = span(x, short(*r), 30)
+        if n is None: return RANGE
+        k, f = size(*plus((abs(x[0]), x[1]), r))[0] if op == 'above' else size(*plus((abs(x[0]), x[1]), (-r[0], r[1])), DOWN)[0] if beyond(x, r) else (0, 0)
+        return f'{k}@{f}', *sum_price(n)
+    if op == 'int':
+        m, e = number(a[0]); n = bits(m) + max(e, 0)
+        if n > MAX: return RANGE
+        k = m << e if e >= 0 else 0 if e + bits(m) < 0 else ((m >> -e) + ((m & (1 << -e) - 1) * 2 + ((m >> -e) & 1) > 1 << -e))
+        return written(k), 16 + 2 * W(n), 2 * W(n)
+    raise ValueError(op)
+
+def answer(line):
+    op, *a = line.split(' ')
+    if op in ('rsum', 'bsum', 'rparts'): return long_sum(op, a)
+    if op in ('blow', 'bhigh'): return logarithm(op, a)
+    if op in OPS2:
+        out, *cost = answer2(op, a); return (out if op[0] == 'b' else out.split('+')[0]), *cost   # a rounded number has no radius
+    if op == 'new':
+        m, e = integer(a[0]), int(a[1]); b = bits(m)
+        if m and (b > MAX or e <= -LIMIT or (e >= LIMIT if m & 1 else e + b - 1 >= LIMIT)): return RANGE
+        return show(short(m, e)), 16 + W(b), W(b)
+    if op in ('add', 'sub'):
+        (m, e), (n, f) = number(a[0]), number(a[1])
+        if op == 'sub': n = -n
+        if not m or not n:
+            w = W(bits(m) + bits(n)); return show((m, e) if m else (n, f) if n else (0, 0)), 16 + w, w
+        if e == f:
+            span = max(bits(m), bits(n)) + 1
+            if e + span - 1 >= LIMIT: return RANGE
+        else:
+            low = min(e, f); span = max(e + bits(m), f + bits(n)) - low + 1
+            if span > MAX: return RANGE
+        low, w = min(e, f), W(span)
+        return show(short((m << (e - low)) + (n << (f - low)), low)), 16 + 2 * w, 2 * w
+    if op == 'mid':
+        if 1 - LIMIT in (number(a[0])[1], number(a[1])[1]): return RANGE
+        total, *cost = answer(f'add {a[0]} {a[1]}')
+        if total == 'range': return RANGE
+        (m, e), (n, f) = number(a[0]), number(a[1]); low = min(e, f) if m and n else e if m else f
+        x = (m << (e - low) if m else 0) + (n << (f - low) if n else 0)
+        return show(short(x, low - 1)), *cost
+    if op == 'price':  # the figures for plain integers, for every size a u64 holds
+        w = [W(int(b)) for b in a[1:]]; top = (1 << 64) - 1
+        if a[0] == 'pass': return f'{16 + w[0]}:{w[0]}', 0, 0
+        if a[0] == 'sum': return f'{16 + 2 * w[0]}:{2 * w[0]}', 0, 0
+        far = max(w) > 1 << 22; p = 0 if far else P(*w)
+        if a[0] == 'product': return f'{top if far else 16 + p}:{sum(w)}', 0, 0
+        return f'{top if far else 16 + sum(w) + 2 * p}:{2 * sum(w)}', 0, 0
+    if op == 'mul':
+        (m, e), (n, f) = number(a[0]), number(a[1])
+        if m and n and (bits(m) + bits(n) > MAX or abs(e + f) >= LIMIT): return RANGE
+        return show(short(m * n, e + f)), 16 + P(W(bits(m)), W(bits(n))), W(bits(m)) + W(bits(n))
+    if op == 'muli':
+        (m, e), k = number(a[0]), int(a[1])
+        if m and k and (bits(m) + 64 > MAX or e + 63 >= LIMIT): return RANGE
+        return show(short(m * k, e)), 16 + W(bits(m)), W(bits(m)) + 1
+    if op == 'mul2':
+        (m, e), k = number(a[0]), int(a[1])
+        if m and abs(e + k) >= LIMIT: return RANGE
+        return show((m, e + k) if m else (0, 0)), 16 + W(bits(m)), W(bits(m))
+    if op in ('cmp', 'eq'):
+        (m, e), (n, f) = x, y = number(a[0]), number(a[1])
+        if op == 'eq': return 'yes' if x == y else 'no', 0, 0
+        sm, sn = (m > 0) - (m < 0), (n > 0) - (n < 0); cost = (16, 0)
+        if sm != sn: c = sm - sn
+        elif sm == 0: c = 0
+        elif e + bits(m) != f + bits(n): c = sm * (e + bits(m) - f - bits(n))
+        else:
+            low = min(e, f); c = (m << (e - low)) - (n << (f - low)); w = W(max(bits(m), bits(n)))
+            cost = (16 + w, 0) if e == f else (16 + 2 * w, w)
+        return ('less' if c < 0 else 'greater' if c > 0 else 'equal'), *cost
+    if op == 'ratio':
+        n, d = integer(a[0]), integer(a[1]); wn, wd = W(bits(n)), W(bits(d)); cost = (16 + wn + wd + 2 * P(wn, wd), 2 * (wn + wd))
+        if bits(n) > MAX or bits(d) > MAX: return RANGE
+        if d == 0: return 'none', *cost
+        if n == 0: return '0@0', *cost
+        (u, s), (v, t) = short(n, 0), short(d, 0)
+        return (show((u // v, s - t)) if u % v == 0 else 'none'), *cost
+    if op == 'frac':
+        m, e = number(a[0])
+        if (bits(m) + e if e >= 0 else 1 - e) > MAX: return RANGE
+        n, d = m << max(e, 0), 1 << max(-e, 0); w = W(bits(n)) + W(bits(d))
+        return f'{written(n)}/{written(d)}', 16 + w, w
+    if op == 'log':
+        m, e = number(a[0]); return (str(e + bits(m) - 1) if m else 'none'), 0, 0
+    if op == 'facts':  # A1 to A6 of proofs/numerics/ASSUMPTIONS.md, all from the two numbers and the shift
+        x, y, k = integer(a[0]), integer(a[1]), int(a[2])
+        q, r = divmod(abs(x), abs(y)) if y else (0, 0)
+        q, r = (q if (x < 0) == (y < 0) else -q), (-r if x < 0 else r)
+        yes = lambda c: 'yes' if c else 'no'
+        parts = [yes(x == 0), yes(x & 1), (x > 0) - (x < 0), bits(x), zeros(x) if x else 'none', yes(x == y), 'less' if x < y else 'equal' if x == y else 'greater',
+                 *map(written, (x, k, x << k, x >> k, -x, x + y, x - y, x * y)), *(map(written, (q, r)) if y else ('none',))]
+        return ' '.join(map(str, parts)), 0, 0
+    raise ValueError(line)
+
+cases = []
+sign = lambda: random.choice(('', '-')); seed = lambda: random.randrange(1 << 30)
+mant = lambda b: f'{sign()}~{b}:{seed()}'
+SIZES = [1, 2, 31, 32, 33, 63, 64, 65, 95, 96, 97, 127, 128, 129, 255, 256, 257, 511, 512, 960, 991, 992, 993, 1024, 1983, 1984, 1985, 3584, 3585, 4096]
+LARGE = [12160, 12161, 24320, 40000, 61505, 66000, 120000]
+for b in SIZES + LARGE:
+    a, c = f'{mant(b)}@{random.randrange(-200, 200)}', f'{mant(max(1, b - random.randrange(0, 40)))}@{random.randrange(-200, 200)}'
+    same = a.split('@')[1]
+    cases += [f'{op} {a} {c}' for op in ('add', 'sub', 'mul', 'mid')] + [f'cmp {a} {c}', f'add {a} {mant(b)}@{same}', f'sub {a} {mant(b)}@{same}', f'sub {a} {a}', f'cmp {a} {a}', f'eq {a} {a}',
+              f'muli {a} {random.randrange(-1 << 63, 1 << 63)}', f'mul2 {a} {random.randrange(-1000, 1000)}', f'log {a}', f'frac {a}']
+    if b <= 4096: cases += [f'mul {a} {mant(4097 - b)}@7', f'add {a} {mant(7)}@{random.randrange(-3000, 3000)}']
+# Full or nearly full cancellation, and carries through every digit: neighbours of powers of two.
+for k in (31, 32, 63, 64, 95, 96, 128, 192, 256, 1024):
+    p = 1 << k
+    cases += [f'add {p-1}@0 1@0', f'sub {p+1}@0 1@0', f'sub {p-1}@0 {p+1}@0', f'add {p-1}@3 {p+1}@3', f'add {p+1}@-{k} -1@-{k}', f'sub 1@{k} 1@0', f'cmp {p-1}@1 {2*p-1}@0', f'cmp {-(p-1)}@1 {-(2*p-1)}@0',
+              f'new {p} -7', f'new {-3*p} {k}', f'ratio {5*p} {p}', f'ratio {3*p*(p+1)} {-(p+1)}', f'ratio {p+1} {3*p}', f'frac 1@{k}', f'frac -3@-{k}']
+# Fractions: exact, not exact, and with the odd parts hidden behind powers of two.
+for b in (20, 64, 65, 130, 1000, 2000, 6100):
+    u, v = made(b, 5), made(b // 2 + 1, 6)
+    cases += [f'ratio {written(u*v*8) if b <= 65 else mant(b)} {v if b <= 65 else mant(b//2+1)}', f'ratio {mant(b)} {1 << b//3}', f'ratio {mant(b)} {mant(b)}']
+cases += ['ratio 0 7', 'ratio 7 0', 'ratio 0 0', 'ratio -6 -3', 'ratio 6 -3', 'ratio 15 12', 'ratio 1 -1']
+# Zero in every place.
+Z, B = '0@0', f'1@{LIMIT-1}'
+for x in (Z, '5@-3', B, f'-7@{1-LIMIT}'):
+    for op in ('add', 'sub', 'mul', 'cmp', 'eq', 'mid'): cases += [f'{op} {Z} {x}', f'{op} {x} {Z}']
+    cases += [f'muli {x} 0', f'mul2 {x} 0', f'log {x}']
+cases += [f'new 0 {e}' for e in (0, (1 << 63) - 1, -(1 << 63), LIMIT)]
+# Every limit of the range, from both sides.
+T = LIMIT - 1
+cases += [f'new {m} {e}' for m in (1, -3, 2, -6, 1 << 40) for e in (T, T - 1, T - 2, T - 39, T - 40, T - 41, LIMIT, -T, -LIMIT, (1 << 63) - 1, -(1 << 63))]
+for m, e, n, f in [(1, T, 1, T), (1, T-1, 1, T-1), (3, T-2, 1, T-2), (3, T-1, 1, T-1), (1, T, 1, -T), (1, MAX-2, 1, 0), (1, MAX-1, 1, 0), (1, MAX, 1, 0), (1, MAX+1, 1, 0), (1, 0, -1, MAX-1), (-1, -T, 1, MAX-2-T), (7, 1 << 40, 7, 0)]:
+    cases += [f'{op} {m}@{e} {n}@{f}' for op in ('add', 'sub', 'cmp', 'mid')] if max(e, f) - min(e, f) != MAX - 2 else [f'cmp {m}@{e} {n}@{f}']
+for e, f in [(T, 0), (T, 1), (T-1, 1), (-T, 0), (-T, -1), (T, -T), (-T, -T), (T, T)]: cases += [f'mul 3@{e} -5@{f}', f'mul2 3@{e} {f}']
+cases += [f'muli 3@{T-d} {k}' for d in (62, 63, 64) for k in (1, -2, -(1 << 63), (1 << 63) - 1)]
+cases += [f'mul2 {m}@{e} {k}' for m, e in ((3, 5), (-3, -5), (1, T), (1, -T)) for k in ((1 << 63) - 1, -(1 << 63), 1, -1)]
+cases += [f'frac 1@{e}' for e in (MAX, MAX + 1, -MAX, T, -T)]
+# What the proofs assume about bigint: sizes around the digits and around each method for products, and special forms.
+def fact(x, y, k): cases.append(f'facts {x} {y} {k}')
+for b in SIZES + LARGE:
+    fact(mant(b), mant(b), random.randrange(0, 200)); fact(mant(b), mant(max(1, b // 2)), 64); fact(mant(max(1, b // 3)), mant(b), 32); fact(f'~{b}:9', f'~{b}:9', b)
+for k in (0, 1, 31, 32, 33, 63, 64, 65, 96, 128, 192, 1000):
+    p = 1 << k
+    for x, y in ((p, p - 1), (p - 1, -p), (-p, p + 1), (-p - 1, -p), (p, -1), (1 - p, 1)): fact(x, y, k)
+for x, y in ((0, 0), (0, 5), (-5, 0), (1, 1), (-7, 2), (7, -2), (-7, -2), (-(1 << 63), -1)): fact(x, y, 3)
+# Midpoints: of neighbours, of a number and its negative, and at the lowest exponent, which cannot be halved.
+for x, y in (('3@0', '4@0'), ('3@0', '3@0'), ('-7@2', '7@2'), ('1@40', '1@-40'), (f'1@{1-LIMIT}', '0@0'), (f'1@{2-LIMIT}', '0@0'), (f'3@{2-LIMIT}', f'1@{2-LIMIT}'), (f'3@{2-LIMIT}', f'1@{1-LIMIT}')): cases += [f'mid {x} {y}', f'mid {y} {x}']
+# The figures for plain integers: around each switch, at X2's largest products, at this crate's limit and far above it.
+EDGES = [0, 1, 64, 65, 3584, 3585, 120000, 1 << 26, 64129152, (1 << 28) - 1, 1 << 28, (1 << 28) + 1, 1 << 40, (1 << 64) - 1]
+cases += [f'price {k} {b}' for k in ('pass', 'sum') for b in EDGES] + [f'price {k} {b} {c}' for k in ('product', 'division') for b in EDGES for c in (1, 3585, 44877888, 1 << 28, (1 << 28) + 1)]
+# Gate N2: balls and rounded numbers.
+def rad(e, b): return random.choice(('', f'+{random.randrange(1 << 29, 1 << 30)}@{e - 30 - random.randrange(0, 8)}', f'+{random.randrange(1 << 29, 1 << 30)}@{e + b - 34 - random.randrange(0, 40)}', f'+1@{e + b - random.randrange(0, 5)}'))
+def one_ball(b, spread=200): e = random.randrange(-spread, spread); return f'{mant(b)}@{e}{rad(e, b)}'
+no_radius = lambda t: t.split('+')[0]
+PS = [2, 3, 24, 53, 64, 100, 128, 256, 1000]
+for b in SIZES + [12160, 24320, 66000]:
+    for p in random.sample(PS, 4) + [b, b + 1, max(2, b - 1)]:
+        if p < 2: continue
+        x, y = one_ball(b), one_ball(max(1, b - random.randrange(0, 40)))
+        cases += [f'b{op} {p} {x} {y}' for op in ('add', 'sub', 'mul', 'div')] + [f'r{op} {p} {no_radius(x)} {no_radius(y)}' for op in ('add', 'sub', 'mul', 'div')]
+        cases += [f'bnew {p} {x}', f'rnew {p} {no_radius(x)}', f'bends {p} {no_radius(x)} {no_radius(y)}', f'bratio {p} {mant(b)} {mant(b // 2 + 1)}', f'rratio {p} {mant(b // 2 + 1)} {mant(b)}']
+    x, y = one_ball(b), one_ball(b)
+    cases += [f'bneg {x}', f'bmul2 {x} {random.randrange(-1000, 1000)}', f'rmul2 {no_radius(x)} 5', f'bsign {x}', f'bcmp {x} {y}', f'rcmp {no_radius(x)} {no_radius(y)}', f'bin {x} {no_radius(y)}', f'bin {x} {no_radius(x)}', f'bbelow {x}', f'babove {x}', f'rint {mant(b)}@{-random.randrange(0, b + 3)}', f'rint {mant(b)}@{random.randrange(0, 99)}']
+# Ties, neighbours of powers of two, and full cancellation.
+for p in (2, 3, 30, 64):
+    for k in ((1 << p) - 1, 1 << p, (1 << p) + 1, (1 << p) + 3, (2 << p) - 1, (2 << p) + 1, (4 << p) - 1, (4 << p) + 1, (4 << p) + 2, (4 << p) + 6):
+        cases += [f'rnew {p} {k}@0', f'rnew {p} -{k}@7', f'bnew {p} {k}@0+1@-3', f'badd {p} {k}@0 1@0', f'bsub {p} {k}@0 {k}@0+1@2', f'bsub {p} {k}@5 1@0']
+cases += [f'rint {s}{m}@{e}' for s in ('', '-') for m, e in ((1, -1), (3, -1), (5, -1), (7, -1), (3, -2), (5, -2), (1, -2), (1, -90), (0, 0), (9, -4), (7, -4), (1, 200))] + [f'rint 1@{MAX}', f'rint 1@{1 << 40}']
+# Numbers far apart, around the edge where the lower one stops counting, on both sides and with both signs.
+for p in (2, 24, 64, 300):
+    for x in ('1@0', '3@0', '-1@0', f'{(1 << 70) + 1}@0', f'{(1 << 70) - 1}@-9'):
+        m, e = number(x); edge = min(e, e + bits(m) - p - 2)
+        for d in (-2, -1, 0, 1, 2, 3): cases += [f'{o} {p} {x} {s}1@{edge - d}' for o in ('radd', 'bsub') for s in ('', '-')] + [f'radd {p} {s}5@{edge - 3 - d} {x}' for s in ('', '-')]
+        cases += [f'badd {p} {x} {mant(200)}@-{10 ** 12}', f'bsub {p} {mant(90)}@-{10 ** 12} {x}+1@-99', f'bends {p} {x} {mant(5)}@{10 ** 12}', f'bcmp {x} {x}+1@-{10 ** 12}']
+# Balls around 0, on the edge of deciding, and radii far larger or smaller than the middle.
+H = 1 << 29
+for x in (f'{H}@0+{H}@0', f'{H + 1}@0+{H}@0', f'{H - 1}@0+{H}@0', f'-{H}@0+{H}@0', f'{(H << 40) + 1}@-40+{H}@0', f'{(H << 40) - 1}@-40+{H}@0', '0@0+1@0', '0@0', f'1@0+1@{10 ** 9}', f'1@0+1@-{10 ** 9}', f'-7@{10 ** 12}+3@0'):
+    cases += [f'bsign {x}', f'bbelow {x}', f'babove {x}', f'bneg {x}', f'bcmp {x} 0@0', f'bcmp 0@0 {x}', f'bcmp {x} {x}', f'bin {x} 0@0', f'bin {x} {2 * H}@0', f'bin {x} {2 * H + 1}@0'] + [f'bdiv {p} {y} {x}' for p in (2, 53) for y in ('1@0', '0@0', '5@3+1@0', '0@0+1@9')] + [f'{o} 53 {x} {y}' for o in ('badd', 'bmul') for y in ('0@0', '3@1', '1@0+1@-2', x)]
+for x, y in ((f'{1 << 40}@0', f'{(1 << 40) + 1}@0'), (f'{H}@0+{H}@0', f'{3 * H}@0+{H}@0'), (f'{H}@0+{H}@0', f'{3 * H + 1}@0+{H}@0'), ('1@0+1@-9', '1@0+1@-9')): cases += [f'bcmp {x} {y}', f'bcmp {y} {x}', f'bends 53 {no_radius(x)} {no_radius(y)}', f'bends 2 {no_radius(y)} {no_radius(x)}']
+# A divisor whose size is rounded the wrong way is hidden in almost every division; these show it (trials.md).
+rng2 = random.Random(1); shown_wrong = 0
+while shown_wrong < 12:
+    b = rng2.getrandbits(34) | 1 << 33 | 1; a_ = b * rng2.randrange(1, 1 << 12, 2); s_ = size(b * rng2.randint(1, 1 << 20), -21)[0]
+    q = times(over(size(a_, 0)[0], size(b, 0, UP)[0]), s_); r_ = over(q, size(*plus((b, 0), (-s_[0], s_[1])), DOWN)[0])
+    if beyond(plus((a_, 0), (-(a_ // b) * b, 0)), (0, 0)): continue
+    d = plus((b, 0), (-s_[0], s_[1])); gap = a_ // b * s_[0], s_[1]   # a/(b - s) - a/b = (a/b) s / (b - s)
+    left, right = (gap[0] << 200, gap[1] - 200), (r_[0] * d[0], r_[1] + d[1])
+    if plus(left, (-right[0] << 200, right[1] - 200))[0] > 0: cases.append(f'bdiv 64 {a_}@0 {b}@0+{s_[0]}@{s_[1]}'); shown_wrong += 1
+# Zero divisors, the precision's limits and the range, from both sides.
+cases += [f'{o} 53 5@0 0@0' for o in ('bdiv', 'rdiv')] + ['bratio 53 5 0', 'rratio 53 0 0', 'rratio 53 0 7', 'bratio 2 -1 3', 'bdiv 53 0@0 3@0+1@-9'] + [f'{o} {p} 5@0 3@0' for o in ('badd', 'rmul', 'bdiv', 'rsub') for p in (0, 1, 2, 4000, MAX // 2 + 1, (1 << 64) - 1)]
+E_ = LIMIT - (1 << 30)
+for e in (E_ - 3, E_ - 2, E_ - 1, E_, LIMIT - 1): cases += [f'{o} 53 {s}3@{d}{e} {y}' for o in ('badd', 'bmul', 'bdiv', 'rsub') for s in ('', '-') for d in ('', '-') for y in ('1@0', '7@-3', '1@1')] + [f'rnew 2 5@{e}', f'bnew 53 1@0+3@{min(e, E_ - 3)}', f'bmul 53 3@{e} 1@0+1@5', f'bmul2 5@{e}+1@3 {(1 << 30) - 1}', f'bcmp 1@{e} 0@0', f'bdiv 53 3@-{e} 1@{e}', f'bmul 24 1@{e} 1@-{e}+1@-{E_ - 99}']
+# A radius as an exact number drops its zeros, so its top counts too.
+cases += [f'bmul2 {m}@-99+{r}@0 {k}' for m in (0, 1) for r in (1, 3, (1 << 30) - 1) for k in [s_ * LIMIT + d for s_, l_, h_ in ((1, -31, 2), (-1, -1, 31)) for d in range(l_, h_)]]
+# Long sums. The lists are read in place: an array, a start index and a step.
+rng3 = random.Random(3)
+def items(n, b, spread, radii): return [(lambda e, k: f'{rng3.choice(("", "-"))}~{k}:{rng3.randrange(1 << 30)}@{e}' + (rng3.choice(('', f'+{rng3.randrange(1 << 29, 1 << 30)}@{e + k - 34 - rng3.randrange(0, 40)}', f'+1@{e + k - rng3.randrange(1, 60)}')) if radii else ''))(rng3.randrange(-spread, spread + 1), max(1, b - rng3.choice((0, 0, 0, 1, 7)))) for _ in range(n)]
+LONG = [2, 24, 53, 64, 65, 100, 128, 200, 256, 500, 512, 513, 1000]
+for p in LONG:
+    for n in (1, 2, 3, 7, 8, 30):
+        for spread in rng3.sample((0, 3, 60, 200, 3000, 10 ** 12), 2):
+            b = rng3.choice((p, p, 1, min(2 * p, 1500), 512, 40)); radii = rng3.random() < .7
+            xs, ys = items(n, b, spread, radii), items(n, p, spread, radii); start = rng3.choice(('0@0', items(1, p, spread, radii)[0]))
+            if n > 2 and rng3.random() < .4: xs[1], ys[1] = (xs[0][1:] if xs[0][0] == '-' else '-' + xs[0]), ys[0]   # full cancellation
+            if n > 2 and rng3.random() < .3: xs[2] = rng3.choice(('0@0', '0@0+3@5'))
+            line = f'{p} {start} {n} 0 1 {",".join(xs)} 0 1 {",".join(ys)}'
+            cases += [f'bsum {line}'] + [f'{o} ' + ' '.join(','.join(no_radius(t) for t in part.split(',')) for part in line.split(' ')) for o in ('rsum', 'rparts')]
+# Starts and steps: backwards, one array for both, a repeated element, and every index just outside.
+L = '3@0,5@-2,-7@1,1@4+1@-9,9@0,-11@-3'; L_ = L.replace('+1@-9', '')
+for lists in (f'0 1 {L} 5 -1 =', f'0 2 {L} 1 2 =', f'5 -2 {L} 4 -2 =', f'3 0 {L} 0 1 =', f'2 1 {L} 0 0 =', f'0 1 {L} 0 1 {L}'):
+    for n in (0, 1, 2, 3, 4, 5, 6, 7):
+        for start in ('0@0', '1@-1'): cases += [f'bsum 53 {start} {n} {lists}', f'rsum 8 {start} {n} {lists}'.replace(L, L_), f'rparts 8 {start} {n} {lists}'.replace(L, L_)]
+cases += [f'{o} 53 {s_} {n} {l}' for o in ('bsum', 'rsum', 'rparts') for s_ in ('0@0', '-5@3') for n, l in ((0, '0 1 - 0 1 -'), (0, '9 9 - 9 -9 -'), (1, '0 1 - 0 1 3@0'), (1, '1 0 3@0 0 1 3@0'), (1, '0 5 3@0 0 -5 3@0'), (2, f'0 {LIMIT} {L_} 0 1 ='), (2, f'5 {-2 * LIMIT} {L_} 0 1 ='), (6, f'1 1 {L_} 0 1 ='), (6, f'4 -1 {L_} 0 1 ='))]
+cases += [f'{o} {p} 1@0 {n} 0 0 3@0 0 0 5@0' for o in ('bsum', 'rsum') for p, n in ((53, 1000), (0, 3), (1, 3), (MAX // 2 + 1, 3), (53, 1 << 26), (53, (1 << 26) + 1), (53, (1 << 32) - 1))]
+# The window's end: products whose top or last bit lies on it, or one place beside it, and ties of the final rounding.
+for p in (2, 53, 64):
+    for d in range(-3, 4):
+        low = 2 - p - 2 - 2   # two products, the larger one 1 * 1 with top 2
+        cases += [f'{o} {p} 0@0 2 0 1 1@0,{s_}{m}@{low + d - k} 0 1 1@0,1@0' for o in ('bsum', 'rparts') for s_ in ('', '-') for m, k in ((1, 0), (1, 2), (3, 2), (7, 5))]
+        cases += [f'rsum {p} {s_}1@{-p + d} 3 0 1 1@0,1@{-p - 1},1@-900 0 1 1@0,1@0,1@0' for s_ in ('', '-')]
+# The unit of the radii, and radii far below the largest one.
+for r in ('1@0', f'{(1 << 30) - 1}@-30', f'{(1 << 29) + 1}@-29'):
+    cases += [f'bsum 64 0@0 {n} 0 1 {",".join(["5@0+" + r] + ["3@-1+" + r2] * (n - 1))} 0 1 {",".join(["7@0"] * n)}' for n in (2, 3, 9) for r2 in ('1@-34', '1@-35', '1@-36', f'1@-{10 ** 12}', '3@-37')]
+# The range: only the largest product and the largest radius count.
+for e in (E_ - 3, E_ - 2, E_ - 1, E_):
+    for d in ('', '-'): cases += [f'{o} 53 0@0 2 0 1 1@{d}{e},{y} 0 1 1@0,1@0' for o in ('bsum', 'rsum') for y in ('1@0', f'1@-{E_ - 9}', '0@0')] + (e < E_ - 1 or d == '-') * [f'bsum 53 0@0 2 0 1 1@0+1@{d}{e},1@0 0 1 1@0,1@0', f'bsum 53 1@0 1 0 1 0@0+1@{d}{e} 0 1 0@0+1@0']
+# Two factors at the limit: the top of their product does not fit in 64 bits (2 * 2^62), or only just.
+ENDS = [f'{m}@{d}{T - k}' for m in (1, -3, (1 << 99) + 1) for d in ('', '-') for k in (0, 1, 2, 99)]
+for x in ENDS:
+    for y in (x, ENDS[0], ENDS[3], ENDS[4]): cases += [f'{o} 53 0@0 2 0 1 {l} 0 1 {k}' for o in ('bsum', 'rsum', 'rparts') for l, k in ((f'{x},1@0', f'{y},1@0'), (f'1@0,{x}', f'1@0,{y}'), (f'{x},{x}', f'{y},{y}'))]
+    for r in (f'1@{LIMIT - 3}', f'5@{LIMIT - 40}', f'1@-{T - 40}'):
+        cases += [f'bsum 53 0@0 2 0 1 {x},1@0 0 1 1@0+{r},1@0', f'bsum 53 0@0 2 0 1 1@0+{r},1@0 0 1 {x},1@0', f'bsum 53 0@0 2 0 1 0@0+{r},1@0 0 1 0@0+{r},1@0', f'bsum 53 1@0+{r} 1 0 1 {x} 0 1 0@0+{r}']
+# The same at the lower end, beside a product of ordinary size: then the sum is in range, and the tiny product must not count for more than 1 unit.
+for x in (f'1@-{T}', f'-3@-{T}', f'1@-{T - 5}', f'{(1 << 99) + 1}@-{T}'):
+    for r in (f'1@-{T - 30}', f'1@-{T - 40}', f'5@-{T - 90}', f'{(1 << 30) - 1}@-{T}'):
+        cases += [f'bsum 53 0@0 2 0 1 {l} 0 1 {k}' for l, k in ((f'{x},1@0', f'1@0+{r},1@0+1@5'), (f'1@0+{r},1@0', f'{x},1@0+1@5'), (f'{x}+{r},1@0', f'{x}+{r},1@0+1@-9'), (f'0@0+{r},1@0', f'0@0+{r},1@0+1@-9'), (f'1@0+{r},{x}', f'{x}+{r},7@0'))]
+# A start of 0 with a radius counts, alone and with products; a start alone is rounded once; many cuts; a precision above the factors' bits.
+for l in ('0 0 1 - 0 1 -', '1 0 1 3@0 0 1 5@-2', '2 0 1 3@0,1@-90 0 1 5@-2,7@0+1@-40'): cases += [f'bsum {p} 0@0+{r} {l}' for p in (2, 53, 300) for r in ('1@3', '5@-60', f'{(1 << 30) - 1}@0')]
+for p in (2, 3, 5, 9, 63): cases += [f'{o} {p} {s_} 0 0 1 - 0 1 -' for o in ('bsum', 'rsum', 'rparts') for s_ in ('5@0', '-11@7', f'{(1 << 64) - 1}@-9', f'-{(1 << 63) + 1}@0')] + [f'bsum {p} 11@0+3@-2 0 0 1 - 0 1 -']
+cases += [f'{o} 53 1@0 {n} 0 0 1@{e} 0 0 {m}@0' for o in ('bsum', 'rsum') for n in (999, 1000, 1001, 2000, 5000) for e, m in ((-90, 1), (-70, (1 << 40) + 1), (-70, -(1 << 40) - 1))]
+cases += [f'{o} {p} 0@0 2 0 1 1@0,{m}@{-d} 0 1 1@0,1@0' for o in ('bsum', 'rsum') for p in (100, 180, 190, 200, 300, 500, 600, 1100) for d in (60, p - 9) for m in (1, -7)]
+# log2 of a ball's smallest and largest size.
+for q in (1, 2, 3, 8, 30, 57, 58, 59, 71, 128, 200, 1024):
+    for x in ('1@0', '-1@5', '3@0', '1@-1000000', f'{(1 << 60) - 1}@-60', f'{(1 << 60) + 1}@-60', '0@0', '0@0+3@7', '5@0+1@0', '5@0+5@0', f'5@0+{(1 << 30) - 1}@-28', mant(100) + '@-50', mant(700) + '@9+1@600', f'3@{10 ** 12}+1@0', f'1@0+1@-{10 ** 12}', mant(64) + '@0+1@30'): cases += [f'blow {q} {x}', f'bhigh {q} {x}']
+cases += [f'{o} {q} 3@0' for o in ('blow', 'bhigh') for q in (0, 1025, 1 << 40)] + [f'{o} 8 1@{d}{e}{r}' for o in ('blow', 'bhigh') for d in ('', '-') for e in (E_ - 2, E_ - 1, E_) for r in ('', f'+1@{d}{e - 5}')]
+OPS2 = [k + o for k, o in ((k, o) for k in 'br' for o in ('add', 'sub', 'mul', 'div', 'new', 'ratio', 'mul2', 'cmp'))] + ['bends', 'bneg', 'bsign', 'bin', 'bbelow', 'babove', 'rint', 'rsum', 'bsum', 'rparts', 'blow', 'bhigh']
+cases = list(dict.fromkeys(cases))
+folder = sys.argv[1]; OPS = ('new', 'add', 'sub', 'mul', 'muli', 'mul2', 'cmp', 'eq', 'ratio', 'frac', 'log', 'facts', 'mid', 'price', *OPS2)
+old_c, old_e = (open(f'{folder}/{f}.txt').read().splitlines() for f in ('cases', 'expected'))
+keep = [(c, e) for c, e in zip(old_c, old_e) if c.split(' ')[0] not in OPS]
+new = [(c, '\t'.join(map(str, answer(c)))) for c in cases]
+for f, i in (('cases', 0), ('expected', 1)): open(f'{folder}/{f}.txt', 'w').write(''.join(p[i] + '\n' for p in keep + new))
+print(len(keep), 'kept,', len(new), 'written;', sum(e.startswith('range') for _, e in new), 'refusals,', sum(e.startswith('none') for _, e in new), 'none,', sum(e.startswith('zero') for _, e in new), 'zero divisors,', sum(c.split(' ')[0] in OPS2 for c, _ in new), 'of gate N2')

@@ -1,0 +1,17 @@
+[package]
+name = "rezanova-numerics"
+version = "0.1.0"
+description = "Certified arbitrary-precision numerics shared by REZANOVA's workspaces: numbers with proved error bounds, with identical results on every platform."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[features]
+# Forces rezanova-bigint's 32-bit digits on a 64-bit host, so the WebAssembly digit size is tested natively.
+limb32 = ["rezanova-bigint/limb32"]
+
+[dependencies]
+rezanova-bigint = { path = "../rezanova-bigint" }

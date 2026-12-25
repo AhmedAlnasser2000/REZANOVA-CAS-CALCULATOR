@@ -32,7 +32,7 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
   await solve(page);
   await expect(answer(page)).toContainText('Answer');
   await workspace.getByText('Verified exactly').click();
-  await expect(workspace.getByText(/substituted back into the original rows exactly/)).toBeVisible();
+  await expect(workspace.getByText(/put back into the original rows exactly/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('quadratic.png'), fullPage: true });
   await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toBe('x = 2\nx = 3');
@@ -102,7 +102,7 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
   await expect(workspace.getByText(/proven to be the only one in its box/)).toBeVisible();
   await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText))
-    .toBe('(x, y) ≈ (0.935082, 0.998020)\n  the solution of y = cos(x - y), sin(y + x) = x with 5/6 ≤ x ≤ 1, 7/8 ≤ y ≤ 10/9');
+    .toBe('(x, y) ≈ (0.935082, 0.998020)\n  the solution of y = cos(x - y), sin(x + y) = x with 5/6 ≤ x ≤ 1, 7/8 ≤ y ≤ 10/9');
   await page.screenshot({ path: testInfo.outputPath('certified-system.png'), fullPage: true });
   await row(page, 2, '');
 

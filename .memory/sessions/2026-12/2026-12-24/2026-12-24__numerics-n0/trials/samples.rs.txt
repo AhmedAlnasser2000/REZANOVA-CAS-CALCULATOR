@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+//! Samples for gate N0's proof-tool study (docs/architecture/numerics/n0-spec.md §3). Written for the study only.
+//! Numbers are little-endian 64-bit words: val(w) = Σ w[i]·2^(64·i).
+
+/// S1. `out = round(val(m) / 2^k)`, to nearest, ties to even.
+///
+/// Requires `out.len() == m.len()`, `m.len() ≥ 1` and `k < 64·m.len()`.
+/// Ensures `|val(out)·2^k − val(m)| ≤ 2^k / 2`, a tie gives an even result, and `val(out)·2^k = val(m)` when 2^k
+/// divides `val(m)`.
+pub fn round_shr(out: &mut [u64], m: &[u64], k: usize) {
+    let n = m.len();
+    let words = k / 64;
+    let bits = (k % 64) as u32;
+    let mut i = 0;
+    while i < n {
+        let lo = word(m, i + words);
+        let hi = word(m, i + words + 1);
+        out[i] = if bits == 0 { lo } else { (lo >> bits) | (hi << (64 - bits)) };
+        i += 1;
+    }
+    if k > 0 {
+        let h = k - 1;
+        let half = (m[h / 64] >> (h % 64)) & 1;
+        let mut low = m[h / 64] & ((1u64 << (h % 64)) - 1);
+        let mut j = 0;
+        while j < h / 64 {
+            low |= m[j];
+            j += 1;
+        }
+        let up = half == 1 && (low != 0 || out[0] & 1 == 1);
+        let mut carry = if up { 1u64 } else { 0 };
+        let mut i = 0;
+        while i < n {
+            let (s, c) = out[i].overflowing_add(carry);
+            out[i] = s;
+            carry = if c { 1 } else { 0 };
+            i += 1;
+        }
+    }
+}
+
+/// `m[i]`, or 0 past the end.
+fn word(m: &[u64], i: usize) -> u64 {
+    if i < m.len() {
+        m[i]
+    } else {
+        0
+    }
+}
+
+/// S2. The product of two radius mantissas, rounded up to 30 bits: `(r, e)` stands for `r·2^e`.
+///
+/// Requires `2^29 ≤ a, b < 2^30`.
+/// Ensures `2^29 ≤ r < 2^30` and `a·b ≤ r·2^e ≤ a·b + a·b / 2^29` (over the reals). Nothing overflows.
+pub fn rad_mul(a: u32, b: u32) -> (u32, u32) {
+    let p = (a as u64) * (b as u64);
+    let s = if p >= 1 << 59 { 30 } else { 29 };
+    let q = (p + ((1u64 << s) - 1)) >> s;
+    if q == 1 << 30 {
+        (1 << 29, s + 1)
+    } else {
+        (q as u32, s)
+    }
+}
+
+/// S3. `e^X − 1` for `X = x / 2^64`, in units of 2^−64, by the first seven terms of its series.
+///
+/// Requires `x < 2^56`, so `0 ≤ X < 2^−8`.
+/// Ensures `0 ≤ (e^X − 1)·2^64 − result < 8`, with e^X the real exponential. Nothing overflows.
+pub fn exp_series(x: u64) -> u64 {
+    let mut t = x;
+    let mut s = x;
+    let mut k = 2u64;
+    while k <= 7 {
+        t = mul_high(t, x) / k;
+        s += t;
+        k += 1;
+    }
+    s
+}
+
+/// `⌊a·b / 2^64⌋`.
+fn mul_high(a: u64, b: u64) -> u64 {
+    (((a as u128) * (b as u128)) >> 64) as u64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+    }
+
+    /// Plain reference on bits: floor, then the exact remainder against a half.
+    fn reference(m: &[u64], k: usize) -> Vec<u64> {
+        let bit = |i: usize| i < 64 * m.len() && (m[i / 64] >> (i % 64)) & 1 == 1;
+        let mut out = vec![0u64; m.len()];
+        for i in 0..64 * m.len() {
+            if bit(i + k) {
+                out[i / 64] |= 1 << (i % 64);
+            }
+        }
+        let half = k > 0 && bit(k - 1);
+        let rest = k > 1 && (0..k - 1).any(bit);
+        if half && (rest || out[0] & 1 == 1) {
+            for w in out.iter_mut() {
+                *w = w.wrapping_add(1);
+                if *w != 0 {
+                    break;
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn rounding_matches_a_plain_reference() {
+        let mut g = Rng(0x9E37_79B9_7F4A_7C15);
+        for n in 1..=4 {
+            for k in 0..64 * n {
+                for style in 0..6 {
+                    let mut m: Vec<u64> = (0..n)
+                        .map(|_| match style {
+                            0 => u64::MAX,
+                            1 => 0,
+                            2 => g.next() & g.next() & g.next(),
+                            _ => g.next(),
+                        })
+                        .collect();
+                    if style >= 4 && k > 0 {
+                        // An exact tie, or one unit beside it.
+                        for i in 0..k - 1 {
+                            m[i / 64] &= !(1 << (i % 64));
+                        }
+                        m[(k - 1) / 64] |= 1 << ((k - 1) % 64);
+                        if style == 5 && k > 1 {
+                            m[0] |= 1;
+                        }
+                    }
+                    let mut out = vec![7u64; n];
+                    round_shr(&mut out, &m, k);
+                    assert_eq!(out, reference(&m, k), "n={n} k={k} m={m:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn radius_product_is_a_tight_upper_bound() {
+        let mut g = Rng(1);
+        let edge = [1u32 << 29, (1 << 29) + 1, 759_250_124, 759_250_125, (1 << 30) - 2, (1 << 30) - 1];
+        let mut check = |a: u32, b: u32| {
+            let (r, e) = rad_mul(a, b);
+            let (p, v) = (a as u128 * b as u128, (r as u128) << e);
+            assert!((1 << 29..1 << 30).contains(&r));
+            assert!(p <= v && (v - p) << 29 <= p, "{a} {b}");
+        };
+        for a in edge {
+            for b in edge {
+                check(a, b);
+            }
+        }
+        for _ in 0..2_000_000 {
+            check((g.next() as u32 & 0x1FFF_FFFF) | 1 << 29, (g.next() as u32 & 0x1FFF_FFFF) | 1 << 29);
+        }
+    }
+
+    #[test]
+    fn print_exp_samples() {
+        let mut g = Rng(3);
+        for i in 0..4000u64 {
+            let x = match i {
+                0..=99 => i,
+                100..=199 => (1 << 56) - 1 - (i - 100),
+                _ => g.next() >> (8 + i % 40),
+            };
+            println!("EXP {x} {}", exp_series(x));
+        }
+    }
+}

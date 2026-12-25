@@ -34,21 +34,21 @@ import type {
   Settings,
   SettingsPatch,
 } from '../../types/calculator';
-import { GuideLink } from './GuideLink';
 import { EquationSettingsPanel } from './settings/EquationSettingsPanel';
-import { SETTINGS_GUIDE_SECTIONS } from './settings/guide-sections';
 import { OfflineStatusPanel } from './settings/OfflineStatusPanel';
 import { GraphingSettingsPanel } from './settings/GraphingSettingsPanel';
 import { NotebookSettingsPanel } from './settings/NotebookSettingsPanel';
 
 type SettingsPageProps = {
+  /** Where the page opens. */
+  initialCategoryId?: SettingsCategoryId;
   settings: Settings;
   onPatch: (patch: SettingsPatch) => void;
   onClearHistory: () => void;
   onResetCalculatorMemory: () => void;
 };
 
-type SettingsCategoryId =
+export type SettingsCategoryId =
   | 'general'
   | 'display'
   | 'math'
@@ -301,6 +301,7 @@ function StatusPill({
 }
 
 export function SettingsPage({
+  initialCategoryId = 'general',
   settings,
   onPatch,
   onClearHistory,
@@ -309,7 +310,7 @@ export function SettingsPage({
   const { strings } = useLanguage();
   const settingsText = strings.settings;
   const languageOptions = listLanguageMetadata();
-  const [activeCategoryId, setActiveCategoryId] = useState<SettingsCategoryId>('general');
+  const [activeCategoryId, setActiveCategoryId] = useState<SettingsCategoryId>(initialCategoryId);
   const [pendingRenderedHistoryField, setPendingRenderedHistoryField] =
     useState<HistoryNotationField | null>(null);
 
@@ -357,7 +358,7 @@ export function SettingsPage({
       value: settings.equationHiddenRules.length > 0 ? `${settings.equationHiddenRules.length} hidden` : 'All shown',
     },
     {
-      description: 'Rendering and graphics',
+      description: 'Axes, 3D controls and rendering',
       icon: ChartSpline,
       id: 'graphing',
       label: 'Graphing',
@@ -724,8 +725,12 @@ export function SettingsPage({
       case 'graphing':
         return (
           <GraphingSettingsPanel
+            axisUnits={settings.graphAxes}
             gpuRendering={settings.graphGpuRendering}
+            onAxisUnitsChange={(graphAxes) => onPatch({ graphAxes })}
             onGpuRenderingChange={(graphGpuRendering) => onPatch({ graphGpuRendering })}
+            onThreeControlsChange={(graph3dControls) => onPatch({ graph3dControls })}
+            threeControls={settings.graph3dControls}
           />
         );
       case 'privacy':
@@ -821,11 +826,6 @@ export function SettingsPage({
               <span>History: <strong>{settings.historyEnabled ? 'On' : 'Off'}</strong></span>
               <small>History remains a local app surface.</small>
             </div>
-          </section>
-          <section className="settings-page-help-card">
-            <strong>Need help?</strong>
-            <p>See the user guide for details on each setting.</p>
-            <GuideLink {...SETTINGS_GUIDE_SECTIONS[activeCategoryId]} label="Open in Guide" />
           </section>
         </aside>
       </div>

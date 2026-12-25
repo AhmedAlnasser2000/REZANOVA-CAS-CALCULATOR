@@ -26,8 +26,6 @@ async function standardRendering(page: Page) {
 
 /** The drawing once two reads a moment apart agree (the last refinement has landed). */
 async function settledPicture(page: Page, id: string) {
-  const graph = page.getByTestId('graph-page').filter({ visible: true });
-  await expect(graph.locator('.graph-status')).toContainText('Ready', { timeout: 60_000 });
   let previous = '';
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const current = JSON.stringify(await extractGuidePicture(page, id));
@@ -53,10 +51,15 @@ test('each picture is what Graphing draws', async ({ page }) => {
       await graph.getByRole('button', { name: 'Show item options' }).first().click();
       await graph.getByRole('group', { name: 'Asymptotes' }).getByRole('button', { name: 'Always', exact: true }).click();
     }
-    const picture = await settledPicture(page, id);
-    if (process.env.GUIDE8_PICTURES_WRITE) writeFileSync(pictureFile(id), `${JSON.stringify(picture)}\n`);
-    else expect(picture, `${id}: Graphing now draws something else; regenerate with GUIDE8_PICTURES_WRITE=1`)
-      .toEqual(JSON.parse(readFileSync(pictureFile(id), 'utf8')));
+    await expect(page.getByTestId('graph-page').filter({ visible: true }).locator('.graph-status')).toContainText('Ready', { timeout: 60_000 });
+    if (process.env.GUIDE8_PICTURES_WRITE) {
+      writeFileSync(pictureFile(id), `${JSON.stringify(await settledPicture(page, id))}\n`);
+      continue;
+    }
+    // On a busy computer a drawing can pause before its last part, so it is compared until it matches.
+    await expect.poll(() => extractGuidePicture(page, id), {
+      message: `${id}: Graphing now draws something else; regenerate with GUIDE8_PICTURES_WRITE=1`, timeout: 60_000,
+    }).toEqual(JSON.parse(readFileSync(pictureFile(id), 'utf8')));
   }
 });
 

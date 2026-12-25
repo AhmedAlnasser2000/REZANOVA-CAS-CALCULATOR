@@ -9,20 +9,32 @@ pub mod assume;
 pub mod bivariate;
 pub mod cells;
 pub mod constants;
+pub mod cover_cases;
 pub mod exclusions;
+pub mod given;
 pub mod kernels;
 pub mod mpoly;
 pub mod outer_power;
 pub mod product;
+pub mod prove_case;
+mod prove_roots;
+pub mod prover;
+pub mod same_cases;
 pub mod shift;
+pub mod signs;
 pub mod solve;
 pub mod specialize;
+pub mod surd;
 pub mod tidy;
 pub mod tree;
 pub mod verify;
 
 #[cfg(test)]
+mod case_tests;
+#[cfg(test)]
 mod constants_tests;
+#[cfg(test)]
+mod prover_tests;
 #[cfg(test)]
 mod shift_tidy_tests;
 #[cfg(test)]

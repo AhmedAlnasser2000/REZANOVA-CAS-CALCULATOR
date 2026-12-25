@@ -48,17 +48,29 @@ export interface CompiledEngine { readonly module: WebAssembly.Module; readonly 
 
 const compiled = new Map<string, Promise<CompiledEngine>>();
 
+/**
+ * Compiles a fetched module, and reads its bytes. Browsers keep compiled code for the next visit only when a module is
+ * compiled straight from its response (CORE-ALLOC1; docs/architecture/engine/core-alloc1-spec.md §6), so that comes
+ * first. Without it, or when it fails (a server that does not send `application/wasm`), the bytes are compiled.
+ */
+async function compileResponse(response: Response): Promise<{ module: WebAssembly.Module; bytes: Uint8Array }> {
+  const copy = response.clone();
+  const streamed = typeof WebAssembly.compileStreaming === 'function' ? WebAssembly.compileStreaming(response).catch(() => undefined) : undefined;
+  const bytes = new Uint8Array(await copy.arrayBuffer());
+  return { module: (await streamed) ?? await WebAssembly.compile(bytes), bytes };
+}
+
 /** Fetches and compiles a module once per URL. */
 export function compileEngine(urls: Readonly<Record<EngineBuild, string>>, build: EngineBuild = chooseBuild(),
-  fetchBytes: (url: string) => Promise<ArrayBuffer> = async url => (await fetch(url)).arrayBuffer()): Promise<CompiledEngine> {
+  fetchModule: (url: string) => Promise<Response> = url => fetch(url)): Promise<CompiledEngine> {
   const url = urls[build];
   let hit = compiled.get(url);
   if (!hit) {
     hit = (async () => {
-      const bytes = new Uint8Array(await fetchBytes(url));
+      const { module, bytes } = await compileResponse(await fetchModule(url));
       const initialPages = importedMemoryMinimum(bytes);
       if (initialPages === undefined) throw new Error('the engine module must import its memory');
-      return { module: await WebAssembly.compile(bytes), initialPages, build };
+      return { module, initialPages, build };
     })();
     hit.catch(() => compiled.delete(url));
     compiled.set(url, hit);

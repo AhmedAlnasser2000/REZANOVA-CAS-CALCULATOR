@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { ACTIVE_CAPABILITIES } from '../virtual-keyboard/capabilities';
 import { GUIDE_ARTICLES, getGuideArticle } from './content';
 import { GUIDE_DOMAINS } from './domains';
-import { GUIDE_COVERAGE, MESSAGE_LINKS } from './coverage';
+import { GUIDE_COVERAGE, EXPLAINED_MESSAGES } from './coverage';
 import { searchGuide } from './search';
 import { getActiveGuideSymbols } from './symbols';
 import { APP_PAGE_WORKSPACE_KINDS } from '../../app/runtime/app-page-workspaces';
@@ -43,7 +43,7 @@ it('has unique, reachable articles, working symbol links and searchable titles a
 });
 
 it('routes diagnostic searches to the section that explains them', () => {
-  for (const [message,path] of MESSAGE_LINKS) {
+  for (const [message,path] of EXPLAINED_MESSAGES) {
     const [articleId,section] = path.split('/');
     expect(searchGuide(message, ACTIVE_CAPABILITIES).map(hit => hit.route), message)
       .toContainEqual({screen:'article',articleId,section});
@@ -106,6 +106,39 @@ it('checks the Equation key catalog and Notebook authoring registries against th
   const writing = getGuideArticle('write')!.sections.flatMap(s => s.paragraphs).join(' ');
   for (const {label} of NOTEBOOK_STARTER_TEMPLATES) expect(writing).toContain(label);
   for (const kind of NOTEBOOK_SEMANTIC_KINDS) expect(writing).toContain(kind);
+});
+
+it('names every 3D control set, action and setting as the app does', async () => {
+  const { VIEW_ACTIONS, VIEW_SETS, viewInputName } = await import('../graphing/three-controls/bindings');
+  const { sections } = getGuideArticle('graph-3d-controls')!;
+  const words = (id: string) => sections.find(s => s.id === id)!.paragraphs.join(' ');
+  for (const set of VIEW_SETS) {
+    const about = sections.find(s => s.id === 'sets')!.paragraphs.filter(p => p.startsWith(`${set.name} turns`));
+    expect(about, set.name).toHaveLength(1);
+    // Its paragraph names what turns, moves and zooms, in the settings' own words, and nothing that belongs to another set.
+    const own = [...set.bindings.turn, ...set.bindings.move, ...set.bindings.zoom, ...set.bindings.look].map(input => viewInputName(input));
+    const all = [...new Set(VIEW_SETS.flatMap(({ bindings: b }) => [...b.turn, ...b.move, ...b.zoom, ...b.look]))].map(input => viewInputName(input))
+      .sort((a, b) => b.length - a.length);
+    const found = new Set<string>();
+    let rest = about[0]!;
+    for (const name of all) if (rest.includes(name)) { found.add(name); rest = rest.replaceAll(name, ''); }
+    expect([...found].sort(), set.name).toEqual([...own].sort());
+  }
+  const text = sections.flatMap(s => s.paragraphs).join(' ').toLowerCase();
+  const inOtherWords: Partial<Record<string, string>> = { pick: 'read a point', centre: 'brings a point to the middle', home: 'back to the first view',
+    lens: 'turns perspective on or off', walk: 'turns walk on or off', walkForward: 'goes forward', walkBack: 'goes back', walkLeft: 'goes left',
+    walkRight: 'goes right', walkUp: 'lets you rise', walkDown: 'lets you sink' };
+  expect(VIEW_ACTIONS.map(({ id, name }) => inOtherWords[id] ?? name.toLowerCase()).filter(words => !text.includes(words))).toEqual([]);
+  // The keys every set shares, beside what they do.
+  for (const [id, said] of [['walkForward', 'W goes forward'], ['walkBack', 'S goes back'], ['walkLeft', 'A goes left'], ['walkRight', 'D goes right'],
+    ['walkUp', 'E lets you rise'], ['walkDown', 'Q lets you sink']] as const) {
+    expect(words('walk'), id).toContain(said);
+    for (const set of VIEW_SETS) expect(set.bindings[id].map(input => viewInputName(input)), id).toEqual([said[0]]);
+  }
+  for (const [id, key] of [['lens', 'P'], ['centre', 'F'], ['walk', 'G']] as const) {
+    expect(words('keys')).toContain(`${key} ${id === 'centre' ? 'brings' : 'turns'}`);
+    for (const set of VIEW_SETS) expect(set.bindings[id].map(input => viewInputName(input)), id).toContain(key);
+  }
 });
 
 it('finds the exact expandable section from its title, mathematical source and explanation', () => {

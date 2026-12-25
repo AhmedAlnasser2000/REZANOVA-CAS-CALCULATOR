@@ -1,0 +1,10 @@
+[package]
+name = "rezanova-alloc"
+version = "0.1.0"
+description = "A small-block allocator for the WebAssembly engine modules (CORE-ALLOC1): free lists by size over any other allocator. No math."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true

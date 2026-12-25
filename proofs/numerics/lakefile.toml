@@ -1,0 +1,25 @@
+# The proofs about rezanova-numerics (docs/architecture/numerics/n0-spec.md). Run them with `node tools/proofs-check.mjs`
+# from the repository root: it downloads the tools at the versions of tools.json into a cache folder outside the
+# repository, and checks a copy of this folder beside them. Nothing in our source code may refer to this folder.
+name = "rezanova-proofs"
+defaultTargets = ["Generated", "Proofs", "Proved"]
+
+# Aeneas's Lean library. It brings Mathlib at the version Aeneas is built for (lake-manifest.json).
+[[require]]
+name = "aeneas"
+path = "../aeneas/backends/lean"
+
+# Our Rust code as Aeneas translated it. Written by the tool, never by hand.
+[[lean_lib]]
+name = "Generated"
+globs = ["Generated.+"]
+
+# Our proofs.
+[[lean_lib]]
+name = "Proofs"
+globs = ["Proofs.+"]
+
+# What is proved, and what each proof rests on.
+[[lean_lib]]
+name = "Proved"
+globs = ["Proved", "ProvedBigint", "ProvedInteger64", "ProvedInteger32"]

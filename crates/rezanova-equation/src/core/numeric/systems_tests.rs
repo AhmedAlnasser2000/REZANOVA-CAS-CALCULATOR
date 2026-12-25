@@ -9,6 +9,7 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::{Rational, r_add, r_compare, r_subtract, rational};
 use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Res};
 use crate::core::representation::enclosure::{Enclosed, enclose};
 use crate::core::representation::expression::PointBound;
@@ -34,11 +35,11 @@ fn solve(key: &str) -> Solved {
 impl Solved {
     fn verified(mut self) -> Solved {
         let o = self.outcome.clone();
-        verify_equation_outcome(&mut self.s, &self.problem, &o).unwrap_or_else(|e| panic!("{e:?}"));
+        let _ = verify_equation_outcome(&mut self.s, &self.problem, &o).unwrap_or_else(|e| panic!("{e:?}"));
         self
     }
 
-    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+    fn verify(&mut self, o: &EquationOutcome) -> Res<Evidence> {
         verify_equation_outcome(&mut self.s, &self.problem, o)
     }
 
@@ -125,7 +126,7 @@ fn near(s: &mut ExpressionStore, p: &Point, refs: &[&str]) {
     }
 }
 
-fn rejects(r: Res<()>, any: &[&str]) {
+fn rejects(r: Res<Evidence>, any: &[&str]) {
     let e = r.expect_err("the verifier accepted a tampered answer");
     assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
     assert!(any.iter().any(|a| e.reason.contains(a)), "{}", e.reason);

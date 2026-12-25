@@ -10,7 +10,7 @@
 - `readiness/` - 5 readiness, dependency, or candidate-metadata documents.
 - `audits/` - 86 audit/status documents.
 - `source-context/fricas/` - 6 FriCAS context research outputs.
-- `architecture/` - 4 architecture or boundary notes.
+- `architecture/` - 8 architecture or boundary notes.
 - `references/` - 3 interpreted reference/source notes.
 
 ## Frequently Used Files
@@ -33,6 +33,8 @@
 - `.memory/research/roadmaps/variable-values-and-substitution-roadmap.md`
 - `.memory/research/roadmaps/ooe-rust-first-roadmap.md`
 - `.memory/research/architecture/ooe-rust-first-evaluation.md`
+- `.memory/research/architecture/certified-numerics-findings-2026-12.md`
+- `.memory/research/architecture/primes-findings-2026-12.md`
 - `.memory/research/roadmaps/appmain-slim-roadmap.md`
 - `.memory/research/roadmaps/workspace-tabs-roadmap.md`
 - `.memory/research/roadmaps/language-roadmap.md`

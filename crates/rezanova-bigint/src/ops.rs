@@ -7,7 +7,7 @@ use core::cmp::Ordering;
 use core::ops::{Add, Div, Mul, Neg, Rem, Sub};
 
 use crate::nat;
-use crate::repr::{BigInt, Repr};
+use crate::repr::{BigInt, Repr, magnitude};
 
 /// `(−1)^an·a + (−1)^bn·b` on magnitudes.
 pub(crate) fn add_signed(an: bool, a: &[crate::limb::Limb], bn: bool, b: &[crate::limb::Limb]) -> BigInt {
@@ -21,12 +21,31 @@ pub(crate) fn add_signed(an: bool, a: &[crate::limb::Limb], bn: bool, b: &[crate
     }
 }
 
+/// `a · b` when it fits one word. In WebAssembly `checked_mul` needs a 128-bit product; the leading zeros save it for
+/// almost every pair that fits.
+#[inline]
+fn word_product(a: i64, b: i64) -> Option<i64> {
+    // |a| < 2^(64 − x) and |b| < 2^(64 − y), so with x + y ≥ 65 the product stays below 2^63.
+    if a.unsigned_abs().leading_zeros() + b.unsigned_abs().leading_zeros() >= 65 {
+        Some(a * b)
+    } else {
+        a.checked_mul(b)
+    }
+}
+
+// The engines' numbers are mostly 0, 1 and other short ones, so each operation looks for those first (BIGINT9 part A).
 impl BigInt {
     fn add_ref(&self, other: &BigInt) -> BigInt {
         if let (Some(a), Some(b)) = (self.small(), other.small())
             && let Some(s) = a.checked_add(b)
         {
             return BigInt::from(s);
+        }
+        if other.is_zero() {
+            return self.clone();
+        }
+        if self.is_zero() {
+            return other.clone();
         }
         let (an, am) = self.parts();
         let (bn, bm) = other.parts();
@@ -39,6 +58,12 @@ impl BigInt {
         {
             return BigInt::from(s);
         }
+        if other.is_zero() {
+            return self.clone();
+        }
+        if self.is_zero() {
+            return other.neg_ref();
+        }
         let (an, am) = self.parts();
         let (bn, bm) = other.parts();
         add_signed(an, am.slice(), !bn, bm.slice())
@@ -46,9 +71,16 @@ impl BigInt {
 
     fn mul_ref(&self, other: &BigInt) -> BigInt {
         if let (Some(a), Some(b)) = (self.small(), other.small())
-            && let Some(p) = a.checked_mul(b)
+            && let Some(p) = word_product(a, b)
         {
             return BigInt::from(p);
+        }
+        match (self.small(), other.small()) {
+            (Some(1), _) => return other.clone(),
+            (_, Some(1)) => return self.clone(),
+            (Some(-1), _) => return other.neg_ref(),
+            (_, Some(-1)) => return self.neg_ref(),
+            _ => {}
         }
         let (an, am) = self.parts();
         let (bn, bm) = other.parts();
@@ -62,11 +94,12 @@ impl BigInt {
 
     fn neg_ref(&self) -> BigInt {
         match &self.0 {
-            Repr::Small(v) => match v.checked_neg() {
+            // `0 − v`, not `checked_neg`: the same for every `i64`, and the proof tool of `rezanova-numerics` knows it.
+            Repr::Small(v) => match 0i64.checked_sub(*v) {
                 Some(n) => BigInt::from(n),
                 None => BigInt::from(1u64 << 63),
             },
-            Repr::Large { neg, mag } => BigInt::from_parts(!neg, mag.clone()),
+            Repr::Large { neg, mag } => BigInt::from_parts(!*neg, mag.clone()),
         }
     }
 
@@ -112,9 +145,18 @@ impl BigInt {
     }
 
     /// `self · 2^bits`.
+    ///
+    /// # Panics
+    /// When the result is too long for memory to hold. Where the allocator itself refuses, the program aborts instead.
     pub fn shl(&self, bits: u64) -> BigInt {
         if self.is_zero() || bits == 0 {
             return self.clone();
+        }
+        if let Some(v) = self.to_i64()
+            && bits < u64::from(magnitude(v).leading_zeros())
+        {
+            // |v| · 2^bits stays below 2^63.
+            return BigInt::from(v << bits);
         }
         let (neg, mag) = self.parts();
         BigInt::from_parts(neg, nat::shift::shl(mag.slice(), bits))
@@ -124,6 +166,10 @@ impl BigInt {
     pub fn shr_floor(&self, bits: u64) -> BigInt {
         if bits == 0 || self.is_zero() {
             return self.clone();
+        }
+        if let Some(v) = self.to_i64() {
+            // An i64 shifted right by 63 or more is 0 or −1.
+            return BigInt::from(v >> if bits < 63 { bits } else { 63 });
         }
         let (neg, mag) = self.parts();
         let q = nat::shift::shr(mag.slice(), bits);
@@ -165,20 +211,26 @@ macro_rules! binary_op {
     };
 }
 
-binary_op!(Add, add, add_ref);
-binary_op!(Sub, sub, sub_ref);
+/// Only borrowed operands here: `in_place` gives a sum the memory of an operand that is owned.
+impl Add<&BigInt> for &BigInt {
+    type Output = BigInt;
+    fn add(self, rhs: &BigInt) -> BigInt {
+        self.add_ref(rhs)
+    }
+}
+
+impl Sub<&BigInt> for &BigInt {
+    type Output = BigInt;
+    fn sub(self, rhs: &BigInt) -> BigInt {
+        self.sub_ref(rhs)
+    }
+}
+
 binary_op!(Mul, mul, mul_ref);
 binary_op!(Div, div, div_trunc_ref);
 binary_op!(Rem, rem, rem_trunc_ref);
 
 impl Neg for &BigInt {
-    type Output = BigInt;
-    fn neg(self) -> BigInt {
-        self.neg_ref()
-    }
-}
-
-impl Neg for BigInt {
     type Output = BigInt;
     fn neg(self) -> BigInt {
         self.neg_ref()

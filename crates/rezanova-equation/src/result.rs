@@ -16,22 +16,24 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use rezanova_bigint::BigInt;
-use rezanova_contract::document::{authority_message, build_document, check_document};
+use rezanova_contract::document::{authority_message, check_document, too_large_message, unchecked_document};
 use rezanova_contract::json::Json;
+use rezanova_contract::limits::Failure;
 use rezanova_display::equation_math_latex::equation_math_latex;
 
 use crate::core::algebraic::root_of::RootOf;
 use crate::core::decide::verify_equation_outcome;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res, Stop};
 use crate::core::parameters::assume::verify_assumed_outcome;
 use crate::core::representation::expression::{Constant, ExprId, ExpressionStore, Func, Node};
-use crate::core::representation::mathjson::{integer_json, rational_json};
+use crate::core::representation::mathjson::rational_json;
 use crate::core::representation::relation::{Condition, ConditionKind, Relation, RelationProblem};
 use crate::core::representation::solution_set::{
     Endpoint, EquationOutcome, Interval, PointValue, RegionCell, RootValue, SolutionSet,
 };
 use crate::result_read::replay_equation_document;
+use crate::stored_polynomials::PolynomialList;
 
 /// The warning an answer carries when its problem was too large to store with it (W0B-2 CONTRACT1).
 pub const PROBLEM_NOT_STORED: &str = "The problem was too large to store with its answer.";
@@ -43,6 +45,8 @@ pub enum ResultError {
     Core(EqError),
     /// The document builder refused it (`CanonicalResultAuthorityError`): the message.
     Authority(String),
+    /// An answer over a size bound: what the page says about it, true once the answer has passed its check.
+    TooLarge(String),
     /// Any other thrown error: the message.
     Other(String),
 }
@@ -97,6 +101,8 @@ fn strings(v: &[String]) -> Json {
 pub struct Projector {
     /// The root binders, in the order they were completed.
     pub binders: Vec<Json>,
+    /// The minimal polynomials that the algebraic binders name, each once.
+    polynomials: PolynomialList,
     by_key: BTreeMap<String, String>,
     points: BTreeMap<String, Vec<String>>,
     taken: BTreeSet<String>,
@@ -107,6 +113,7 @@ impl Projector {
     pub fn new(problem: &RelationProblem) -> Projector {
         Projector {
             binders: Vec::new(),
+            polynomials: PolynomialList::default(),
             by_key: BTreeMap::new(),
             points: BTreeMap::new(),
             taken: problem.targets.iter().chain(&problem.parameters).cloned().collect(),
@@ -123,31 +130,6 @@ impl Projector {
         s
     }
 
-    /// An integer polynomial in `s`, ascending coefficients, as Add/Multiply/Power terms.
-    fn polynomial(coefficients: &[BigInt], s: &str) -> Json {
-        let mut terms = Vec::new();
-        for (k, c) in coefficients.iter().enumerate() {
-            if c.is_zero() {
-                continue;
-            }
-            let power = match k {
-                0 => integer_json(c),
-                1 => Json::str(s),
-                _ => call("Power", [Json::str(s), Json::int(k as i64)]),
-            };
-            terms.push(if k == 0 || c.is_one() {
-                power
-            } else {
-                call("Multiply", [integer_json(c), power])
-            });
-        }
-        if terms.len() == 1 {
-            terms.remove(0)
-        } else {
-            call("Add", terms)
-        }
-    }
-
     fn algebraic(&mut self, store: &mut ExpressionStore, root: &RootOf, form: Option<ExprId>) -> Res<String> {
         let c = store.roots.canonical(&mut store.ctx, root)?;
         let digest = form.map(|f| store.digest(f).to_string()).unwrap_or_default();
@@ -156,11 +138,12 @@ impl Projector {
             return Ok(known.clone());
         }
         let symbol = self.fresh();
-        let polynomial = math(Projector::polynomial(&c.poly, &symbol));
         let extra = match form {
             Some(f) => Some(math(self.expr(store, f)?)),
             None => None,
         };
+        // After the roots inside the closed form: the list is in the order of the binders.
+        let polynomial = Json::int(self.polynomials.place(&c.poly) as i64);
         let mut fields = vec![];
         match &c.root {
             RootOf::Real(r) => {
@@ -626,6 +609,15 @@ fn is_answer(outcome: &Json) -> bool {
     matches!(outcome.get("kind").and_then(Json::as_str), Some("solved" | "empty"))
 }
 
+/// How far an answer was verified, as the document says it (EQUATION-CHECK1): `independent` when it is proven, `tested`
+/// when it passed every exact test and part of it has no proof.
+fn verification_name(evidence: Evidence) -> &'static str {
+    match evidence {
+        Evidence::Proven => "independent",
+        Evidence::Tested => "tested",
+    }
+}
+
 /// The document (`document`): built within the shared bounds, or the builder's refusal.
 fn document(
     store: &mut ExpressionStore,
@@ -634,6 +626,7 @@ fn document(
     outcome: Json,
     rules: &[String],
     assumptions: &[Relation],
+    evidence: Evidence,
 ) -> Result<Json, ResultError> {
     let answer = is_answer(&outcome);
     let kind = outcome.get("kind").and_then(Json::as_str).unwrap_or("").to_string();
@@ -646,8 +639,11 @@ fn document(
         ("domain", Json::str(problem.domain.name())),
         ("targets", strings(&problem.targets)),
         ("parameters", strings(&problem.parameters)),
-        ("roots", Json::Array(p.binders.clone())),
     ];
+    if let Some(polynomials) = p.polynomials.to_json() {
+        primary.push(("polynomials", polynomials));
+    }
+    primary.push(("roots", Json::Array(p.binders.clone())));
     if !assumed.is_empty() {
         primary.push(("assumptions", Json::Array(assumed)));
     }
@@ -656,7 +652,7 @@ fn document(
         "provenance",
         if answer {
             Json::object(vec![
-                ("verification", Json::str("independent")),
+                ("verification", Json::str(verification_name(evidence))),
                 ("rules", strings(rules)),
             ])
         } else {
@@ -675,7 +671,20 @@ fn document(
     }
     draft.push(("warnings", Json::Array(Vec::new())));
     draft.push(("primary", Json::object(primary)));
-    build_document(draft).map_err(|f| ResultError::Authority(authority_message(&f)))
+    let document = unchecked_document(draft);
+    match check_document(&document) {
+        Ok(()) => Ok(document),
+        Err(failure) => Err(oversized(&document, &failure)),
+    }
+}
+
+/// Why a document is refused: an answer that is too large, or the builder's own message.
+fn oversized(document: &Json, failure: &Failure) -> ResultError {
+    let answer = document.get("outcomeKind").and_then(Json::as_str) == Some("success");
+    match too_large_message(document, failure) {
+        Some(message) if answer => ResultError::TooLarge(message),
+        _ => ResultError::Authority(authority_message(failure)),
+    }
 }
 
 fn finish(document: Json) -> EquationResult {
@@ -697,7 +706,8 @@ pub fn preview_equation_document(
 ) -> Result<Json, ResultError> {
     let mut p = Projector::new(problem);
     let o = document_outcome(store, &mut p, outcome)?;
-    document(store, problem, &mut p, o, &[], assumptions)
+    // Not verified yet: only its presentation is shown, never the document. It claims the least.
+    document(store, problem, &mut p, o, &[], assumptions, Evidence::Tested)
 }
 
 /// Assumptions (relations on the parameters only) and the full outcome they were applied to: the full outcome is
@@ -710,15 +720,17 @@ pub struct EquationAssumed<'a> {
     pub full: &'a EquationOutcome,
 }
 
-/// `projectEquationOutcome`: verified, projected, replayed; a typed stop is the `stopped` document.
+/// `projectEquationOutcome`: verified, projected, replayed; a typed stop is the `stopped` document. `outcome` is what
+/// is verified, and `shown` what is written: the same, or its shorter form that `core/tidy` proved to say the same.
 pub fn project_equation_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
+    shown: &EquationOutcome,
     assumed: Option<EquationAssumed>,
 ) -> Result<EquationResult, ResultError> {
     let assumptions = assumed.map_or(&[][..], |a| a.assumptions);
-    match project(store, problem, outcome, assumed) {
+    match project(store, problem, outcome, shown, assumed) {
         Err(ResultError::Core(EqError {
             code: Code::Resource(stop),
             ..
@@ -728,7 +740,8 @@ pub fn project_equation_outcome(
                 ("kind", Json::str("stopped")),
                 ("stop", Json::str(stop_name(stop))),
             ]);
-            Ok(finish(document(store, problem, &mut p, o, &[], assumptions)?))
+            let evidence = Evidence::Tested;
+            Ok(finish(document(store, problem, &mut p, o, &[], assumptions, evidence)?))
         }
         other => other,
     }
@@ -738,16 +751,17 @@ fn project(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
+    shown: &EquationOutcome,
     assumed: Option<EquationAssumed>,
 ) -> Result<EquationResult, ResultError> {
     let assumptions = assumed.map_or(&[][..], |a| a.assumptions);
-    match assumed {
+    let evidence = match assumed {
         Some(a) if !a.assumptions.is_empty() => {
-            verify_equation_outcome(store, problem, a.full)?;
-            verify_assumed_outcome(store, problem, a.assumptions, a.full, outcome)?;
+            let full = verify_equation_outcome(store, problem, a.full)?;
+            full.and(verify_assumed_outcome(store, problem, a.assumptions, a.full, outcome)?)
         }
         _ => verify_equation_outcome(store, problem, outcome)?,
-    }
+    };
     let mut p = Projector::new(problem);
     let rules: Vec<String> = match outcome {
         EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => {
@@ -758,9 +772,9 @@ fn project(
         }
         _ => Vec::new(),
     };
-    let o = document_outcome(store, &mut p, outcome)?;
-    let d = document(store, problem, &mut p, o, &rules, assumptions)?;
-    replay_equation_document(store, problem, outcome, &d, assumptions)?;
+    let o = document_outcome(store, &mut p, shown)?;
+    let d = document(store, problem, &mut p, o, &rules, assumptions, evidence)?;
+    replay_equation_document(store, problem, shown, &d, assumptions)?;
     Ok(finish(d))
 }
 
@@ -788,7 +802,7 @@ pub fn with_stored_problem(document: Json, problem: Option<&Json>) -> Result<Jso
             {
                 warnings.push(Json::str(PROBLEM_NOT_STORED));
             }
-            check_document(&warned).map_err(|f| ResultError::Authority(authority_message(&f)))?;
+            check_document(&warned).map_err(|f| oversized(&warned, &f))?;
             Ok(warned)
         }
         Err(f) => Err(ResultError::Other(format!(

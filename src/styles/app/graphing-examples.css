@@ -13,9 +13,9 @@
 
 .graph-examples {
   position: fixed;
-  z-index: 40;
-  top: 50%;
-  left: 50%;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  overflow: visible;
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: 10px;

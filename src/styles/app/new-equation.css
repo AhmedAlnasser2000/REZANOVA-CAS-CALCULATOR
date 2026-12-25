@@ -58,9 +58,26 @@
 /* overflow-x: auto makes overflow-y auto too; tall fractions then got a stray vertical scrollbar. */
 .ne-math {max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 6px 0; font-size: 1.3rem;}
 .ne-conditions .ne-math {font-size: 1.1rem;}
+/* EQUATION-TIDY2 part 5: a polynomial that several rows share has a name (p₁) in the rows and stands once at the end. */
+.ne-named {white-space: nowrap;}
+.new-equation-page .ne-name {padding: 0 2px; border: 0; border-bottom: 1px dotted currentColor; border-radius: 0; background: transparent; box-shadow: none; color: inherit; font: inherit; cursor: pointer;}
+.new-equation-page .ne-name:hover {background: var(--surface-tint-1);}
+.ne-polynomial {margin-top: 8px; padding: 6px 0; border-top: 1px solid var(--border-math); font-size: 1.15rem; scroll-margin: 12px;}
+.ne-polynomial p {margin: 0;}
+.ne-fold {display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .1em;}
+.new-equation-page .ne-fold-chip {display: inline-flex; align-items: center; gap: 6px; margin-inline-start: 10px; padding: 2px 12px; border: 1px solid var(--border-math); border-radius: 999px; background: var(--surface-tint-1); box-shadow: none; color: inherit; font-size: .9rem;}
+.ne-ring {width: .8em; height: .8em; box-sizing: border-box; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: ne-turn .8s linear infinite;}
+@keyframes ne-turn {to {transform: rotate(1turn);}}
+@media (prefers-reduced-motion: reduce) {.ne-ring {animation-duration: 3s;}}
+/* A term stays together where it fits; a number longer than a line may break anywhere. */
+.ne-terms {line-height: 1.7; font-family: KaTeX_Main, 'Times New Roman', serif; overflow-wrap: anywhere;}
+.ne-power {white-space: nowrap;}
+.ne-fold + .ne-terms {margin-top: 6px;}
+.ne-drawing {margin: 8px 0; font-size: .92rem; color: var(--ink-secondary);}
 .ne-answer details {border-top: 1px solid var(--border-2); padding: 10px 0;}
 .ne-rows-out details {border-top-color: var(--border-math);}
 .ne-verified summary {color: var(--status-verified-fg);}
+.ne-verified[data-status='tested'] summary {color: var(--diag-warning);}
 .ne-note {color: var(--ink-secondary); font-size: .92rem;}
 .ne-usage {margin: 6px 0 0; font-size: .8rem; color: var(--ink-muted);}
 @media (max-width: 640px) {

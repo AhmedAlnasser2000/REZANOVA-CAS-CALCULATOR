@@ -13,11 +13,9 @@ import { useNewPageRuntimes } from './app/runtime/useNewPageRuntimes';
 import { useNativeUiScale } from './app/runtime/useNativeUiScale';
 import { useAppPersistenceRuntime } from './app/runtime/useAppPersistenceRuntime';
 import { useHistoryRuntime } from './app/runtime/useHistoryRuntime';
-import { GuideLinkContext } from './app/shell/guide-link-context';
-import { GuideExplain } from './app/shell/GuideExplain';
 import { launchGuideExample } from './app/runtime/guide-examples';
 import { useGuideRuntime } from './app/runtime/useGuideRuntime';
-import { GUIDE_PAGE_WORKSPACE_KIND } from './app/runtime/app-page-workspaces';
+import { GUIDE_PAGE_WORKSPACE_KIND, SETTINGS_PAGE_WORKSPACE_KIND } from './app/runtime/app-page-workspaces';
 import { guideLiveStore } from './app/workspaces/guide/live-graph-store';
 import { useWorkspaceInstancesRuntime } from './app/runtime/useWorkspaceInstancesRuntime';
 import { useWorkspaceTabsRuntime } from './app/runtime/useWorkspaceTabsRuntime';
@@ -56,6 +54,8 @@ export default function App() {
   const workspaceInstancesRuntime = useWorkspaceInstancesRuntime();
   const { newIntegrationRuntime, newEquationRuntime } = useNewPageRuntimes(workspaceInstancesRuntime, settings);
   const workspaceTabsRuntime = useWorkspaceTabsRuntime({ workspaceInstances: workspaceInstancesRuntime });
+  const { openAppPageInstance } = workspaceInstancesRuntime;
+  const openSettings = useCallback(() => openAppPageInstance(SETTINGS_PAGE_WORKSPACE_KIND), [openAppPageInstance]);
   const guideRuntime = useGuideRuntime({ enabledCapabilities: GUIDE_ENABLED_CAPABILITIES });
   // Practice in the Guide's live examples lasts while the Guide tab is open (GUIDE8).
   const guideTabOpen = workspaceInstancesRuntime.workspaceInstances
@@ -159,14 +159,9 @@ export default function App() {
       <div className="app-frame" data-testid="app-frame">
         <WorkspaceTabs {...workspaceTabsRuntime} onOpenNewIntegration={newIntegrationRuntime.open} />
         <OfflineUpdateNotice />
-        <GuideLinkContext.Provider value={(articleId, section) => {
-          guideRuntime.openGuideRoute({ screen: 'article', articleId, section });
-          workspaceInstancesRuntime.openAppPageInstance('guide-page');
-        }}>
         {appNotice ? (
           <div className="app-notice" role="status" data-testid="app-notice">
             <span>{appNotice}</span>
-            <GuideExplain message={appNotice} scope="shell" />
             <button type="button" onClick={() => setAppNotice(null)}>Dismiss</button>
           </div>
         ) : null}
@@ -204,6 +199,7 @@ export default function App() {
           onDeleteSelectedHistoryEntries={(ids) => ids.forEach(deleteHistoryEntryById)}
           onOpenGraphTab={workspaceInstancesRuntime.openGraphTab}
           onOpenNotebookMathInTool={openNotebookMathInTool}
+          onOpenSettings={openSettings}
           onPatchSettings={patchSettings}
           onReplayHistoryEntry={replayHistoryEntry}
           onResetCalculatorMemory={resetCalculatorMemory}
@@ -213,7 +209,6 @@ export default function App() {
           settings={settings}
           symbolicDisplayPrefs={symbolicDisplayPrefs}
         />
-        </GuideLinkContext.Provider>
       </div>
       </div>
       </div>

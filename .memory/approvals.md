@@ -179,3 +179,141 @@
   source: chat-2026-12-14-guide-policy1
   canonical_targets: AGENTS.md; .memory/decisions.md
   notes: The user endorsed the full coverage rule and chose direction C for Guide. Notebook work is out of scope.
+
+- approved_at_local: 2026-12-23 +03:00
+  approver: user
+  decision: Approve the attribution family `opus-5.6` for agent `claude` with model `claude-opus-5-6`, from 2026-12-23.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-23-equation-check1
+  canonical_targets: AGENTS.md; .memory/PROTOCOL.md; tools/validate-memory-protocol.mjs; tools/validate-memory-protocol.test.mjs
+  notes: "Reserve your seat as opus 5.6 in agents". Records of earlier agents keep their own attribution.
+- approved_at_local: 2026-12-23 +03:00
+  approver: user
+  decision: Two Equation gates and one Guide change come before W3, in this order: EQUATION-CHECK1, EQUATION-TIDY2, GUIDE-LINKS1.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-23-equation-check1
+  canonical_targets: docs/architecture/equation/equation-phase2-roadmap.md; .memory/decisions.md
+  notes: "if needed will do early whatever is required" for the simplifier's first tier; "After this gates before W3" for the Guide links.
+- approved_at_local: 2026-12-23 +03:00
+  approver: user
+  decision: Approve the design of EQUATION-CHECK1, with its six parts; the proofs for regions and for degree 3 and above with several letters are in this gate.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-23-equation-check1
+  canonical_targets: docs/architecture/equation/check1-spec.md
+  notes: "Approve the design". The recorded outputs that change from "Verified" to "Tested" are shown to the owner before they are re-recorded.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: Approve the bigint session's plans CORE-BENCH1 and BIGINT5, with BIGINT6 folded into BIGINT5 and its number not reused.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: docs/architecture/bigint/bigint-roadmap.md; .memory/decisions.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__core-bench1/; .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint5/
+  notes: "Approve both, fold BIGINT6 into BIGINT5"; critical route, one agent, two pull requests, the owner asked before each commit.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: The bigint session commits and pushes to its own branch freely. It asks before every pull request, and wherever a decision is the owner's.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/decisions.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__core-bench1/
+  notes: "commit and push to your branch freely, ask before pull requests. ask me also where needed". It covers this session's own branch (`claude/zen-keller-ydb5is` and its later gate branches), not `main`, and replaces "asked before each commit" in the plans' approval above.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: CORE-ALLOC1 (a small-block allocator) comes before BIGINT5, in one small shared crate owned by the bigint session. The crate may use `unsafe`. The design itself is not approved yet.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/decisions.md; docs/architecture/bigint/bigint-roadmap.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__core-alloc1/
+  notes: Two dialog answers, "Allocator first" and "One small shared crate". The second question said that an allocator cannot be written without `unsafe`.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: The CORE-ALLOC1 plan is approved and building starts - the shared crate `rezanova-alloc` (simple free lists with the review's sizes) and the engines' warm-up solve, in one pull request.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__core-alloc1/core-alloc1-plan.md; docs/architecture/bigint/bigint-roadmap.md
+  notes: "Yes approved and start building"; earlier the same day "Option 1 and in the same pr not a separate one" for the warm-up.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: Close BIGINT5 without building it and start BIGINT8. The bigint session makes the fraction fix in rezanova-integration (rational.rs) itself, in the same pull request as its next work.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: docs/architecture/bigint/bigint-roadmap.md; .memory/decisions.md; .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint5/
+  notes: Dialog answers, then "I meant not on a new pr because it is small". BIGINT8's plan still needs its own approval.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: The BIGINT8 plan is approved and building starts. Part B takes BIGINT5's add and subtract loops back in, only if no problem of the core benchmark gets more than 2% slower.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/bigint8-plan.md; docs/architecture/bigint/bigint-roadmap.md
+  notes: Two dialog answers. Integration's fraction fix is in the same pull request.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: BIGINT8 keeps part B although the core benchmark's condition was not met by the letter, fixes the shift defect in WebAssembly, and takes in the numerics session's rewording.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint8/verification-summary.md; .memory/decisions.md
+  notes: Three dialog answers, each with the measured numbers in the question.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: BIGINT9 is planned next. Its part A is the short cuts for trivial numbers; it adds every function on its list but faster decimal reading. The inside of `rezanova-bigint`'s public functions may change when every result stays identical.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint9/bigint9-plan.md; AGENTS.md
+  notes: Three dialog answers. The plan itself is a draft and not approved; an outside review comes first.
+
+- approved_at_local: 2026-12-24
+  approver: user
+  decision: The BIGINT9 plan is approved. Part A, speed, comes first in a pull request of its own and includes the fractions of Integration and Equation; part B, the functions, follows in a second one.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-24-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-24/2026-12-24__bigint9/bigint9-plan.md
+  notes: Given on the condition that the plan had gone to Gemini, which it had. The fractions are Gemini's suggestion; the final plan with them was not sent to him again.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: The BIGINT11 plan is approved. Part A, modular products that stay in Montgomery form, is built first; part B, division, follows. Each part is a pull request of its own, opened only on the owner's word.
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-6
+  recorded_by_agent_family: opus-5.6
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/bigint11-plan.md
+  notes: Given after the reviews by Fable 5.2 and Gemini and the answers of all five other sessions. Earlier the same day the owner chose the simple version (today's product code) and that a mix-up of two moduli is always refused.
+
+- approved_at_local: 2026-12-25
+  approver: user
+  decision: Open the bigint pull request with BIGINT11 part A and watch it until all checks are green (it became #180).
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-5
+  recorded_by_agent_family: opus-5.5
+  source: chat-2026-12-25-bigint-session
+  canonical_targets: .memory/sessions/2026-12/2026-12-25/2026-12-25__bigint11/verification-summary-part-a.md
+  notes: Asked twice: the owner first asked whether the question meant this pull request or the primes session's; it meant this one.

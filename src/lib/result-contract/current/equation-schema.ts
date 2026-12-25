@@ -22,21 +22,22 @@ export class InvalidEquationPrimary {
   constructor(message: string, path: string) { this.message = message; this.path = path; }
 }
 
-/** Integer-coefficient polynomial in `x` (degree ≥ 1). */
-function integerPolynomial(v: unknown, x: string): boolean {
-  const pending = [v];
-  let sawX = false;
-  while (pending.length) {
-    const t = pending.pop();
-    if (typeof t === 'number' || record(t)) continue;
-    if (t === x) { sawX = true; continue; }
-    if (!Array.isArray(t)) return false;
-    const [head, ...args] = t;
-    if (head === 'Power') { if (args[0] !== x || typeof args[1] !== 'number' || !Number.isSafeInteger(args[1]) || args[1] < 1) return false; sawX = true; continue; }
-    if (head !== 'Add' && head !== 'Multiply' && head !== 'Negate') return false;
-    pending.push(...args);
+/**
+ * Why a value is not an answer's list of polynomials, or undefined when it is one: each once, the integer coefficients
+ * as decimal text in the one way INTEGER allows, the constant term first, of degree ≥ 1 with a positive last one. That
+ * each is minimal is the producer's proof.
+ */
+function polynomialListProblem(v: unknown): string | undefined {
+  if (!Array.isArray(v) || v.length === 0) return 'The list of polynomials is empty or not a list.';
+  const seen = new Set<string>();
+  for (const p of v) {
+    if (!Array.isArray(p) || !p.every(c => typeof c === 'string' && INTEGER.test(c))) return 'A stored polynomial must have plain integer coefficients.';
+    if (p.length < 2 || p[p.length - 1] === '0' || p[p.length - 1].startsWith('-')) return 'A stored polynomial must have positive degree and a positive last coefficient.';
+    const key = p.join();
+    if (seen.has(key)) return 'A polynomial is stored twice.';
+    seen.add(key);
   }
-  return sawX;
+  return undefined;
 }
 /** A rational constant: an integer, Rational(p, q), or their negation. */
 function rationalConstant(v: unknown): boolean {
@@ -68,7 +69,7 @@ function rationalValue(v: unknown): [bigint, bigint] | undefined {
 
 export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: () => void): void {
   const bad = (message: string, path: string): never => { throw new InvalidEquationPrimary(message, path); };
-  if (!record(p) || !keys(p, ['kind', 'domain', 'targets', 'parameters', 'roots', 'outcome', 'provenance'], ['assumptions', 'problem']) || p.kind !== 'equation-outcome'
+  if (!record(p) || !keys(p, ['kind', 'domain', 'targets', 'parameters', 'roots', 'outcome', 'provenance'], ['polynomials', 'assumptions', 'problem']) || p.kind !== 'equation-outcome'
     || (p.domain !== 'real' && p.domain !== 'complex')) return bad('Invalid Equation primary.', '$.primary');
   if (!names(p.targets) || !names(p.parameters) || p.parameters.some(n => (p.targets as string[]).includes(n))) return bad('Targets and parameters must be distinct symbols.', '$.primary.targets');
   // No targets only for a decided statement (every name quantified): its answer is a truth value, or a non-answer.
@@ -81,6 +82,13 @@ export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: 
     if (!record(v) || !keys(v, ['canonicalLatex', 'mathJson']) || !isEquationMath(v.mathJson, scope)) return bad('A math value is outside the Equation grammar or its scope.', path);
     if (v.canonicalLatex !== equationMathLatex(v.mathJson as SerializableMathJson)) return bad('Canonical LaTeX differs from the canonical projection.', `${path}.canonicalLatex`);
   };
+  // The polynomials: strict, and named by the roots in their order, so that an answer has one form only.
+  if (p.polynomials !== undefined) {
+    const problem = polynomialListProblem(p.polynomials);
+    if (problem) return bad(problem, '$.primary.polynomials');
+  }
+  const stored = (p.polynomials as string[][] | undefined)?.length ?? 0;
+  let named = 0;
   // Root binders: fresh symbols, independent of each other.
   if (!Array.isArray(p.roots)) return bad('Roots must be a list.', '$.primary.roots');
   const roots: string[] = [];
@@ -119,8 +127,9 @@ export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: 
     if (b.kind === 'real-algebraic' || b.kind === 'complex-algebraic') {
       const fields = b.kind === 'real-algebraic' ? ['lo', 'hi'] : ['re', 'im', 'radius'];
       if (!keys(b, ['kind', 'symbol', 'polynomial', ...fields], ['form'])) return bad('Invalid algebraic binder keys.', path);
-      math(b.polynomial, own, `${path}.polynomial`);
-      if (!integerPolynomial((b.polynomial as CanonicalMathValue).mathJson, b.symbol)) bad('A binder polynomial must have integer coefficients and positive degree.', `${path}.polynomial`);
+      const place = b.polynomial;
+      if (typeof place !== 'number' || !Number.isInteger(place) || place < 0 || place > named || place >= stored) return bad('A root names a polynomial that is not the next of the list.', `${path}.polynomial`);
+      named = Math.max(named, place + 1);
       for (const f of fields) bound(b[f], f);
       if (b.form !== undefined) math(b.form, none, `${path}.form`);
     } else if (b.kind === 'indexed-real-root') {
@@ -141,6 +150,7 @@ export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: 
       if (!lo || !hi || lo[0] * hi[1] >= hi[0] * lo[1]) bad('An isolating interval needs lo < hi.', path);
     } else bad('Unknown root binder kind.', path);
   });
+  if (named !== stored) return bad('A stored polynomial belongs to no root.', '$.primary.polynomials');
   const outer = new Set([...parameters, ...roots.filter(r => !regional.has(r))]);
   // Assumptions: relations on the declared parameters only (no root binders), orders over ℝ only.
   if (p.assumptions !== undefined) {
@@ -292,7 +302,7 @@ export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: 
   if ((outcomeKind === 'success') !== answer) bad('outcomeKind is success exactly for solved and empty outcomes.', '$.outcomeKind');
   const v = p.provenance;
   if (!record(v) || !keys(v, ['verification', 'rules']) || !Array.isArray(v.rules) || !v.rules.every(text)
-    || v.verification !== (answer ? 'independent' : 'not-applicable') || (!answer && v.rules.length)) bad('Invalid provenance.', '$.primary.provenance');
+    || !(answer ? ['independent', 'tested'] : ['not-applicable']).includes(v.verification as string) || (!answer && v.rules.length)) bad('Invalid provenance.', '$.primary.provenance');
   // The problem it answered (W0B-2 CONTRACT1).
   if (p.problem !== undefined) checkEquationProblem(p.problem, bad);
 }

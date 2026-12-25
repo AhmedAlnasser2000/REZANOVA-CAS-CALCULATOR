@@ -1,0 +1,16 @@
+# The proof tool's way into `rezanova-bigint`: it can start from a function of the crate it reads, but not from another
+# crate's methods. So this crate has one function for each method we prove something about. It is never built or shipped
+# with our code; `tools/proofs-check.mjs` copies it beside the crates it reads.
+[package]
+name = "door"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[features]
+limb32 = ["rezanova-bigint/limb32"]
+
+[dependencies]
+rezanova-bigint = { path = "../../../crates/rezanova-bigint" }
+
+[workspace]

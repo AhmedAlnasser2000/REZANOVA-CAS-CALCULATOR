@@ -28,7 +28,7 @@ const MATH_FIELD: readonly Row[] = [
 
 export const GUIDE_CONTROLS: readonly GuideControl[] = [
   ...on('equation', [
-    ['button', 'Guide', 'welcome/guide', 'Guide button'], ['button', 'New tab', 'welcome/tabs'],
+    ['button', 'New tab', 'welcome/tabs'],
     ['combobox', 'Row # kind', 'algebra-new-equation/edit', 'row menu'], ...MATH_FIELD,
     ['button', 'Remove row #', 'algebra-new-equation/edit', '× at the end of a row'],
     ['button', '+ Add row', 'algebra-new-equation/rows'], ['button', 'Solve', 'algebra-new-equation/rows'],
@@ -39,10 +39,12 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['menuitem', 'function', 'declarations/other'], ['menuitem', 'sequence', 'declarations/other'],
     ['menuitem', 'index', 'declarations/other'], ['button', '+ where', 'declarations/commands'],
     ['button', '+ unit', 'declarations/commands'], ['button', 'Stop solving for <name>', 'parameters/names', 'Solve for'],
-    ['button', 'Understand problems', 'welcome/guide'], ['button', 'Row #', 'equation-help/repair', 'Row in Problems'],
-    ['button', 'Explain', 'equation-help/repair'], ['button', 'Hide this rule', 'equation-help/repair', 'can be hidden'],
+    ['button', 'Row #', 'equation-help/repair', 'Row in Problems'],
+    ['button', 'Hide this rule', 'equation-help/repair', 'can be hidden'],
     ['button', 'Exact', 'answer/display'], ['button', 'Decimal', 'answer/display'], ['button', 'Both', 'answer/display'],
     ['button', 'Copy LaTeX', 'answer/display', 'LaTeX'], ['button', 'Copy text', 'answer/display'],
+    ['button', 'Go to <polynomial>', 'answer/polynomials', 'the name in a row'],
+    ['button', 'Show', 'answer/polynomials'], ['button', 'Hide', 'answer/polynomials'],
   ]),
   ...because('equation', 'menuitem', ['Quadratic', 'System', 'Inequality', 'Trigonometric', 'With an assumption', 'Region',
     'For all (∀)', 'Statement', 'Diode (constants)', 'Parameters (param)'],
@@ -55,7 +57,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Accessible colors', 'graph/style'], ['button', 'Analyze', 'graph-analysis/panel'],
     ['button', 'Real', 'complex/views'], ['button', 'Complex', 'complex/views'], ['button', 'Both', 'complex/views'],
     ['button', 'Equal axes', 'graph/view'], MATH_FIELD[0], ['button', '+ Add item', 'graph/rows'],
-    ['button', 'Guide', 'welcome/guide', 'Guide button'], ['button', 'Browse examples', 'graph/rows'],
+    ['button', 'Browse examples', 'graph/rows'],
     ['button', '#D', 'complex/views', '3D button'], ['button', 'Style graph item', 'graph/style', 'style'],
     ['button', 'Hide graph', 'graph/point-edit', 'hide'], ['button', 'Delete expression', 'graph/point-edit', 'delete'],
     ['button', 'Domain color', 'complex/views'], ['button', '#×# components', 'complex/views', '2×2 components'],
@@ -63,14 +65,21 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', '<parameter> play options', 'graph/controls', 'play-options'],
     ['spinbutton', '<parameter> value', 'graph/controls', 'value'], ['spinbutton', '<parameter> min', 'graph/controls', 'min'],
     ['spinbutton', '<parameter> max', 'graph/controls', 'max'], ['spinbutton', '<parameter> step', 'graph/controls', 'step'],
-    ['button', 'Expand surface bounds', 'surfaces/domain', 'surface bounds'], ['button', 'Top', 'surfaces/camera'],
-    ['button', 'Front', 'surfaces/camera'], ['button', 'Right', 'surfaces/camera'], ['button', 'Iso', 'surfaces/camera'],
-    ['combobox', '#D projection', 'surfaces/camera', 'projection'],
-    ['combobox', 'Vertical exaggeration', 'surfaces/camera', 'vertical scale'], ['button', 'Wireframe', 'surfaces/camera'],
-    ['button', 'Fly', 'surfaces/fly'], ['button', 'More graph controls', 'graph/gallery'],
+    ['button', 'Expand surface bounds', 'surfaces/domain', 'surface bounds'], ['button', 'Perspective', 'graph-3d-controls/bar'],
+    ['combobox', 'Vertical exaggeration', 'graph-3d-controls/bar'], ['button', 'Wireframe', 'graph-3d-controls/bar'],
+    ['button', 'Walk', 'graph-3d-controls/walk'], ['button', 'Look from the top', 'graph-3d-controls/corner'],
+    ['button', 'Look from the bottom', 'graph-3d-controls/corner'], ['button', 'Look from the right', 'graph-3d-controls/corner'],
+    ['button', 'Look from the left', 'graph-3d-controls/corner', 'the left'], ['button', 'Look from the back', 'graph-3d-controls/corner'],
+    ['button', 'Look from the front', 'graph-3d-controls/corner', 'the front'],
+    ['button', 'Back to the first view', 'graph-3d-controls/corner'], ['button', 'Change controls', 'graph-3d-controls/sets'],
+    ['button', 'Point <coordinates>', 'graph-3d-controls/read', 'click the label'],
+    ['button', 'Arrow buttons', 'graph-3d-controls/buttons'], ['button', 'Turn left', 'graph-3d-controls/buttons'],
+    ['button', 'Turn right', 'graph-3d-controls/buttons'], ['button', 'Tip up', 'graph-3d-controls/buttons'],
+    ['button', 'Tip down', 'graph-3d-controls/buttons'], ['button', 'Zoom in', 'graph-3d-controls/buttons'],
+    ['button', 'Zoom out', 'graph-3d-controls/buttons'], ['button', 'More graph controls', 'graph/gallery'],
   ]),
   ...on('integration', [
-    ['button', 'Guide', 'welcome/guide', 'Guide button'], ['button', 'New tab', 'welcome/tabs'], ...MATH_FIELD,
+    ['button', 'New tab', 'welcome/tabs'], ...MATH_FIELD,
     ['button', 'Insert Integral', 'integrate/input'], ['button', 'Example', 'integrate/input'],
     ['button', 'Integrate', 'integrate/run'], ['button', 'Stop', 'integration-help/stopped'],
     ['button', 'Open saved problem', 'derivation/verify'], ['button', 'Verify against current problem', 'derivation/verify'],
@@ -105,7 +114,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Print', 'pages/views'], ['button', 'Draft', 'pages/views'],
     ['button', 'Front', 'pages/floating'], ['button', 'Forward', 'pages/floating'], ['button', 'Backward', 'pages/floating'],
     ['button', 'Back', 'pages/floating'], ['button', 'Open', 'library/manage'], ['button', 'Version History', 'library/versions'],
-    ['button', 'Trash', 'library/recover'], ['button', 'Guide', 'write/structure'],
+    ['button', 'Trash', 'library/recover'],
     ['button', 'Close Notebook File', 'library/save', 'File'],
     ['button', 'New Create a blank local notebook.', 'library/manage', 'New'],
     ['button', 'Open Browse recent and all local notebooks.', 'library/manage', 'Open'],
@@ -114,7 +123,6 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Export Web package (.zip) Create a self-contained offline publication.', 'share/web', 'Web'],
     ['button', 'Save portable Notebook (.cwiznb) Choose where to save the current in-memory revision.', 'share/package', '.cwiznb'],
     ['button', 'Import .cwiznb Validate and add an independent local copy.', 'share/package', '.cwiznb'],
-    ['button', 'Explain', 'welcome/guide'],
     ['button', 'Lecture Notes Organize a topic, key ideas, and examples.', 'write/structure', 'Lecture Notes'],
     ['button', 'Worked Example Write a problem, solution, and verification.', 'write/structure', 'Worked Example'],
     ['button', 'Theorem Sheet State results with proofs and notes.', 'write/structure', 'Theorem Sheet'],
@@ -123,7 +131,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Toggle block inspector', 'write/inspector', 'inspector'],
   ]),
   ...on('history', [
-    ['button', 'Guide', 'welcome/guide', 'Guide button'], ['button', 'Delete Selected', 'history/select'],
+    ['button', 'Delete Selected', 'history/select'],
     ['textbox', 'Search history', 'history/filters', 'search'], ['button', 'All', 'history/filters'],
     ['button', 'Calculate', 'history/filters', 'workspace chips'], ['button', 'Equation', 'history/filters', 'workspace chips'],
     ['combobox', 'Date range', 'history/filters', 'date'], ['button', 'All dates # items', 'history/filters', 'date'],
@@ -134,11 +142,20 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
   ...on('settings', [
     ['button', 'General', 'settings/general'], ['button', 'Display', 'settings/display'], ['button', 'Math', 'settings/math'],
     ['button', 'Runtime', 'settings/runtime'], ['button', 'Notebook', 'notebook-settings/view'],
-    ['button', 'Equation', 'equation-help/repair', 'Settings'], ['button', 'Graphing', 'graph-help/graphics'],
+    ['button', 'Equation', 'equation-help/repair', 'Settings'], ['button', 'Graphing', 'graph-3d-controls/sets'],
     ['button', 'Privacy', 'settings/privacy'], ['button', 'Language', 'settings/language'],
+    ['radio', 'Suggested', 'graph-3d-controls/sets'], ['radio', 'Trackpad', 'graph-3d-controls/sets'],
+    ['radio', 'Like Blender', 'graph-3d-controls/sets'], ['radio', 'Like Unity', 'graph-3d-controls/sets'],
+    ['button', 'Plain numbers', 'graph/grid'], ['button', 'Multiples of π', 'graph/grid'],
+    ['slider', 'Turning speed', 'graph-3d-controls/feel'], ['slider', 'Zoom speed', 'graph-3d-controls/feel'],
+    ['button', 'Middle of the picture', 'graph-3d-controls/feel'], ['button', 'Point under the pointer', 'graph-3d-controls/feel'],
+    ['switch', 'Glide', 'graph-3d-controls/feel'], ['switch', 'Turning point', 'graph-3d-controls/feel'],
+    ['switch', 'Arrow buttons', 'graph-3d-controls/feel'], ['switch', 'Reverse up and down', 'graph-3d-controls/feel'],
+    ['switch', 'Reverse scrolling', 'graph-3d-controls/feel'], ['button', 'Add to <action>', 'graph-3d-controls/change', 'Press Add'],
+    ['button', 'Remove <input> from <action>', 'graph-3d-controls/change', 'is Remove'],
     ['button', 'EXACT', 'settings/general'], ['button', 'DECIMAL', 'settings/general'], ['button', 'BOTH', 'settings/general'],
     ['switch', 'History Enabled', 'settings/general'], ['switch', 'Detailed Facts', 'settings/general'],
-    ['button', 'Open in Guide', 'welcome/guide'], ['slider', 'Math Size', 'settings/display'],
+    ['slider', 'Math Size', 'settings/display'],
     ['slider', 'Result Size', 'settings/display'], ['switch', 'High Contrast', 'settings/display'],
     ['button', 'Rendered', 'settings/display'], ['button', 'Plain Text', 'settings/display'], ['button', 'LaTeX', 'settings/display'],
     ['button', 'Decrease Approximate digits', 'settings/math', 'Approximate digits'],
@@ -262,8 +279,10 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
     ['Default colour', 'graph-types/edit-pieces', 'colour'], ['+ Branch', 'graph-types/edit-pieces'], ['Apply', 'graph-types/edit-pieces'],
   ]),
   ...reached('Graphing: a 3D surface’s view and bounds', NEEDS_DATA, [
-    ['Use current view', 'surfaces/domain'], ['Perspective', 'surfaces/camera', 'perspective'],
-    ['Orthographic', 'surfaces/camera'], ['#x', 'surfaces/camera', 'exaggerates'],
+    ['Use current view', 'surfaces/domain'], ['#x', 'graph-3d-controls/bar', '2x'],
+  ]),
+  ...reached('Settings → Graphing: a control the person has changed or is changing', OPENED_BY_A_CONTROL, [
+    ['Undo my changes', 'graph-3d-controls/change'], ['Leave it', 'graph-3d-controls/change'],
   ]),
   ...reached('Graphing: grid settings, notes, sliders and the + Add item menu', OPENED_BY_A_CONTROL, [
     ['Close grid settings', 'graph/grid', 'grid'], ['Graph note', 'graph/rows', 'Note'], ['Delete note', 'graph/rows', 'Note'],
@@ -346,7 +365,10 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
   ]),
 ];
 
-export const CONTROL_SCAN_EXCEPTIONS: readonly ScanException[] = [];
+export const CONTROL_SCAN_EXCEPTIONS: readonly ScanException[] = [
+  { name: 'Far things look smaller', reason: 'The hover text of the 3D view’s Perspective button, which is listed under its own name.' },
+  { name: 'Move through the graph with the keyboard', reason: 'The hover text of the 3D view’s Walk button, which is listed under its own name.' },
+];
 
 export const UNRENDERED_SOURCES: readonly UnrenderedSource[] = [
   {

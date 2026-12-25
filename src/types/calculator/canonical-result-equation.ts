@@ -12,13 +12,16 @@ import type { CanonicalMathValue } from './canonical-result-common';
  */
 type CanonicalEquationMath = CanonicalMathValue;
 
-/** A root binder. `polynomial` is in the binder's own symbol; with parameters only for `indexed-real-root`. */
+/**
+ * A root binder. An algebraic number names its polynomial by its place in the answer's `polynomials` (from 0), which it
+ * shares with the other roots of that polynomial; the polynomial of an `indexed-real-root` is its own, in its symbol.
+ */
 type CanonicalEquationRootBinder =
   | {
       kind: 'real-algebraic';
       symbol: string;
-      /** The unique root of `polynomial` (integer coefficients) with lo < root < hi, or root = lo = hi. */
-      polynomial: CanonicalEquationMath;
+      /** The unique root of the named polynomial with lo < root < hi, or root = lo = hi. */
+      polynomial: number;
       lo: CanonicalEquationMath;
       hi: CanonicalEquationMath;
       /** A closed form (radicals) proven by the producer to equal the root. */
@@ -27,8 +30,8 @@ type CanonicalEquationRootBinder =
   | {
       kind: 'complex-algebraic';
       symbol: string;
-      /** The unique root of `polynomial` in the closed disk |z − (re + i·im)| ≤ radius. */
-      polynomial: CanonicalEquationMath;
+      /** The unique root of the named polynomial in the closed disk |z − (re + i·im)| ≤ radius. */
+      polynomial: number;
       re: CanonicalEquationMath;
       im: CanonicalEquationMath;
       radius: CanonicalEquationMath;
@@ -200,6 +203,11 @@ export interface CanonicalEquationPrimary {
   domain: 'real' | 'complex';
   targets: string[];
   parameters: string[];
+  /**
+   * The minimal polynomials of the algebraic roots, each once, in the order in which `roots` first names them: the
+   * integer coefficients as decimal text, the constant term first (EQUATION-TIDY2). Absent when no root names one.
+   */
+  polynomials?: string[][];
   roots: CanonicalEquationRootBinder[];
   /**
    * Relations on the parameters only, entered beside the problem. When present, the outcome describes the
@@ -208,10 +216,11 @@ export interface CanonicalEquationPrimary {
   assumptions?: CanonicalEquationRelation[];
   outcome: CanonicalEquationOutcome;
   /**
-   * A summary only; derivations stay outside the document. Answers (solved, empty) were verified independently by
-   * the producer before projection; non-answers have nothing to verify. `rules` lists the transform rules used.
+   * A summary only; derivations stay outside the document. An answer (solved, empty) passed the producer's own check
+   * before projection: `independent` when the check proved it, `tested` when every part passed its tests and at least
+   * one has no proof (EQUATION-CHECK1). Non-answers have nothing to verify. `rules` lists the transform rules used.
    */
-  provenance: { verification: 'independent' | 'not-applicable'; rules: string[] };
+  provenance: { verification: 'independent' | 'tested' | 'not-applicable'; rules: string[] };
   /** The problem it answered, for exact rebuilding (W0B-2 CONTRACT1); absent when it was too large to store. */
   problem?: CanonicalEquationProblem;
 }

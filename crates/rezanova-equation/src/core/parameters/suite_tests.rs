@@ -10,6 +10,7 @@ use rezanova_contract::json::parse;
 
 use crate::core::algebra::rational::rational;
 use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, Ctx, Res, Stop};
 use crate::core::parameters::assume::{assume_outcome, assumptions_satisfiable, verify_assumed_outcome};
 use crate::core::parameters::verify::{Values, case_at};
@@ -40,7 +41,7 @@ fn setup(json: &str) -> Setup {
 /// Decide, verify independently, and read the answer at parameter values (`run`).
 fn run_for(json: &str, domain: Domain, target: &str) -> Setup {
     let mut r = setup_with(store(), json, domain, target);
-    verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
+    let _ = verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
     r
 }
 
@@ -88,13 +89,14 @@ impl Setup {
         }
     }
 
-    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+    fn verify(&mut self, o: &EquationOutcome) -> Res<Evidence> {
         verify_equation_outcome(&mut self.s, &self.problem, o)
     }
 }
 
 /// A verification failure whose reason contains one of `any`.
-fn rejects(r: Res<()>, any: &[&str]) {
+#[track_caller]
+fn rejects(r: Res<Evidence>, any: &[&str]) {
     let e = r.expect_err("the verifier accepted a tampered answer");
     assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
     assert!(any.iter().any(|a| e.reason.contains(a)), "{}", e.reason);
@@ -233,7 +235,7 @@ fn root_order_and_cubics_go_through_the_decomposition() {
         let mut r = setup(json);
         assert!(matches!(solved(&r.outcome).0, SolutionSet::CaseTree(_)), "{json}");
         let o = r.outcome.clone();
-        r.verify(&o).unwrap();
+        let _ = r.verify(&o).unwrap();
     }
 }
 
@@ -310,7 +312,7 @@ fn the_verifier_rejects_tampered_case_trees() {
         }
     }
     let o = q.with_cases(moved);
-    rejects(q.verify(&o), &["no case covers", "differs from the decision"]);
+    rejects(q.verify(&o), &["no case covers", "is not the solution"]);
     // Missing a = 0 case.
     let missing: Vec<Case> = tree
         .iter()
@@ -318,7 +320,7 @@ fn the_verifier_rejects_tampered_case_trees() {
         .cloned()
         .collect();
     let o = q.with_cases(missing);
-    rejects(q.verify(&o), &["no case covers a sample"]);
+    rejects(q.verify(&o), &["no case covers these values"]);
 
     let mut p = setup(QUINTIC);
     let wrong_index: Vec<Case> = p
@@ -335,7 +337,13 @@ fn the_verifier_rejects_tampered_case_trees() {
         })
         .collect();
     let o = p.with_cases(wrong_index);
-    rejects(p.verify(&o), &["differs from the decision at a sample"]);
+    rejects(
+        p.verify(&o),
+        &[
+            "is not the solution of the rows",
+            "an end of the answer has no value here",
+        ],
+    );
 
     // Wrong sign choice: the interval's ends swapped.
     let mut w = setup(SQUARE_LESS);
@@ -359,12 +367,15 @@ fn the_verifier_rejects_tampered_case_trees() {
         })
         .collect();
     let o = w.with_cases(swapped);
-    rejects(w.verify(&o), &["differs from the decision at a sample"]);
+    rejects(
+        w.verify(&o),
+        &["is not the solution of the rows", "the answer misses a point"],
+    );
 
     let mut g = setup(GENERAL);
     let rest: Vec<Case> = g.cases().into_iter().skip(1).collect();
     let o = g.with_cases(rest);
-    rejects(g.verify(&o), &["no case covers a sample"]);
+    rejects(g.verify(&o), &["no case covers these values"]);
 }
 
 #[test]
@@ -520,7 +531,10 @@ fn the_verifier_rejects_a_wrong_range_case_and_a_negative_period() {
         })
         .collect();
     let o = e.with_cases(widened);
-    rejects(e.verify(&o), &["overlap", "differs", "undefined", "no case"]);
+    rejects(
+        e.verify(&o),
+        &["two cases", "is not the solution", "undefined", "no case"],
+    );
     let mut p = setup(SIN_AX_HALF);
     let mut flipped = Vec::new();
     for mut c in p.cases() {
@@ -532,7 +546,7 @@ fn the_verifier_rejects_a_wrong_range_case_and_a_negative_period() {
         flipped.push(c);
     }
     let o = p.with_cases(flipped);
-    rejects(p.verify(&o), &["differs"]);
+    rejects(p.verify(&o), &["is not the solution"]);
 }
 
 #[test]
@@ -580,7 +594,7 @@ fn assumed(json: &str, given: &[&str]) -> Assumed {
 }
 
 impl Assumed {
-    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+    fn verify(&mut self, o: &EquationOutcome) -> Res<Evidence> {
         verify_assumed_outcome(&mut self.s, &self.problem, &self.assumptions, &self.full, o)
     }
 }
@@ -611,7 +625,7 @@ fn assumptions_drop_ruled_out_cases_and_implied_conditions() {
     ));
     assert!(s.complete);
     let o = s.outcome.clone();
-    s.verify(&o).unwrap();
+    let _ = s.verify(&o).unwrap();
 }
 
 #[test]
@@ -619,7 +633,7 @@ fn assumptions_keep_the_cases_they_allow() {
     let mut s = assumed(SQ, &[r#"["Greater","a",-1]"#]);
     assert_eq!(case_count(&s.outcome), 2);
     let o = s.outcome.clone();
-    s.verify(&o).unwrap();
+    let _ = s.verify(&o).unwrap();
 }
 
 #[test]
@@ -627,7 +641,7 @@ fn assumptions_leaving_only_empty_cases_give_no_solution() {
     let mut s = assumed(SQ, &[r#"["Less","a",0]"#]);
     assert!(matches!(s.outcome, EquationOutcome::Empty { .. }));
     let o = s.outcome.clone();
-    s.verify(&o).unwrap();
+    let _ = s.verify(&o).unwrap();
 }
 
 #[test]
@@ -645,7 +659,7 @@ fn assumptions_decide_monomials_over_several_parameters_by_signs() {
     ));
     assert!(s.complete);
     let o = s.outcome.clone();
-    s.verify(&o).unwrap();
+    let _ = s.verify(&o).unwrap();
 }
 
 #[test]
@@ -684,7 +698,7 @@ fn assumptions_reject_a_tampered_pruning() {
         set: SolutionSet::CaseTree(cases[..1].to_vec()),
         proof: proof.clone(),
     };
-    rejects(s.verify(&dropped), &["no assumed case covers a sample", "re-deriving"]);
+    rejects(s.verify(&dropped), &["which the assumptions allow"]);
     let swapped = EquationOutcome::Solved {
         set: SolutionSet::CaseTree(
             cases
@@ -698,7 +712,10 @@ fn assumptions_reject_a_tampered_pruning() {
         ),
         proof,
     };
-    rejects(s.verify(&swapped), &["kept case", "differs"]);
+    rejects(
+        s.verify(&swapped),
+        &["the answer under the assumptions differs from the full answer"],
+    );
     let set = solved(&s.outcome).0.clone();
     assert!(!set_key(&mut s.s, &set).unwrap().is_empty());
 }

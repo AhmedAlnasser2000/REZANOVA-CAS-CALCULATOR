@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { GUIDE_ARTICLES } from '../src/lib/guide/content';
 import { GUIDE_CONTROLS, type CensusPage } from '../src/lib/guide/controls';
 import { collectControls, type CensusControl } from './guide7/census';
-import { launchGuideExample, openGuideArticle, openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from './helpers';
+import { cosinePolynomial, launchGuideExample, openGuideArticle, openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from './helpers';
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, actionTimeout: 15_000 });
 test.describe.configure({ mode: 'serial' });
@@ -63,6 +63,16 @@ async function equationStates(page: Page, at: string) {
   await workspace.getByRole('button', { name: 'Solve', exact: true }).click();
   await expect(workspace.getByTestId('new-equation-answer')).toHaveAttribute('data-checked', 'yes', { timeout: 60_000 });
   await take(page, 'equation', `${at} equation solved`);
+  // A polynomial that its rows share and that is folded (EQUATION-TIDY2 part 5).
+  await setMathFieldLatex(page, `${cosinePolynomial(73).latex}=0`, 'new-equation-row-1');
+  await workspace.getByRole('button', { name: 'Solve', exact: true }).click();
+  const show = workspace.getByRole('button', { name: 'Show', exact: true });
+  await expect(show).toBeVisible({ timeout: 60_000 });
+  await expect(workspace.getByTestId('new-equation-answer')).toHaveAttribute('data-checked', 'yes', { timeout: 60_000 });
+  await take(page, 'equation', `${at} equation folded polynomial`);
+  await show.click();
+  await expect(workspace.getByRole('button', { name: 'Hide', exact: true })).toBeVisible();
+  await take(page, 'equation', `${at} equation open polynomial`);
 }
 
 async function graphingStates(page: Page, at: string) {
@@ -76,6 +86,14 @@ async function graphingStates(page: Page, at: string) {
     await expect(visible(page, 'graph-page').locator('.graph-status')).toContainText('Ready', { timeout: 60_000 });
     await take(page, 'graphing', `${at} graphing ${id}`);
   }
+  // A point read on the surface, and on a touch screen the arrow buttons.
+  const surface = visible(page, 'graph-three-viewport');
+  await expect(surface).toHaveAttribute('data-surface-mesh-count', '1', { timeout: 60_000 });
+  await surface.click({ position: await surface.evaluate(e => ({ x: e.clientWidth * 0.45, y: e.clientHeight * 0.5 })) });
+  await expect(page.locator('.graph-three-trace')).toBeVisible();
+  const arrows = surface.getByRole('button', { name: 'Arrow buttons', exact: true });
+  if (await arrows.isVisible()) await arrows.click();
+  await take(page, 'graphing', `${at} graphing point on the surface`);
 }
 
 async function integrationStates(page: Page, at: string) {

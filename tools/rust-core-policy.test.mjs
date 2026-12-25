@@ -90,3 +90,27 @@ test('the repository satisfies the policy', () => {
   const result = checkRustCorePolicy();
   assert.deepEqual(result.errors, []);
 });
+
+test('keeps the proof folder out of our source code: nothing in src/, crates/ or src-tauri/ refers to it', () => {
+  // The owner's rule for proof tools (2026-12-24): internal testing and records only, never in our source code.
+  const mentions = {
+    'crates/rezanova-bigint/src/nat.rs': 'include!("../../../proofs/numerics/Generated.rs");\n',
+    'crates/rezanova-bigint/build.rs': '// reads proofs/numerics\n',
+    'src/lib/table.ts': "import data from '../../proofs/numerics/table.json';\n",
+    'src-tauri/Cargo.toml': '[dependencies]\nhelper = { path = "../proofs/numerics/helper" }\n',
+  };
+  for (const [file, text] of Object.entries(mentions)) {
+    const { errors } = checkRustCorePolicy({ rootDir: fixture({ ...GOOD, [file]: text }) });
+    assert.deepEqual(errors, [`${file} refers to proofs/, which stays out of our source code (docs/architecture/numerics/n0-spec.md §2)`]);
+  }
+  const allowed = {
+    ...GOOD,
+    'src/lib/words.ts': "export const text = 'two proofs / one theorem, waterproofs/x';\n",
+    'src/assets/logo.svg': '<svg><!-- proofs/numerics --></svg>\n',
+    'crates/target/debug/build.rs': '// proofs/numerics\n',
+    'src-tauri/target/x.rs': '// proofs/numerics\n',
+    'proofs/numerics/README.md': 'proofs/numerics\n',
+    'tools/check.mjs': "const folder = 'proofs/numerics';\n",
+  };
+  assert.deepEqual(checkRustCorePolicy({ rootDir: fixture(allowed) }).errors, []);
+});

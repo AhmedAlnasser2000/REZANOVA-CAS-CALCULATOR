@@ -238,6 +238,8 @@ No other trigonometric rewriting.
 
 ## 10. Tiers (W5 gates)
 
+**Amended 2026-12-23 (user):** S1 is taken before W3 by EQUATION-TIDY2, because it needs only W2, with one rule of S3: rational square factors come out of roots. S2–S5 stay in W5. [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6]
+
 | Tier | Content | Depends on | Acceptance |
 |---|---|---|---|
 | **S1** | L0: canonical forms, factoring of values and conditions, perfect powers, factored forms beside expanded ones; budget calibration measured | W2 (multivariate factoring) | L135, L651 (factored), L209, L358 |

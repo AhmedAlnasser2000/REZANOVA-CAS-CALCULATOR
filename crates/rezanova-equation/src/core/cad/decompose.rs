@@ -240,7 +240,18 @@ pub fn compare_exact(ctx: &mut Ctx, a: &ExactValue, b: &ExactValue) -> Res<Order
 
 // ---- lifting ----
 
+/// What a decomposition keeps constant on its cells beside the rows (EQUATION-CHECK1 part 4).
+pub struct Beside<'a> {
+    /// Further polynomials, of level n, that the projection takes.
+    pub polys: &'a [RPoly],
+    /// Whether nothing more is asked over a point of the first variables, where the rows are decided: a cell is split
+    /// further until this says yes.
+    #[allow(clippy::type_complexity)]
+    pub settled: &'a dyn Fn(&mut ExpressionStore, &[ExactValue]) -> Res<bool>,
+}
+
 struct Lifter<'a> {
+    beside: Option<&'a Beside<'a>>,
     problem: &'a CadProblem,
     projection: &'a Projection,
     levels: &'a [(usize, RPoly)],
@@ -467,7 +478,12 @@ fn lift_cell(
     } else {
         evaluate(&problem.formula, &problem.atoms, signs)
     };
-    if truth.is_some() {
+    let done = truth.is_some()
+        && match l.beside {
+            Some(b) if level < l.free => (b.settled)(store, &sample)?,
+            _ => true,
+        };
+    if done {
         return Ok(CadCell {
             level,
             sample,
@@ -642,7 +658,12 @@ pub fn first_projection(store: &mut ExpressionStore, problem: &CadProblem, full:
     } else {
         None
     };
-    project(&mut store.ctx, &inputs, n, constraint.as_ref())
+    project(
+        &mut store.ctx,
+        &inputs,
+        n,
+        constraint.as_ref().map(std::slice::from_ref),
+    )
 }
 
 /// Dolzmann, Seidl and Sturm's sotd of a projection: the sum of the total degrees of every monomial of every
@@ -698,14 +719,24 @@ pub fn decompose(store: &mut ExpressionStore, problem: &CadProblem, full: bool) 
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = store.ctx.usage().0;
-    let r = decompose_profiled(store, problem, full);
+    let r = decompose_profiled(store, problem, full, None);
     #[cfg(feature = "profile")]
     crate::core::profile::close("cad_decompose", store.ctx.usage().0 - start);
     let _ = start;
     r
 }
 
-fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: bool) -> Res<Decomposition> {
+/// The decomposition of the rows on whose cells the polynomials beside them have constant signs too.
+pub fn decompose_beside(store: &mut ExpressionStore, problem: &CadProblem, beside: &Beside) -> Res<Decomposition> {
+    decompose_profiled(store, problem, false, Some(beside))
+}
+
+fn decompose_profiled(
+    store: &mut ExpressionStore,
+    problem: &CadProblem,
+    full: bool,
+    beside: Option<&Beside>,
+) -> Res<Decomposition> {
     let n = problem.n;
     let bound = problem.quantifiers.as_ref().map_or(0, Vec::len);
     demand(
@@ -717,11 +748,14 @@ fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: b
     let levels: Vec<(usize, RPoly)> = problem.atoms.iter().map(|a| true_level(&a.poly, n)).collect();
     #[cfg(feature = "profile")]
     crate::core::profile::homogeneity(&problem.atoms.iter().map(|a| &a.poly).collect::<Vec<_>>(), n, free);
-    let inputs: Vec<(RPoly, usize)> = problem.atoms.iter().map(|a| (a.poly.clone(), n)).collect();
-    let attempt = |store: &mut ExpressionStore, constraint: Option<&RPoly>| -> Result<Decomposition, Lift> {
+    let mut inputs: Vec<(RPoly, usize)> = problem.atoms.iter().map(|a| (a.poly.clone(), n)).collect();
+    let polys = beside.map_or(&[][..], |b| b.polys);
+    inputs.extend(polys.iter().map(|p| (p.clone(), n)));
+    let attempt = |store: &mut ExpressionStore, constraint: Option<&[RPoly]>| -> Result<Decomposition, Lift> {
         let projection = project(&mut store.ctx, &inputs, n, constraint)?;
         let divisors = known_divisors(&mut store.ctx, &levels, &projection)?;
         let l = Lifter {
+            beside,
             problem,
             projection: &projection,
             levels: &levels,
@@ -761,7 +795,10 @@ fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: b
     let Some(constraint) = constraint else {
         return unwrap(attempt(store, None));
     };
-    match attempt(store, Some(&constraint)) {
+    // The answer's ends in the last variable stay among the sections.
+    let mut constraints = vec![constraint];
+    constraints.extend(polys.iter().filter(|p| degree(p) > 0).cloned());
+    match attempt(store, Some(&constraints)) {
         Ok(d) => Ok(d),
         Err(Lift::Error(e)) => Err(e),
         // A curtain: the constraint vanishes identically over a cell, where the reduced projection is not valid.

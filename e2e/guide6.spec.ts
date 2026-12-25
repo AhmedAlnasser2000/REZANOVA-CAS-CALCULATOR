@@ -78,29 +78,6 @@ test('messages the pages show lead to the section that explains them', async ({ 
   await attach(page, 'settings-roots-explanation');
 });
 
-test('Settings and History open their own Guide sections', async ({ page }) => {
-  await page.goto('/');
-  await openPageFromTabMenu(page, 'Open Settings Page');
-  const settings = page.getByTestId('settings-page');
-  await settings.getByRole('button', { name: 'Open in Guide' }).click();
-  await expect(page.locator('.guide-panel-header h2')).toHaveText('Adjust appearance and defaults');
-  await expect(page.locator('[data-section="general"]')).toBeVisible();
-
-  await page.locator('.workspace-tab[data-workspace-kind="settings"] [role="tab"]').first().click();
-  await settings.getByTestId('settings-category-notebook').click();
-  await settings.getByRole('button', { name: 'Open in Guide' }).click();
-  await expect(page.locator('.guide-panel-header h2')).toHaveText('Notebook preferences');
-
-  await openPageFromTabMenu(page, 'Open History Page');
-  const history = page.getByTestId('history-page');
-  const historyGuide = history.locator('.history-page-hero').getByRole('button', { name: 'Guide', exact: true });
-  // History reads its store first ("Loading History..."); the picture is taken once its header is drawn.
-  await expect(historyGuide).toBeVisible();
-  await attach(page, 'history-header-with-guide-link');
-  await historyGuide.click();
-  await expect(page.locator('.guide-panel-header h2')).toHaveText('Where did my result go?');
-});
-
 test('the Settings page shows what the Guide says about each category', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');

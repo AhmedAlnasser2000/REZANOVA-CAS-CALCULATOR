@@ -5,6 +5,7 @@
 //! (W0C-1 PORT4). The shift suite's rows are the requests TypeScript's LaTeX reader builds (`core/suite_rows.tsv`).
 
 use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::evidence::Evidence;
 use crate::core::execution::Res;
 use crate::core::parameters::assume::{assume_outcome, verify_assumed_outcome};
 use crate::core::parameters::shift::shift_plan;
@@ -23,7 +24,7 @@ fn decide(key: &str) -> (ExpressionStore, RelationProblem, EquationOutcome) {
     let (mut s, problem, _) = lowered(key);
     let outcome = decide_equation(&mut s, &problem).unwrap_or_else(|e| panic!("{key}: {e:?}"));
     if matches!(outcome, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-        verify_equation_outcome(&mut s, &problem, &outcome).unwrap_or_else(|e| panic!("{key}: {e:?}"));
+        let _ = verify_equation_outcome(&mut s, &problem, &outcome).unwrap_or_else(|e| panic!("{key}: {e:?}"));
     }
     (s, problem, outcome)
 }
@@ -189,13 +190,13 @@ fn setup(json: &str, given: &[&str]) -> Assumed {
 }
 
 impl Assumed {
-    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+    fn verify(&mut self, o: &EquationOutcome) -> Res<Evidence> {
         verify_assumed_outcome(&mut self.s, &self.problem, &self.assumptions, &self.full, o)
     }
 
     fn verified(&mut self) {
         let o = self.outcome.clone();
-        self.verify(&o).unwrap();
+        let _ = self.verify(&o).unwrap();
     }
 }
 
@@ -332,11 +333,17 @@ fn the_verifier_rejects_a_kept_condition_that_is_not_equivalent() {
         set: SolutionSet::CaseTree(tampered_cases),
         proof,
     };
-    // Rejected by the equivalence check itself, before the grid and re-derivation checks.
+    // Rejected by the proof itself, with the exact values it fails at, before the re-derivation.
     let e = s.verify(&tampered).expect_err("accepted");
     assert!(
-        e.reason.contains("a kept case is not a case of the full outcome"),
+        e.reason
+            .contains("no case covers these values, which the assumptions allow"),
         "{}",
         e.reason
+    );
+    assert!(
+        s.s.ctx.refutation().is_some_and(|v| v.contains("c = ")),
+        "{:?}",
+        s.s.ctx.refutation()
     );
 }

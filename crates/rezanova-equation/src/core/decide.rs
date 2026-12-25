@@ -13,7 +13,8 @@ use crate::core::cad::solve::{decide_by_cad, routes_to_cad};
 use crate::core::cad::verify::verify_cad_outcome;
 use crate::core::decision::solve::decide_polynomial_problem;
 use crate::core::decision::verify::verify_outcome as verify_polynomial_outcome;
-use crate::core::execution::Res;
+use crate::core::evidence::Evidence;
+use crate::core::execution::{Code, EqError, Res};
 use crate::core::generators::solve::decide_generator_problem;
 use crate::core::generators::verify::verify_generator_outcome;
 use crate::core::logic::decide::{decide_formulas, verify_formula_outcome};
@@ -29,6 +30,7 @@ use crate::core::representation::relation::{Domain, RelationProblem};
 use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
 use crate::core::systems::solve::decide_system;
 use crate::core::systems::verify::verify_system_outcome;
+use crate::core::unfold::{Verdict, check, unknown_in_functions};
 
 /// The route a problem takes, named as `tools/equation-port/responses.ts` names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -183,13 +185,37 @@ fn route(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equation
     }
 }
 
-/// `verifyEquationOutcome`: the verifier of the slice that owns the problem, chosen by TypeScript's checks in its
-/// order.
+/// Whether an answer is right, and what that rests on. The verifier of the slice that owns the problem goes first; it
+/// also checks the record of the steps. Where the unknown stands inside a function or a root, and where that verifier
+/// only tested the answer, the checker then unfolds the problem itself (EQUATION-TIDY2 part 3), so that the solver's
+/// method does not vouch for itself. A difference shown there at exact values refutes the answer.
 pub fn verify_equation_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
+    let found = verify_by_route(store, problem, outcome)?;
+    if found != Evidence::Tested && !unknown_in_functions(store, problem)? {
+        return Ok(found);
+    }
+    joined(found, check(store, problem, outcome)?)
+}
+
+/// What the route's verifier found, with the verdict of the unfolding beside it.
+fn joined(found: Evidence, unfolded: Verdict) -> Res<Evidence> {
+    match unfolded {
+        Verdict::Proven => Ok(Evidence::Proven),
+        Verdict::Open(_) => Ok(found),
+        Verdict::Wrong(reason) => Err(EqError {
+            code: Code::VerificationFailed,
+            reason,
+        }),
+    }
+}
+
+/// `verifyEquationOutcome`: the verifier of the slice that owns the problem, chosen by TypeScript's checks in its
+/// order.
+fn verify_by_route(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<Evidence> {
     let mut decide = decide_equation;
     let mut verify = verify_equation_outcome;
     if problem.domain == Domain::Real && has_imaginary_unit(store, problem)? {
@@ -218,4 +244,20 @@ pub fn verify_equation_outcome(
         return verify_complex_outcome(store, problem, outcome);
     }
     verify_generator_outcome(store, problem, outcome)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A difference that the unfolding shows refutes an answer that the route's verifier let pass.
+    #[test]
+    fn the_unfolding_has_the_last_word() {
+        for found in [Evidence::Tested, Evidence::Proven] {
+            assert_eq!(joined(found, Verdict::Proven).unwrap(), Evidence::Proven);
+            assert_eq!(joined(found, Verdict::Open("not in the table")).unwrap(), found);
+            let e = joined(found, Verdict::Wrong("a value is missing")).unwrap_err();
+            assert_eq!((e.code, e.reason), (Code::VerificationFailed, "a value is missing"));
+        }
+    }
 }

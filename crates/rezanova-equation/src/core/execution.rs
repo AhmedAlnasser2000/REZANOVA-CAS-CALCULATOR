@@ -35,8 +35,10 @@ pub enum Code {
     NonexactDivision,
     /// A resource stop.
     Resource(Stop),
-    /// A self-check failed (never expected; it means a bug).
+    /// A self-check failed: the answer or a certificate contradicts the problem (never expected; it means a bug).
     VerificationFailed,
+    /// The checker has no method for this answer (EQUATION-CHECK1): neither proven, nor tested, nor refuted.
+    NotChecked,
 }
 
 /// The error of a stop.
@@ -116,6 +118,11 @@ pub struct Ctx {
     pub(crate) factor_cache: BTreeMap<Vec<(BigInt, BigInt)>, Factorization>,
     /// W2d: the decomposition's settings.
     cad: crate::core::cad::CadSettings,
+    /// EQUATION-CHECK1: expressions in the letters as signed products of irreducible factors, by expression. The
+    /// prover reads the same conditions many times over; each is factored once.
+    pub(crate) signed: BTreeMap<u32, Option<std::rc::Rc<crate::core::parameters::signs::Signed>>>,
+    /// EQUATION-CHECK1: the exact values at which a checker found the answer and the problem to disagree.
+    refutation: Option<String>,
 }
 
 impl Ctx {
@@ -135,6 +142,8 @@ impl Ctx {
             factoring: Factoring::default(),
             factor_cache: BTreeMap::new(),
             cad: crate::core::cad::CadSettings::default(),
+            signed: BTreeMap::new(),
+            refutation: None,
         }
     }
 
@@ -215,6 +224,22 @@ impl Ctx {
         self.allocate(c.words)
     }
 
+    /// Charges a known sum of steps at once and answers whether it did: only when both budgets cover all of it.
+    /// Otherwise nothing is charged, and the caller runs the steps one by one, so that they stop where they always did.
+    #[inline]
+    pub fn charge_sum(&mut self, work: u64, allocation: u64) -> bool {
+        // A measurement attributes each step to its caller, so it always runs the steps.
+        let covered = !cfg!(feature = "profile")
+            && self.stopped.is_none()
+            && work <= self.work_budget - self.work
+            && allocation <= self.allocation_budget - self.allocation;
+        if covered {
+            self.work += work;
+            self.allocation += allocation;
+        }
+        covered
+    }
+
     /// Charges an operation of `work` units producing `limbs` new limbs, as TypeScript's `ctx.charge(work, limbs)`:
     /// at least one unit of work.
     #[cfg_attr(feature = "profile", track_caller)]
@@ -227,11 +252,22 @@ impl Ctx {
     /// caused by the cap is cleared and gives `None`, so the caller keeps its other path on the budget left; a stop
     /// of the context's own budgets is kept and returned.
     pub fn capped<T>(&mut self, cap: u64, f: impl FnOnce(&mut Ctx) -> Res<T>) -> Res<Option<T>> {
-        let outer = self.work_budget;
-        let limit = self.work.saturating_add(cap).min(outer);
-        self.work_budget = limit;
+        let outer = self.open_cap(cap);
         let r = f(self);
-        self.work_budget = outer;
+        self.close_cap(outer, r)
+    }
+
+    /// The first half of [`Ctx::capped`], for a caller that holds the context inside a larger value: narrows the work
+    /// budget and gives back the outer one for [`Ctx::close_cap`].
+    pub(crate) fn open_cap(&mut self, cap: u64) -> u64 {
+        let outer = self.work_budget;
+        self.work_budget = self.work.saturating_add(cap).min(outer);
+        outer
+    }
+
+    /// The second half of [`Ctx::capped`].
+    pub(crate) fn close_cap<T>(&mut self, outer: u64, r: Res<T>) -> Res<Option<T>> {
+        let limit = std::mem::replace(&mut self.work_budget, outer);
         match r {
             Ok(v) => Ok(Some(v)),
             Err(e) if e.code == Code::Resource(Stop::Work) && limit < outer && self.stopped == Some(Stop::Work) => {
@@ -275,6 +311,16 @@ impl Ctx {
     /// The decomposition's settings.
     pub fn cad(&self) -> crate::core::cad::CadSettings {
         self.cad
+    }
+
+    /// Keeps the exact values of a contradiction, written beside the failure's fixed reason (EQUATION-CHECK1).
+    pub fn refute(&mut self, values: String) {
+        self.refutation = Some(values);
+    }
+
+    /// The exact values of the contradiction found, if any.
+    pub fn refutation(&self) -> Option<&str> {
+        self.refutation.as_deref()
     }
 
     pub(crate) fn count_refinement_step(&mut self) {

@@ -335,7 +335,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
       await expect(callout).toBeVisible();
       await expect(callout).toHaveAttribute('data-trace-item-id', sineItemId);
     }
-    await expect(callout).toContainText('(-1');
+    await expect(callout).toContainText('(−1');
   });
 
   test('aligns closest-point tracing with the final visible stroke under UI scaling', async ({ page }, testInfo) => {
@@ -555,7 +555,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await page.mouse.move(traceStart.x, traceStart.y);
     await expect(page.locator('.graph-trace-callout')).toBeHidden();
     await page.mouse.click(traceStart.x, traceStart.y);
-    await expect(page.locator('.graph-trace-callout')).toContainText('(4.000');
+    await expect(page.locator('.graph-trace-callout')).toContainText('(4, 2.00000)');
     const swept = screen(9, 3);
     await page.mouse.move(swept.x, swept.y, { steps: 8 });
     await expect(page.locator('.graph-trace-callout')).toContainText('(9');
@@ -861,14 +861,16 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await enterExpression(page, 'r=2\\cos(2\\theta)\\{0\\le\\theta\\le\\pi\\}');
     await expect(page.getByTestId('graph-scene-paths').locator('path')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Switch to Polar grid' })).toBeVisible();
-    await expect(page.getByTestId('graph-scene-grid-labels')).not.toContainText('pi/');
+    await expect(page.getByTestId('graph-scene-grid-labels')).not.toContainText('π/');
 
     await page.getByRole('button', { name: 'Switch to Polar grid' }).click();
-    await expect(page.getByTestId('graph-scene-grid').locator('[data-grid-line="spoke"]')).toHaveCount(1);
-    await expect(page.getByTestId('graph-scene-grid-labels')).toContainText('pi/');
-    await expect.poll(() => page.getByTestId('graph-scene-grid').locator('ellipse').evaluateAll((nodes) => (
-      nodes.every((node) => node.getAttribute('fill') === 'none')
-    ))).toBe(true);
+    await expect(page.getByTestId('graph-scene-grid-labels')).toContainText('π/');
+    // A ring is one line of curved pieces; the farthest it reaches from side to side, in pixels.
+    const widestRing = () => page.getByTestId('graph-scene-grid').locator('path[data-grid-line="major"]').evaluate((path) => Math.max(
+      ...path.getAttribute('d')!.split('M').filter((line) => line.includes('C')).map((line) => {
+        const across = line.split(/[C ]/u).filter((_, index) => index % 2 === 0).map(Number); return Math.max(...across) - Math.min(...across);
+      }), 0));
+    await expect.poll(widestRing).toBeGreaterThan(0);
 
     const viewportBounds = await page.getByTestId('graph-viewport').boundingBox();
     if (!viewportBounds) throw new Error('Graph viewport did not have layout bounds.');
@@ -876,11 +878,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await page.mouse.down();
     await page.mouse.move(viewportBounds.x + viewportBounds.width * 0.9, viewportBounds.y + viewportBounds.height * 0.82, { steps: 10 });
     await page.mouse.up();
-    await expect(page.getByTestId('graph-scene-grid').locator('ellipse')).not.toHaveCount(0);
-    await expect(page.getByTestId('graph-scene-grid').locator('[data-grid-line="spoke"]')).toHaveCount(1);
-    await expect.poll(() => page.getByTestId('graph-scene-grid').locator('ellipse').evaluateAll((nodes) => (
-      Math.max(...nodes.map((node) => Number(node.getAttribute('rx') ?? 0)))
-    ))).toBeGreaterThan(viewportBounds.width * 0.45);
+    await expect.poll(widestRing).toBeGreaterThan(viewportBounds.width * 0.9);
 
     await enterExpression(page, '(\\cos(u),\\sin(u))\\{-1\\le u\\le1\\}');
     await expect(page.getByTestId('graph-scene-paths').locator('path')).toHaveCount(2);
@@ -896,9 +894,9 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Enter');
     // PTX2: a polar point is refined on r(θ) and reads its radius and angle.
-    await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [-\d.e]+ · θ = /u);
+    await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [−\d.]+…? · θ = /u);
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [-\d.e]+ · θ = /u);
+    await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [−\d.]+…? · θ = /u);
     await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
 
     await page.screenshot({
@@ -907,7 +905,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     });
   });
 
-  test('runs the private Three viewport with Unity controls and precise SVG recovery', async ({ page }, testInfo) => {
+  test('runs the private Three viewport with its controls and precise SVG recovery', async ({ page }, testInfo) => {
     const consoleErrors: string[] = [];
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text());
@@ -926,9 +924,9 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(viewport.locator('canvas.graph-three-canvas')).toBeVisible();
     await expect(viewport).toHaveAttribute('data-camera-projection', 'perspective');
 
-    await page.getByRole('button', { name: 'Top' }).click();
+    await page.getByRole('button', { name: 'Look from the top' }).click();
     await expect(viewport).toHaveAttribute('data-camera-orientation', 'top');
-    await page.getByRole('combobox', { name: '3D projection' }).selectOption('orthographic');
+    await page.getByRole('button', { name: 'Perspective' }).click();
     await expect(viewport).toHaveAttribute('data-camera-projection', 'orthographic');
     await page.getByRole('combobox', { name: 'Vertical exaggeration' }).selectOption('2');
     await page.getByRole('button', { name: 'Wireframe' }).click();
@@ -943,13 +941,11 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await page.mouse.up({ button: 'middle' });
     await expect(viewport).not.toHaveAttribute('data-camera-position', beforePan ?? '');
 
-    const beforeOrbit = await viewport.getAttribute('data-camera-position');
-    await page.keyboard.down('Alt');
+    const beforeTurn = await viewport.getAttribute('data-camera-position');
     await page.mouse.down({ button: 'left' });
     await page.mouse.move(bounds.x + bounds.width * 0.69, bounds.y + bounds.height * 0.5, { steps: 5 });
     await page.mouse.up({ button: 'left' });
-    await page.keyboard.up('Alt');
-    await expect(viewport).not.toHaveAttribute('data-camera-position', beforeOrbit ?? '');
+    await expect(viewport).not.toHaveAttribute('data-camera-position', beforeTurn ?? '');
     await expect(viewport).toHaveAttribute('data-camera-orientation', 'free');
 
     const beforeZoom = await viewport.getAttribute('data-camera-position');
@@ -1006,7 +1002,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     const viewportAfter = await graphViewport.boundingBox();
     expect(viewportAfter).toEqual(viewportBefore);
 
-    const rootCard = overlay.locator('.graph-feature-card').filter({ hasText: 'x -2' }).first();
+    const rootCard = overlay.locator('.graph-feature-card').filter({ hasText: 'x = −2' }).first();
     await rootCard.hover();
     await expect(page.locator('.graph-analysis-marker.is-preview')).toBeVisible();
     await rootCard.getByRole('button', { name: 'Pin' }).click();
@@ -1017,7 +1013,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await overlay.getByRole('tab', { name: 'Features' }).click();
 
     const beforeRecenter = await page.getByTestId('graph-scene-grid').locator('[data-grid-line="axis"]').first().getAttribute('d');
-    await overlay.locator('.graph-feature-card').filter({ hasText: 'x -2' }).first().getByRole('button', { name: 'Recenter' }).click();
+    await overlay.locator('.graph-feature-card').filter({ hasText: 'x = −2' }).first().getByRole('button', { name: 'Recenter' }).click();
     await expect.poll(() => page.getByTestId('graph-scene-grid').locator('[data-grid-line="axis"]').first().getAttribute('d')).not.toBe(beforeRecenter);
 
     const resize = overlay.getByRole('separator', { name: 'Resize Analyze panel' });

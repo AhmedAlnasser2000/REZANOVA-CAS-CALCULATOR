@@ -1,0 +1,24 @@
+"""Does the long sum meet the bound that the proof of L2 uses (Nguyen and Stehle 2009, p. 889, after Higham 1993)?
+For n terms: error <= n u / (1 - n u) * sum of |terms|, with u = 2^-p for p-bit numbers. python3 -I l2.py"""
+import importlib.util, os, random, sys
+from fractions import Fraction as F
+from math import log2
+sys.argv = ['x', '0']
+s = importlib.util.spec_from_file_location('balls', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'balls.py')); B = importlib.util.module_from_spec(s); s.loader.exec_module(B)
+rng = random.Random(9); worst = {}; bad = one = n_all = 0
+def num(p, spread):
+    m = rng.choice([rng.getrandbits(p) | 1, (1 << p) - 1, (1 << p - 1) + 1, 1]); return rng.choice([-1, 1]) * m * B.two(rng.randint(-spread, spread))
+for _ in range(60000):
+    p = rng.choice([4, 6, 11, 24, 53]); n = rng.choice([1, 2, 2, 3, 4, 7, 8, 20]); g = rng.choice([0, 2, 9, 60]); u = B.two(-p)
+    if n * u >= 1: continue
+    xs, ys = [(num(p, g), F(0)) for _ in range(n)], [(num(p, 0), F(0)) for _ in range(n)]
+    if n > 2 and rng.random() < .5: xs[-1], ys[-1] = (-B.rnd(sum(x[0] * y[0] for x, y in zip(xs[:-1], ys[:-1])), p)[0], F(0)), (F(1), F(0))
+    t = [x[0] * y[0] for x, y in zip(xs, ys)]; size = sum(map(abs, t)); e = abs(B.dot(xs, ys, p)[0] - sum(t)); n_all += 1
+    r = e / (u * size); worst[n] = max(worst.get(n, F(0)), r)
+    if n == 1: one += r > 1
+    else: bad += e > n * u / (1 - n * u) * size
+print(n_all, 'sums; outside the bound for 2 or more terms:', bad, '; one term, not within one rounding:', one)
+print('largest error in units of 2^-p times the sum of sizes:', {k: round(float(v), 3) for k, v in sorted(worst.items())})
+for delta, eta in ((F(3, 4), F(11, 20)), (F(99, 100), F(51, 100))):
+    rho = lambda eps: ((1 + eta) ** 2 + eps) / (delta - eta ** 2)
+    print(f'delta {float(delta)}, eta {float(eta)}: Theorem 3 needs l >=', {d: min(round(5 + 2 * log2(d) - log2(e) + d * log2(rho(F(e))), 1) for e in (.5, .1, .03, .01, .003, .001)) for d in (50, 70, 100, 200, 250)})

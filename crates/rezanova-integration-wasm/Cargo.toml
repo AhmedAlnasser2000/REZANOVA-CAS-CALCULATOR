@@ -20,6 +20,8 @@ limb32 = ["rezanova-integration/limb32"]
 harness = []
 
 [dependencies]
+# Small blocks in WebAssembly (CORE-ALLOC1).
+rezanova-alloc = { path = "../rezanova-alloc" }
 rezanova-bigint = { path = "../rezanova-bigint" }
 rezanova-contract = { path = "../rezanova-contract" }
 rezanova-integration = { path = "../rezanova-integration" }

@@ -23,10 +23,11 @@ import type {
 } from '../contracts';
 import { graphComplexBranchGeometry } from '../sampling/complex-branch-geometry';
 import { solveGraphComplexRoots } from '../sampling/complex-roots';
+import { graphExactRootNear, graphExactVertex, graphValueAt } from './known-value';
 import { buildGraphAnalysisCanonicalResult, graphAnalysisExactForm, graphAnalysisExactValue, graphStretchEvidence } from './result-document';
 import { defaultPtxSolverPort, ptxCountZerosAndPoles, ptxProveComplexZero, ptxReciprocalExpression, ptxAsymptotes, ptxCurveCoincidence, ptxCurveIntersections, ptxDifference, ptxOnSharedStretch, ptxPlaneIntersections, ptxProveRealExtremum, ptxProveRealZero, ptxRealDiscontinuities, ptxRealCoincidences, ptxRealExtrema, ptxRealIntersections, ptxRealRoots, ptxRealZeroStretches, type PtxCurve } from '../ptx';
 import { analyzeGraphCurve } from './curve-analysis';
-import type { PtxPlaneFunction } from '../ptx';
+import type { PtxPlaneFunction, PtxRealFunction } from '../ptx';
 import { analyzeGraphPiecewise } from './piecewise-analysis';
 
 export type GraphAnalysisControl = {
@@ -428,7 +429,8 @@ export async function runGraphAnalysisRequest(
   const focus = request.focusItemIds ? new Set(request.focusItemIds) : null;
   const unfocusedPair = (a: string, b: string) => focus !== null && !focus.has(a) && !focus.has(b);
   // y = f(x) curves (piecewise ones too, with no single expression) that can meet each other.
-  const explicitItems: Array<{ item: GraphClassifiedItemSnapshotV2; run: Evaluator; expression: GraphExpressionIR | null }> = [];
+  // `provable` is the same function with exact slopes and guaranteed ranges, where it has them.
+  const explicitItems: Array<{ item: GraphClassifiedItemSnapshotV2; run: Evaluator; expression: GraphExpressionIR | null; provable: PtxRealFunction | null }> = [];
   const locusItems: Array<{ itemId: string; curve: PtxPlaneFunction }> = [];
   // Real curves of every other kind (x = f(y), parametric, polar, implicit, region edges, trajectories).
   const curveItems: Array<{ itemId: string; curve: PtxCurve }> = [];
@@ -463,7 +465,7 @@ export async function runGraphAnalysisRequest(
           evidence: curveEvidence, approximate, exact, finder: itemFinder,
         });
         findings.push(...piecewise.findings);
-        if (piecewise.run) explicitItems.push({ item: snapshot, run: piecewise.run, expression: null });
+        if (piecewise.run) explicitItems.push({ item: snapshot, run: piecewise.run, expression: null, provable: piecewise.run });
         else {
           // x = f(y) and polar piecewise curves: the same points as their plain forms.
           const curve = analyzeGraphCurve({ snapshot, window, parameters: request.parameterEnvironment, requested: requestedHere, evidence: curveEvidence, approximate, finder: itemFinder });
@@ -520,10 +522,10 @@ export async function runGraphAnalysisRequest(
     }
     const run = evaluatorFor(expression, snapshot, request.parameterEnvironment, cache);
     if (!run) continue;
-    explicitItems.push({ item: snapshot, run, expression });
     const coefficients = polynomial(expression.mathJson);
     // The same function through the PTX port, with exact slopes and guaranteed ranges, for interval proofs (PTX-ENGINE1).
     const provable = ptx.realFunction(expression, 'x', request.parameterEnvironment);
+    explicitItems.push({ item: snapshot, run, expression, provable });
     const finder = itemFinder;
     if (requestedHere.has('root') || requestedHere.has('x-intercept')) {
       // PTX finders: exact polynomial roots of any degree the exact path splits; otherwise bracketed and touching roots.
@@ -536,8 +538,9 @@ export async function runGraphAnalysisRequest(
         const x = proved ? exact(root.x, root.form) : approximate(root.x, root.errorBound);
         for (const feature of ['root', 'x-intercept'] as const) if (requestedHere.has(feature)) {
           findings.push(evidence(request, feature, [snapshot.itemId], root.level, serial++, {
-            coordinates: { x, y: proved ? exact(0) : approximate(0, root.residual || 1e-9) },
-            relationValue: proved ? exact(0) : approximate(0, root.residual || 1e-9),
+            // Where a root is proved, y is 0 there by definition.
+            coordinates: { x, y: proved || proof ? exact(0) : approximate(0, root.residual || 1e-9) },
+            relationValue: proved || proof ? exact(0) : approximate(0, root.residual || 1e-9),
             basis: proved
               ? { source: 'graph-symbolic', validator: 'exact polynomial factorisation' }
               : { source: 'numeric-validator', validator: root.level === 'interval-proved' ? (proof?.unique ? 'Krawczyk test: exactly one root in the bound' : 'guaranteed sign change on a continuous interval')
@@ -555,22 +558,32 @@ export async function runGraphAnalysisRequest(
     }
     if (requestedHere.has('y-intercept')) {
       const y = run(0); evaluatedPointCount += 1;
-      if (y !== undefined) findings.push(evidence(request, 'y-intercept', [snapshot.itemId], coefficients ? 'exact-proved' : 'numeric-validated', serial++, {
-        coordinates: { x: coefficients ? exact(0) : approximate(0), y: coefficients ? exact(y) : approximate(y, 1e-10) },
-      }));
+      if (y !== undefined) {
+        const known = graphValueAt({ f: provable, expression: expression.mathJson, variable: 'x', parameters: request.parameterEnvironment, at: { value: 0, mathJson: 0 }, value: y });
+        findings.push(evidence(request, 'y-intercept', [snapshot.itemId], known.kind === 'exact' ? 'exact-proved' : known.errorBound !== undefined ? 'interval-proved' : 'numeric-validated', serial++, {
+          coordinates: { x: exact(0), y: known },
+        }));
+      }
     }
-    if (requestedHere.has('extremum') && coefficients?.[2]) {
-      const x = -coefficients[1] / (2 * coefficients[2]);
-      const y = run(x); evaluatedPointCount += 1;
+    const vertex = requestedHere.has('extremum') && coefficients?.[2]
+      ? graphExactVertex(expression.mathJson, 'x', -coefficients[1] / (2 * coefficients[2]), request.parameterEnvironment) : null;
+    if (vertex && coefficients) {
+      const y = run(vertex.value); evaluatedPointCount += 1;
       if (y !== undefined) findings.push(evidence(request, 'extremum', [snapshot.itemId], 'exact-proved', serial++, {
-        coordinates: { x: exact(x), y: exact(y) },
+        coordinates: { x: exact(vertex.value, vertex), y: graphValueAt({ f: provable, expression: expression.mathJson, variable: 'x',
+          parameters: request.parameterEnvironment, at: vertex, value: y }) },
+        detail: { kind: coefficients[2] > 0 ? 'minimum' : 'maximum' },
         basis: { source: 'graph-symbolic', validator: coefficients[2] > 0 ? 'quadratic local minimum' : 'quadratic local maximum' },
       }));
     } else if (requestedHere.has('extremum')) {
       for (const extremum of ptxRealExtrema(provable ?? run, window.xMin, window.xMax, finder)) {
         const proof = provable ? ptxProveRealExtremum(provable, extremum.x, extremum.errorBound, extremum.kind) : null;
+        const errorBound = proof ? Math.max(extremum.x - proof.lo, proof.hi - extremum.x) : extremum.errorBound;
         findings.push(evidence(request, 'extremum', [snapshot.itemId], proof ? 'interval-proved' : extremum.level, serial++, {
-          coordinates: { x: approximate(extremum.x, proof ? Math.max(extremum.x - proof.lo, proof.hi - extremum.x) : extremum.errorBound), y: approximate(extremum.y, 1e-12 * Math.max(1, Math.abs(extremum.y))) },
+          // The height is bounded by the curve's range over every x the extremum can be at.
+          coordinates: { x: approximate(extremum.x, errorBound), y: proof ? graphValueAt({ f: provable, expression: expression.mathJson, variable: 'x',
+            parameters: request.parameterEnvironment, at: { value: extremum.x, errorBound }, value: extremum.y }) : approximate(extremum.y) },
+          detail: { kind: extremum.kind },
           basis: { source: 'numeric-validator', validator: proof ? `local ${extremum.kind}: guaranteed slope sign change` : `local ${extremum.kind}: slope sign change refined by golden-section search` },
         }));
       }
@@ -623,17 +636,20 @@ export async function runGraphAnalysisRequest(
       if (unfocusedPair(a!.item.itemId, b!.item.itemId)) continue;
       const exactDifference = a.expression && b.expression
         ? ptx.realPolynomialRoots(['Add', a.expression.mathJson, ['Negate', b.expression.mathJson]], 'x', request.parameterEnvironment) : null;
-      // Guaranteed ranges of f − g, when both are plain expressions, prove the crossings found.
-      const fa = a.expression ? ptx.realFunction(a.expression, 'x', request.parameterEnvironment) : null;
-      const fb = b.expression ? ptx.realFunction(b.expression, 'x', request.parameterEnvironment) : null;
-      const difference = fa && fb ? ptxDifference(fa, fb) : null;
+      // Guaranteed ranges of f − g, when both have them, prove the crossings found.
+      const difference = a.provable && b.provable ? ptxDifference(a.provable, b.provable) : null;
       for (const found of ptxRealIntersections(a.run, b.run, window.xMin, window.xMax, finder, exactDifference)) {
         const proof = found.level !== 'exact-proved' && difference ? ptxProveRealZero(difference, found.x, found.errorBound) : null;
         const point = proof ? { ...found, level: 'interval-proved' as const, x: (proof.lo + proof.hi) / 2, errorBound: (proof.hi - proof.lo) / 2 + Number.EPSILON } : found;
         const proved = point.level === 'exact-proved';
+        // Both curves pass through the point, so either one's exact height is the height.
+        const root = proved && a.expression && b.expression ? graphExactRootNear(['Add', a.expression.mathJson, ['Negate', b.expression.mathJson]], 'x', point.x, request.parameterEnvironment) : null;
+        const heights = proved || proof ? [a, b].flatMap(({ provable: f, expression }) => (f ? [graphValueAt({
+          f, expression: expression?.mathJson, variable: 'x', parameters: request.parameterEnvironment,
+          at: root ?? { value: point.x, ...(proof ? { errorBound: point.errorBound } : {}) }, value: point.y })] : [])) : [];
+        const height = heights.find((value) => value.kind === 'exact') ?? heights[0] ?? approximate(point.y);
         findings.push(evidence(request, 'intersection', [a.item.itemId, b.item.itemId], point.level, serial++, {
-          coordinates: proved ? { x: exact(point.x), y: exact(point.y) }
-            : { x: approximate(point.x, point.errorBound), y: approximate(point.y, Math.max(point.residual, 1e-12)) },
+          coordinates: { x: proved ? exact(point.x, root ?? undefined) : approximate(point.x, point.errorBound), y: height },
           basis: proved ? { source: 'graph-symbolic', validator: 'exact polynomial factorisation of the difference' }
             : { source: 'numeric-validator', validator: 'bracketed or touching root of the difference', residualBound: Math.max(point.residual, 1e-12) },
         }));
@@ -646,7 +662,7 @@ export async function runGraphAnalysisRequest(
     }
     // Any other pair of real curves: each reduced to the smallest problem (PTX3).
     const everyCurve = [
-      ...explicitItems.map((entry) => ({ itemId: entry.item.itemId, curve: { kind: 'graph' as const, f: entry.run }, graph: true })),
+      ...explicitItems.map((entry) => ({ itemId: entry.item.itemId, curve: { kind: 'graph' as const, f: entry.provable ?? entry.run }, graph: true })),
       ...curveItems.map((entry) => ({ ...entry, graph: false })),
     ];
     for (let first = 0; first < everyCurve.length; first += 1) for (let second = first + 1; second < everyCurve.length; second += 1) {

@@ -253,7 +253,8 @@ export const currentPtxSolverPort: PtxSolverPort = {
     return f;
   },
   planeFunction(left, right, parameters) {
-    const difference = { mathJson: ['Add', left.mathJson, ['Negate', right.mathJson]], freeSymbols: [...new Set([...left.freeSymbols, ...right.freeSymbols])] } as GraphExpressionIR;
+    // Taking 0 away would only widen the guaranteed ranges.
+    const difference = right.mathJson === 0 ? left : { mathJson: ['Add', left.mathJson, ['Negate', right.mathJson]], freeSymbols: [...new Set([...left.freeSymbols, ...right.freeSymbols])] } as GraphExpressionIR;
     const compiled = compileGraphExpression({ planId: `ptx.${planSerial += 1}`, sourceRevision: 0, expression: difference });
     if (!compiled.ok) return null;
     const evaluator = createGraphExpressionEvaluator(compiled.plan);

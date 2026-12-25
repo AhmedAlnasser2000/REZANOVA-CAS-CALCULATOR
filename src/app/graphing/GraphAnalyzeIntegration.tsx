@@ -6,7 +6,7 @@ import type { GraphSurfaceStateV5, GraphViewportV1 } from '../../lib/graphing';
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator/workspace-instance-types';
 import { graphItemSourceLatex } from './graph-document';
 import { GraphAnalysisMarkers, GraphAnalyzeOverlay } from './GraphAnalyzeOverlay';
-import { graphFeatureNumber, graphPinnedAnnotation } from './graph-analysis-overlay-support';
+import { graphFeatureNumber, graphPinnedAnnotation, graphPinOf } from './graph-analysis-overlay-support';
 import type { GraphWorkspaceSessionStateV7 } from './graph-workspace-session';
 import { useGraphAnalysis } from './useGraphAnalysis';
 
@@ -43,8 +43,8 @@ export function GraphAnalyzeIntegration({
         const annotation = graphPinnedAnnotation(entry);
         if (!annotation) return;
         const pins = session.surface.analyze.pinnedAnnotations;
-        onUpdateAnalyze({ pinnedAnnotations: pins.some((pin) => pin.annotationId === annotation.annotationId)
-          ? pins.filter((pin) => pin.annotationId !== annotation.annotationId) : [...pins, annotation] });
+        const pinned = graphPinOf(entry, pins);
+        onUpdateAnalyze({ pinnedAnnotations: pinned ? pins.filter((pin) => pin !== pinned) : [...pins, annotation] });
       }}
       onPreview={setPreview}
       onRemoveAssumption={onRemoveAssumption}

@@ -281,7 +281,7 @@ fn run(store: &mut ExpressionStore, input: &Json) -> Out {
     let o = decide_polynomial_problem(store, &p).map_err(eq)?;
     let written = outcome(store, &o)?;
     let verified = match verify_outcome(store, &p, &o) {
-        Ok(()) => "ok".to_string(),
+        Ok(_) => "ok".to_string(),
         Err(e) => eq(e),
     };
     Ok(Json::object(vec![

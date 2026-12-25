@@ -5,37 +5,27 @@
 //! rest): relations on the parameters only, entered beside a problem (a > 0 beside x² = a).
 //!
 //! The problem is decided without them; then every case whose conditions cannot hold together with the assumptions is
-//! dropped, and every case condition the assumptions imply is removed. Decisions are exact:
-//! - conditions on one parameter p (rational in p, exact coefficients) are decided by cells: every real zero of a
-//!   numerator or denominator, and a rational in every gap and beyond (over ℂ: every zero and one generic rational);
-//! - a condition on several parameters whose expression is c·∏ pᵢ^eᵢ is decided from the signs each pᵢ can take;
-//! - conditions coupling several parameters (over ℝ, polynomial) by a partial cylindrical decomposition.
+//! dropped, and every case condition the assumptions imply is removed. Decisions are exact, by the prover the checker
+//! uses too (`parameters/prover.rs`); a condition on several parameters whose expression is c·∏ pᵢ^eᵢ is decided here
+//! from the signs each pᵢ can take.
 //!
 //! Anything else is kept as it is (still true, possibly vacuous), and the result is marked incomplete.
 
-use std::cmp::Ordering;
-use std::collections::BTreeMap;
-
 use rezanova_bigint::BigInt;
 
-use crate::core::algebra::rational::rational;
-use crate::core::cad::feasible::conditions_satisfiable;
-use crate::core::decision::rational_form::{ExactPoly, LeafPoly, Recognition, exact_polynomial, rational_form};
-use crate::core::decision::real_set::{Piece, pieces, sorted_distinct};
-use crate::core::decision::univariate::zeros_of;
+use crate::core::evidence::Evidence;
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::insertion::InsertionMap;
+use crate::core::parameters::prover::{Held, can_hold};
+use crate::core::parameters::same_cases::Compared;
 use crate::core::parameters::solve::simplify_cases;
 use crate::core::parameters::tidy::tidy_conditions;
-use crate::core::parameters::verify::{cases_of, condition_holds};
-use crate::core::representation::evaluate::ExactValue;
+use crate::core::parameters::verify::cases_of;
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
 use crate::core::representation::relation::{
-    Condition, ConditionKind, Domain, Op, Relation, RelationProblem, condition_key, condition_negation,
+    Condition, ConditionKind, Domain, Op, Relation, RelationProblem, condition_negation,
 };
-use crate::core::representation::solution_set::{
-    Case, EquationOutcome, PointValue, SolutionSet, compare_values, normalize_set, set_key, value_expression, value_key,
-};
+use crate::core::representation::solution_set::{Case, EquationOutcome, SolutionSet, normalize_set, set_key};
 
 /// An outcome with assumptions applied, and whether every decision was exact.
 pub struct AssumedOutcome {
@@ -69,113 +59,13 @@ pub fn assumption_condition(store: &mut ExpressionStore, r: &Relation) -> Res<Co
     })
 }
 
-/// Sample values of one parameter at which every condition's sign pattern occurs; `None` when not decidable here
-/// (`parameterSamples`).
-pub fn parameter_samples(
-    store: &mut ExpressionStore,
-    conditions: &[Condition],
-    p: &str,
-    domain: Domain,
-) -> Res<Option<Vec<ExprId>>> {
-    let mut critical: Vec<ExactValue> = Vec::new();
-    for c in conditions {
-        store.ctx.tick(1)?;
-        if c.kind == ConditionKind::InDomain {
-            return Ok(None);
-        }
-        let e = expr_of(store, c)?;
-        let Recognition::Form(form) = rational_form(store, e, p)? else {
-            return Ok(None);
-        };
-        for part in [&form.num, &form.den] {
-            let ExactPoly::Ok(leaf) = exact_polynomial(store, part, domain)? else {
-                return Ok(None);
-            };
-            let zero = match &leaf {
-                LeafPoly::Rational(c) => c.is_empty(),
-                LeafPoly::Algebraic(c) => c.is_empty(),
-            };
-            if !zero {
-                critical.extend(zeros_of(store, &leaf, domain)?);
-            }
-        }
-    }
-    if domain == Domain::Real {
-        let distinct = sorted_distinct(store, &critical)?;
-        let mut out = Vec::new();
-        for x in pieces(store, &distinct)? {
-            out.push(match x {
-                Piece::Open(sample) => store.number(sample)?,
-                Piece::Point(v) => value_expression(store, &PointValue::from(v))?,
-            });
-        }
-        return Ok(Some(out));
-    }
-    let mut distinct: InsertionMap<String, ExactValue> = InsertionMap::new();
-    for v in critical {
-        let k = value_key(store, &PointValue::from(v.clone()))?;
-        distinct.insert(k, v);
-    }
-    let values: Vec<ExactValue> = distinct.into_entries().into_iter().map(|(_, v)| v).collect();
-    let mut n: i64 = 0;
-    let mut t = rational(&mut store.ctx, BigInt::ZERO, BigInt::ONE)?;
-    // One generic rational: not a zero of anything above (there are finitely many).
-    loop {
-        let mut hit = false;
-        for v in &values {
-            if compare_values(store, &PointValue::from(v.clone()), &PointValue::Rational(t.clone()))? == Ordering::Equal
-            {
-                hit = true;
-                break;
-            }
-        }
-        if !hit {
-            break;
-        }
-        n += 1;
-        let k = if n % 2 == 1 { (n + 1) / 2 } else { -n / 2 };
-        t = rational(&mut store.ctx, BigInt::from(k), BigInt::ONE)?;
-    }
-    let mut out = Vec::with_capacity(values.len() + 1);
-    for v in values {
-        out.push(value_expression(store, &PointValue::from(v))?);
-    }
-    out.push(store.number(t)?);
-    Ok(Some(out))
-}
-
-/// Whether the conditions can hold together; `None` when not decidable here (`satisfiable`).
+/// Whether the conditions can hold together; `None` when the prover does not answer (`satisfiable`).
 pub fn satisfiable(store: &mut ExpressionStore, conditions: &[Condition], domain: Domain) -> Res<Option<bool>> {
-    let mut exprs = Vec::with_capacity(conditions.len());
-    for c in conditions {
-        exprs.push(expr_of(store, c)?);
-    }
-    let params = store.free_symbols(&exprs)?;
-    if params.len() > 1 {
-        return if domain == Domain::Real {
-            conditions_satisfiable(store, conditions)
-        } else {
-            Ok(None)
-        };
-    }
-    let p = params.first().cloned().unwrap_or_else(|| "_".to_string());
-    let Some(samples) = parameter_samples(store, conditions, &p, domain)? else {
-        return Ok(None);
-    };
-    for e in samples {
-        let values = BTreeMap::from([(p.clone(), e)]);
-        let mut all = true;
-        for c in conditions {
-            if !condition_holds(store, c, &values, domain)? {
-                all = false;
-                break;
-            }
-        }
-        if all {
-            return Ok(Some(true));
-        }
-    }
-    Ok(Some(false))
+    Ok(match can_hold(store, conditions, domain)? {
+        Held::Never => Some(false),
+        Held::At(_) => Some(true),
+        Held::Unknown => None,
+    })
 }
 
 /// c·∏ pᵢ^eᵢ with integer eᵢ ≠ 0: the sign of c and the powers, or `None` (`monomial`).
@@ -553,20 +443,6 @@ fn norm(store: &mut ExpressionStore, s: &SolutionSet, domain: Domain) -> Res<Str
     set_key(store, &n)
 }
 
-fn all_hold(
-    store: &mut ExpressionStore,
-    cs: &[Condition],
-    sample: &BTreeMap<String, ExprId>,
-    domain: Domain,
-) -> Res<bool> {
-    for k in cs {
-        if !condition_holds(store, k, sample, domain)? {
-            return Ok(false);
-        }
-    }
-    Ok(true)
-}
-
 /// Whether an assumed outcome changes nothing about a non-answer: TypeScript compares the two outcomes by identity,
 /// and `assumeOutcome` returns a non-answer unchanged.
 fn unchanged(full: &EquationOutcome, assumed: &EquationOutcome) -> bool {
@@ -579,162 +455,47 @@ fn unchanged(full: &EquationOutcome, assumed: &EquationOutcome) -> bool {
     }
 }
 
-/// Evidence for an assumed outcome against the full (independently verified) outcome (`verifyAssumedOutcome`):
-/// - every kept case is a case of the full outcome with a subset of its conditions;
-/// - at a grid of parameter values where every assumption holds, exactly one assumed case holds, with the same set as
-///   the full outcome's case there;
-/// - re-deriving gives the same outcome.
+/// Evidence for an assumed outcome against the full (separately checked) outcome (`verifyAssumedOutcome`): proven when
+/// the two agree wherever the assumptions hold (`Compared::proven`), otherwise tested at one exact point inside each
+/// kept case; re-deriving must give the same outcome in both.
 pub fn verify_assumed_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     assumptions: &[Relation],
     full: &EquationOutcome,
     assumed: &EquationOutcome,
-) -> Res<()> {
+) -> Res<Evidence> {
     let domain = problem.domain;
     if !matches!(full, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
         if !unchanged(full, assumed) {
             return fail("an assumed outcome changes a non-answer");
         }
-        return Ok(());
+        return Ok(Evidence::Proven);
     }
     if !matches!(assumed, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
         return fail("assumptions turned an answer into a non-answer");
     }
     let full_cases = cases_of(full, &problem.targets)?;
-    let kept = cases_of(assumed, &problem.targets)?;
+    let kept_cases = cases_of(assumed, &problem.targets)?;
     let mut given = Vec::with_capacity(assumptions.len());
     for r in assumptions {
         given.push(assumption_condition(store, r)?);
     }
-    // A kept condition C′ not in the full case must be proven equivalent to one of its conditions C, checked here and
-    // not by the tidier (TIDY1 §4).
-    let equivalent = |store: &mut ExpressionStore, c: &Condition, d: &Condition, others: &[Condition]| -> Res<bool> {
-        let mut params = free(store, c)?;
-        params.extend(free(store, d)?);
-        let mut facts = Vec::new();
-        for x in given.iter().chain(others) {
-            let f = free(store, x)?;
-            if !f.is_empty() && f.iter().all(|p| params.contains(p)) {
-                facts.push(*x);
-            }
-        }
-        let not_c = condition_negation(store, c)?;
-        let not_d = condition_negation(store, d)?;
-        let (Some(not_c), Some(not_d)) = (not_c, not_d) else {
-            return Ok(false);
-        };
-        let mut first = facts.clone();
-        first.extend([*c, not_d]);
-        if satisfiable(store, &first, domain)? != Some(false) {
-            return Ok(false);
-        }
-        let mut second = facts;
-        second.extend([*d, not_c]);
-        Ok(satisfiable(store, &second, domain)? == Some(false))
+    let keys = |store: &mut ExpressionStore, cases: &[Case]| -> Res<Vec<String>> {
+        cases.iter().map(|c| norm(store, &c.set, domain)).collect()
     };
-    for k in &kept {
-        let mut source = false;
-        for f in &full_cases {
-            if norm(store, &f.set, domain)? != norm(store, &k.set, domain)? {
-                continue;
-            }
-            let keys: Vec<String> = f.conditions.iter().map(|c| condition_key(store, c)).collect();
-            let mut every = true;
-            for (i, d) in k.conditions.iter().enumerate() {
-                if keys.contains(&condition_key(store, d)) {
-                    continue;
-                }
-                let others: Vec<Condition> = k
-                    .conditions
-                    .iter()
-                    .enumerate()
-                    .filter(|(j, _)| *j != i)
-                    .map(|(_, c)| *c)
-                    .collect();
-                let mut any = false;
-                for c in &f.conditions {
-                    if equivalent(store, c, d, &others)? {
-                        any = true;
-                        break;
-                    }
-                }
-                if !any {
-                    every = false;
-                    break;
-                }
-            }
-            if every {
-                source = true;
-                break;
-            }
-        }
-        if !source && !(is_empty(&k.set) && k.conditions.is_empty()) {
-            return fail("a kept case is not a case of the full outcome");
-        }
-    }
-    let all_conditions: Vec<Condition> = given
-        .iter()
-        .copied()
-        .chain(full_cases.iter().flat_map(|c| c.conditions.iter().copied()))
-        .collect();
-    let mut grid: Vec<BTreeMap<String, ExprId>> = vec![BTreeMap::new()];
-    let mut fixed = Vec::with_capacity(6);
-    for n in [-2i64, -1, 0, 1, 2] {
-        fixed.push(store.integer(BigInt::from(n))?);
-    }
-    fixed.push(store.fraction(1, 2)?);
-    for p in &problem.parameters {
-        let mut own = Vec::new();
-        for c in &all_conditions {
-            let f = free(store, c)?;
-            if f.len() == 1 && f[0] == *p {
-                own.push(*c);
-            }
-        }
-        let mut values = parameter_samples(store, &own, p, domain)?.unwrap_or_default();
-        values.extend(fixed.iter().copied());
-        let mut next = Vec::with_capacity(grid.len() * values.len());
-        for g in &grid {
-            for v in &values {
-                store.ctx.tick(1)?;
-                let mut m = g.clone();
-                m.insert(p.clone(), *v);
-                next.push(m);
-            }
-        }
-        grid = next;
-    }
-    for sample in &grid {
-        store.ctx.tick(1)?;
-        if !all_hold(store, &given, sample, domain)? {
-            continue;
-        }
-        let mut f = Vec::new();
-        for c in &full_cases {
-            if all_hold(store, &c.conditions, sample, domain)? {
-                f.push(c);
-            }
-        }
-        if f.len() != 1 {
-            continue;
-        }
-        let mut a = Vec::new();
-        for c in &kept {
-            if all_hold(store, &c.conditions, sample, domain)? {
-                a.push(c);
-            }
-        }
-        if a.len() != 1 {
-            return fail(if a.is_empty() {
-                "no assumed case covers a sample"
-            } else {
-                "assumed cases overlap at a sample"
-            });
-        }
-        if norm(store, &a[0].set, domain)? != norm(store, &f[0].set, domain)? {
-            return fail("an assumed case differs from the full outcome at a sample");
-        }
+    let (full_keys, kept_keys) = (keys(store, &full_cases)?, keys(store, &kept_cases)?);
+    let check = Compared {
+        domain,
+        given,
+        full: &full_cases,
+        kept: &kept_cases,
+        full_keys,
+        kept_keys,
+    };
+    let evidence = Evidence::proven_if(check.proven(store)?);
+    if evidence != Evidence::Proven {
+        check.tested(store)?;
     }
     let again = assume_outcome(store, problem, assumptions, full)?.outcome;
     let differs = match (&again, assumed) {
@@ -746,5 +507,5 @@ pub fn verify_assumed_outcome(
     if differs {
         return fail("re-deriving the assumed outcome differs");
     }
-    Ok(())
+    Ok(evidence)
 }

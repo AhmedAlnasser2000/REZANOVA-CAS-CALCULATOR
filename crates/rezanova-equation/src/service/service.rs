@@ -10,13 +10,15 @@
 //! engine's own work and allocation (spec §5: not compared). A run on a route not ported yet answers PORT1's
 //! "Not solved by the Rust engine yet.".
 
+use rezanova_contract::document::TOO_LARGE_TITLE;
 use rezanova_contract::json::Json;
 
 use crate::core::decide::decide_equation;
 use crate::core::execution::{Code, Ctx, EqError, Refinement, Stop};
-use crate::core::parameters::assume::assume_outcome;
+use crate::core::parameters::assume::{assume_outcome, assumption_condition};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
+use crate::core::tidy;
 use crate::new_equation::error::equation_error;
 use crate::new_equation::rows::RowNote;
 use crate::new_equation::types::{EquationRequest, read_request};
@@ -35,6 +37,8 @@ pub const INVALID_REQUEST: &str =
 enum Failure {
     Input(String, Vec<RowNote>),
     Core(EqError),
+    /// An answer over a size bound, and what the page says about it.
+    TooLarge(String),
     Message(String),
 }
 
@@ -57,6 +61,7 @@ impl From<ResultError> for Failure {
     fn from(e: ResultError) -> Self {
         match e {
             ResultError::Core(e) => Failure::Core(e),
+            ResultError::TooLarge(m) => Failure::TooLarge(m),
             ResultError::Authority(m) | ResultError::Other(m) => Failure::Message(m),
         }
     }
@@ -70,6 +75,7 @@ fn code_name(code: Code) -> &'static str {
         Code::NonexactDivision => "nonexact-division",
         Code::Resource(_) => "resource",
         Code::VerificationFailed => "verification-failed",
+        Code::NotChecked => "not-checked",
     }
 }
 
@@ -109,6 +115,26 @@ fn stop_message(stop: Stop) -> &'static str {
     }
 }
 
+/// What the checker found instead of accepting the answer (EQUATION-CHECK1), beside the failed run's document:
+/// `failed`, a contradiction with the exact values where the answer and the rows disagree (`at`; without them it is a
+/// broken certificate of the engine's own), or `not-checked`, where no method applies, and `at` names the part of the
+/// answer.
+fn with_check(mut response: Json, code: Code, reason: &str, at: Option<&str>) -> Json {
+    let status = match code {
+        Code::VerificationFailed => "failed",
+        Code::NotChecked => "not-checked",
+        _ => return response,
+    };
+    let mut check = vec![("status", Json::str(status)), ("reason", Json::str(reason))];
+    if let Some(at) = at {
+        check.push(("at", Json::str(at)));
+    }
+    if let Json::Object(pairs) = &mut response {
+        pairs.push(("check".to_string(), Json::object(check)));
+    }
+    response
+}
+
 /// `executeEquation` with the product's refinement (quadratic).
 pub fn execute_equation(request: &Json, on_preview: &mut dyn FnMut(&Json)) -> Json {
     execute_equation_with(request, on_preview, Refinement::Quadratic)
@@ -142,13 +168,19 @@ pub fn execute_equation_with(request: &Json, on_preview: &mut dyn FnMut(&Json), 
                     None,
                     ctx,
                 ),
-                Failure::Core(e) => failed(
-                    request,
-                    &format!("{}: {}", code_name(e.code), e.reason),
-                    None,
-                    None,
-                    ctx,
+                Failure::Core(e) => with_check(
+                    failed(
+                        request,
+                        &format!("{}: {}", code_name(e.code), e.reason),
+                        None,
+                        None,
+                        ctx,
+                    ),
+                    e.code,
+                    e.reason,
+                    store.ctx.refutation(),
                 ),
+                Failure::TooLarge(m) => failed(request, &m, Some(TOO_LARGE_TITLE), None, ctx),
                 Failure::Message(m) => failed(request, &m, None, None, ctx),
             }
         }
@@ -167,9 +199,15 @@ fn run(
         Ok(assumed) => (assumed.outcome, assumed.complete),
         Err(e) => (resource_outcome(e)?, true),
     };
+    let mut given = Vec::with_capacity(assumptions.len());
+    for r in &assumptions {
+        given.push(assumption_condition(store, r)?);
+    }
+    // The answer as it is shown; `outcome` is what the checker checks (EQUATION-TIDY2).
+    let shown = tidy::shown(store, &problem, &given, &outcome)?;
     let digits = request.digits as usize;
     if matches!(outcome, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
-        let preview = preview_equation_document(store, &problem, &outcome, &assumptions)
+        let preview = preview_equation_document(store, &problem, &shown, &assumptions)
             .map_err(Failure::from)
             .and_then(|doc| present_all(store, &doc, digits).map_err(Failure::from));
         match preview {
@@ -185,6 +223,7 @@ fn run(
                     code: Code::Resource(_),
                     ..
                 })
+                | Failure::TooLarge(_)
                 | Failure::Message(_),
             ) => {}
             Err(other) => return Err(other),
@@ -198,13 +237,15 @@ fn run(
             &full
         },
     };
-    let projected =
-        project_equation_outcome(store, &problem, &outcome, (!assumptions.is_empty()).then_some(assumed))?.document;
+    let assumed = (!assumptions.is_empty()).then_some(assumed);
+    let projected = project_equation_outcome(store, &problem, &outcome, &shown, assumed)?.document;
     // The problem as the page read it, copied into the answer unchanged (W0B-2 CONTRACT1).
     let document = with_stored_problem(projected, request.json.get("problem"))?;
     let presentations = present_all(store, &document, digits)?;
     // A typed stop leaves the conditions out; any other failure is the run's.
-    let shown = match domain_conditions(store, &problem) {
+    let needs = domain_conditions(store, &problem)
+        .and_then(|conditions| tidy::conditions_used(store, problem.domain, &given, conditions));
+    let used = match needs {
         Ok(conditions) => match project_conditions(store, &problem, &conditions) {
             Ok(projected) => present_condition_list(&projected),
             Err(ResultError::Core(EqError {
@@ -224,7 +265,7 @@ fn run(
         ("document", document),
         ("rowNotes", notes_json(&notes)),
         ("presentations", presentations),
-        ("domainConditions", shown),
+        ("domainConditions", used),
         ("assumptionsComplete", Json::Bool(complete)),
         ("usage", usage(Some(&store.ctx))),
     ]))
@@ -321,6 +362,29 @@ mod tests {
             .and_then(Json::as_str)
             .unwrap_or("");
         (kind.to_string(), text.to_string())
+    }
+
+    /// "Conditions used" without those that the others or the assumptions imply (EQUATION-TIDY2 part 2).
+    #[test]
+    fn conditions_used_are_needed() {
+        let conditions = |rows: &[(&str, &str, &str)]| {
+            let r = execute_equation(&rows_request(rows, 20_000_000_000), &mut |_| {});
+            r.get("domainConditions").map(Json::to_text).unwrap_or_default()
+        };
+        const RATIO: (&str, &str, &str) = (
+            r#"["Equal",["Divide","x",["Multiply","k","T"]],1]"#,
+            r#"["T","k","x"]"#,
+            "eq",
+        );
+        const K: (&str, &str, &str) = (r#"["Greater","k",0]"#, r#"["k"]"#, "order");
+        const T: (&str, &str, &str) = (r#"["Greater","T",0]"#, r#"["T"]"#, "order");
+        assert!(conditions(&[RATIO]).contains("≠ 0"), "{}", conditions(&[RATIO]));
+        assert!(conditions(&[RATIO, K]).contains("≠ 0"));
+        assert_eq!(conditions(&[RATIO, K, T]), "[]");
+        // x > 0 of the logarithm says x ≠ 0 of the quotient.
+        const LN: (&str, &str, &str) = (r#"["Equal",["Divide",["Ln","x"],"x"],0]"#, r#"["x"]"#, "eq");
+        let ln = conditions(&[LN]);
+        assert!(ln.contains("> 0") && !ln.contains("≠"), "{ln}");
     }
 
     /// |x − |x − 1|| = 1 (W1a): answered with little work, shown as a point beside an interval; with a parameter,

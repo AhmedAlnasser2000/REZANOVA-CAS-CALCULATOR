@@ -22,6 +22,7 @@ use rezanova_bigint::BigInt;
 use rezanova_contract::json::{Json, MAX_SAFE_INTEGER, utf16_len};
 use rezanova_contract::limits::CANONICAL_RESULT_MAX_DEPTH;
 
+use super::order;
 use crate::js::{bigint_from_string, bigint_to_number, locale_compare};
 
 /// How to print (`EquationPrintOptions`).
@@ -29,13 +30,18 @@ use crate::js::{bigint_from_string, bigint_to_number, locale_compare};
 pub struct EquationPrintOptions {
     /// Display names for bound symbols (`r_1` → r₁ is the default for `r_<n>`).
     pub names: HashMap<String, PrintedEquationMath>,
-    /// Order the terms of a sum by descending degree in this variable (polynomial definitions).
+    /// Order the terms of a sum by descending degree in this variable: the definition of a root, set equal to 0 by the
+    /// caller, so a minus in front of every term is left out.
     pub descending_in: Option<String>,
     /// Symbols that stand for numbers (root binders), for relation layout.
     pub constants: HashSet<String>,
     /// Relation layout: a sum against 0 with one of these symbols as a lone term, alone or times a rational, and
     /// nowhere else, reads as that symbol against the rest; the last listed symbol is preferred.
     pub isolate: Vec<String>,
+    /// The whole numbers of families of solutions, such as k in π/4 + 2πk.
+    pub whole: HashSet<String>,
+    /// Whether what is printed is a value of an unknown: in its outermost sum −b + √D keeps the order of −b − √D.
+    pub value: bool,
 }
 
 /// Printed math: LaTeX and plain text.
@@ -130,8 +136,8 @@ pub struct PrintedSigned {
 }
 
 /// TypeScript threw: the public functions return `None`.
-struct Fail;
-type R<T> = Result<T, Fail>;
+pub(super) struct Fail;
+pub(super) type R<T> = Result<T, Fail>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Starts {
@@ -221,6 +227,16 @@ fn num(n: &BigInt) -> Json {
     Json::object(vec![("num", Json::str(n.to_string_decimal()))])
 }
 
+/// Whether `v` is written with a root sign in both outputs: a square or a cube root (432^(1/6) is not, as text).
+fn is_root(v: &Json) -> bool {
+    head(v) == Some("Sqrt")
+        || head(v) == Some("Power")
+            && rational_of(&arg(v, 1))
+                .ok()
+                .flatten()
+                .is_some_and(|(p, q)| p == big(1) && (q == big(2) || q == big(3)))
+}
+
 fn is_symbol(v: &Json, x: &str) -> bool {
     v.as_str() == Some(x)
 }
@@ -242,7 +258,7 @@ fn integer_of(v: &Json) -> R<Option<BigInt>> {
 }
 
 /// `rationalOf`: an integer or a `Rational` of two integers, with a positive denominator.
-fn rational_of(v: &Json) -> R<Option<(BigInt, BigInt)>> {
+pub(super) fn rational_of(v: &Json) -> R<Option<(BigInt, BigInt)>> {
     if let Some(n) = integer_of(v)? {
         return Ok(Some((n, big(1))));
     }
@@ -403,32 +419,38 @@ impl Printer<'_> {
         Ok(())
     }
 
-    /// Factor order: constants (π, e) first, then symbols and their powers alphabetically, then the rest, then i.
-    fn ordered(&self, factors: Vec<Json>) -> Vec<Json> {
-        let rank = |f: &Json| -> (u8, String) {
+    /// Factor order: constants (π, e) first, then symbols and their powers alphabetically, then the rest in one order of
+    /// its own, then i, and after it a root: i√3, since √3i could be read as √(3i).
+    fn ordered(&self, factors: Vec<Json>, depth: usize, outer: bool) -> R<Vec<Out>> {
+        let turned = factors.iter().any(|f| f.as_str() == Some("ImaginaryUnit"));
+        let rank = |f: &Json, text: &str| -> (u8, u8, String) {
+            if turned && is_root(f) {
+                return (4, 0, String::new());
+            }
             let base = if head(f) == Some("Power") { arg(f, 0) } else { f.clone() };
             match base.as_str() {
-                Some(s @ ("Pi" | "ExponentialE")) => (0, s.to_string()),
-                Some("ImaginaryUnit") => (3, String::new()),
-                Some(s) => (1, s.to_string()),
-                None => (2, String::new()),
+                Some(s @ ("Pi" | "ExponentialE")) => (0, 0, s.to_string()),
+                Some("ImaginaryUnit") => (3, 0, String::new()),
+                Some(s) => (1, 0, s.to_string()),
+                None => {
+                    let (place, text) = order::factor(f, text);
+                    (2, place, text)
+                }
             }
         };
-        let mut keyed: Vec<(usize, (u8, String), Json)> =
-            factors.into_iter().enumerate().map(|(i, f)| (i, rank(&f), f)).collect();
-        keyed.sort_by(|a, b| {
-            a.1.0
-                .cmp(&b.1.0)
-                .then_with(|| {
-                    if a.1.0 == 1 {
-                        locale_compare(&a.1.1, &b.1.1)
-                    } else {
-                        Ordering::Equal
-                    }
-                })
-                .then(a.0.cmp(&b.0))
+        let mut keyed = Vec::with_capacity(factors.len());
+        for f in factors {
+            let printed = self.print_as(&f, depth + 1, outer)?;
+            keyed.push((rank(&f, &printed.text), printed));
+        }
+        keyed.sort_by(|(a, _), (b, _)| {
+            (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| match a.0 {
+                1 => locale_compare(&a.2, &b.2),
+                2 => order::natural(&a.2, &b.2),
+                _ => Ordering::Equal,
+            })
         });
-        keyed.into_iter().map(|(_, _, f)| f).collect()
+        Ok(keyed.into_iter().map(|(_, o)| o).collect())
     }
 
     fn constant(&self, v: &Json) -> bool {
@@ -465,36 +487,31 @@ impl Printer<'_> {
         Ok(0.0)
     }
 
-    fn sum(&self, v: &Json, depth: usize) -> R<Out> {
-        let mut ts = self.terms(v)?;
-        if let Some(x) = &self.options.descending_in {
-            let mut keyed = Vec::with_capacity(ts.len());
-            for (i, t) in ts.into_iter().enumerate() {
-                let d = self.degree(&t.body, x)?;
-                keyed.push((i, d, t));
-            }
-            keyed.sort_by(|p, q| {
-                let c = q.1 - p.1;
-                if c < 0.0 {
-                    Ordering::Less
-                } else if c > 0.0 {
-                    Ordering::Greater
-                } else {
-                    p.0.cmp(&q.0)
-                }
-            });
-            ts = keyed.into_iter().map(|(_, _, t)| t).collect();
-        } else if let Some(k) = ts.iter().position(|t| !t.negative)
-            && k > 0
+    /// The terms of a sum in the order of [`order`]; `outer` where it is the outermost sum of a value.
+    fn sum(&self, v: &Json, depth: usize, outer: bool) -> R<Out> {
+        let mut keyed = Vec::new();
+        for t in self.terms(v)? {
+            let printed = self.print(&t.body, depth + 1)?;
+            let power = match &self.options.descending_in {
+                Some(x) => self.degree(&t.body, x)?,
+                None => 0.0,
+            };
+            let key = order::key(&t.body, &printed.text, &self.options.whole);
+            keyed.push((power, key, t, printed));
+        }
+        keyed.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| order::compare(&a.1, &b.1)));
+        // −1 + e is shown e − 1; a power of the variable of a definition stays first.
+        if keyed
+            .first()
+            .is_some_and(|(power, _, t, _)| t.negative && *power == 0.0)
+            && let Some(k) = keyed
+                .iter()
+                .position(|(_, key, t, _)| !t.negative && !(outer && key.keeps))
         {
-            // A positive term first: −1 + e is shown e − 1.
-            let t = ts.remove(k);
-            ts.insert(0, t);
+            let term = keyed.remove(k);
+            keyed.insert(0, term);
         }
-        let mut printed = Vec::with_capacity(ts.len());
-        for t in &ts {
-            printed.push(self.print(&t.body, depth + 1)?);
-        }
+        let (ts, printed): (Vec<Signed>, Vec<Out>) = keyed.into_iter().map(|(_, _, t, o)| (t, o)).unzip();
         let mut latex = String::new();
         let mut text = String::new();
         for (i, (t, b)) in ts.iter().zip(&printed).enumerate() {
@@ -536,8 +553,9 @@ impl Printer<'_> {
     }
 
     /// −(1 − z)/2 as (z − 1)/2: a fraction whose whole numerator is one sum takes the −1 into that sum (TIDY1 step
-    /// 1b), when that leaves fewer minus signs: the sum has no more positive terms than negative ones.
-    fn negated_fraction(&self, body: &Json) -> R<Option<Json>> {
+    /// 1b), when that leaves fewer minus signs: the sum has no more positive terms than negative ones. In a value (`outer`)
+    /// it also does where the sum holds one half of a pair: −(1 + √5)/2 as (−1 − √5)/2, beside (−1 + √5)/2.
+    fn negated_fraction(&self, body: &Json, outer: bool) -> R<Option<Json>> {
         let mut flat = Vec::new();
         flatten_product(body, &mut flat);
         let (mut sums, mut others, mut below) = (0, 0, false);
@@ -568,7 +586,8 @@ impl Printer<'_> {
             return Ok(None);
         };
         let ts = self.terms(add)?;
-        if ts.iter().filter(|t| !t.negative).count() > ts.iter().filter(|t| t.negative).count() {
+        let paired = outer && ts.iter().any(|t| order::key(&t.body, "", &self.options.whole).keeps);
+        if !paired && ts.iter().filter(|t| !t.negative).count() > ts.iter().filter(|t| t.negative).count() {
             return Ok(None);
         }
         let flipped = call(
@@ -593,11 +612,10 @@ impl Printer<'_> {
         )))
     }
 
-    fn join(&self, factors: Vec<Json>, coefficient: &BigInt, depth: usize) -> R<Out> {
-        let mut parts = Vec::new();
-        for f in self.ordered(factors) {
-            parts.push(self.print(&f, depth + 1)?);
-        }
+    fn join(&self, factors: Vec<Json>, coefficient: &BigInt, depth: usize, outer: bool) -> R<Out> {
+        // (−b + √D)/(2a): a numerator that is one sum is the outermost one.
+        let outer = outer && factors.len() == 1 && *coefficient == big(1);
+        let parts = self.ordered(factors, depth, outer)?;
         let mut items = Vec::new();
         if *coefficient != big(1) || parts.is_empty() {
             let c = coefficient.to_string_decimal();
@@ -639,11 +657,11 @@ impl Printer<'_> {
         })
     }
 
-    fn product(&self, v: &Json, depth: usize) -> R<Out> {
+    fn product(&self, v: &Json, depth: usize, outer: bool) -> R<Out> {
         let s = self.signed(v)?;
         if s.negative {
-            if let Some(flipped) = self.negated_fraction(&s.body)? {
-                return self.product(&flipped, depth);
+            if let Some(flipped) = self.negated_fraction(&s.body, outer)? {
+                return self.product(&flipped, depth, outer);
             }
             let b = self.print(&s.body, depth + 1)?;
             let wrap = b.prec <= SUM;
@@ -662,8 +680,8 @@ impl Printer<'_> {
         let (mut up, mut down) = (Vec::new(), Vec::new());
         for f in flat {
             if let Some((p, q)) = rational_of(&f)? {
-                cn = cn * p;
-                cd = cd * q;
+                cn *= p;
+                cd *= q;
                 continue;
             }
             if head(&f) == Some("Power")
@@ -725,14 +743,14 @@ impl Printer<'_> {
                     divided.push(if t.negative { call("Negate", [body]) } else { body });
                 }
                 up[0] = call("Add", divided);
-                cd = cd / &h;
+                cd /= &h;
             }
         }
-        let numerator = self.join(up, &cn, depth)?;
+        let numerator = self.join(up, &cn, depth, outer)?;
         if cd == big(1) && down.is_empty() {
             return Ok(numerator);
         }
-        let denominator = self.join(down, &cd, depth)?;
+        let denominator = self.join(down, &cd, depth, false)?;
         let tn = paren_text(&numerator, numerator.prec <= SUM);
         let td = paren_text(&denominator, denominator.prec < POWER);
         Ok(Out {
@@ -762,7 +780,7 @@ impl Printer<'_> {
                     };
                     call("Power", [base.clone(), magnitude])
                 };
-                return self.product(&call("Divide", [Json::int(1), inner]), depth);
+                return self.product(&call("Divide", [Json::int(1), inner]), depth, false);
             }
             if *p == big(1) && *q > big(1) {
                 if *q == big(2) {
@@ -795,6 +813,11 @@ impl Printer<'_> {
     }
 
     fn print(&self, v: &Json, depth: usize) -> R<Out> {
+        self.print_as(v, depth, false)
+    }
+
+    /// `outer`: whether `v` is a whole value, or its numerator.
+    fn print_as(&self, v: &Json, depth: usize, outer: bool) -> R<Out> {
         if depth > CANONICAL_RESULT_MAX_DEPTH * 4 {
             return Err(Fail);
         }
@@ -818,20 +841,21 @@ impl Printer<'_> {
         }
         let a0 = arg(v, 0);
         match head(v) {
-            Some("Add") => self.sum(v, depth),
+            Some("Add") => self.sum(v, depth, outer),
             Some("Multiply" | "Negate") => {
                 // −(1 − e) is a sum once the −1 is distributed.
                 if self.terms(v)?.len() > 1 {
-                    self.sum(v, depth)
+                    self.sum(v, depth, outer)
                 } else {
-                    self.product(v, depth)
+                    self.product(v, depth, outer)
                 }
             }
             Some("Divide") => self.product(
                 &call("Multiply", [a0, call("Power", [arg(v, 1), Json::int(-1)])]),
                 depth,
+                outer,
             ),
-            Some("Rational") => self.product(&call("Multiply", [v.clone()]), depth),
+            Some("Rational") => self.product(&call("Multiply", [v.clone()]), depth, outer),
             Some("Power") => self.power(&a0, &arg(v, 1), depth),
             Some("Sqrt") => self.power(&a0, &call("Rational", [Json::int(1), Json::int(2)]), depth),
             Some("Root") => match integer_of(&arg(v, 1))? {
@@ -1123,7 +1147,15 @@ pub fn print_signed(value: &Json, options: &EquationPrintOptions) -> Option<Prin
 
 /// Print Equation math; `None` when the value cannot be printed (the caller falls back).
 pub fn print_equation_math(value: &Json, options: &EquationPrintOptions) -> Option<PrintedEquationMath> {
-    let out = (Printer { options }).print(value, 0).ok()?;
+    let printer = Printer { options };
+    // A definition is set equal to 0: −ln x − eˣ = 0 is ln x + eˣ = 0.
+    let turned = options.descending_in.is_some() && printer.terms(value).ok()?.iter().all(|t| t.negative);
+    let value = if turned {
+        &call("Negate", [value.clone()])
+    } else {
+        value
+    };
+    let out = printer.print_as(value, 0, options.value).ok()?;
     Some(PrintedEquationMath {
         latex: out.latex,
         text: out.text,
