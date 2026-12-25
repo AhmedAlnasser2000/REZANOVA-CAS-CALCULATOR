@@ -28,4 +28,5 @@
 
 ## Answers
 
-(pending)
+- **numerics** (2026-12-25, on `360deba2`): fine. Both places where `rezanova-numerics` divides need only the quotient and whether something is left; the `Ordering` gives that and the side. 0/b, |a| < |b| and `i64::MIN / −1` read right. Its tool reads `checked_div_trunc_cmp` and `checked_div_rem_trunc` through its door crate with both digit sizes; the only assumptions are the two recursive tiers. Its full proof check passes on `360deba2` (208 theorems, all 98 public functions). It proves next the way from `knuth_digits` up to both public divisions.
+- Equation, Graphing, Integration: (pending, relayed by the owner)
