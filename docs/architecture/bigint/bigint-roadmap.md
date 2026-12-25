@@ -12,7 +12,7 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 | 2 | **CORE-ALLOC1** | A fast allocator for small memory blocks, and a warm first solve. Typed Equation problems are 1.39× faster, Integration 1.21–1.22×. Not bigint code. `docs/architecture/engine/core-alloc1-spec.md` | merged, 2026-12-24 (#161, `ecd21865`; tests #162) |
 | 3 | **BIGINT5** | Faster GCD, faster add and subtract loops, half-GCD that reuses its own results. | **closed, 2026-12-24: measured, not built.** See §3 |
 | 4 | **BIGINT8** | Numbers of 1 to 8 words without memory allocation, designed once with the numerics session, from its written request. Measured first, with CORE-ALLOC1's allocator in place. | merged, 2026-12-24 (#167, `4d3fd6c2`). Its part B brings back BIGINT5's add and subtract loops (§2). Spec: `bigint8-spec.md`; plan and measurements: dossier `2026-12-24__bigint8` |
-| 5 | **BIGINT9** | Part A, speed: short cuts for trivial numbers, and a short path for whole numbers in the engines' fractions (Integration 2.83× faster on typed problems, 1.77× on heavy ones; Equation 1.13× and 1.06×). Part B, the standard functions: `lcm`, compound assignment with adding in place, sums and products, conversions, bit operations, bases 2–36, hashing, seeded random integers. Numerics waits for adding in place, before its N4 is tuned. | **next** (owner, 2026-12-24); two pull requests. Approved the same day. **Part A is merged** (#174, `e12b941d`); part B is built and waits for the owner's word on its pull request. Dossier `2026-12-24__bigint9` |
+| 5 | **BIGINT9** | Part A, speed: short cuts for trivial numbers, and a short path for whole numbers in the engines' fractions (Integration 2.83× faster on typed problems, 1.77× on heavy ones; Equation 1.13× and 1.06×). Part B, the standard functions: `lcm`, compound assignment with adding in place, sums and products, conversions, bit operations, bases 2–36, hashing, seeded random integers. Numerics waits for adding in place, before its N4 is tuned. | merged: part A 2026-12-24 (#174, `e12b941d`), part B 2026-12-25 (#175, `a2a8d1b8`), as crate version 0.1.1. Dossier `2026-12-24__bigint9` |
 
 **After BIGINT9 the order is open.** The owner decides it from what the benchmark shows and from what the other sessions wait for:
 
@@ -20,7 +20,7 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 |---|---|---|
 | **BIGINT7** | Fast square roots, k-th roots and perfect powers. | numerics, before its N6 |
 | **BIGINT10** | A faster transform for very large numbers in the browser; reusing a transform across products. | numerics, before its N8 |
-| **BIGINT11** | Division without repeated allocation, exact division, modular powers, Montgomery values that stay in form. | the primes crate |
+| **BIGINT11** | **Next** (owner, 2026-12-25), being planned. Part A: products that stay in Montgomery form. Part B: division in a form that can be proved, and a quotient without its remainder. Dossier `2026-12-25__bigint11`. | part A the primes crate, now; part B numerics, before its N4 |
 | **BIGINT12** | Product and remainder trees, after measuring the fixed divisor again with Graphing. | numerics, before its N8 |
 | not named yet | High, low and middle products whose results are exact by definition. | numerics, before its N4 is tuned |
 | later | A native transform with 62-bit primes and the Newton division rework, when a native desktop build is planned. The app runs only WebAssembly today. | — |

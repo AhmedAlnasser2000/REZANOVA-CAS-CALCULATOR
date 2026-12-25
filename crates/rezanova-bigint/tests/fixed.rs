@@ -64,10 +64,23 @@ fn one_size<const D: usize>() {
     let all = samples(bits, 12, r);
     assert!(Fixed::<D>::from_bigint(&two_to(bits)).is_none(), "one bit too long");
     assert!(Fixed::<D>::from_bigint(&-&BigInt::ONE).is_none(), "negative");
+    // The size alone, whatever the sign: up to 2^bits − 1 on either side, and no further.
+    for v in [&BigInt::ZERO, &BigInt::from(i64::MIN), &(&two_to(bits) - &BigInt::ONE)] {
+        let want = Some(fixed::<D>(&v.abs()));
+        assert_eq!(
+            (Fixed::from_abs(v), Fixed::from_abs(&-v)),
+            (want, want),
+            "the size of {v}"
+        );
+    }
+    for longer in [two_to(bits), &two_to(bits) + &BigInt::ONE, two_to(3 * bits)] {
+        assert!(Fixed::<D>::from_abs(&longer).is_none() && Fixed::<D>::from_abs(&-longer).is_none());
+    }
     assert_eq!(Fixed::<D>::ZERO.to_bigint(), BigInt::ZERO);
     for a in &all {
         let x = fixed::<D>(a);
         assert_eq!(x.to_bigint(), *a);
+        assert_eq!((Fixed::from_abs(a), Fixed::from_abs(&-a)), (Some(x), Some(x)));
         assert_eq!(x.to_u64(), a.to_u64());
         assert_eq!(x.is_zero(), a.is_zero());
         assert_eq!(u64::from(x.bit_len()), a.bit_len());
