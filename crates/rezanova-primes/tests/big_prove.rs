@@ -18,7 +18,8 @@ use rezanova_bigint::BigInt;
 use rezanova_bigint::cost::Cost;
 use rezanova_primes::cert::{Certificate, Node};
 use rezanova_primes::{
-    Budget, Counting, Effort, Meter, Method, Primality, Stop, Unmetered, Witness, check, is_prime, prove, prove_u128,
+    Budget, Counting, Effort, Meter, Method, Primality, Stop, Unmetered, Witness, check, gcd_cost, is_prime,
+    modpow_cost, prove, prove_u128,
 };
 
 const SPECIAL: &str = include_str!("data/big/special.tsv");
@@ -160,12 +161,33 @@ fn prove_powers() {
         .find(|line| line.split('\t').nth(1) == Some("random(70)"))
         .unwrap();
     let p = int(row.split('\t').next().unwrap());
+    // The square: BPSW's own square check.
     let square = &p * &p;
+    assert_eq!(
+        prove(&square, &mut Unmetered),
+        Primality::Composite(Witness::Factor(p.clone()))
+    );
+    // p³ and p⁵ fail BPSW's base-2 test; gcd(2^(n−1) − 1, n) is then a proper factor, as p − 1 divides n − 1. It
+    // costs one base-2 power and one gcd more than `is_prime`.
     let cube = &square * &p;
-    for n in [&square, &cube, &(&cube * &square)] {
-        assert_eq!(
-            prove(n, &mut Unmetered),
-            Primality::Composite(Witness::Factor(p.clone()))
+    for n in [&cube, &(&cube * &square)] {
+        let (mut proving, mut testing) = (Counting::default(), Counting::default());
+        let got = prove(n, &mut proving);
+        assert_eq!(is_prime(n, &mut testing), Primality::Composite(Witness::Base(2)));
+        let Primality::Composite(Witness::Factor(f)) = got else {
+            panic!("{got:?}");
+        };
+        assert!(
+            f > BigInt::ONE && &f < n && n.is_multiple_of(&f) && f.is_multiple_of(&p),
+            "{f}"
+        );
+        let extra = modpow_cost(&(n - &BigInt::ONE), n).work + gcd_cost(n, n).work;
+        assert_eq!(proving.work, testing.work + extra);
+        println!(
+            "p^{}: prove {} work, is_prime {}",
+            n.bit_len().div_ceil(p.bit_len()),
+            proving.work,
+            testing.work
         );
     }
     // Negative numbers and even numbers from 2^128 up.
@@ -199,31 +221,30 @@ impl Meter for RefuseOne {
 /// certificate).
 const RECURSIVE: &str = "159252147718999200900859316278067522985277";
 
-#[test]
-fn refusal_in_recursion() {
-    let n = int(RECURSIVE);
-    let q = power_plus(128, 51);
-    assert_eq!(&(&n - &BigInt::ONE) % &q, BigInt::ZERO);
-    // Unrefused: proved, with q's own version 2 step inside.
+/// A 130-bit prime (from the outside review, 2026-12-25) whose N − 1 = 4·67·3628017527·p₈₉ and
+/// N + 1 = 2·3²·1733·2246503737773·p₇₄ leave composite parts below 2^128 after trial division: `split` gives them to
+/// PRIMES1's word cascade, which certifies their primes and carries on past a refused charge.
+const CASCADE: &str = "742688839615052616117838990356119572493";
+
+/// Refuses each charge index of `n`'s proof from 0 to 300 once, which must cover the whole proof: each refusal gives
+/// `Undecided` with the stop, and nothing reaches the meter after it.
+fn refuse_each(n: &BigInt) {
     let mut all = RefuseOne {
         refuse: u64::MAX,
         seen: 0,
     };
-    let c = proved(&n, prove(&n, &mut all));
-    let inner = c.nodes.iter().find(|node| *node.prime() == q).expect("q's node");
-    assert!(!matches!(inner, Node::Pratt { .. }), "{inner:?}");
-    // The whole proof, q's included, takes at most 301 charges, so every one of them is refused once below.
+    proved(n, prove(n, &mut all));
     let total = all.seen;
     assert!(total <= 301, "{total}");
     let mut bpsw = RefuseOne {
         refuse: u64::MAX,
         seen: 0,
     };
-    is_prime(&n, &mut bpsw);
-    println!("{total} charges, the first {} of them BPSW's", bpsw.seen);
+    is_prime(n, &mut bpsw);
+    println!("{n}: {total} charges, the first {} of them BPSW's", bpsw.seen);
     for refuse in 0..=300 {
         let mut meter = RefuseOne { refuse, seen: 0 };
-        match prove(&n, &mut meter) {
+        match prove(n, &mut meter) {
             Primality::Undecided(Effort { stop, ledger, .. }) => {
                 assert!(refuse < total, "{refuse}");
                 assert_eq!(stop, Some(Stop::Work), "{refuse}");
@@ -235,16 +256,33 @@ fn refusal_in_recursion() {
                     assert_eq!(ledger[0].method, Method::PartialFactor, "{refuse}");
                     assert_eq!(ledger[0].params[2], n.bit_len());
                 }
-                // Nothing is charged after the refusal.
+                // Nothing is charged after the refusal, not even by the word cascade inside `split`.
                 assert_eq!(meter.seen, refuse + 1, "{refuse}");
             }
             got @ Primality::Prime(_) => {
                 assert!(refuse >= total, "{refuse}: proved past a refusal");
-                proved(&n, got);
+                proved(n, got);
             }
             other => panic!("{refuse}: {other:?}"),
         }
     }
+}
+
+#[test]
+fn refusal_in_recursion() {
+    let n = int(RECURSIVE);
+    let q = power_plus(128, 51);
+    assert_eq!(&(&n - &BigInt::ONE) % &q, BigInt::ZERO);
+    // q's own version 2 step is inside the certificate, so the sweep refuses every charge of a recursive proof.
+    let c = proved(&n, prove(&n, &mut Unmetered));
+    let inner = c.nodes.iter().find(|node| *node.prime() == q).expect("q's node");
+    assert!(!matches!(inner, Node::Pratt { .. }), "{inner:?}");
+    refuse_each(&n);
+    // Pratt sub-nodes made by the word cascade, which carries on past a refusal: it is stopped all the same.
+    let n = int(CASCADE);
+    let c = proved(&n, prove(&n, &mut Unmetered));
+    assert!(c.nodes.iter().any(|node| matches!(node, Node::Pratt { .. })));
+    refuse_each(&n);
 }
 
 /// The coverage budget per prime, in work units.
@@ -323,12 +361,25 @@ fn prove_composites() {
             continue;
         }
         let n = int(cols[0]);
-        let got = prove(&n, &mut Unmetered);
-        let Primality::Composite(witness) = got else {
+        let (mut proving, mut testing) = (Counting::default(), Counting::default());
+        let got = prove(&n, &mut proving);
+        let bpsw = is_prime(&n, &mut testing);
+        let Primality::Composite(witness) = got.clone() else {
             panic!("{n}: {got:?}");
         };
-        if let Witness::Factor(f) = witness {
-            assert!(f > BigInt::ONE && f < n && (&n % &f).is_zero(), "{n}: {f}");
+        if let Witness::Factor(f) = &witness {
+            assert!(*f > BigInt::ONE && f < &n && (&n % f).is_zero(), "{n}: {f}");
+        }
+        // BPSW's answer and work, but for base 2: one power and one gcd more, and a factor when the gcd gives one.
+        if bpsw == Primality::Composite(Witness::Base(2)) {
+            assert!(
+                matches!(witness, Witness::Base(2) | Witness::Factor(_)),
+                "{n}: {witness:?}"
+            );
+            let extra = modpow_cost(&(&n - &BigInt::ONE), &n).work + gcd_cost(&n, &n).work;
+            assert_eq!(proving.work, testing.work + extra, "{n}");
+        } else {
+            assert_eq!((got, proving.work), (bpsw, testing.work), "{n}");
         }
     }
 }

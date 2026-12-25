@@ -9,8 +9,12 @@
 //! [`prove`]:
 //! 1. below 2^128 it is [`prove_u128`], with its answers and its work; a negative n is `Composite(Small)`;
 //! 2. from 2^128 up, strengthened BPSW ([`is_prime`]) first, whose `Composite` and `Undecided` answers are passed on,
-//!    except that a perfect power r^k (k > 1) that BPSW rejects by a base or by the Lucas part answers `Factor(r)`
-//!    (bigint's `perfect_power` figure is charged first; refused, BPSW's witness stands);
+//!    except that a composite rejected by the base-2 test gets `Factor(g)` when g = gcd(2^(n−1) − 1, n) is proper.
+//!    This catches the odd prime powers n = p^k that pass BPSW's square check: (p − 1) | (n − 1), so 2^(n−1) ≡ 1
+//!    (mod p) and p | g; g = n would need 2^(p−1) ≡ 1 (mod p^k), that is a Wieferich prime p (1093, 3511), and
+//!    then BPSW's witness stands. One power and one gcd, charged first (refused, BPSW's witness stands), so about
+//!    one more base-2 test. Any other BPSW witness means n passed the base-2 strong test, so 2^(n−1) ≡ 1 and g = n:
+//!    nothing is computed for it;
 //! 3. a probable prime N is certified as below. A factor of N ± 1 that the chosen step uses, from 2^16 up, is proved
 //!    first: below 2^128 by [`prove_u128`] (a Pratt tree), from 2^128 up by the same procedure, recursively (`split`
 //!    already ran BPSW on it). Each prime is proved at most once and its nodes reused, and one whose proof fails is
@@ -69,7 +73,10 @@
 //! λ divisor of Theorem 20); otherwise `Undecided`, with one ledger entry, [`Method::PartialFactor`], whose `params`
 //! are the bits of the products of the probable primes the last splits of N − 1 and N + 1 found, and the bits of N.
 //! A refused charge gives `Undecided` with the stop and that entry (or BPSW's own answer if it came during BPSW),
-//! never `Composite`, and never a certificate: the work stops at the refusal. A probable prime with no pair or witness
+//! never `Composite`, and never a certificate. After a refusal the prover starts no further step of its own, and
+//! nothing more reaches the caller's meter: PRIMES1's word cascade inside `split` carries on after a refused charge
+//! (to its next certification, and `split` to its next part), so the prover's meter refuses every later charge
+//! itself, without passing it on, and those stop at their next charge. A probable prime with no pair or witness
 //! within the bounds, one for which N ∤ U_(N+1), or one above [`MAX_PROOF_BITS`] is `Undecided`. In debug builds a
 //! certificate is run through [`check`](fn@crate::check) before it is returned (`debug_assert!`).
 //!
@@ -101,7 +108,7 @@ use super::partial::split;
 use super::prime::is_prime;
 use super::symbols::jacobi;
 use crate::cert::{Bound1, Bound2, Certificate, MAX_PROOF_BITS, NMinus1, NPlus1, Node};
-use crate::meter::{Counted, Meter, Stop, gcd_cost, isqrt_cost, jacobi_cost, modmul_chain_cost, modpow_cost};
+use crate::meter::{Meter, Stop, gcd_cost, isqrt_cost, jacobi_cost, modmul_chain_cost, modpow_cost};
 use crate::outcome::{Attempt, Effort, Method, Primality, Witness};
 use crate::word::pratt::prove_u128;
 
@@ -124,7 +131,8 @@ const MAX_DEPTH: u32 = 64;
 /// - Below 2^128: [`prove_u128`], with the same answer and the same work.
 /// - From 2^128 up: `Prime` with a certificate of `pocklington`, `morrison`, `bls-cube`, `bls-cube-plus` and
 ///   `bls-combined` steps over the factors' own certificates (Pratt below 2^128); `Composite` with BPSW's witness, or
-///   `Factor(r)` for a perfect power r^k, or the witness the proof met (`Base(a)` or a proper `Factor`); or
+///   `Factor(g)` with g = gcd(2^(n−1) − 1, n) when BPSW named base 2 and g is proper (odd prime powers among them),
+///   or the witness the proof met (`Base(a)` or a proper `Factor`); or
 ///   `Undecided` with the effort spent, its ledger holding a [`Method::PartialFactor`] entry once N ± 1 were split.
 ///   A refused charge never gives `Composite` or `Prime`. n < 0 gives `Composite(Small)`.
 ///
@@ -137,7 +145,11 @@ pub fn prove(n: &BigInt, m: &mut dyn Meter) -> Primality {
     if let Some(word) = n.to_u128() {
         return prove_u128(word, m);
     }
-    let mut meter = Counted::new(m);
+    let mut meter = Latched {
+        inner: m,
+        work: 0,
+        stop: None,
+    };
     match is_prime(n, &mut meter) {
         // The prime test never proves; the certificate is made here.
         Primality::Probable(_) | Primality::Prime(_) => {}
@@ -173,18 +185,62 @@ pub fn prove(n: &BigInt, m: &mut dyn Meter) -> Primality {
     }
 }
 
-/// BPSW's witness for a composite n, or `Factor(r)` when n = r^k with k > 1 and BPSW named a base or its Lucas part.
+/// BPSW's witness for a composite n, or `Factor(g)` with g = gcd(2^(n−1) − 1, n) when BPSW named base 2 and
+/// 1 < g < n (see the module documentation: this catches odd prime powers). Charged as `modpow_cost(n − 1, n)` and
+/// `gcd_cost` first; refused, BPSW's witness stands.
 fn sharpen(n: &BigInt, witness: Witness, meter: &mut dyn Meter) -> Witness {
-    if !matches!(witness, Witness::Base(_) | Witness::Lucas) || meter.charge(cost::perfect_power(n)).is_err() {
+    // Every other witness came after a passed base-2 strong test, so 2^(n−1) ≡ 1 and the gcd would be n.
+    if witness != Witness::Base(2) {
         return witness;
     }
-    match n.perfect_power() {
-        Some((root, k)) if k > 1 => Witness::Factor(root),
-        _ => witness,
+    let n_minus_1 = n - &BigInt::ONE;
+    if meter.charge(modpow_cost(&n_minus_1, n)).is_err() {
+        return witness;
+    }
+    // n is odd, so 2^(n−1) mod n is not 0, and x − 1 ≥ 0.
+    let Some(x) = BigInt::from(2).mod_pow(&n_minus_1, n) else {
+        return witness;
+    };
+    let x_minus_1 = &x - &BigInt::ONE;
+    if meter.charge(gcd_cost(&x_minus_1, n)).is_err() {
+        return witness;
+    }
+    let g = x_minus_1.gcd(n);
+    if g > BigInt::ONE && g < *n {
+        Witness::Factor(g)
+    } else {
+        witness
+    }
+}
+
+/// The caller's meter behind a latch: it adds up the work accepted, and once a charge is refused it refuses every
+/// later one itself, with the same stop, without passing it on. Code that carries on after a refused charge (PRIMES1's
+/// word cascade inside `split` goes on to its next certification, and `split` to its next part) so stops at its next
+/// charge, and the caller's meter sees nothing after the refusal.
+struct Latched<'a> {
+    inner: &'a mut dyn Meter,
+    /// Work units accepted, saturating.
+    work: u64,
+    /// The refusal, once there is one.
+    stop: Option<Stop>,
+}
+
+impl Meter for Latched<'_> {
+    fn charge(&mut self, cost: Cost) -> Result<(), Stop> {
+        if let Some(stop) = self.stop {
+            return Err(stop);
+        }
+        let result = self.inner.charge(cost);
+        match result {
+            Ok(()) => self.work = self.work.saturating_add(cost.work),
+            Err(stop) => self.stop = Some(stop),
+        }
+        result
     }
 }
 
 /// Why a probable prime got no certificate.
+#[derive(Debug)]
 enum Unproved {
     /// The meter refused a charge: everything stops.
     Stop,
@@ -280,7 +336,7 @@ struct Plan {
 /// The state of one call of [`prove`].
 struct Prover<'a> {
     /// The caller's meter, with the work it accepted and its strongest refusal.
-    meter: Counted<'a>,
+    meter: Latched<'a>,
     /// Each prime from 2^16 up met as a factor: its certificate's nodes, or `None` if its proof failed.
     proofs: BTreeMap<BigInt, Option<Vec<Node>>>,
     /// The bits of the factored parts of N − 1 and N + 1 found by their last splits, for the ledger.
@@ -329,6 +385,10 @@ impl Prover<'_> {
     /// to fail to the cofactor.
     fn side(&mut self, target: BigInt, bits: u32, depth: u32, index: usize) -> Result<Side, Unproved> {
         let partial = split(&target, bits, &mut self.meter)?;
+        // The word cascade inside `split` can meet a refusal and still return: nothing more is started after it.
+        if self.meter.stop.is_some() {
+            return Err(Unproved::Stop);
+        }
         // `split`'s own measure of what it found: it stops once this reaches `bits`.
         let found = partial.factors.iter().fold(0u64, |sum, (q, e)| {
             sum.saturating_add(q.bit_len().saturating_sub(1).saturating_mul(u64::from(*e)))
@@ -497,7 +557,7 @@ fn parts(side: &Side, used: &[bool], meter: &mut dyn Meter) -> Result<(BigInt, B
         .zip(used)
         .filter(|(_, used)| **used)
         .fold(BigInt::ONE, |f, ((q, e), _)| &f * &q.pow(u64::from(*e)));
-    // F divides N ± 1; 0 would fail every form.
+    // F divides N ± 1; if it did not, R = 0 fails every form (`holds`).
     let r = side.target.div_exact(&f).unwrap_or(BigInt::ZERO);
     Ok((f, r))
 }
@@ -512,6 +572,10 @@ fn holds(
 ) -> Result<Option<u32>, Stop> {
     meter.charge(inequality_cost(n))?;
     let [(f1, r1), (f2, r2)] = parts;
+    // R ≥ 1 on every side the form uses: an R of 0 (an F that does not divide N ± 1) fails it.
+    if (kind.uses(0) && !r1.is_positive()) || (kind.uses(1) && !r2.is_positive()) {
+        return Ok(None);
+    }
     let (b1, b2) = (sides[0].bound, sides[1].bound);
     let one = &BigInt::ONE;
     let bounded = |b: u32, r: &BigInt| b >= 2 && r > one;
@@ -807,8 +871,11 @@ fn witnesses(
         meter.charge(modpow_cost(&exponent, n))?;
         let b = ctx.mod_pow(&base, &exponent).ok_or(Unproved::Open)?;
         meter.charge(modpow_cost(&e, n))?;
-        if !ctx.mod_pow(&b, &e).is_some_and(|x| x.is_one()) {
-            return Err(Unproved::Composite(Witness::Base(a)));
+        // `None` (no power) proves nothing either way; only a computed a^(N−1) ≢ 1 shows N composite.
+        match ctx.mod_pow(&b, &e) {
+            None => return Err(Unproved::Open),
+            Some(x) if !x.is_one() => return Err(Unproved::Composite(Witness::Base(a))),
+            Some(_) => {}
         }
         let powers = quotient_powers(ctx, &b, &list, meter)?;
         // x ≡ 1 leaves d open; x^d ≡ 1, so x is not 0, and x − 1 is in [1, N − 2].
@@ -862,13 +929,14 @@ fn product(list: &[BigInt], meter: &mut dyn Meter) -> Result<BigInt, Stop> {
 }
 
 /// x^(E/d) modulo N for each d of `divisors`, E their product, by a product tree: x^(∏ right) for the left half and
-/// x^(∏ left) for the right half, recursively, about log₂(count) levels.
+/// x^(∏ left) for the right half, recursively, about log₂(count) levels. A power that cannot be made leaves the
+/// question open.
 fn quotient_powers(
     ctx: &MontgomeryCtx,
     x: &BigInt,
     divisors: &[BigInt],
     meter: &mut dyn Meter,
-) -> Result<Vec<BigInt>, Stop> {
+) -> Result<Vec<BigInt>, Unproved> {
     if divisors.len() <= 1 {
         return Ok(vec![x.clone(); divisors.len()]);
     }
@@ -877,7 +945,7 @@ fn quotient_powers(
     for (half, other) in [(left, right), (right, left)] {
         let e = product(other, meter)?;
         meter.charge(modpow_cost(&e, ctx.modulus()))?;
-        let y = ctx.mod_pow(x, &e).unwrap_or(BigInt::ZERO);
+        let y = ctx.mod_pow(x, &e).ok_or(Unproved::Open)?;
         out.extend(quotient_powers(ctx, &y, half, meter)?);
     }
     Ok(out)
@@ -1130,158 +1198,5 @@ fn inequality_cost(n: &BigInt) -> Cost {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::meter::Unmetered;
-
-    fn big(x: i64) -> BigInt {
-        BigInt::from(x)
-    }
-
-    /// (U_k, V_k, Q^k) modulo n for k = 0 to `count` by the recurrence, from P and Q.
-    fn recurrence(n: i64, p: i64, q: i64, count: usize) -> Vec<(i64, i64, i64)> {
-        let (mut u, mut v, mut q_power) = ((0, 1), (2, p.rem_euclid(n)), 1);
-        let mut out = Vec::with_capacity(count + 1);
-        for _ in 0..=count {
-            out.push((u.0, v.0, q_power));
-            u = (u.1, (p * u.1 - q * u.0).rem_euclid(n));
-            v = (v.1, (p * v.1 - q * v.0).rem_euclid(n));
-            q_power = (q_power * q).rem_euclid(n);
-        }
-        out
-    }
-
-    #[test]
-    fn the_chain_matches_the_recurrence() {
-        // Prime and composite odd moduli, P and Q of both signs; the products counted are the products made.
-        for n in [7, 15, 101, 209, 1009] {
-            let ctx = MontgomeryCtx::new(&big(n)).unwrap();
-            for (p, q) in [(1, -1), (3, 2), (-5, 7), (1, 2), (5, 5)] {
-                let terms = recurrence(n, p, q, 200);
-                let residues = |x: i64| residue(&big(x), &big(n));
-                let (p_r, q_r, d_r) = (residues(p), residues(q), residues(p * p - 4 * q));
-                for (k, &(u, v, q_power)) in terms.iter().enumerate().skip(1) {
-                    let got = lucas(&ctx, &p_r, &q_r, &d_r, &big(k as i64));
-                    assert_eq!(got, (big(u), big(v), big(q_power)), "n {n}, P {p}, Q {q}, k {k}");
-                }
-                // U_(jk) = U_k·U_j(V_k, Q^k): the scaled sequences give every term from 1 to 200 by two routes.
-                let start = Scaled {
-                    scale: BigInt::ONE,
-                    p: p_r.clone(),
-                    q: q_r.clone(),
-                    d: d_r.clone(),
-                };
-                for k in 1..=20i64 {
-                    let at_k = start.advance(&ctx, &big(k), &mut Unmetered).unwrap();
-                    for j in 1..=200 / k {
-                        let got = at_k.term(&ctx, &big(j), &mut Unmetered).unwrap();
-                        assert_eq!(got, big(terms[(j * k) as usize].0), "n {n}, P {p}, Q {q}, {j}·{k}");
-                    }
-                }
-            }
-        }
-        assert_eq!(
-            [1, 2, 3, 0b1011, 0b1000].map(|k| chain_products(&big(k))),
-            [0, 3, 7, 17, 9]
-        );
-    }
-
-    #[test]
-    fn the_trees_match_direct_terms() {
-        let n = big(1_000_003);
-        let ctx = MontgomeryCtx::new(&n).unwrap();
-        let divisors: Vec<BigInt> = [2, 3, 5, 7, 11, 13, 17].map(big).to_vec();
-        let e = divisors.iter().fold(BigInt::ONE, |e, d| &e * d);
-        let x = big(123_457);
-        let powers = quotient_powers(&ctx, &x, &divisors, &mut Unmetered).unwrap();
-        let lucas_terms = {
-            let seq = Scaled {
-                scale: big(10),
-                p: big(3),
-                q: big(999_999),
-                d: residue(&big(9 + 16), &n),
-            };
-            quotient_lucas(&ctx, &seq, &divisors, &mut Unmetered).unwrap()
-        };
-        for (i, d) in divisors.iter().enumerate() {
-            let quotient = &e / d;
-            assert_eq!(powers[i], x.mod_pow(&quotient, &n).unwrap(), "{d}");
-            let (u, _, _) = lucas(&ctx, &big(3), &big(999_999), &big(25), &quotient);
-            assert_eq!(lucas_terms[i], ctx.mod_mul(&big(10), &u), "{d}");
-        }
-    }
-
-    /// The distinct primes of n by trial division.
-    fn primes_of(mut n: i64) -> Vec<BigInt> {
-        let mut primes = Vec::new();
-        let mut d = 2;
-        while d * d <= n {
-            if n % d == 0 {
-                primes.push(big(d));
-                while n % d == 0 {
-                    n /= d;
-                }
-            }
-            d += 1;
-        }
-        if n > 1 {
-            primes.push(big(n));
-        }
-        primes
-    }
-
-    #[test]
-    fn witnesses_and_pairs_are_the_smallest() {
-        // Against a search per divisor, by plain powers and the recurrence, on primes where the joint searches pass
-        // over candidates for some divisors and not others.
-        for n in [1009i64, 65_537, 104_729, 999_983, 1_000_003] {
-            let n_big = big(n);
-            let ctx = MontgomeryCtx::new(&n_big).unwrap();
-            let minus = primes_of(n - 1);
-            let got = witnesses(&ctx, &big(n - 1), &minus, &mut Unmetered).ok().unwrap();
-            for (d, a) in minus.iter().zip(&got) {
-                let d = d.to_u64().unwrap() as i64;
-                let smallest = (2..)
-                    .find(|&a| big(a).mod_pow(&big((n - 1) / d), &n_big).is_some_and(|x| !x.is_one()))
-                    .unwrap();
-                assert_eq!(*a, big(smallest), "N {n}, d {d}");
-            }
-            let d_value = discriminant(&n_big, &mut Unmetered).ok().unwrap();
-            assert_eq!(jacobi(&big(d_value), &n_big), Some(-1));
-            let plus = primes_of(n + 1);
-            let got = pairs(&ctx, &big(n + 1), d_value, &plus, &mut Unmetered).ok().unwrap();
-            for (d, (p, q)) in plus.iter().zip(&got) {
-                let d = d.to_u64().unwrap() as i64;
-                let smallest = (0..)
-                    .map(|i| 2 * i + 1)
-                    .find(|&p| {
-                        let q = (p * p - d_value) / 4;
-                        let u = recurrence(n, p, q, (n + 1) as usize);
-                        q != 0 && u[(n + 1) as usize].0 == 0 && u[((n + 1) / d) as usize].0 != 0
-                    })
-                    .unwrap();
-                assert_eq!(
-                    (p.clone(), q.clone()),
-                    (big(smallest), big((smallest * smallest - d_value) / 4))
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn theorem_20_takes_the_smallest_m() {
-        // The hand-built prime of `tests/big_prove.rs`'s `feasibility_keeps_bounds`.
-        let n = BigInt::from_str_decimal("5444517870735015415419091642112415269341").unwrap();
-        let (f1, f2) = (big(4 * 3 * 5 * 7 * 11 * 13 * 17), big(2 * 19 * 23 * 29 * 31 * 37));
-        let r1 = (&n - &BigInt::ONE).div_exact(&f1).unwrap();
-        let bounds = (1 << 16, 1 << 16);
-        let m = combined_m(&n, &f1, &r1, &f2, bounds).unwrap();
-        assert_eq!(m, 5755);
-        // m − 1 is too small: the third term times K does not pass N.
-        let [a, c, fixed, k, _] = combined_terms(&f1, &r1, &f2, bounds).unwrap();
-        let g = |m: u32| fixed.clone().max(&(&BigInt::from(m) * &a) + &c);
-        assert!(n < &g(m) * &k && n >= &g(m - 1) * &k);
-        // With smaller bounds no m up to 2^16 is enough.
-        assert_eq!(combined_m(&n, &f1, &r1, &f2, (1 << 8, 1 << 8)), None);
-    }
-}
+#[path = "prove_tests.rs"]
+mod tests;
