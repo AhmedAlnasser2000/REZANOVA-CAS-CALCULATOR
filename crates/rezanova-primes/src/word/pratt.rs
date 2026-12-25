@@ -63,11 +63,17 @@ const WITNESS_CANDIDATES: u64 = 1 << 16;
 ///   ψ13 ≈ 3.317·10^24 up) is passed on as it is.
 ///
 /// The answer and the work are those of [`prove_u128`] for the same n.
+///
+/// A `Prime(c)` result counts as proved only once [`check(&c)`](fn@crate::check) is true and `c.prime()` is n. This
+/// function does not call `check`, so checking belongs to the caller, at the trust boundary.
 pub fn prove_u64(n: u64, m: &mut dyn Meter) -> Primality {
     prove(u128::from(n), m)
 }
 
 /// Proves `n` prime or shows it composite, as [`prove_u64`] does.
+///
+/// A `Prime(c)` result counts as proved only once [`check(&c)`](fn@crate::check) is true and `c.prime()` is n. This
+/// function does not call `check`, so checking belongs to the caller, at the trust boundary.
 pub fn prove_u128(n: u128, m: &mut dyn Meter) -> Primality {
     prove(n, m)
 }

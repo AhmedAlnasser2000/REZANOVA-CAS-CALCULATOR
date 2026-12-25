@@ -15,7 +15,8 @@ use crate::meter::Stop;
 pub enum Primality {
     /// Proved prime; the certificate can be checked without trusting the search.
     Prime(Certificate),
-    /// Not prime, with the reason. `0` and `1` are reported here too.
+    /// Not prime, with the reason. This means "not prime", not "composite": 0 and 1 answer `Composite(Small)`, though
+    /// neither is composite, and so does every negative n given to [`crate::is_prime`].
     Composite(Witness),
     /// Passed the named test, which proves nothing.
     Probable(ProbableTest),
@@ -23,16 +24,17 @@ pub enum Primality {
     Undecided(Effort),
 }
 
-/// Why a number is not prime.
+/// Why a number is not prime. Each witness can be checked, in the way its variant says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Witness {
-    /// A non-trivial factor.
+    /// A non-trivial factor f. Check it by dividing: 1 < f < n and f divides n.
     Factor(BigInt),
-    /// A strong-probable-prime test to this base fails.
+    /// A strong-probable-prime test to this base fails. Check it by re-running the strong test to that base.
     Base(u64),
-    /// The Lucas part of BPSW fails.
+    /// The Lucas part of BPSW fails. Check it by re-running the Lucas test of BPSW, with Selfridge's parameters; the
+    /// witness holds no number that would make the check shorter.
     Lucas,
-    /// n is 0 or 1, or n is even and greater than 2.
+    /// n is below 2 (negatives included), or n is even and greater than 2. Check it by looking at n.
     Small,
 }
 

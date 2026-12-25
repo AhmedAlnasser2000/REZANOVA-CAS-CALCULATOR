@@ -128,11 +128,17 @@ const MAX_PASSES: usize = 64;
 /// documentation of the cascade). The factors always multiply back to `n`.
 ///
 /// `n = 0` has no factorization and `n = 1` is the empty product: both give no factors.
+///
+/// A [`FactorStatus::Prime`]`(c)` counts as proved only once [`check(&c)`](fn@crate::check) is true and `c.prime()` is
+/// that factor's value. This function does not call `check`, so checking belongs to the caller, at the trust boundary.
 pub fn factor_u64(n: u64, m: &mut dyn Meter) -> Factorization {
     factor(u128::from(n), m)
 }
 
 /// Factors `n`, as [`factor_u64`] does; below 2^64 the answer and the work are those of [`factor_u64`].
+///
+/// A [`FactorStatus::Prime`]`(c)` counts as proved only once [`check(&c)`](fn@crate::check) is true and `c.prime()` is
+/// that factor's value. This function does not call `check`, so checking belongs to the caller, at the trust boundary.
 pub fn factor_u128(n: u128, m: &mut dyn Meter) -> Factorization {
     factor(n, m)
 }

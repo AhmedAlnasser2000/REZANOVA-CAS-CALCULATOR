@@ -308,3 +308,24 @@ fn budget_sweep() {
         assert!(short >= 10, "{combination:?}: only {short} k < W cases");
     }
 }
+
+/// One meter across crates: `rezanova-primes`' meter types are `rezanova-bigint`'s, so a meter of either crate serves
+/// the other. This fails to compile if they ever become two types.
+#[test]
+fn meter_is_bigints() {
+    fn bigint_meter(_: &mut dyn rezanova_bigint::cost::Meter) {}
+
+    bigint_meter(&mut rezanova_primes::Budget {
+        work_left: 0,
+        words_left: 0,
+    });
+    let mut budget = rezanova_bigint::cost::Budget {
+        work_left: u64::MAX,
+        words_left: u64::MAX,
+    };
+    assert_eq!(
+        is_prime_u64(P64 as u64, &mut budget),
+        Primality::Probable(ProbableTest::Bpsw2021)
+    );
+    assert!(budget.work_left < u64::MAX);
+}
