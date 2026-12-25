@@ -32,7 +32,8 @@
 //!
 //! **The step.** F₁ | N − 1 and F₂ | N + 1 are the products of the probable primes found, without those known to
 //! fail; every prime below 2^16 is among them, so R₁ = (N − 1)/F₁ and R₂ = (N + 1)/F₂ have no prime factor below
-//! B₁ = B₂ = 2^16, the trial bound. The first form whose inequality and outcome hold is taken, cheapest first:
+//! B₁ = B₂ = 2^16, the trial bound. The first form whose inequality and outcome hold with all of them is taken,
+//! cheapest first:
 //! 1. `pocklington`: Corollary 1 (F₁² > N), then Corollary 3 ((B₁F₁)² > N, R₁ > 1);
 //! 2. `morrison`: Corollary 8 ((F₂ − 1)² > N), then Corollary 10 ((B₂F₂ − 1)² > N, R₂ > 1);
 //! 3. `bls-cube`: Theorem 5 with m = 1, then Theorem 7 with B₁ (both with R₁ > 1);
@@ -47,10 +48,11 @@
 //!
 //! This choice is also spec §6's feasibility test: it uses the theorems' own inequalities, Theorem 20's last, and it
 //! is made before any factor is proved. FLINT's lcm(F₁, F₂)³ > N is not used, as it would discard the bounds'
-//! advantage. Once a form holds, the factors from 2^16 up that it can do without are left out, largest first: each is
-//! dropped if the inequality still holds without it, so the costliest proofs are avoided. The factors left are then
-//! proved; if one fails, it joins its cofactor (a prime of 2^16 up, so the bounds stay true) and the choice is made
-//! again.
+//! advantage. Once a form holds with every factor, it lists as few primes as its inequality allows ([`fewest`]): each
+//! listed prime costs a modular power of N's size in `prove` and again in `check`. 2 is always listed; the others go
+//! whole into F or into R, and a form with a bound takes B as the smallest prime of its side left out (the trial
+//! bound if there is none below it), so that R keeps no prime factor below B. The factors listed are then proved; if
+//! one fails, it joins its cofactor (a prime of 2^16 up, so the bounds stay true) and the choice is made again.
 //!
 //! **Witnesses** (conditions (I) and (II)): for each divisor d of N − 1 (the primes of F₁, then R₁ for (II)), the
 //! smallest a ≥ 2 with a^(N−1) ≡ 1 and (a^((N−1)/d) − 1, N) = 1, never N − 1 (a ≤ 2^16 + 1 < N − 1). Candidates run
@@ -90,8 +92,8 @@
 //! factor to its cofactor as bigint's `pow` and `mul`.
 //!
 //! **Bounds.** Each search tries at most [`SEARCH_BOUND`] = 2^16 candidates; m and the λ test at most 2^16; in each
-//! of the five rounds the choice is made at most once per factor plus once, and each choice tries leaving out each
-//! factor once; a product tree has about log₂(count) levels; the recursion is at most [`MAX_DEPTH`] = 64 levels deep
+//! of the five rounds the choice is made at most once per factor plus once, and each choice tests at most two families
+//! of lists by two bisections each, about 2·log₂(count + 1) + 2 lists a family; a product tree has about log₂(count) levels; the recursion is at most [`MAX_DEPTH`] = 64 levels deep
 //! (a factor deeper than that counts as failed), and each prime is proved at most once.
 //!
 //! `split` returns its probable primes without the certificates its word cascade made for some of them below 2^128,
@@ -325,12 +327,14 @@ struct Side {
     limited: bool,
 }
 
-/// A chosen step: the form, the factors it uses on each side, its m, and its (F, R) on each side.
+/// A chosen step: the form, the factors it uses on each side, its m, its (F, R) on each side, and its bounds.
 struct Plan {
     kind: Kind,
     used: [Vec<bool>; 2],
     m: u32,
     parts: [(BigInt, BigInt); 2],
+    /// B on each side: the trial bound, or the smallest prime of the side left out.
+    bounds: [u32; 2],
 }
 
 /// The state of one call of [`prove`].
@@ -502,49 +506,140 @@ impl Prover<'_> {
     }
 }
 
-/// The first form that holds for `n` with every factor of the sides, then without the factors from 2^16 up that it
-/// does not need, tried largest first; `None` if no form holds.
+/// The first form that holds for `n` with every factor of the sides (and B the trial bound on each), then the fewest
+/// factors it can list (see [`fewest`]); `None` if no form holds.
 fn choose(n: &BigInt, sides: &[Side; 2], meter: &mut dyn Meter) -> Result<Option<Plan>, Stop> {
     let all = [vec![true; sides[0].factors.len()], vec![true; sides[1].factors.len()]];
     let whole = [parts(&sides[0], &all[0], meter)?, parts(&sides[1], &all[1], meter)?];
+    let bounds = [sides[0].bound, sides[1].bound];
     // Nine forms.
     for kind in KINDS {
-        let Some(m) = holds(kind, n, &whole, sides, meter)? else {
-            continue;
-        };
-        let mut plan = Plan {
-            kind,
-            used: all.clone(),
-            m,
-            parts: whole.clone(),
-        };
-        let mut large: Vec<(usize, usize)> = (0..2)
-            .filter(|&i| kind.uses(i))
-            .flat_map(|i| (0..sides[i].factors.len()).map(move |j| (i, j)))
-            .filter(|&(i, j)| sides[i].factors[j].0.bit_len() > LEAF_BITS)
-            .collect();
-        large.sort_by(|&(i, j), &(k, l)| sides[k].factors[l].0.cmp(&sides[i].factors[j].0));
-        // One pass per factor from 2^16 up.
-        for (i, j) in large {
-            plan.used[i][j] = false;
-            let without = parts(&sides[i], &plan.used[i], meter)?;
-            let kept = core::mem::replace(&mut plan.parts[i], without);
-            match holds(kind, n, &plan.parts, sides, meter)? {
-                Some(m) => plan.m = m,
-                None => {
-                    plan.used[i][j] = true;
-                    plan.parts[i] = kept;
-                }
-            }
+        if holds(kind, n, &whole, bounds, meter)?.is_some()
+            && let Some(plan) = fewest(kind, n, sides, meter)?
+        {
+            return Ok(Some(plan));
         }
-        for (i, used) in plan.used.iter_mut().enumerate() {
-            if !kind.uses(i) {
-                used.fill(false);
-            }
-        }
-        return Ok(Some(plan));
     }
     Ok(None)
+}
+
+/// A factor of a side: its side (0 for N − 1, 1 for N + 1) and its index there.
+type Slot = (usize, usize);
+
+/// For a form that holds with every factor, the factors to list: as few primes as the inequality allows, since each
+/// listed prime costs a modular power of N's size in `prove` and again in `check`.
+///
+/// The prime 2 is always listed (F₁ and F₂ are even). The others are taken whole (q^e, so F and R stay coprime) in
+/// descending order of q^e, and two families of lists are tried:
+/// - every other prime optional. A form with a bound then takes B, on each side, as the smallest prime of that side
+///   left out (or the trial bound, if none below it is), so that R has no prime factor below B;
+/// - for a form with a bound only: every prime below the trial bound listed as well, so that B stays the trial bound,
+///   and only the primes from 2^16 up optional.
+///
+/// In each family the fewest optional factors k is found by bisection over the k largest, and then, among lists of k,
+/// the one whose largest is smallest, by bisection over runs of k consecutive factors in that order. With every factor
+/// the form holds, so a list is always found. Where the inequality only grows with F (Corollaries 1, 3, 8 and 10 at
+/// a fixed B) this gives the fewest factors and, among those, the smallest largest one; the cube theorems and
+/// Theorem 20 also depend on r and on B, and there it gives a valid list that is the fewest in practice. The family
+/// with fewer primes is taken, then the one whose largest listed q^e is smaller, then the first.
+fn fewest(kind: Kind, n: &BigInt, sides: &[Side; 2], meter: &mut dyn Meter) -> Result<Option<Plan>, Stop> {
+    let small = |slot: &Slot| sides[slot.0].factors[slot.1].0.bit_len() <= LEAF_BITS;
+    let two = BigInt::from(2);
+    let slots: Vec<Slot> = (0..2)
+        .filter(|&i| kind.uses(i))
+        .flat_map(|i| (0..sides[i].factors.len()).map(move |j| (i, j)))
+        .collect();
+    let mut powers: Vec<(BigInt, Slot)> = Vec::with_capacity(slots.len());
+    for &(i, j) in &slots {
+        let (q, e) = &sides[i].factors[j];
+        meter.charge(cost::pow(q, u64::from(*e)))?;
+        powers.push((q.pow(u64::from(*e)), (i, j)));
+    }
+    // Descending q^e; equal powers (only across the two sides) by side.
+    powers.sort_by(|(a, x), (b, y)| b.cmp(a).then(x.cmp(y)));
+    let families: &[bool] = if kind.bound() { &[false, true] } else { &[false] };
+    let mut best: Option<(usize, BigInt, Plan)> = None;
+    // One or two families.
+    for &keep_small in families {
+        let mandatory = |slot: &Slot| sides[slot.0].factors[slot.1].0 == two || (keep_small && small(slot));
+        let fixed: Vec<Slot> = slots.iter().copied().filter(|slot| mandatory(slot)).collect();
+        let optional: Vec<&(BigInt, Slot)> = powers.iter().filter(|(_, slot)| !mandatory(slot)).collect();
+        // The list of the fixed factors and the optional ones from `from` to `from + k`, if the form holds for it.
+        let try_list = |from: usize, k: usize, meter: &mut dyn Meter| -> Result<Option<Plan>, Stop> {
+            let mut used = [vec![false; sides[0].factors.len()], vec![false; sides[1].factors.len()]];
+            for &(i, j) in fixed
+                .iter()
+                .chain(optional[from..from + k].iter().map(|(_, slot)| slot))
+            {
+                used[i][j] = true;
+            }
+            let bounds = [left_out_bound(&sides[0], &used[0]), left_out_bound(&sides[1], &used[1])];
+            let mut parts = [(BigInt::ONE, BigInt::ONE), (BigInt::ONE, BigInt::ONE)];
+            for (i, part) in parts.iter_mut().enumerate().filter(|(i, _)| kind.uses(*i)) {
+                *part = self::parts(&sides[i], &used[i], meter)?;
+            }
+            Ok(holds(kind, n, &parts, bounds, meter)?.map(|m| Plan {
+                kind,
+                used,
+                m,
+                parts,
+                bounds,
+            }))
+        };
+        // The fewest optional factors, by bisection: all of them make the form hold. At most log₂ steps.
+        let Some(mut plan) = try_list(0, optional.len(), meter)? else {
+            continue;
+        };
+        let (mut lo, mut k) = (0, optional.len());
+        while lo < k {
+            let mid = lo + (k - lo) / 2;
+            match try_list(0, mid, meter)? {
+                Some(found) => (k, plan) = (mid, found),
+                None => lo = mid + 1,
+            }
+        }
+        // The latest run of k consecutive factors that holds, by bisection: the run from 0 does.
+        let (mut from, mut last) = (0, optional.len() - k);
+        while from < last {
+            let mid = from + (last - from).div_ceil(2);
+            match try_list(mid, k, meter)? {
+                Some(found) => (from, plan) = (mid, found),
+                None => last = mid - 1,
+            }
+        }
+        let count = fixed.len() + k;
+        let largest = plan_largest(&plan, sides);
+        let better = best
+            .as_ref()
+            .is_none_or(|(c, l, _)| count < *c || (count == *c && largest < *l));
+        if better {
+            best = Some((count, largest, plan));
+        }
+    }
+    // The first family always finds a list, as every factor makes the form hold.
+    Ok(best.map(|(_, _, plan)| plan))
+}
+
+/// The largest q^e a plan lists.
+fn plan_largest(plan: &Plan, sides: &[Side; 2]) -> BigInt {
+    (0..2)
+        .flat_map(|i| sides[i].factors.iter().zip(&plan.used[i]).filter(|(_, used)| **used))
+        .map(|((q, e), _)| q.pow(u64::from(*e)))
+        .max()
+        .unwrap_or(BigInt::ONE)
+}
+
+/// B for a side listing the factors marked in `used`: the trial bound, or the smallest prime of the side left out if
+/// it is below that, so that R has no prime factor below B.
+fn left_out_bound(side: &Side, used: &[bool]) -> u32 {
+    side.factors
+        .iter()
+        .zip(used)
+        .filter(|(_, used)| !**used)
+        .filter_map(|((q, _), _)| q.to_u64())
+        .fold(u64::from(side.bound), u64::min)
+        .try_into()
+        .unwrap_or(side.bound)
 }
 
 /// F, the product of the factors of `side` marked in `used`, and R = (N ± 1)/F.
@@ -567,7 +662,7 @@ fn holds(
     kind: Kind,
     n: &BigInt,
     parts: &[(BigInt, BigInt); 2],
-    sides: &[Side; 2],
+    [b1, b2]: [u32; 2],
     meter: &mut dyn Meter,
 ) -> Result<Option<u32>, Stop> {
     meter.charge(inequality_cost(n))?;
@@ -576,7 +671,6 @@ fn holds(
     if (kind.uses(0) && !r1.is_positive()) || (kind.uses(1) && !r2.is_positive()) {
         return Ok(None);
     }
-    let (b1, b2) = (sides[0].bound, sides[1].bound);
     let one = &BigInt::ONE;
     let bounded = |b: u32, r: &BigInt| b >= 2 && r > one;
     let holds = match kind {
@@ -682,10 +776,10 @@ fn combined_m(n: &BigInt, f1: &BigInt, r1: &BigInt, f2: &BigInt, bounds: (u32, u
 
 /// Theorem 20's λ test, when G is the third term: (λF₁F̄₂ + rF₁ + 1) ∤ N for δ₀^r ≤ λ < m. A divisor between 1 and
 /// N is a factor.
-fn lambda_test(n: &BigInt, plan: &Plan, sides: &[Side; 2], meter: &mut dyn Meter) -> Result<(), Unproved> {
+fn lambda_test(n: &BigInt, plan: &Plan, meter: &mut dyn Meter) -> Result<(), Unproved> {
     let [(f1, r1), (f2, _)] = &plan.parts;
     meter.charge(inequality_cost(n))?;
-    let Some([a, c, fixed, _, r]) = combined_terms(f1, r1, f2, (sides[0].bound, sides[1].bound)) else {
+    let Some([a, c, fixed, _, r]) = combined_terms(f1, r1, f2, (plan.bounds[0], plan.bounds[1])) else {
         return Err(Unproved::Open);
     };
     let third = &(&BigInt::from(plan.m) * &a) + &c;
@@ -724,7 +818,7 @@ fn step(
 ) -> Result<Node, Unproved> {
     let kind = plan.kind;
     if kind == Kind::Combined {
-        lambda_test(n, plan, sides, meter)?;
+        lambda_test(n, plan, meter)?;
     }
     let minus = if kind.uses(0) {
         Some(minus_data(
@@ -732,7 +826,7 @@ fn step(
             &sides[0],
             &plan.used[0],
             &plan.parts[0].1,
-            kind.bound(),
+            kind.bound().then_some(plan.bounds[0]),
             meter,
         )?)
     } else {
@@ -744,7 +838,7 @@ fn step(
             &sides[1],
             &plan.used[1],
             &plan.parts[1].1,
-            kind.bound(),
+            kind.bound().then_some(plan.bounds[1]),
             meter,
         )?)
     } else {
@@ -782,25 +876,23 @@ fn divisors(side: &Side, used: &[bool], r: &BigInt, bound: bool) -> (Vec<(BigInt
     (factors, divisors)
 }
 
-/// The N − 1 section: the used factors, their witnesses, and with `bound`, (B₁, (II)'s witness).
+/// The N − 1 section: the used factors, their witnesses, and with a bound B₁, (B₁, (II)'s witness).
 fn minus_data(
     ctx: &MontgomeryCtx,
     side: &Side,
     used: &[bool],
     r1: &BigInt,
-    bound: bool,
+    bound: Option<u32>,
     meter: &mut dyn Meter,
 ) -> Result<NMinus1, Unproved> {
-    let (factors, divisors) = divisors(side, used, r1, bound);
+    let (factors, divisors) = divisors(side, used, r1, bound.is_some());
     let mut witnesses = witnesses(ctx, &side.target, &divisors, meter)?;
-    let bound = if bound {
-        let r_witness = witnesses.pop().ok_or(Unproved::Open)?;
-        Some(Bound1 {
-            b: side.bound,
-            r_witness,
-        })
-    } else {
-        None
+    let bound = match bound {
+        Some(b) => Some(Bound1 {
+            b,
+            r_witness: witnesses.pop().ok_or(Unproved::Open)?,
+        }),
+        None => None,
     };
     Ok(NMinus1 {
         factors,
@@ -809,23 +901,24 @@ fn minus_data(
     })
 }
 
-/// The N + 1 section: the used factors, D, their pairs, and with `bound`, (B₂, (IV)'s pair).
+/// The N + 1 section: the used factors, D, their pairs, and with a bound B₂, (B₂, (IV)'s pair).
 fn plus_data(
     ctx: &MontgomeryCtx,
     side: &Side,
     used: &[bool],
     r2: &BigInt,
-    bound: bool,
+    bound: Option<u32>,
     meter: &mut dyn Meter,
 ) -> Result<NPlus1, Unproved> {
-    let (factors, divisors) = divisors(side, used, r2, bound);
+    let (factors, divisors) = divisors(side, used, r2, bound.is_some());
     let d = discriminant(ctx.modulus(), meter)?;
     let mut pairs = pairs(ctx, &side.target, d, &divisors, meter)?;
-    let bound = if bound {
-        let r_pair = pairs.pop().ok_or(Unproved::Open)?;
-        Some(Bound2 { b: side.bound, r_pair })
-    } else {
-        None
+    let bound = match bound {
+        Some(b) => Some(Bound2 {
+            b,
+            r_pair: pairs.pop().ok_or(Unproved::Open)?,
+        }),
+        None => None,
     };
     Ok(NPlus1 {
         factors,

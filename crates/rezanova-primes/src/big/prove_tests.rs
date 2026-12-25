@@ -158,17 +158,6 @@ fn theorem_20_takes_the_smallest_m() {
     assert_eq!(combined_m(&n, &f1, &r1, &f2, (1 << 8, 1 << 8)), None);
 }
 
-/// A side with no factors, only its bound: what `lambda_test` reads of the sides.
-fn bare_side(bound: u32) -> Side {
-    Side {
-        target: BigInt::ONE,
-        factors: Vec::new(),
-        cofactor: BigInt::ONE,
-        bound,
-        limited: false,
-    }
-}
-
 /// The factor of a `Composite(Factor(g))` result, checked to be proper.
 fn proper_factor(n: i64, got: Result<impl core::fmt::Debug, Unproved>) -> BigInt {
     match got {
@@ -215,14 +204,14 @@ fn the_searches_show_composites() {
     // Theorem 20's λ test with F₁ = F₂ = 2 (so F̄₂ = 1 and r = 0), B₁ = B₂ = 2 and m = 3: G = max(5, 3, 7) is the third
     // term, so the divisors 2λ + 1 for λ = 1, 2 are tested: 3 divides 15; 5 is 5 itself, which proves nothing; 77
     // has neither.
-    let sides = [bare_side(2), bare_side(2)];
     let plan = |n: i64| Plan {
         kind: Kind::Combined,
         used: [Vec::new(), Vec::new()],
         m: 3,
         parts: [(big(2), big((n - 1) / 2)), (big(2), big((n + 1) / 2))],
+        bounds: [2, 2],
     };
-    let test = |n: i64| lambda_test(&big(n), &plan(n), &sides, &mut Unmetered);
+    let test = |n: i64| lambda_test(&big(n), &plan(n), &mut Unmetered);
     assert_eq!(proper_factor(15, test(15)), big(3));
     assert!(matches!(test(5), Err(Unproved::Open)));
     assert!(matches!(test(77), Ok(())));

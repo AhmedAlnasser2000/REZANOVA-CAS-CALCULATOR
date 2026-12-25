@@ -5,12 +5,14 @@
 //! with [`check`], and `c.prime()` is the number asked about.
 //!
 //! - `prove_special`: the frozen `special.tsv` primes (k·2^n ± 1, primes with smooth N − 1, a random 70-digit prime);
+//! - `pocklington_lists_only_2_n`: the 1,000-digit k·2^n + 1 rows list 2^n alone, within 1.5× BPSW's counted work;
 //! - `prove_across_2_128`: the delegation to `prove_u128` below 2^128, and the first prime above;
 //! - `prove_powers`: p² and p³ for the frozen 70-digit prime p;
 //! - `refusal_in_recursion`: a meter that refuses one charge, at every index from 0 to 300, inside and outside a
 //!   recursive factor proof;
 //! - `coverage_counts`: the share of the frozen random primes of 40 to 100 digits proved within a fixed budget;
-//! - `feasibility_keeps_bounds`: a prime where lcm(F₁, F₂)³ < N, proved by Theorem 20 from trial division alone.
+//! - `feasibility_keeps_bounds`: a prime where lcm(F₁, F₂)³ < N, proved by Theorem 20 from trial division alone;
+//! - `left_out_primes_lower_the_bound`: a step that leaves small primes in R takes B as the smallest of them.
 
 use std::time::Instant;
 
@@ -116,6 +118,35 @@ fn prove_special() {
 fn prove_special_large() {
     // The 7 rows of about 1,000 digits.
     assert_eq!(special(false, 100_000_000_000), 7);
+}
+
+/// The k·2^n + 1 rows of about 1,000 digits list only 2^n, which already gives F₁² > N: one witness, one power.
+#[test]
+fn pocklington_lists_only_2_n() {
+    for form in ["1035*2^3310+1", "7161*2^3300+1", "106957*2^3290+1"] {
+        let line = SPECIAL
+            .lines()
+            .find(|line| line.split('\t').nth(1) == Some(form))
+            .unwrap();
+        let n = int(line.split('\t').next().unwrap());
+        let e: u32 = form.split("2^").nth(1).unwrap().trim_end_matches("+1").parse().unwrap();
+        let (mut proving, mut testing) = (Counting::default(), Counting::default());
+        let c = proved(&n, prove(&n, &mut proving));
+        is_prime(&n, &mut testing);
+        let Some(Node::Pocklington { minus, .. }) = c.nodes.last() else {
+            panic!("{form}: {}", last_step(&c));
+        };
+        assert_eq!(minus.factors, [(BigInt::from(2), e)], "{form}");
+        assert!(minus.bound.is_none(), "{form}");
+        // Counted work, not time: below 1.5 times BPSW's.
+        assert!(
+            2 * proving.work < 3 * testing.work,
+            "{form}: {} against {}",
+            proving.work,
+            testing.work
+        );
+        println!("{form}: prove {} work, is_prime {}", proving.work, testing.work);
+    }
 }
 
 #[test]
@@ -353,6 +384,22 @@ fn feasibility_keeps_bounds() {
 }
 
 #[test]
+fn left_out_primes_lower_the_bound() {
+    // A golden case (line 431): Theorem 20 needs only 2, 53 and 18541 of N − 1 = 2·3·47·53·18541·R₁. 3 and 47 go to R₁,
+    // so B₁ is 3, the smallest prime left out, and m grows to make up for it; N + 1 keeps its trial bound.
+    let n = int("1256098100152378214924615864126210111143");
+    let c = proved(&n, prove(&n, &mut Unmetered));
+    let Some(Node::BlsCombined { minus, plus, m, .. }) = c.nodes.last() else {
+        panic!("{}", c.to_text());
+    };
+    let primes = |factors: &[(BigInt, u32)]| factors.iter().map(|(q, _)| q.clone()).collect::<Vec<_>>();
+    assert_eq!(primes(&minus.factors), [2, 53, 18_541].map(BigInt::from));
+    assert_eq!(minus.bound.as_ref().map(|b| b.b), Some(3));
+    assert_eq!(plus.bound.as_ref().map(|b| b.b), Some(1 << 16));
+    assert_eq!(*m, 1487);
+}
+
+#[test]
 fn prove_composites() {
     // Every composite of `bpsw-150.tsv` is `Composite`, and a `Factor` divides it.
     for line in BPSW_150.lines() {
@@ -387,7 +434,7 @@ fn prove_composites() {
 #[test]
 fn prove_repeats() {
     // The answer, the work and the words are the same on every run, and on both digit sizes: the figures are pinned.
-    for (n, work, words) in [(int(RECURSIVE), 189_162, 1_374), (int(FEASIBLE), 130_794, 900)] {
+    for (n, work, words) in [(int(RECURSIVE), 170_917, 1_429), (int(FEASIBLE), 133_327, 1_083)] {
         let runs: Vec<(Primality, u64, u64)> = (0..2)
             .map(|_| {
                 let mut meter = Counting::default();
