@@ -65,7 +65,12 @@ pub mod integers {
     pub fn shr_floor(a: &BigInt, k: u64) -> BigInt {
         a.shr_floor(k)
     }
-    /// Its digits are subtracted by `nat::add::sub` (step B2). `BigInt`'s own operator is not proved yet.
+    pub fn negative(a: &BigInt) -> BigInt {
+        -a
+    }
+    pub fn sum(a: &BigInt, b: &BigInt) -> BigInt {
+        a + b
+    }
     pub fn difference(a: &BigInt, b: &BigInt) -> BigInt {
         a - b
     }

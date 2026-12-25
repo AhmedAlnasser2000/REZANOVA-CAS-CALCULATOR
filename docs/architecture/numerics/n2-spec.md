@@ -104,11 +104,11 @@ W and P are N1's words and products. `span` is the length of the aligned sum and
 | the same with balls | 16 more for each product | the same |
 | all partial sums | 16 + w more for each of them | w more for each of them |
 
-A product that is 0 or below the window costs the same. For n = 1 the price is that of the one operation, for n = 0 it is 16.
+A product that is 0 or below the window costs the same. For n = 1 the price is that of the one operation (the start alone is rounded, a pair is multiplied), for n = 0 it is 16.
 
 **log₂,** with s = W(span at q + 6 bits), w = W(q + 6) and v = W(q + 65): work 32 + 3·s + (q + 1)·(16 + P(w, w) + 3·w + v), words 3·s + (q + 1)·(4·w + 2·v). `Range` for q outside 1 to 1,024, or when the sum of |a| and r is refused at q + 6 bits.
 
-**`Range`** for a long sum: a precision outside 2 to 2^27; more than 2^26 products; an index outside its array; a product of more than 2^28 bits; or E or F less than 2^30 away from ±2^62. Smaller products and radii may lie as low as they like.
+**`Range`** for a long sum: a precision outside 2 to 2^27; more than 2^26 products; an index outside its array; a product of more than 2^28 bits; or E or F less than 2^30 away from ±2^62. Smaller products and radii may lie as low as they like. The sum of two tops, or of two exponents, may need more than 64 bits here: it then stays at the largest or smallest number (found by the proofs on 2026-12-25, `verification-summary.md`).
 
 ## 8. What is proved
 

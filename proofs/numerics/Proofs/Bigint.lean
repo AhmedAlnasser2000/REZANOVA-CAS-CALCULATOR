@@ -90,6 +90,9 @@ structure Known (O : Ops) where
   shl : ∀ {x} {k : U64}, fine x → bits (val x) + k.val ≤ 2^30 →
     ∃ y, O.shl x k = ok y ∧ fine y ∧ val y = val x * 2^k.val
   shr_floor : ∀ {x} (k : U64), fine x → ∃ y, O.shr_floor x k = ok y ∧ fine y ∧ val y = val x / 2^k.val
+  -- A8, the sum.
+  add : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →
+    ∃ z, O.add x y = ok z ∧ fine z ∧ val z = val x + val y
   -- A7, `Fixed`: a natural number of 32·D bits in place.
   nat : ∀ {D}, O.Fix D → ℕ
   nat_lt : ∀ {D} (x : O.Fix D), nat x < 2^(32 * D.val)
@@ -107,12 +110,10 @@ structure Known (O : Ops) where
     ∃ r, O.fix_sub_shl x a k = ok r ∧ (nat r : ℤ) ≡ nat x - nat a * 2^k.val [ZMOD 2^(32 * D.val)]
   fix_to_bigint_signed : ∀ {D} (x : O.Fix D), Size D → ∃ r, O.fix_to_bigint_signed x = ok r ∧ fine r ∧ val r = signed D.val (nat x)
 
-/-- All facts: those of step B1, and what is still assumed about sums, products and division (A5 and A6). -/
+/-- All facts: those that are proved, and what is still assumed about differences, products and division (A5 and A6). -/
 structure Facts (O : Ops) extends Known O where
-  -- A5, sums.
+  -- A5, the negative and the difference.
   neg : ∀ {x}, fine x → ∃ y, O.neg x = ok y ∧ fine y ∧ val y = - val x
-  add : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →
-    ∃ z, O.add x y = ok z ∧ fine z ∧ val z = val x + val y
   sub : ∀ {x y}, fine x → fine y → bits (val x) ≤ 2^30 → bits (val y) ≤ 2^30 →
     ∃ z, O.sub x y = ok z ∧ fine z ∧ val z = val x - val y
   -- A6, products and division.

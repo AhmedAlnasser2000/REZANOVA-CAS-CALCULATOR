@@ -2163,6 +2163,65 @@ def rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone
   let r ← rezanova_bigint.repr.Repr.Insts.CoreCloneClone.clone self
   ok r
 
+/-- [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::add_ref]:
+    Name pattern: [rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::add_ref] -/
+@[rust_fun "rezanova_bigint::ops::{rezanova_bigint::repr::BigInt}::add_ref"]
+def rezanova_bigint.ops.BigInt.add_ref
+  (self : rezanova_bigint.repr.BigInt) (other : rezanova_bigint.repr.BigInt) :
+  Result rezanova_bigint.repr.BigInt
+  := do
+  let o ← rezanova_bigint.repr.BigInt.small self
+  let o1 ← rezanova_bigint.repr.BigInt.small other
+  match o with
+  | none =>
+    let b ← rezanova_bigint.repr.BigInt.is_zero other
+    if b
+    then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone self
+    else
+      let b1 ← rezanova_bigint.repr.BigInt.is_zero self
+      if b1
+      then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone other
+      else
+        let (an, m) ← rezanova_bigint.repr.BigInt.parts self
+        let (bn, m1) ← rezanova_bigint.repr.BigInt.parts other
+        let s ← rezanova_bigint.repr.Mag.slice m
+        let s1 ← rezanova_bigint.repr.Mag.slice m1
+        rezanova_bigint.ops.add_signed an s bn s1
+  | some a =>
+    match o1 with
+    | none =>
+      let b ← rezanova_bigint.repr.BigInt.is_zero other
+      if b
+      then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone self
+      else
+        let b1 ← rezanova_bigint.repr.BigInt.is_zero self
+        if b1
+        then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone other
+        else
+          let (an, m) ← rezanova_bigint.repr.BigInt.parts self
+          let (bn, m1) ← rezanova_bigint.repr.BigInt.parts other
+          let s ← rezanova_bigint.repr.Mag.slice m
+          let s1 ← rezanova_bigint.repr.Mag.slice m1
+          rezanova_bigint.ops.add_signed an s bn s1
+    | some b =>
+      let o2 ← lift (I64.checked_add a b)
+      match o2 with
+      | none =>
+        let b1 ← rezanova_bigint.repr.BigInt.is_zero other
+        if b1
+        then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone self
+        else
+          let b2 ← rezanova_bigint.repr.BigInt.is_zero self
+          if b2
+          then rezanova_bigint.repr.BigInt.Insts.CoreCloneClone.clone other
+          else
+            let (an, m) ← rezanova_bigint.repr.BigInt.parts self
+            let (bn, m1) ← rezanova_bigint.repr.BigInt.parts other
+            let s ← rezanova_bigint.repr.Mag.slice m
+            let s1 ← rezanova_bigint.repr.Mag.slice m1
+            rezanova_bigint.ops.add_signed an s bn s1
+      | some s => rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from s
+
 /-- [rezanova_bigint::repr::{impl core::convert::From<u64> for rezanova_bigint::repr::BigInt}::from]:
     Name pattern: [rezanova_bigint::repr::{core::convert::From<rezanova_bigint::repr::BigInt, u64>}::from]
     Visibility: public -/
@@ -2346,6 +2405,17 @@ def rezanova_bigint.ops.BigInt.shr_floor
         let i ← v >>> bits1
         rezanova_bigint.repr.BigInt.Insts.CoreConvertFromI64.from i
 
+/-- [rezanova_bigint::ops::{impl core::ops::arith::Add<&'_0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt> for &'_1 rezanova_bigint::repr::BigInt}::add]:
+    Name pattern: [rezanova_bigint::ops::{core::ops::arith::Add<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::add]
+    Visibility: public -/
+@[rust_fun
+  "rezanova_bigint::ops::{core::ops::arith::Add<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::add"]
+def Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add
+  (self : rezanova_bigint.repr.BigInt) (rhs : rezanova_bigint.repr.BigInt) :
+  Result rezanova_bigint.repr.BigInt
+  := do
+  rezanova_bigint.ops.BigInt.add_ref self rhs
+
 /-- [rezanova_bigint::ops::{impl core::ops::arith::Sub<&'_0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt> for &'_1 rezanova_bigint::repr::BigInt}::sub]:
     Name pattern: [rezanova_bigint::ops::{core::ops::arith::Sub<&'1 rezanova_bigint::repr::BigInt, &'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::sub]
     Visibility: public -/
@@ -2356,6 +2426,17 @@ def Shared1BigInt.Insts.CoreOpsArithSubShared0BigIntBigInt.sub
   Result rezanova_bigint.repr.BigInt
   := do
   rezanova_bigint.ops.BigInt.sub_ref self rhs
+
+/-- [rezanova_bigint::ops::{impl core::ops::arith::Neg<rezanova_bigint::repr::BigInt> for &'_0 rezanova_bigint::repr::BigInt}::neg]:
+    Name pattern: [rezanova_bigint::ops::{core::ops::arith::Neg<&'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::neg]
+    Visibility: public -/
+@[rust_fun
+  "rezanova_bigint::ops::{core::ops::arith::Neg<&'0 rezanova_bigint::repr::BigInt, rezanova_bigint::repr::BigInt>}::neg"]
+def Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg
+  (self : rezanova_bigint.repr.BigInt) :
+  Result rezanova_bigint.repr.BigInt
+  := do
+  rezanova_bigint.ops.BigInt.neg_ref self
 
 /-- [rezanova_bigint::repr::{impl core::cmp::PartialEq<rezanova_bigint::repr::Repr> for rezanova_bigint::repr::Repr}::eq]:
     Name pattern: [rezanova_bigint::repr::{core::cmp::PartialEq<rezanova_bigint::repr::Repr, rezanova_bigint::repr::Repr>}::eq]
@@ -2629,6 +2710,20 @@ def integers.shr_floor
   Result rezanova_bigint.repr.BigInt
   := do
   rezanova_bigint.ops.BigInt.shr_floor a k
+
+/-- [door::integers::negative]:
+    Visibility: public -/
+def integers.negative
+  (a : rezanova_bigint.repr.BigInt) : Result rezanova_bigint.repr.BigInt := do
+  Shared0BigInt.Insts.CoreOpsArithNegBigInt.neg a
+
+/-- [door::integers::sum]:
+    Visibility: public -/
+def integers.sum
+  (a : rezanova_bigint.repr.BigInt) (b : rezanova_bigint.repr.BigInt) :
+  Result rezanova_bigint.repr.BigInt
+  := do
+  Shared1BigInt.Insts.CoreOpsArithAddShared0BigIntBigInt.add a b
 
 /-- [door::integers::difference]:
     Visibility: public -/

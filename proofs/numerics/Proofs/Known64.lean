@@ -2,13 +2,14 @@
 -- Copyright (c) 2026 Ahmed Faisal Alnasser
 
 /- The facts that our crate's proofs rest on, for bigint's own code with 64-bit digits: numbers, comparison and shifts
-(step B1), and `Fixed`, the memory of long sums. -/
+(step B1), `Fixed`, the memory of long sums, and the sum. -/
 import Aeneas
 import Mathlib.Tactic
 import Proofs.BigInt64
 import Proofs.Fixed64
 import Proofs.Load64
 import Proofs.FixedMul64
+import Proofs.Signed64
 open Aeneas Aeneas.Std Result
 open integer64 Bigint Digits
 
@@ -18,8 +19,8 @@ namespace BigInt64
 -- Nothing here depends on the size itself; the marks ask for the twin with the other size.
 -- </digit size>
 
-/-- bigint's operations, as they are translated with this digit size. Sums, products and division are not part of step B1:
-here they only fail. -/
+/-- bigint's operations, as they are translated with this digit size. The negative, the difference, the product and the division
+are not proved yet: here they only fail. -/
 noncomputable def ops : Ops where
   T := Big
   zero := integer64.integers.zero
@@ -37,7 +38,7 @@ noncomputable def ops : Ops where
   shl := integer64.integers.shl
   shr_floor := integer64.integers.shr_floor
   neg _ := fail .panic
-  add _ _ := fail .panic
+  add := integer64.integers.sum
   sub _ _ := fail .panic
   mul _ _ := fail .panic
   div_rem _ _ := fail .panic
@@ -50,7 +51,7 @@ noncomputable def ops : Ops where
   fix_sub_shl := integer64.windows.sub_shl
   fix_to_bigint_signed := integer64.windows.to_bigint_signed
 
-/-- **The facts A1 to A4 (step B1) and A7 (`Fixed`) hold for bigint's own code.** -/
+/-- **The facts A1 to A4 (step B1), A7 (`Fixed`) and A8 (the sum) hold for bigint's own code.** -/
 noncomputable def known : Known ops where
   val := val
   fine := Fine
@@ -69,6 +70,7 @@ noncomputable def known : Known ops where
   cmp := cmp_fact
   shl := shl_fact
   shr_floor := fun k => shr_floor_fact k
+  add := sum_fact
   nat := Fixed64.nat
   nat_lt := Fixed64.nat_lt
   fix_zero := fun h => (of_spec (Fixed64.zero_spec h)).imp fun _ h => ⟨h.1, h.2.1⟩
