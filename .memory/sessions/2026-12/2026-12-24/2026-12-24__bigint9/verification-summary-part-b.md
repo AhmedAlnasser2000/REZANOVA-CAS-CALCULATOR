@@ -89,3 +89,13 @@ The translation half of `tools/proofs-check.mjs` was run on part B: every transl
 ## Against JavaScript
 
 311,947 checks in the plain WebAssembly build and 312,252 in the SIMD build, 87,500 of them new.
+
+## The core benchmark
+
+Against `main` with part A (`e12b941d`), in Chromium, `benchmarks/core/results-bigint9b-2026-12.json`: **passed, all 630 problems, every answer identical.**
+
+| Group | Faster by |
+|---|---|
+| Equation, typed / heavy | 1.000× / 1.009× |
+| Integration, typed / heavy | 1.016× / 1.034× |
+| Graphing | 1.008× |
