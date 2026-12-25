@@ -178,6 +178,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
     - The entry, for towers over Q(c), runs Yun's square-free decomposition with G2a's certificate, then efactor on each part, with Trager's norms for any part it cannot settle.
     - It has its own certificate and wire format.
     - alg_factor, its frozen wire, and the levels' Trager evidence are untouched: a factorization stored as a level's evidence cannot hold an efactor certificate.
+32. **The first pull request holds G1–G2** (owner: "commit and push G2 gates and open their PR", 2026-12-25; it was to hold G1–G7). It is #182. The rest follow as G3–G7, G8–G12 and G13.
 
 ## 3. The mathematics it rests on (sources read; details in `literature-notes.md`)
 
@@ -241,15 +242,15 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | G4 | Constants of a mixed tower and each algebraic level's regular extension, by Gao's method level by level (§3), with the residue-degree test as a shortcut. | G0a's seven curves (2, 2, 1, 3, 1, 1, 4); P4 finds √2; y² = x over Q(x)(eˣ) moves below eˣ; certificates replayed. |
 | G5 | Exponential and logarithmic admission by the structure theorem: the differentiated system solved first, its constant offset found in the constant field; W kept along the tower; number-field and symbolic constants; a dependent level's invariant (replacement, refined generator θ = θ′ᵈ, or a new constant symbol); results over assumed constants marked; branch constants fixed by region. | Every admission replayed with producers refused. |
 | G6 | The builder: expression → reduced, certified mixed tower, in the reviewed order: constants normalized; exponentials pre-reduced (Cherry; constants into the constant field); logarithm arguments factored; fractional refinement across siblings (Blake's lemmas checked first, preprints); each radical admitted at once (irreducible over the closure of the constants, hidden constants extracted, levels above re-checked after a refinement); then the structure theorem; a well-founded order so it terminates. | Blake's dependent cases, the review's fixtures (F1–F3, P1, P2), canonical towers for reordered inputs. |
-| G7 | Relations among constants with certified numerics: Ge's complete algorithm for algebraic arguments, the logarithms' own relation lattice (branch integers by balls), each relation and the rank certified. Uses the shared certified-numerics crate; waits for its ball core and exp/log. | Relations proved, completeness certified, F3 found; first pull request. |
+| G7 | Relations among constants with certified numerics: Ge's complete algorithm for algebraic arguments, the logarithms' own relation lattice (branch integers by balls), each relation and the rank certified. Uses the shared certified-numerics crate; waits for its ball core and exp/log. | Relations proved, completeness certified, F3 found; second pull request (decision 32). |
 | G8 | The rational and exponential layers (PORT1–2) over symbolic constants. | Frozen vectors unchanged; new constant cases. |
 | G9 | The logarithmic and exponential towers (PORT3) over symbolic constants: each descent to Q classified (rational unknowns stay over Q, constant unknowns over Q(c₁, …)). | Same. |
 | G10 | Splitting and rupture fields over Q(c₁, …)(α) for curve residues (the rest of the old G8). | Same, with exact checks. |
 | G11a | Algebraic curves over symbolic constants, I: the curve over C(x), integral bases, places. | Same; `records-alg.jsonl` unchanged. |
 | G11b | II: divisors and Riemann–Roch (Hess's L(0) as an assertion). | Same. |
 | G11c | III: Hermite reduction, residues, the logarithmic part and the proof; it never says "not elementary" before G12 is wired ("undecided, torsion pending"). | Same. |
-| G12 | Torsion and non-torsion over symbolic constants, both ways: a good rational point certified (reduced fibre, no degree drop, δ over every point, covers étale); non-torsion there proves non-torsion; order N there calls for ℓ(ND) over the exact constant field. | Same, with N3 and the e = 1/8 case; second pull request. |
-| G13 | The finale: the corpus end to end (towers built and certified; integrals the existing layers decide, decided over symbolic constants); proof formats and replay; 9A's frozen vectors and canonical records; both WebAssembly builds. | Third pull request. |
+| G12 | Torsion and non-torsion over symbolic constants, both ways: a good rational point certified (reduced fibre, no degree drop, δ over every point, covers étale); non-torsion there proves non-torsion; order N there calls for ℓ(ND) over the exact constant field. | Same, with N3 and the e = 1/8 case; third pull request (decision 32). |
+| G13 | The finale: the corpus end to end (towers built and certified; integrals the existing layers decide, decided over symbolic constants); proof formats and replay; 9A's frozen vectors and canonical records; both WebAssembly builds. | Fourth pull request (decision 32). |
 
 ## 5. Why these gates
 
@@ -276,7 +277,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 
 ## 6. Delivery and verification
 
-- Three pull requests (G1–G7, G8–G12, G13), opened when you say. The first waits for the certified-numerics crate (G7). Each gate committed once verified and reported.
+- Pull requests (decision 32): part 1, G1–G2, is #182, opened on the owner's word after G2. Then G3–G7 (it waits for the certified-numerics crate, G7), G8–G12, and G13. Each gate committed once verified and reported.
 - Rust only: the touched modules' tests and their dependents; new vectors from exact computations; every certificate
   replayed with producers refused; the frozen vectors and canonical records unchanged; clippy, fmt, file sizes,
   license headers, the memory check; planted faults and the full check list once on the final code; WebAssembly
