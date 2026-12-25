@@ -508,7 +508,7 @@ pub(super) fn jacobi_small(a: u64, n: u128) -> i32 {
 }
 
 /// The Jacobi symbol (a/m) for odd m ≥ 1, by the binary method.
-fn jacobi64(mut a: u64, mut m: u64) -> i32 {
+pub(crate) fn jacobi64(mut a: u64, mut m: u64) -> i32 {
     let mut sign = 1;
     a %= m;
     // Each pass maps (a, m) to (m mod a', a'), with a' = a without its factors of 2, and a' ≤ a < m. So two passes

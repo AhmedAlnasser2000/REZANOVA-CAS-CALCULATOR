@@ -18,6 +18,7 @@
 
 extern crate alloc;
 
+mod big;
 pub mod cert;
 mod check;
 mod factored;
@@ -27,6 +28,7 @@ pub mod rng;
 mod sieve;
 mod word;
 
+pub use big::{jacobi, kronecker};
 pub use cert::{Certificate, Node};
 pub use check::check;
 pub use factored::{Factor, FactorStatus, Factorization};
