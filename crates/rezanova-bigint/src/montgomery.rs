@@ -17,7 +17,7 @@ use crate::residue::{Mark, reduce_once};
 /// For a single product or power there are [`mod_mul`](Self::mod_mul) and [`mod_pow`](Self::mod_pow). In a long chain the
 /// numbers should stay in the form: [`enter`](Self::enter) gives a [`Residue`](crate::Residue), and all operations on
 /// residues are methods of the context.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct MontgomeryCtx {
     modulus: BigInt,
     pub(crate) m: Vec<Limb>,
@@ -28,6 +28,15 @@ pub struct MontgomeryCtx {
     /// `R² mod m`, padded to `n` digits.
     pub(crate) r2: Vec<Limb>,
     pub(crate) mark: Mark,
+}
+
+/// Only the modulus: the rest depends on the digit size of the build.
+impl core::fmt::Debug for MontgomeryCtx {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("MontgomeryCtx")
+            .field("modulus", &self.modulus)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Writes a normalized magnitude below `m` to `out`, padded to exactly `n` digits.

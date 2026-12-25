@@ -180,7 +180,8 @@ fn any_integer_may_enter() {
 fn powers() {
     let r = &mut Mix::new(6);
     let scratch = &mut MontScratch::default();
-    for m in &moduli(&[70, 150, 400]) {
+    // 2,300 bits: exponents of that length use the widest window of the power.
+    for m in &moduli(&[70, 150, 400, 2_300]) {
         let ctx = MontgomeryCtx::new(m).unwrap();
         for a in &values(m, r, 1) {
             let x = ctx.enter(a);
@@ -354,6 +355,15 @@ fn used_buffers_change_nothing() {
         assert_eq!(small.leave(&out), BigInt::from(51));
         out.clone_from(&big.minus_one());
         assert_eq!(big.leave(&out), BigInt::ONE.shl(900));
+        // Results that are written whole, into a buffer of the other modulus, belong to their own.
+        small.enter_into(&mut out, &BigInt::from(5), scratch);
+        assert_eq!(small.leave(&out), BigInt::from(5));
+        big.pow_into(&mut out, &big.enter(&BigInt::from(3)), &BigInt::from(4), scratch);
+        assert_eq!(big.leave(&out), BigInt::from(81));
+        small.pow_u64_into(&mut out, &small.enter(&BigInt::from(3)), 5, scratch);
+        assert_eq!(small.leave(&out), BigInt::from(243 % 101));
+        big.square_into(&mut out, &big.enter(&BigInt::from(9)), scratch);
+        assert_eq!(big.leave(&out), BigInt::from(81));
     }
 }
 

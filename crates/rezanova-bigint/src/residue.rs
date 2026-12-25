@@ -20,27 +20,43 @@ use crate::repr::BigInt;
 /// What a residue and its context have in common: 128 bits calculated from the length and all 64-bit words of the modulus,
 /// so the same with either digit size.
 ///
-/// Each word goes in by steps that can be undone. So two moduli of the same length that differ in one word always have
-/// different marks; for all others, equal marks are as unlikely as 1 in 2^128.
+/// Each word enters both halves, and every step can be undone, so two moduli of the same length that differ in one word
+/// always have different marks. For any others an equal mark is as unlikely as chance makes it. The mark guards against
+/// mistakes: it is not built to withstand someone who constructs two moduli with the same mark on purpose. (The first
+/// version updated the halves apart, and the independent review built such a pair in seconds.)
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) struct Mark([u64; 2]);
 
+/// Two rounds of mixing, each step of which can be undone.
+fn mix(mut a: u64, mut b: u64) -> (u64, u64) {
+    for _ in 0..2 {
+        a = a.wrapping_add(b);
+        b = b.rotate_left(23) ^ a;
+        a = a.wrapping_mul(0xc2b2_ae3d_27d4_eb4f);
+        b = b.wrapping_mul(0x1656_67b1_9e37_79f9);
+        a ^= a >> 29;
+        b ^= b >> 32;
+    }
+    (a, b)
+}
+
 impl Mark {
     pub(crate) fn of(modulus: &BigInt) -> Mark {
-        let mut mark = [modulus.bit_len(), !modulus.bit_len()];
+        let bits = modulus.bit_len();
+        let (mut a, mut b) = (bits ^ 0x243f_6a88_85a3_08d3, !bits ^ 0x1319_8a2e_0370_7344);
         let (_, digits) = modulus.parts();
         for word in digits.slice().chunks((64 / LIMB_BITS) as usize) {
             let mut w = 0;
             for &d in word.iter().rev() {
                 w = (w << (LIMB_BITS / 2) << (LIMB_BITS / 2)) | to_u64(d);
             }
-            // Two odd multipliers; any would do.
-            for (h, k) in mark.iter_mut().zip([0x9e37_79b9_7f4a_7c15_u64, 0xc2b2_ae3d_27d4_eb4f]) {
-                *h = (*h ^ w).wrapping_mul(k);
-                *h ^= *h >> 32;
-            }
+            a ^= w;
+            b ^= w.rotate_left(32).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            (a, b) = mix(a, b);
         }
-        Mark(mark)
+        // Once more, so that the last word is mixed as well as the others.
+        let (a, b) = mix(a, b);
+        Mark([a, b])
     }
 }
 
@@ -48,7 +64,9 @@ impl Mark {
 /// operations.
 ///
 /// **A residue belongs to its modulus.** Every operation refuses one of another modulus and panics, in every build. Two
-/// contexts of the same modulus belong together.
+/// contexts of the same modulus belong together. The test compares a 128-bit mark of the modulus: two moduli of the same
+/// length that differ in one 64-bit word are always told apart, others by chance with all but a vanishing probability.
+/// It guards against mistakes, not against someone who builds two moduli with the same mark on purpose.
 ///
 /// `==` compares two residues without leaving the form; residues of different moduli are never equal. The digits inside
 /// depend on the build, so there is no `Hash` and no way to see them: [`leave`](MontgomeryCtx::leave) gives the number.
@@ -304,7 +322,7 @@ impl MontgomeryCtx {
 
     /// `x = x · k mod m` for `k < 2^32`, with two working buffers.
     ///
-    /// The quotient by `m` is below 2^32 too. It is estimated from the top 32 bits of `m`, never too large and at most 4 too
+    /// The quotient by `m` is below 2^32 too. It is estimated from the top 32 bits of `m`, never too large and at most 3 too
     /// small.
     fn times(&self, x: &mut [Limb], k: u64, product: &mut Vec<Limb>, multiple: &mut Vec<Limb>) {
         let m = &self.m;
@@ -498,5 +516,112 @@ impl MontgomeryCtx {
     pub fn invert(&self, x: &Residue) -> Result<Residue, BigInt> {
         let (g, s, _) = self.leave(x).ext_gcd(self.modulus());
         if g.is_one() { Ok(self.enter(&s)) } else { Err(g) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn from_words(words: &[u64]) -> BigInt {
+        let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+        BigInt::from_le_bytes(false, &bytes)
+    }
+
+    /// Fixed for good, and the same with both digit sizes: the mark is part of what a residue of one build is.
+    #[test]
+    fn the_mark_is_fixed() {
+        let cases: [(BigInt, [u64; 2]); 3] = [
+            (BigInt::from(3), [0xef9b_e712_2eff_f5b8, 0xa053_3ae2_93d2_67a9]),
+            (from_words(&[1, 1]), [0x5bc2_0c61_3b28_ce42, 0xde0a_0ee1_2f4c_01c3]),
+            (
+                from_words(&[u64::MAX, u64::MAX, 7]),
+                [0x0bf6_25e0_ea51_b837, 0x3b01_f9fc_a219_d372],
+            ),
+        ];
+        for (m, want) in cases {
+            assert_eq!(Mark::of(&m).0, want, "{m}");
+        }
+    }
+
+    /// Pairs that a weaker mark would not tell apart: the colliding pair that the independent review built against the
+    /// first version, words in another order, and moduli that differ only in their length.
+    #[test]
+    fn the_mark_tells_hard_pairs_apart() {
+        let pairs = [
+            (
+                from_words(&[1, 0xe5f4_5bd6_dd6f_96be, 7, 1 << 63]),
+                from_words(&[1, 0xd3cf_5bd6_dd6f_96be, 0xd6ad_0000_d6ad_0007, 1 << 63]),
+            ),
+            (from_words(&[1, 2, 3]), from_words(&[1, 3, 2])),
+            (from_words(&[5, 0, 0, 1]), from_words(&[5, 0, 1])),
+            (from_words(&[7, 9]), from_words(&[9, 7])),
+        ];
+        for (m, n) in pairs {
+            assert_ne!(Mark::of(&m), Mark::of(&n), "{m} and {n}");
+        }
+    }
+
+    /// A long chain keeps using the same buffers: no new one, and none given back, after the first round.
+    #[test]
+    fn a_chain_uses_the_same_buffers() {
+        let m = &(&BigInt::ONE.shl(1000) + &BigInt::from(0x1234_5677));
+        let ctx = MontgomeryCtx::new(m).unwrap();
+        let s = &mut MontScratch::default();
+        let (mut x, mut y, mut z, mut t) = (
+            ctx.enter(&(m - &BigInt::ONE)),
+            ctx.enter(&BigInt::from(77)),
+            ctx.enter(&BigInt::from(5)),
+            ctx.zero(),
+        );
+        let round = |x: &mut Residue, y: &mut Residue, z: &mut Residue, t: &mut Residue, s: &mut MontScratch| {
+            ctx.mul_assign(x, y, s);
+            ctx.square_assign(y, s);
+            ctx.square_into(t, z, s);
+            ctx.mul_into(z, t, x, s);
+            ctx.add_into(t, x, y);
+            ctx.halve_assign(t);
+            ctx.mul_small_assign(x, 13, s);
+            ctx.mul_small_into(z, t, i64::MIN, s);
+            ctx.sub_assign(y, x);
+            ctx.neg_assign(z);
+            ctx.double_assign(t);
+            core::mem::swap(x, t);
+        };
+        round(&mut x, &mut y, &mut z, &mut t, s);
+        let buffers = |x: &Residue, y: &Residue, z: &Residue, t: &Residue, s: &MontScratch| {
+            let mut all: Vec<usize> = [
+                &x.digits, &y.digits, &z.digits, &t.digits, &s.wide, &s.out, &s.more, &s.times,
+            ]
+            .iter()
+            .map(|v| v.as_ptr() as usize)
+            .collect();
+            all.sort_unstable();
+            all
+        };
+        let first = buffers(&x, &y, &z, &t, s);
+        for _ in 0..50 {
+            round(&mut x, &mut y, &mut z, &mut t, s);
+            assert_eq!(buffers(&x, &y, &z, &t, s), first);
+        }
+    }
+
+    /// A small product whose result is exactly a multiple of the modulus, which has more than 32 bits.
+    #[test]
+    fn a_small_product_can_end_at_zero() {
+        // 2^32 + 1 = 641 · 6,700,417, and a modulus of more than one word with the same factor.
+        for (m, x, k) in [
+            (BigInt::from((1_i64 << 32) + 1), BigInt::from(6_700_417), 641),
+            (
+                &BigInt::from(641).shl(100) * &BigInt::from(3) + &BigInt::from(641 * 5),
+                &BigInt::ONE.shl(100) * &BigInt::from(3) + &BigInt::from(5),
+                641,
+            ),
+        ] {
+            let ctx = MontgomeryCtx::new(&m).unwrap();
+            let mut y = ctx.enter(&x);
+            ctx.mul_small_assign(&mut y, k, &mut MontScratch::default());
+            assert!(ctx.is_zero(&y) && y == ctx.zero(), "{x} · {k} modulo {m}");
+        }
     }
 }
