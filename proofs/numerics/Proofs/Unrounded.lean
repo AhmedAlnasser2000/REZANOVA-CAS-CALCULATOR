@@ -9,6 +9,7 @@ import Generated.Numerics
 import Proofs.Dyadic
 import Proofs.Read
 import Proofs.Sum
+import Proofs.Reference
 import Proofs.Round
 open Aeneas Aeneas.Std Result
 open numerics Bigint Exact Costs Rounding
@@ -32,9 +33,6 @@ theorem ready_round {p : U64} (hp : 2 ≤ p.val ∧ p.val ≤ 2^27) {q : ℚ} {x
   apply WP.spec_mono (round_spec H hf hb hp hr w)
   rintro r ⟨h1, h2, h3, h4⟩
   exact ⟨h1, hs.rnd h2, fun h => hs.exact h2 (h3 h), fun h => hs.inexact h2 (h4 h)⟩
-
-/-- An exponent far enough from the limit for a rounded operation. -/
-def Inside (e : ℤ) : Prop := -2^62 + 2^30 < e ∧ e < 2^62 - 2^30
 
 theorem margin : round.MARGIN = ok 1073741824#i64 := by unfold round.MARGIN; rfl
 
@@ -220,10 +218,6 @@ theorem aligned_spec {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (a0 :
       have e1 := aligned_value (H.val b.mant) (e := b.exp.val) (f := a.exp.val) (k := (IScalar.hcast .U64 g).val) (by omega)
       rw [hv, va, vb, ← e1, hvl]; push_cast; ring
 
-/-- Whether the lower of two numbers lies below every digit that can decide a rounding to p bits: t and e are the top and the
-exponent of the higher one, l is the lower one's top. -/
-def Far (t e l : ℤ) (p : ℕ) : Prop := l ≤ min e (t - p - 2)
-
 theorem is_far_spec {t e l : I64} {p : U64} (hp : p.val ≤ 2^27) (ht : Inside t.val) :
     round.is_far t e l p ⦃ b => b = true ↔ Far t.val e.val l.val p.val ⦄ := by
   unfold round.is_far
@@ -250,9 +244,6 @@ def SumFits (a b : Num) (p : ℕ) : Prop :=
   a.m ≠ 0 → b.m ≠ 0 →
     (if a.e + bits a.m ≥ b.e + bits b.m then ¬ Far (a.e + bits a.m) a.e (b.e + bits b.m) p
      else ¬ Far (b.e + bits b.m) b.e (a.e + bits a.m) p) → span a b ≤ 2^28
-
-/-- 0, or far enough from the limit. -/
-def Central (a : Num) : Prop := a.m ≠ 0 → Inside (a.e + bits a.m)
 
 /-- **`sum`:** a number that rounds like a ± b to p bits, in every way. -/
 theorem sum_ready {a b : dyadic.Dyadic} (ha : Good H a) (hb : Good H b) (ca : Central (num H a)) (cb : Central (num H b)) {p : U64}
