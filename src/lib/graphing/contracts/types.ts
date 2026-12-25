@@ -483,29 +483,34 @@ export type GraphSceneLabelV1 = {
   plainText?: string;
 };
 
-export type GraphGridLineV2 = {
-  lineId: string;
-  role: 'major' | 'minor' | 'axis' | 'spoke';
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+/** A line of the grid as CSS pixel pairs x, y: two ends, or for a ring its start and then three points for each cubic piece. */
+export type GraphGridStrokeV3 = { role: 'major' | 'minor' | 'axis'; points: number[]; curved?: true };
+
+/** A number of an axis. Its place follows from the view (`placeAxisNumber`), so that it can still move while it fades out. */
+export type GraphAxisNumberV3 = {
+  key: string;
+  text: string;
+  /** How many characters at the front are drawn fainter. */
+  faint: number;
+  width: number;
+  /** Under the x axis or left of the y axis at `value`, at the origin, or at a place of the picture (polar). */
+  stands: 'x' | 'y' | 'origin' | { x: number; y: number };
+  value: number;
+  /** Shown at this zoom. A number that is not fades out while zooming. */
+  shown: boolean;
+  /** While zooming: the share of the zooms nearby at which it is shown. */
+  share?: number;
 };
 
-export type GraphGridCircleV2 = {
-  circleId: string;
-  role: 'major' | 'minor';
-  center: { x: number; y: number };
-  radius: number;
-};
-
-export type GraphGridSceneV2 = {
-  version: 2;
-  kind: 'cartesian' | 'polar' | 'argand' | 'none';
-  lines: GraphGridLineV2[];
-  circles: GraphGridCircleV2[];
-  labels: GraphSceneLabelV1[];
-  hysteresisKey: string;
+export type GraphGridSceneV3 = {
+  version: 3;
+  kind: 'cartesian' | 'polar' | 'none';
+  strokes: GraphGridStrokeV3[];
+  numbers: GraphAxisNumberV3[];
+  /** Changes when other lines carry the numbers, never while the view only moves. */
+  mark: string;
+  /** Changes with the zoom, never while the view only moves. */
+  zoom: string;
 };
 
 export type GraphScenePathRuntimeV2 = {
@@ -584,7 +589,7 @@ export type GraphRenderPolicy = {
 export type GraphRendererViewFrameV1 = {
   version: 1;
   viewport: GraphViewportV1;
-  grid: GraphGridSceneV2;
+  grid: GraphGridSceneV3;
   policy: GraphRenderPolicy;
 };
 

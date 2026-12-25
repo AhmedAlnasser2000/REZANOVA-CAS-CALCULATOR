@@ -7,11 +7,16 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  buildGraphGridScene,
   graphPiecewiseBranchLabel,
   graphSceneBranchKey,
   GraphSvgReferenceRenderer,
+  layOutAxes,
   loadGraphComplexTraceEvaluator,
+  PLAIN_AXES,
+  steadyScale,
+  type AxisCover,
+  type AxisScale,
+  type AxisUnits,
   type GraphComplexTraceValue,
   type GraphDocumentV4,
   type GraphGridPolicyV1,
@@ -31,7 +36,8 @@ import {
   type GraphTraceIndex,
   type GraphTraceTarget,
 } from './graph-hit-testing';
-import { GraphPointerGesture, gestureViewport, isFinger, zoomViewport } from './graph-pointer-gesture';
+import { GraphPointerGesture, gestureViewport, isFinger, mostZoom, zoomViewport } from './graph-pointer-gesture';
+import { useCoveredParts } from './useCoveredParts';
 import { graphParameterEnvironment } from './graph-controller-support';
 import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphRealFieldGpu } from './useGraphRealFieldGpu';
@@ -50,6 +56,8 @@ export type GraphTraceRouteKind = 'explicit-y' | 'explicit-x' | 'point-set'
   | { kind: 'parametric-curve'; parameterSymbol: string };
 
 type Props = {
+  /** The person's own choice for each axis: plain numbers or multiples of π. */
+  axisUnits?: AxisUnits;
   /** Document for GPU visual evaluation of implicit/inequality relations. */
   document?: GraphDocumentV4 | null;
   /** GUIDE8: hold the view where it is. Drags, pinches and the wheel pan or zoom nothing (the page scrolls instead);
@@ -163,6 +171,7 @@ function surfaceTargetAtScreen(
 }
 
 export function GraphSvgViewport({
+  axisUnits = PLAIN_AXES,
   grid = { kind: 'cartesian', major: true, minor: true, axisNumbers: true, angleLabels: false, unitCircle: false },
   document = null, fixedView = false, gpuRendering = 'auto', itemRoutes, onSizeChange, onTraceItemChange, onViewportChange, pending, piecewiseConditions = NO_CONDITIONS,
   presentation = { version: 1, contentRevision: 0, items: [] }, ptxAsymptotes = NO_LINES, ptxDots = NO_DOTS, ptxStretches = NO_STRETCHES, ptxMirror = null, scene, selectedItemId = null, viewport, sceneViewport = viewport,
@@ -206,7 +215,8 @@ export function GraphSvgViewport({
   const pendingRef = useRef(pending); const viewportRef = useRef(viewport);
   const liveViewportRef = useRef(viewport); const gridRef = useRef(grid);
   const sizeRef = useRef<Size>({ width: 960, height: 600 });
-  const gridHysteresisRef = useRef<string | undefined>(undefined);
+  const axisUnitsRef = useRef(axisUnits); const axisScaleRef = useRef<AxisScale | null>(null);
+  const zoomLimitRef = useRef<HTMLDivElement | null>(null); const coveredRef = useRef<readonly AxisCover[]>([]);
   // One press of the pointers on the view (OFFLINE1 phone pass): one finger or the mouse pans, two fingers pan and
   // pinch-zoom, and a press on a curve with a finger traces it (a finger has no hover). Only a still, single press taps.
   const gestureRef = useRef(new GraphPointerGesture());
@@ -242,11 +252,12 @@ export function GraphSvgViewport({
     placeStretches(stretchLayerRef.current, stretchesRef.current.stretches, stretchesRef.current.presentation, liveViewport, sizeRef.current,
       sceneRef.current?.planarScene.paths ?? []);
     if (hostRef.current) hostRef.current.dataset.viewport = `${liveViewport.xMin},${liveViewport.xMax},${liveViewport.yMin},${liveViewport.yMax}`;
-    const gridScene = buildGraphGridScene({ viewport: liveViewport, cssSize: sizeRef.current,
-      policy: gridRef.current, previousHysteresisKey: gridHysteresisRef.current });
-    gridHysteresisRef.current = gridScene.hysteresisKey;
-    rendererRef.current?.setView({ version: 1, viewport: liveViewport, grid: gridScene,
-      policy: { quality: 'interactive-preview', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const previous = axisScaleRef.current; const scale = steadyScale(previous, liveViewport, sizeRef.current); axisScaleRef.current = scale;
+    const axes = layOutAxes({ viewport: liveViewport, size: sizeRef.current, policy: gridRef.current, units: axisUnitsRef.current,
+      scale, covered: coveredRef.current, zooming: !calm && previous !== null && scale !== previous });
+    rendererRef.current?.setView({ version: 1, viewport: liveViewport, grid: axes,
+      policy: { quality: 'interactive-preview', reducedMotion: calm,
         maximumVertices: 250_000, maximumLabels: 250, pixelRatioCap: 2 } });
     // GPU fields follow the live viewport every frame (visual evaluation only).
     const interacting = hostRef.current?.dataset.interacting === 'true';
@@ -258,6 +269,7 @@ export function GraphSvgViewport({
     if (viewFrameRef.current !== null) return;
     viewFrameRef.current = requestAnimationFrame(() => { viewFrameRef.current = null; renderView(liveViewportRef.current); });
   }, [renderView]);
+  const drawAgain = useCallback(() => requestView(liveViewportRef.current), [requestView]); useCoveredParts(hostRef, coveredRef, drawAgain);
 
   const clientToScreen = useCallback((clientX: number, clientY: number) => {
     const projected = rendererRef.current?.clientToScreen(clientX, clientY);
@@ -525,9 +537,11 @@ export function GraphSvgViewport({
   }, [hideTrace, itemRoutes, pending, size, spatialScene, viewport]);
 
   useLayoutEffect(() => {
-    viewportRef.current = viewport; gridRef.current = grid;
+    // The note about the closest zoom belongs to the view the zoom has just left here, and to no other.
+    if (viewport !== viewportRef.current && zoomLimitRef.current && !wheelRef.current && !pressRef.current) zoomLimitRef.current.hidden = true;
+    viewportRef.current = viewport; gridRef.current = grid; axisUnitsRef.current = axisUnits;
     if (!pressRef.current && !wheelRef.current) { liveViewportRef.current = viewport; renderView(viewport); }
-  }, [grid, renderView, viewport]);
+  }, [axisUnits, grid, renderView, viewport]);
 
   useEffect(() => {
     const host = hostRef.current; if (!host) return;
@@ -553,7 +567,10 @@ export function GraphSvgViewport({
       const y = Math.max(0, Math.min(sizeRef.current.height, pointer.y));
       const state = wheelRef.current ?? { scale: 1, x, y, viewport: viewportRef.current, step: 0 };
       // One gesture may zoom as far as the wheel is turned (it was held to four times before GRAPH-MOTION1).
-      state.scale *= Math.exp(-event.deltaY * 0.0015); state.step += 1; wheelRef.current = state;
+      // At the closest zoom it stays there, so that turning back answers at once.
+      const wished = state.scale * Math.exp(-event.deltaY * 0.0015); const most = mostZoom(state.viewport, state.x, state.y, sizeRef.current);
+      state.scale = Math.min(wished, most); state.step += 1; wheelRef.current = state;
+      if (zoomLimitRef.current) zoomLimitRef.current.hidden = wished <= most;
       const next = zoomViewport(state.viewport, state.scale, state.x, state.y, sizeRef.current);
       requestView(next);
       // The wheel has no release. The zoom ends when its newest view has had its turn: a display frame with no
@@ -629,6 +646,7 @@ export function GraphSvgViewport({
       const base = gestureBaseRef.current;
       if (!frame || !base) return;
       const next = gestureViewport(base, frame, sizeRef.current);
+      if (zoomLimitRef.current) zoomLimitRef.current.hidden = frame.scale <= mostZoom(base, frame.originX, frame.originY, sizeRef.current);
       requestView(next);
       // The moving view is sampled like a moving slider: its newest state, on every display frame.
       motion?.moveView(next);
@@ -817,17 +835,18 @@ export function GraphSvgViewport({
     <div className="graph-ptx-mirror" data-testid="graph-ptx-mirror" hidden ref={mirrorRef} />
     <div aria-live="polite" className="graph-trace-callout" hidden ref={traceLabelRef} role="status"
       onClick={toggleLabel} onPointerDown={(event) => event.stopPropagation()} onPointerMove={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()} />
+    <div className="graph-zoom-limit" data-covers-graph="" data-testid="graph-zoom-limit" hidden ref={zoomLimitRef} role="status">As close as it goes: the computer has no numbers between these.</div>
     <span className="graph-trace-instructions" id="graph-trace-instructions">Click a curve or point to trace it. Move to sweep, use arrows to step, Enter for more digits, and Escape to clear.</span>
     {gpuStatus.candidates > 0 ? <span className={`graph-real-renderer is-${gpuStatus.gpuItems > 0 ? 'gpu' : 'cpu'}`}
-      data-testid="graph-real-renderer"
+      data-covers-graph="" data-testid="graph-real-renderer"
       title={gpuStatus.reasons.length > 0 ? [...new Set(gpuStatus.reasons)].join('; ')
         : 'Implicit curves, regions and surface height maps are drawn on the GPU; trace and Analyze use the precise CPU evaluation.'}>
       {gpuChipText}</span> : null}
-    {hasComplexValues ? <span className="graph-complex-legend" data-testid="graph-complex-legend"
+    {hasComplexValues ? <span className="graph-complex-legend" data-covers-graph="" data-testid="graph-complex-legend"
       title="Where a curve's value is not real: principal-branch real and imaginary parts">
       <svg aria-hidden="true" height="6" width="22"><line x1="1" x2="21" y1="3" y2="3" /></svg> Re
       <svg aria-hidden="true" height="6" width="22"><line strokeDasharray="5 4" x1="1" x2="21" y1="3" y2="3" /></svg> Im
     </span> : null}
-    {!hasGeometry ? <div className="graph-viewport-empty" aria-hidden="true"><span>Enter an x-based expression to begin</span><small>Try x² − 4 or sin(x)</small></div> : null}
+    {!hasGeometry ? <div className="graph-viewport-empty" aria-hidden="true"><p data-covers-graph=""><span>Enter an x-based expression to begin</span><small>Try x² − 4 or sin(x)</small></p></div> : null}
   </div>;
 }

@@ -76,6 +76,8 @@ test.describe('PTX2', () => {
   test('marks a z-map zero with a dot and its pole with a ring', async ({ page }) => {
     await openGraph(page);
     await enterExpression(page, String.raw`\frac{z^2-1}{z}`);
+    // A click before the map's first picture finds nothing.
+    await expect(page.locator('[data-tile-bounds]').first()).toBeVisible();
     const probe = await complexPoint(page, 2, 2);
     await page.mouse.click(probe.x, probe.y);
     await expect.poll(() => page.locator('canvas.graph-complex-overlay-canvas').getAttribute('data-ptx-dots'), { timeout: 8_000 }).not.toBe('0');

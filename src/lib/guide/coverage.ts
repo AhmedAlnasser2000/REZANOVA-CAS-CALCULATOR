@@ -159,7 +159,7 @@ export const GUIDE_AUDIT = {
     reviewed('Coverage strip, gaps, otherwise, endpoints and boundaries','graph-types/pieces','graph-types/edit-pieces','GraphPiecewiseCoverageStrip'),
     reviewed('Trace, Analyze, cards, pin, recenter and search limits','graph-analysis/panel','graph-analysis/trace-keys','GraphAnalyzeOverlay, ' + guide8Pictures,'poles','integrand-view'),
     reviewed('Evidence scope, method, certainty and residual','graph-analysis/badges','graph-analysis/residual','GraphAnalyzeOverlay'),
-    reviewed('Real, Complex, Both, component panels and deferred complex 3D','complex/views','complex/color','GraphComplexViewport','complex-map','cuts'),
+    reviewed('Real, Complex, Both and component panels','complex/views','complex/color','GraphComplexViewport','complex-map','cuts'),
     reviewed('Complex sets, roots, counts, contours and local assumptions','complex/counts','complex/sets','GraphAnalyzeOverlay','complex-roots'),
     reviewed('Real 3D surface, shape and scale','surfaces/camera','graph-3d-controls/lost','GraphThreeViewport','wave'),
     reviewed('3D mouse, trackpad, touch, keys, walking and arrow buttons','graph-3d-controls/mouse','graph-3d-controls/lost','ThreeViewController, ViewPad, graphing-three-controls.spec'),

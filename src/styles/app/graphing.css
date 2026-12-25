@@ -65,6 +65,20 @@
   text-overflow: ellipsis;
 }
 
+/* What the graph shows and draws with. It gives way first where the window is narrow. */
+.graph-view-chip {
+  margin-right: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(98, 230, 144, 0.08);
+  color: #a9c1b3;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 1100px) {
+  .graph-page-footer .graph-view-chip { display: none; }
+}
+
 .graph-footer-brand > span:last-child {
   color: var(--graph-green);
   font-weight: 600;
@@ -108,16 +122,22 @@
 
 .graph-grid-panel {
   position: absolute;
-  z-index: 5;
-  top: 76px;
-  left: calc(12px + min(var(--graph-rail-width), 50% - 12px) + 12px);
-  width: 286px;
+  z-index: 12;
+  /* In the corner of the graph's own place in the page, and never past its edges. */
+  grid-row: 2 / -1;
+  grid-column: 2;
+  top: 0;
+  left: 0;
+  width: min(286px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
   display: grid;
   gap: 10px;
   padding: 14px;
   border: 1px solid var(--graph-line-strong);
   border-radius: 10px;
-  background: rgba(12, 27, 29, 0.97);
+  background: rgb(12, 27, 29);
   box-shadow: 0 16px 44px rgba(0, 0, 0, 0.38);
 }
 
@@ -151,7 +171,8 @@
   gap: 5px;
 }
 
-.graph-grid-kind button {
+.graph-grid-kind button,
+.graph-grid-unit button {
   min-height: 34px;
   border: 1px solid var(--graph-line);
   border-radius: 7px;
@@ -159,7 +180,8 @@
   color: #bacbc1;
 }
 
-.graph-grid-kind button[aria-pressed='true'] {
+.graph-grid-kind button[aria-pressed='true'],
+.graph-grid-unit button[aria-pressed='true'] {
   border-color: rgba(98, 230, 144, 0.45);
   background: rgba(98, 230, 144, 0.13);
   color: #e7f3e9;
@@ -172,6 +194,10 @@
 }
 
 .graph-grid-toggle input { accent-color: var(--graph-green); }
+
+.graph-grid-unit { display: flex; gap: 5px; }
+.graph-grid-unit > button { min-width: 58px; min-height: 30px; }
+.graph-grid-unit :where(button:disabled) { opacity: 0.5; }
 
 .graph-polar-grid-suggestion {
   position: absolute;
@@ -247,18 +273,10 @@
   background: var(--graph-line);
 }
 
-.graph-toolbar-context {
-  margin-left: auto;
-  padding: 7px 11px;
-  border-radius: 999px;
-  background: rgba(98, 230, 144, 0.08);
-  color: #a9c1b3;
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
 .graph-expression-rail,
 .graph-viewport-panel {
+  /* Its own layers: nothing that stands on the graph is ever drawn over a menu that opens above it. */
+  isolation: isolate;
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--graph-line);
@@ -267,6 +285,7 @@
   overflow: hidden;
 }
 
+.graph-dimension-switch,
 .graph-domain-switch,
 .graph-complex-toolbar > div {
   display: inline-flex;
@@ -277,6 +296,7 @@
   background: rgba(4, 13, 16, 0.55);
 }
 
+.graph-dimension-switch button,
 .graph-domain-switch button,
 .graph-complex-toolbar button {
   min-height: 28px;
@@ -288,14 +308,22 @@
   cursor: pointer;
 }
 
+.graph-dimension-switch button:hover,
 .graph-domain-switch button:hover,
 .graph-complex-toolbar button:hover {
   color: #eaf6ee;
 }
 
+.graph-dimension-switch > :disabled,
+.graph-dimension-switch > :disabled:hover {
+  color: inherit;
+  cursor: default;
+  opacity: 0.45;
+}
+
+.graph-dimension-switch button[aria-pressed='true'],
 .graph-domain-switch button[aria-pressed='true'],
 .graph-complex-toolbar button[aria-pressed='true'] {
-  /* Same selected state as the 2D/3D switch (graphing-three.css). */
   border-color: rgba(89, 221, 136, 0.34);
   color: #eaf6ee;
   background: rgba(89, 221, 136, 0.13);
@@ -434,13 +462,6 @@
   border: 0;
   background: transparent;
   color: inherit;
-}
-
-.graph-complex-3d-placeholder {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  color: #9fc2b8;
 }
 
 .graph-workbench.is-rail-collapsed .graph-expression-rail {
@@ -782,11 +803,14 @@
 .graph-slider-play-state[aria-expanded='true'] { border-color: var(--graph-accent); color: var(--graph-accent-ink); }
 
 .graph-slider-play-menu {
-  position: absolute;
-  z-index: 8;
-  right: 0;
-  top: calc(100% + 6px);
+  position: fixed;
+  inset: auto;
   width: 232px;
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  margin: 0;
+  overflow-y: auto;
+  color: inherit;
   display: grid;
   gap: 6px;
   padding: 6px;
@@ -923,11 +947,13 @@
 }
 
 .graph-add-item-menu {
-  position: absolute;
-  z-index: 8;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 6px);
+  position: fixed;
+  inset: auto;
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  margin: 0;
+  overflow-y: auto;
+  color: inherit;
   display: grid;
   gap: 3px;
   padding: 6px;
@@ -996,8 +1022,7 @@
   pointer-events: none;
 }
 
-.graph-svg-grid path,
-.graph-svg-grid ellipse {
+.graph-svg-grid path {
   fill: none;
   stroke: rgba(169, 198, 187, 0.11);
   stroke-width: 1;
@@ -1019,12 +1044,39 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* The numbers of the axes stand above the curves. Their outline in the canvas's colour keeps a line from running through them. */
 .graph-svg-ticks text {
-  fill: rgba(225, 236, 229, 0.72);
+  fill: var(--paint-graph-axis-number);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 12px;
-  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--graph-canvas);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+  white-space: pre;
 }
+
+.graph-svg-ticks .graph-axis-number-faint { fill-opacity: 0.55; }
+.graph-svg-ticks .graph-axis-number-raised { font-size: 9.5px; }
+
+.graph-zoom-limit {
+  position: absolute;
+  z-index: 4;
+  /* Over the row of numbers that waits at the bottom edge. */
+  bottom: 30px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border: 1px solid var(--paint-graph-view-line);
+  border-radius: 4px;
+  background: var(--paint-graph-view-panel);
+  color: var(--paint-graph-view-ink);
+  font-size: 0.78rem;
+  pointer-events: none;
+}
+
 
 .graph-svg-paths path {
   stroke-width: 2.25;
@@ -1131,9 +1183,18 @@
   inset: 0;
   display: grid;
   place-content: center;
-  gap: 7px;
   text-align: center;
   pointer-events: none;
+}
+
+/* The hint has its place for itself: the axis passes behind it, and no number stands there. */
+.graph-viewport-empty p {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--graph-canvas);
 }
 
 /* Keep the hint centred in the space the Analyze panel leaves visible. */
@@ -1555,7 +1616,8 @@ body.is-graph-pane-resizing .graph-viewport-panel > :not(.graph-pane-resizer) { 
 
 .graph-toolbar-more-menu {
   position: absolute;
-  z-index: 8;
+  /* Above the open expression list (9), which is a grid item on a phone. */
+  z-index: 12;
   top: calc(100% + 8px);
   right: 0;
   min-width: 220px;
@@ -1564,7 +1626,7 @@ body.is-graph-pane-resizing .graph-viewport-panel > :not(.graph-pane-resizer) { 
   padding: 10px;
   border: 1px solid var(--graph-line-strong);
   border-radius: 10px;
-  background: rgba(12, 27, 29, 0.98);
+  background: rgb(12, 27, 29);
   box-shadow: 0 16px 44px rgba(0, 0, 0, 0.38);
 }
 
@@ -1584,7 +1646,6 @@ body.is-graph-pane-resizing .graph-viewport-panel > :not(.graph-pane-resizer) { 
 
 .graph-workbench.is-rail-drawer .graph-expression-rail {
   position: absolute;
-  /* Above the graph's own controls (the 2D/3D switch is 8): OFFLINE1 phone pass. */
   z-index: 9;
   top: 82px;
   bottom: 12px;
@@ -1593,7 +1654,8 @@ body.is-graph-pane-resizing .graph-viewport-panel > :not(.graph-pane-resizer) { 
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
 }
 
-.graph-workbench.is-rail-drawer .graph-viewport-panel { grid-column: 1 / -1; }
+.graph-workbench.is-rail-drawer .graph-viewport-panel,
+.graph-workbench:is(.is-rail-drawer, .is-rail-collapsed) > .graph-grid-panel { grid-column: 1 / -1; }
 
 /* Short windows: a tighter toolbar and status bar leave the graph more room. */
 @media (max-height: 720px) {
@@ -1602,7 +1664,6 @@ body.is-graph-pane-resizing .graph-viewport-panel > :not(.graph-pane-resizer) { 
   .graph-toolbar { padding: 4px 8px; }
   .graph-workbench > .graph-pane-resizer { top: 64px; bottom: 8px; left: calc(8px + min(var(--graph-rail-width), 50% - 8px)); width: 8px; }
   .graph-workbench.is-rail-drawer .graph-expression-rail { top: 64px; bottom: 8px; left: 8px; }
-  .graph-grid-panel { top: 62px; }
 }
 
 /* Compact windows stack the Both view, Real above Complex, with a horizontal divider. */
@@ -1681,9 +1742,10 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
   .graph-workbench { grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 8px; }
   .graph-toolbar { flex-wrap: wrap; gap: 6px; padding: 6px; }
   .graph-toolbar-separator { display: none; }
-  .graph-toolbar-more { margin-left: auto; }
-  .graph-toolbar > .graph-domain-switch { order: 10; flex: 1 1 100%; }
-  .graph-toolbar > .graph-domain-switch button { flex: 1 1 0; min-height: 38px; }
+  .graph-toolbar-more { order: 9; margin-left: auto; }
+  .graph-toolbar > .graph-dimension-switch { flex: 0 0 104px; }
+  .graph-toolbar > .graph-domain-switch { order: 10; flex: 1 1 calc(100% - 110px); }
+  .graph-toolbar > :is(.graph-dimension-switch, .graph-domain-switch) button { flex: 1 1 0; min-height: 38px; }
   .graph-workbench.is-rail-drawer:not(.is-rail-collapsed) { grid-template-rows: auto minmax(0, 44%) minmax(0, 1fr); }
   .graph-workbench.is-rail-drawer:not(.is-rail-collapsed) .graph-expression-rail {
     position: static;
@@ -1699,7 +1761,7 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
   .graph-page-footer > .graph-visible-count { display: none; }
 }
 
-/* Touch screens: the 2D/3D and pane switches are finger-sized. */
+/* Touch screens: the switches are finger-sized. */
 @media (pointer: coarse) {
   .graph-page .graph-dimension-switch button { min-width: 40px; min-height: 36px; }
   .graph-page .graph-complex-toolbar button { min-height: 36px; }

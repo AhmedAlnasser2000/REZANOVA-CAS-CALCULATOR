@@ -27,6 +27,12 @@ describe('settings schema', () => {
     for (const broken of [null, 7, 'x', []]) expect(read(broken)).toEqual(DEFAULT_SETTINGS.graph3dControls);
   });
 
+  it('keeps the choice for each graph axis and reads anything damaged as plain (GRAPH-TRUTH1 T3)', () => {
+    const read = (graphAxes: unknown) => settingsSchema.parse({ outputStyle: 'both', historyEnabled: true, graphAxes }).graphAxes;
+    expect(read({ x: 'pi', y: 'plain' })).toEqual({ x: 'pi', y: 'plain' }); expect(read({ y: 'pi', z: 'pi' })).toEqual({ x: 'plain', y: 'pi' });
+    for (const broken of [undefined, null, 7, 'pi', [], { x: 'degrees' }]) expect(read(broken)).toEqual(DEFAULT_SETTINGS.graphAxes);
+  });
+
   it('preserves an explicit full SX1 payload', () => {
     const parsed = settingsSchema.parse({
       languageCode: 'en',

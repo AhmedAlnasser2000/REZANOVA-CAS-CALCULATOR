@@ -67,6 +67,11 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'patches Graph GPU rendering from the Graphing category',
   },
+  'graph-axes-setting-component': {
+    kind: 'component',
+    testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
+    testName: 'patches the numbers of each graph axis from the Graphing category',
+  },
   'graph-3d-controls-setting-component': {
     kind: 'component',
     testFile: 'src/app/shell/settings/GraphControlsPanel.ui.test.tsx',
@@ -156,6 +161,10 @@ export const FEATURE_PROBE_REGISTRY = {
   graph3dControls: {
     policyClass: 'shell-accessibility',
     probes: ['graph-3d-controls-setting-component'],
+  },
+  graphAxes: {
+    policyClass: 'shell-accessibility',
+    probes: ['graph-axes-setting-component'],
   },
   equationHiddenRules: {
     policyClass: 'shell-accessibility',

@@ -33,6 +33,7 @@ import { useGraphEqualAxes } from './useGraphEqualAxes';
 import { useGraphComplexPlaneItems } from './useGraphComplexPlaneItems';
 import { graphItemTraceRoutes } from './graph-item-routes';
 import { graphMenuKeyDown } from './graph-menu-keys';
+import { useMenuBeside } from './useMenuBeside';
 import { usePtxPointsOfInterest } from './ptx/usePtxPointsOfInterest';
 import { isTouchScreen } from '../../lib/device/phone';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
@@ -153,6 +154,12 @@ function graphFooterHint(threeD: boolean, touch: boolean, bindings: ViewBindings
   return touch ? 'Tap a curve to trace · drag to pan · pinch to zoom' : 'Click to trace · move to sweep · scroll to zoom · drag to pan';
 }
 
+/** The status bar's view chip: what the graph shows, and what draws it. */
+function graphViewChip(mode: 'real' | 'complex' | 'both', threeD: boolean) {
+  if (mode === 'real') return `Real · ${threeD ? 'Three interactive' : 'SVG reference'}`;
+  return mode === 'complex' ? 'Complex · mapping' : 'Real + Complex';
+}
+
 export default function GraphWorkspacePage({
   gpuRendering = 'auto',
   onOpenGraphTab,
@@ -167,6 +174,7 @@ export default function GraphWorkspacePage({
   const addItemMenuRef = useRef<HTMLDivElement>(null);
   const addItemTriggers = useMemo(() => [addItemButtonRef], []);
   useLightDismiss({ open: addItemOpen, onClose: () => setAddItemOpen(false), layerRef: addItemMenuRef, triggerRefs: addItemTriggers });
+  useMenuBeside({ open: addItemOpen, onClose: () => setAddItemOpen(false), menuRef: addItemMenuRef, buttonRef: addItemButtonRef, side: 'above', asWide: true });
   const [examplesOpen, setExamplesOpen] = useState(false);
   const examplesTriggerRef = useRef<HTMLButtonElement | null>(null);
   const examplesTriggers = useMemo(() => [examplesTriggerRef, addItemButtonRef], []);
@@ -474,10 +482,8 @@ export default function GraphWorkspacePage({
             displayMode={controller.session.surface.complex.displayMode}
             document={controller.session.document} gpuRendering={gpuRendering}
             onDisplayModeChange={(displayMode) => controller.updateComplexView({ displayMode })}
-            onPaneViewChange={(values) => controller.updatePaneView('complex', values)}
             onSizeChange={controller.session.surface.viewPolicy.mode === 'complex' ? reportPaneSize : undefined}
             onViewportChange={controller.setViewport}
-            paneView={controller.session.surface.panes.complex}
             planeItems={complexPlaneItems} presentation={presentation} ptxDots={ptxDots}
             onSelectItem={controller.selectItem} onTracedPointChange={setComplexTraced}
             tile={activeComplexTile}
@@ -491,9 +497,10 @@ export default function GraphWorkspacePage({
             <span className="graph-pending-badge">{controller.suppressedPiecewiseItems.size > 0
               ? 'Complete piecewise branches' : 'Updating'}</span>
           ) : null}
-          {hasPolarRelation && controller.session.surface.grid.kind !== 'polar' ? (
+          {hasPolarRelation && controller.session.surface.grid.kind !== 'polar' && controller.session.surface.viewPolicy.mode === 'real'
+            && controller.session.surface.panes.real.dimension === '2d' ? (
             <button
-              className="graph-polar-grid-suggestion"
+              className="graph-polar-grid-suggestion" data-covers-graph=""
               onClick={() => controller.updateGrid({ kind: 'polar', angleLabels: true })}
               type="button"
             >
@@ -515,6 +522,7 @@ export default function GraphWorkspacePage({
         <span className="graph-visible-count">{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
         <span className="graph-footer-hint" title={hint}>{hint}</span>
         <span className="graph-footer-brand">
+          <span className="graph-view-chip">{graphViewChip(controller.session.surface.viewPolicy.mode, controller.session.surface.panes.real.dimension === '3d')}</span>
           <span className="graph-brand-mark" aria-hidden="true">
             <img alt="" src={graphBrandIcon} />
           </span>

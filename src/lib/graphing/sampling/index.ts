@@ -5,7 +5,6 @@ export * from './adaptive-policy';
 export * from './compile';
 export * from './explicit';
 export * from './implicit';
-export * from './grid';
 export * from './parametric';
 export * from './piecewise';
 export * from './piecewise-condition-evidence';

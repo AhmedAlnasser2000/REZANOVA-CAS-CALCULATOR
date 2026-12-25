@@ -5240,3 +5240,17 @@
   - **Controls and words must be readable on light backgrounds** (owner: "make sure controls or text is visible on white themes"), done with this step and measured by a browser test.
   - **Subagents are allowed** (owner: "you can spawn subagents to facilitate work like reviewr, implementer, researcher (if needed), and tester"). T2 used a researcher, a reviewer and a tester; the root agent built it, checked their findings and commits.
   - **Recorded in:** `docs/architecture/graphing/graphing-look.md` §6, the current state, the journal and the step's dossier.
+
+- 2026-12-25 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] GRAPH-TRUTH1 T3, the numbers of the axes (owner, from a page with working examples), and one rule for the whole page:
+  - **Place: on the axes.** When an axis is out of view, its numbers wait at the nearest edge.
+  - **Long numbers: the digits shared with the number before are fainter.** Very large and very small numbers use powers of ten.
+  - **Curves behind numbers: an outline** in the background's colour; numbers stand above the curves.
+  - **π is a setting for each axis** (owner: "why we dont set a setting for those who wants the axis in pi?"): plain numbers or multiples of π, for x and y apart, remembered for the person. Not chosen: guessing it from the formula. It never changes a curve.
+  - **Steps 1, 2, 5; numbers fade with the zoom.** Known cost: 5, 15 and 25 leave once while zooming in and come back.
+  - **Zooming without an end is a later step of its own, in Rust.** Until then zooming in ends where the computer's numbers end, and says so.
+  - **The key binder stays as T2 built it** ("Leave it as it is"): Alt with a right drag and similar combinations work.
+  - **The 2D/3D switch moves to the toolbar** ("B: move it to the toolbar"), because it lay over the graph and its panels.
+  - **Nothing interferes with another thing** (owner: "a general rule that no panel shall overlay with others in graphing", made precise: "it shouldnt overlapp them such that one interferes with the other as in the 2D/3D overlay"). An open menu or panel may lie over other things, but is then wholly on top. While nothing is open, no two things share a place. It is an extra objective of T3 and holds for every later step; a browser test keeps it.
+  - **The chip that names the view** ("Real · SVG reference") goes to the bottom right beside REZANOVA | Graphing (owner: "reposition the svg refrence chip at the top right to be bottom right with rezanova graphing so we reclaim that space for others"). Part of T3.
+  - **GRAPH-TRUTH1 pauses after T3** (owner: "once T3 is done please open a PR, i will stop at T3 for now and record the changes. T4 and others start later"). T1 to T3 go to `main` in one pull request; T4 to T6 get their own later. This replaces "one pull request at the end" above.
+  - **Recorded in:** `docs/architecture/graphing/graphing-look.md` §6, the Graphing roadmap §2.3, the current state, the journal and the step's dossier.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import {
   type GraphDocumentV4,
   type GraphGridPolicyV1,
@@ -14,6 +14,7 @@ import {
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { PtxAsymptoteLine, PtxDot } from './ptx/usePtxPointsOfInterest';
 import type { PtxStretch } from './ptx/ptx-stretch-layer';
+import { GraphAxisUnitsContext } from './axis-units-context';
 import { GraphSvgViewport, type GraphTraceRouteKind } from './GraphSvgViewport';
 import { GraphThreeViewport } from './GraphThreeViewport';
 
@@ -51,19 +52,13 @@ export function GraphViewportHost({
   paneView, pending, piecewiseConditions, presentation, ptxAsymptotes, ptxDots, ptxStretches, ptxMirror, scene, sceneViewport, selectedItemId, viewport,
 }: Props) {
   const [fallbackReason, setFallbackReason] = useState<'context-lost' | 'unavailable' | null>(null);
+  const { units: axisUnits } = useContext(GraphAxisUnitsContext);
   const [retrySequence, setRetrySequence] = useState(0);
   const onFallbackChange = useCallback((reason: typeof fallbackReason) => setFallbackReason(reason), []);
+  // Leaving 3D in the toolbar leaves its fallback behind too.
+  if (paneView.dimension === '2d' && fallbackReason !== null) setFallbackReason(null);
   const useSvg = paneView.dimension === '2d' || fallbackReason !== null;
   return <div className="graph-viewport-host" data-dimension={paneView.dimension}>
-    {/* A fixed view is a 2D view: it offers no 3D (GUIDE8). */}
-    {!fixedView ? <div aria-label="Graph dimension" className="graph-dimension-switch" role="group">
-      <button aria-pressed={paneView.dimension === '2d'} onClick={() => {
-        setFallbackReason(null); onPaneViewChange({ dimension: '2d' });
-      }} type="button">2D</button>
-      <button aria-pressed={paneView.dimension === '3d'} onClick={() => {
-        setFallbackReason(null); onPaneViewChange({ dimension: '3d' });
-      }} type="button">3D</button>
-    </div> : null}
     {paneView.dimension === '3d' ? <GraphThreeViewport
       document={document}
       fallback={fallbackReason !== null}
@@ -83,6 +78,7 @@ export function GraphViewportHost({
       viewport={viewport}
     /> : null}
     {useSvg ? <GraphSvgViewport
+      axisUnits={axisUnits}
       document={document}
       fixedView={fixedView}
       gpuRendering={gpuRendering}

@@ -1,6 +1,6 @@
 # The Look of Graphing
 
-Date: 2026-12-25. Status: **decided by the owner on 2026-12-25; being built.** GRAPH-TRUTH1 has built items 1, 2, 3, 10 and 14 of §6 (its steps T1 and T2). This is what GRAPH-E0's rest settled: how the graph, its answer states and its frame look in 2D and 3D, and the order of the work that gets there. The evidence (four specialist studies, their review and the mock sheet) is in E0's dossier, `.memory/sessions/2026-12/2026-12-05/2026-12-05__graph-e0/look-report.md`.
+Date: 2026-12-25. Status: **decided by the owner on 2026-12-25; being built.** GRAPH-TRUTH1 has built items 1, 2, 3, 5, 10 and 14 of §6 and three of the five parts of item 9 (its steps T1 to T3). It pauses there (owner, 2026-12-25); T4 to T6 start later, on his word. This is what GRAPH-E0's rest settled: how the graph, its answer states and its frame look in 2D and 3D, and the order of the work that gets there. The evidence (four specialist studies, their review and the mock sheet) is in E0's dossier, `.memory/sessions/2026-12/2026-12-05/2026-12-05__graph-e0/look-report.md`.
 
 Companion documents: the [roadmap](graphing-roadmap.md), the [outcome ladder](graphing-outcome-ladder.md) and the [motion rules](graphing-motion-rules.md).
 
@@ -72,7 +72,7 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 
 - It stands with the grid's other controls: the kind, major lines, minor lines and axis numbers, which stay as they are.
 - It is the person's own setting (owner, 2026-12-25): it is remembered and holds for every graph, 2D and the 3D floor alike. A graph sent to someone shows with their own strength.
-- At every strength a step of 1 or 5 is divided by five and a step of 2 by four, so that the minor lines pass through the whole numbers; the lines sit on device pixels. Today a step of 2 is divided by five, and its minor lines (0.4, 0.8, 1.2) miss them.
+- At every strength a step of 1 or 5 is divided by five and a step of 2 by four, so that the minor lines pass through the whole numbers; the lines sit on device pixels. The division is built (GRAPH-TRUTH1, T3); the strengths and the setting come with item 16.
 
 ## 5. The frame and the 3D surface
 
@@ -90,17 +90,17 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 | 2 | A click on a named point keeps the point and its name; a free trace shows the shortest decimal inside the clicked pixel. Built (GRAPH-TRUTH1, T1): the notes below | interface | medium |
 | 3 | The PROVED and VERIFIED pills go, and so does "≈" beside a proved value. Built (GRAPH-TRUTH1, T1) | interface | small |
 | 4 | The colour-blind phase map becomes a closed ring (`#e8b019`, `#f4f1ea`, `#3f7fe0`, `#1b2430` at 0, π/2, π, 3π/2), so it draws no false cut | interface | small |
-| 5 | Axis numbers are no longer cut or struck through, stay in view, and match the step | interface | small, then medium |
+| 5 | Axis numbers are no longer cut or struck through, stay in view, and match the step. Built (GRAPH-TRUTH1, T3): the notes below | interface | small, then medium |
 | 6 | The empty page's hint no longer suggests `x² − 4`, because typing `x^2-4` straight puts the −4 in the power (§7) | interface | small |
 | 7 | "Enter an expression" shows only when every row is empty; each message says what is wrong and what to do | interface | small |
 | 8 | On Paper, open points are filled with the canvas colour and every label is readable. The controls and words on the 3D graph, the 2D/3D switch and the empty page's hint are readable since T2 (owner: "make sure controls or text is visible on white themes") | interface | small |
-| 9 | Five plain defects: the switch over the panel's title, the phone menu, the phone strip, the focus outline, the dead 3D button on complex maps | interface | small |
+| 9 | Five plain defects: the switch over the panel's title, the phone menu and the dead 3D button on complex maps (these three built, GRAPH-TRUTH1, T3), the phone strip, the focus outline. Seen by T3's tester and part of this: a phone on its side opens with the list over half the graph, and the maths keyboard covers the field there; after turning a phone the tabs' "+" and "☰" lie on the tab's own buttons; Tab does not reach an open Grid & Axes | interface | small |
 | 10 | The 3D sky light points up. Built (GRAPH-TRUTH1, T2) | interface | small |
 | 11 | Even dashes (8 on, 6 off, along the curve) and one stroke width in every renderer | interface | medium |
 | 12 | No false walls on `z = tan x`, no torn edge on a half-sphere | kernel | large |
 | 13 | No false corner on `sin(1/x)`; doubt marked in its place | kernel | large |
 
-**GRAPH-TRUTH1** builds the first group in six steps, one commit each: T1 points and labels (items 2 and 3); T2 3D numbers, light and controls (1, 10 and 14); T3 axis numbers (5); T4 colours and small defects (4, 8 and 9); T5 messages (6 and 7, and the half second); T6 lines (11). Items 12 and 13 wait for the kernel.
+**GRAPH-TRUTH1** builds the first group in six steps, one commit each: T1 points and labels (items 2 and 3); T2 3D numbers, light and controls (1, 10 and 14); T3 axis numbers (5), the 2D/3D switch in the toolbar and the rule that nothing interferes with another thing (part of 9); T4 colours and small defects (4, 8 and the rest of 9); T5 messages (6 and 7, and the half second); T6 lines (11). T1 to T3 are built and go to `main` together; T4 to T6 start later, in a pull request of their own (owner, 2026-12-25). Items 12 and 13 wait for the kernel.
 
 How T1 writes a value:
 
@@ -123,12 +123,31 @@ How T2 reads a point and moves the view:
 - **How close the camera comes** follows the floor (a five-hundredth of its shorter side) and not the height, because a surface may be thousands of times as tall as it is wide. Such a surface still opens as a thin line; the height range of item 21 is the answer to that.
 - **Readable on every background.** A browser test measures the contrast of everything written on the 3D graph and its frame: at least 4.5:1 for words.
 
+How T3 numbers the axes (owner's choices, 2026-12-25):
+
+- **A line is a whole number times 1, 2 or 5 times a power of ten,** counted in whole-number arithmetic, never reached by adding rounded steps. Its text is written from its digits, so a number is exactly the number of its line at every zoom. The step follows the zoom alone.
+- **Each number decides for itself** whether it shows, from its own value and the zoom. Moving the graph changes nothing about it. Zooming in, the numbers that show stay, except that 5, 15 and 25 leave once and come back, because 5 is no multiple of 2.
+- **While zooming a number is as strong as the share of the zooms within 7% at which it shows,** and it settles within 0.15 s. With reduced motion it changes at once.
+- **Writing:** groups of three from five digits on. From seven digits on every decimal of the step is written, and the digits shared with the number before (on the side of zero) are fainter. Powers of ten (`2.5×10⁶`) when the step is a million or more, and near zero when it is a millionth or less.
+- **Place:** on the axes, above the curves, with an outline in the background's colour. For an axis out of view they wait at the nearest edge. No number stands under a control of the graph.
+- **Multiples of π are a setting for each axis** (`graphAxes`, the person's own, for all 2D graphs, in Settings and under Grid & Axes): from π/1800 up, each part of π containing the next coarser one. Finer than that, plain numbers go on. A curve never changes with it.
+- **Polar grids** write angles as parts of π at the edge of the picture, and begin a finer angle only where there is room for it. Distances stay plain; with the pole out of view they stand on the line from it through the middle, each where a number of its length has room in every direction.
+- **Zooming in ends** where one pixel is as small as the step between two neighbouring numbers of the computer, and says so. No other way to a view (Auto-Fit, Recenter, 1:1) leads closer. Zooming without an end is a step of its own in Rust (roadmap §2.3).
+- **Method:** the wish that a label shown at one zoom does not vanish at the next is D1 of Been, Daiches and Yap (2006); a zoom range for each label, chosen once and independent of the view, follows Been, Nöllenburg, Poon and Wolff (2010); the outline is supported by the reading test of Jankowski and others (2010), more clearly on dark backgrounds than on light ones.
+
+**Nothing interferes with another thing** (owner, 2026-12-25; T3, for every later step too):
+
+- **At rest no two things share a place.** The 2D/3D switch is in the toolbar, for the page and not for a pane. With only Complex open it waits on 2D; with Both it turns the Real pane. The chip that names the view stands in the status bar beside REZANOVA | Graphing (owner, 2026-12-25), so the toolbar has its room.
+- **An open menu or panel may lie over other things, and is then wholly on top:** it has a solid background, nothing is drawn over it, every control in it can be pressed, and it stays inside the window.
+- **How:** everything on the graph is locked in a layer of its own. Menus of the expression list and the Examples window open in the browser's top layer, where nothing can cut them off. Such a menu closes when its row is scrolled out of the list.
+- **The browser test** `graphing-panels.spec.ts` checks this in five window sizes, in 2D, 3D, Complex and Both. A new thing on the graph belongs in its list.
+
 **Then, the look and the handling.** All interface work unless stated.
 
 | # | Change | Size |
 | --- | --- | --- |
 | 14 | Moved to the first group (owner, 2026-12-25) and built (GRAPH-TRUTH1, T2): the 3D controls, and a setting to change their keys and mouse buttons. A plain left drag turns, right drag moves, the wheel zooms to the surface under the pointer; arrows, +, − and Home. The owner tried them on a page before they were built | medium |
-| 15 | 2D: +, − and Home in the corner and on the keys; arrows pan; Fit frames the curves | medium |
+| 15 | 2D: +, − and Home in the corner and on the keys; arrows pan; Fit frames the curves, and a second press changes nothing (today it goes further out each time on sin x) | medium |
 | 16 | The grid of §4, with its setting | small |
 | 17 | The frame of §5 | medium |
 | 18 | The rows of §5, and with them the compact slider row (§7): about 76 px instead of 201, with range, step and speed opening on demand | medium |

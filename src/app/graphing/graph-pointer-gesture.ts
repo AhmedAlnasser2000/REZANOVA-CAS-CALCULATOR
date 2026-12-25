@@ -125,8 +125,31 @@ export function isFinger(pointerType: string): boolean {
 
 type Size = { readonly width: number; readonly height: number };
 
-/** The view scaled by `scale` (above 1 zooms in) about the view pixel (x, y), which stays put. */
-export function zoomViewport(base: GraphViewportV1, scale: number, x: number, y: number, size: Size): GraphViewportV1 {
+/** The distance from a number to the next double. */
+const nextDouble = (value: number) => 2 ** (Math.floor(Math.log2(Math.max(Math.abs(value), 1e-290))) - 52);
+/** The widest a view may get: its ends, and the distance between them, stay ordinary numbers. */
+const WIDEST = 1e300;
+
+/**
+ * How far `base` can be zoomed in about the view pixel (x, y): until one pixel is as small as the step between two
+ * neighbouring numbers of the computer. Any closer, different points of a curve would get the same number.
+ */
+export function mostZoom(base: GraphViewportV1, x: number, y: number, size: Size): number {
+  const along = (least: number, most: number, ratio: number, pixels: number) => {
+    const span = most - least; const middle = least + ratio * span; const width = Math.max(1, pixels);
+    // The picture still shows `width` steps to each side of the point, and those are the numbers that must differ.
+    const step = nextDouble(Math.abs(middle) + width * nextDouble(middle));
+    return span / width / step;
+  };
+  return Math.max(1, Math.min(
+    along(base.xMin, base.xMax, x / Math.max(1, size.width), size.width),
+    along(base.yMin, base.yMax, 1 - y / Math.max(1, size.height), size.height)));
+}
+
+/** The view scaled by `wished` (above 1 zooms in) about the view pixel (x, y), which stays put; never beyond `mostZoom`. */
+export function zoomViewport(base: GraphViewportV1, wished: number, x: number, y: number, size: Size): GraphViewportV1 {
+  const least = Math.max(base.xMax - base.xMin, base.yMax - base.yMin, Math.abs(base.xMin), Math.abs(base.xMax), Math.abs(base.yMin), Math.abs(base.yMax)) / WIDEST;
+  const scale = Math.max(Math.min(1, least), Math.min(wished, mostZoom(base, x, y, size)));
   const xRatio = x / Math.max(1, size.width); const yRatio = y / Math.max(1, size.height);
   const centerX = base.xMin + xRatio * (base.xMax - base.xMin);
   const centerY = base.yMax - yRatio * (base.yMax - base.yMin);
@@ -134,6 +157,21 @@ export function zoomViewport(base: GraphViewportV1, scale: number, x: number, y:
   return { coordinateSystem: base.coordinateSystem,
     xMin: centerX - xRatio * xSpan, xMax: centerX + (1 - xRatio) * xSpan,
     yMin: centerY - (1 - yRatio) * ySpan, yMax: centerY + yRatio * ySpan };
+}
+
+/**
+ * The same limit for a view that did not come from zooming, such as Auto-Fit on a flat curve far from 0: a side that is
+ * too narrow for its numbers gets wider about its middle. A view within the limit comes back as it is.
+ */
+export function withinZoomLimit(view: GraphViewportV1, size: Size): GraphViewportV1 {
+  const side = (least: number, most: number, pixels: number): readonly [number, number] | null => {
+    const step = nextDouble(least < 0 && most > 0 ? 0 : Math.min(Math.abs(least), Math.abs(most))); const wide = Math.max(1, pixels) * step;
+    // Both ends are rounded, so a view at the limit may be two steps short.
+    if (most - least >= wide - 2 * step) return null;
+    const middle = least + (most - least) / 2; return [middle - wide / 2, middle + wide / 2];
+  };
+  const x = side(view.xMin, view.xMax, size.width); const y = side(view.yMin, view.yMax, size.height); if (!x && !y) return view;
+  return { ...view, ...(x ? { xMin: x[0], xMax: x[1] } : {}), ...(y ? { yMin: y[0], yMax: y[1] } : {}) };
 }
 
 /** The view moved with a finger that moved (dx, dy) view pixels. */

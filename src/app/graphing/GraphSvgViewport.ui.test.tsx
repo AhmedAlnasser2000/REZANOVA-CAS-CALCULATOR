@@ -40,6 +40,18 @@ const scene: SampledSceneRuntimeV2 = {
 };
 
 describe('GraphSvgViewport', () => {
+  it('sets apart the digits a long number shares with the one before, and the digits of a power', () => {
+    const show = (near: GraphViewportV1) => <GraphSvgViewport itemRoutes={{}} onSizeChange={vi.fn()} onViewportChange={vi.fn()} pending={false}
+      presentation={{ version: 1, contentRevision: 1, items: [] }} scene={scene} viewport={near} />;
+    const { rerender } = render(show({ ...viewport, xMin: 52460.4121, xMax: 52460.4139 })); const numbers = screen.getByTestId('graph-scene-grid-labels');
+    const long = [...numbers.children].find((node) => (node as SVGElement).dataset.written?.startsWith('52\u202f460.4132'))!;
+    expect([...long.children].map((part) => [part.textContent, part.classList.contains('graph-axis-number-faint'), part.getAttribute('dx')])).toEqual([
+      ['52', true, null], ['460.413', true, '3.6'], ['2', false, null]]);
+    rerender(show({ ...viewport, xMin: -8e6, xMax: 8e6 }));
+    const power = [...numbers.children].find((node) => (node as SVGElement).dataset.written?.startsWith('4×10⁶'))!;
+    expect([...power.children].map((part) => [part.textContent, part.classList.contains('graph-axis-number-raised')])).toEqual([['4×10', false], ['6', true]]);
+  });
+
   it('renders region triangles beneath relation-correct boundary styling', () => {
     const implicitScene: SampledSceneRuntimeV2 = {
       ...scene,

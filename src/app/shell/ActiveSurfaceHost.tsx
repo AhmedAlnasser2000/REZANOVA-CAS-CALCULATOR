@@ -36,7 +36,9 @@ import type {
   NotebookWorkspaceTarget,
 } from '../../lib/notebook';
 import type { GraphWorkspaceSessionStateV7 } from '../graphing/graph-workspace-session';
+import { GraphAxisUnitsContext } from '../graphing/axis-units-context';
 import { GraphThreeControlsContext } from '../graphing/three-controls/controls-context';
+import type { AxisUnits } from '../../lib/graphing/axes/units';
 import type { SettingsCategoryId } from './SettingsPage';
 
 const NewIntegrationPage = lazy(() => import('../new-integration/NewIntegrationPage'));
@@ -120,6 +122,7 @@ export function ActiveSurfaceHost({
   const threeControls = useMemo(() => ({ setting: settings.graph3dControls, onChangeControls: () => {
     setSettingsAt({ category: 'graphing', shown: false }); onOpenSettings();
   } }), [onOpenSettings, settings.graph3dControls]);
+  const axisUnits = useMemo(() => ({ units: settings.graphAxes, onChange: (graphAxes: AxisUnits) => onPatchSettings({ graphAxes }) }), [onPatchSettings, settings.graphAxes]);
   const pageSurfaceStyle = {
     '--math-scale': `${settings.mathScale / 100}`,
     '--result-scale': `${settings.resultScale / 100}`,
@@ -248,14 +251,14 @@ export function ActiveSurfaceHost({
         style={pageSurfaceStyle}
       >
         <Suspense fallback={<div className="graph-page-loading">Loading Graphing…</div>}>
-          <GraphThreeControlsContext value={threeControls}><GraphWorkspacePageHost
+          <GraphAxisUnitsContext value={axisUnits}><GraphThreeControlsContext value={threeControls}><GraphWorkspacePageHost
             key={activeInstance.id}
             gpuRendering={settings.graphGpuRendering}
             onUpdateSession={(state) => onUpdateGraphSurfaceState(activeInstance.id, state)}
             {...(onOpenGraphTab ? { onOpenGraphTab } : {})}
             session={activeInstance.surfaceState}
             workspaceContext={workspaceContext}
-          /></GraphThreeControlsContext>
+          /></GraphThreeControlsContext></GraphAxisUnitsContext>
         </Suspense>
       </section>
     );

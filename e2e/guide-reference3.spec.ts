@@ -103,13 +103,12 @@ test('the saved-derivation walkthrough recovers from a different current problem
   await workspace.screenshot({path:info.outputPath('reopened.png')});
 });
 
-test('complex 3D explains its limitation and the real surface controls work',async({page},info)=>{
+test('complex maps leave the 3D button waiting and the real surface controls work',async({page},info)=>{
   await page.goto('/');
   await article(page,'Zeros and poles','See a complex function');await launch(page,'complex-map');
-  const dimension=page.getByRole('group',{name:'Complex graph dimension',exact:true});
-  await dimension.getByRole('button',{name:'3D',exact:true}).click();
-  await expect(page.getByText('The 3D Riemann surface view arrives in a later Graphing milestone.')).toBeVisible();
-  await dimension.getByRole('button',{name:'2D',exact:true}).click();
+  const inThreeD=page.getByRole('group',{name:'Graph dimension',exact:true}).getByRole('button',{name:'3D',exact:true});
+  await expect(inThreeD).toBeDisabled();
+  await expect(inThreeD).toHaveAttribute('title','Complex maps are drawn in 2D');
   await article(page,'A wave in two directions','Explore a surface in 3D');await launch(page,'wave');
   const controls=page.getByRole('toolbar',{name:'3D view controls'});
   const surface=page.getByTestId('graph-three-viewport');

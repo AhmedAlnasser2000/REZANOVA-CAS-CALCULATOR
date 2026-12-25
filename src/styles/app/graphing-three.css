@@ -4,20 +4,6 @@
   overflow: hidden;
 }
 
-.graph-dimension-switch {
-  position: absolute;
-  z-index: 8;
-  top: 12px;
-  left: 12px;
-  display: flex;
-  padding: 3px;
-  border: 1px solid rgba(133, 166, 154, 0.28);
-  border-radius: 8px;
-  background: rgba(8, 21, 23, 0.9);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-}
-
-.graph-dimension-switch button,
 .graph-three-controls button,
 .graph-three-controls select,
 .graph-view-corner-buttons button,
@@ -33,7 +19,6 @@
   cursor: pointer;
 }
 
-.graph-dimension-switch button[aria-pressed='true'],
 .graph-three-controls button[aria-pressed='true'] {
   border-color: rgba(89, 221, 136, 0.34);
   background: rgba(89, 221, 136, 0.13);
@@ -50,6 +35,7 @@
   --ball-y: var(--paint-graph-ball-y);
   --ball-z: var(--paint-graph-ball-z);
   --ball-letter: var(--paint-graph-ball-letter);
+  container: graph-three / size;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -119,7 +105,6 @@
 .graph-three-controls select { padding: 5px 9px; color: var(--three-ink); font-size: 0.78rem; }
 .graph-three-controls select { padding-inline: 6px; border-color: var(--three-line); background: var(--three-field); }
 .graph-three-controls label { display: flex; align-items: center; gap: 6px; padding-inline: 5px; color: var(--three-soft); font-size: 0.78rem; }
-.graph-page[data-graph-theme='paper'] .graph-dimension-switch button[aria-pressed='true'],
 .graph-page[data-graph-theme='paper'] .graph-three-controls button[aria-pressed='true'] { border-color: var(--paint-graph-view-on-line-light); background: var(--paint-graph-view-on-light); color: var(--paint-graph-view-on-ink-light); }
 
 .graph-view-corner { display: flex; align-items: center; gap: 4px; }
@@ -166,7 +151,7 @@
   position: absolute;
   z-index: 6;
   right: 12px;
-  bottom: 10px;
+  bottom: 12px;
   padding: 0 10px;
   border-color: var(--three-line);
   background: var(--three-panel);
@@ -263,17 +248,6 @@
 .graph-change-controls:hover { border-color: currentColor; }
 .graph-view-corner-buttons button[aria-expanded='true'] { border-color: currentColor; }
 
-.graph-page[data-graph-theme='paper'] .graph-dimension-switch {
-  border-color: var(--paint-graph-view-line-light);
-  background: var(--paint-graph-view-panel-light);
-}
-.graph-page[data-graph-theme='paper'] .graph-dimension-switch button { color: var(--paint-graph-view-ink-light); }
-
-/* A narrow graph beside the expressions: the bar goes under the 2D/3D switch. */
-@media (max-width: 860px) {
-  .graph-three-side { top: 58px; max-width: calc(100% - 24px); }
-}
-
 /* Fingers need bigger places to press. */
 @media (pointer: coarse) {
   .graph-three-controls button,
@@ -285,7 +259,7 @@
   .graph-view-pad button { width: 44px; height: 44px; }
 }
 
-/* A phone's graph is short: the bar shares the line of the 2D/3D switch, and the arrow buttons open in the free corner.
+/* A phone's graph is short: the bar takes the top line, and the arrow buttons open in the free corner.
    What the hands do is fixed there, so there is nothing to change on the graph itself. */
 @media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
   .graph-three-side,
@@ -318,4 +292,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .graph-turning-point { transition: none; }
+}
+
+/* A graph this low (half of a phone's picture) has no room for the axis balls under the bar; dragging still turns it. */
+@container graph-three (max-height: 155px) {
+  .graph-axis-balls { display: none; }
 }

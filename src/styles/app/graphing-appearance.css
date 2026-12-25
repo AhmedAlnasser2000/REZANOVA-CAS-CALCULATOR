@@ -48,8 +48,6 @@
   background: rgba(98, 230, 144, 0.12);
 }
 
-.graph-toolbar-context { margin-left: 0; }
-
 .graph-expression-color:is(button) {
   cursor: pointer;
 }
@@ -60,17 +58,20 @@
 }
 
 .graph-style-popover {
-  position: absolute;
-  z-index: 12;
-  top: 42px;
-  left: 9px;
-  width: min(292px, calc(100% - 18px));
+  position: fixed;
+  inset: auto;
+  width: min(292px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  margin: 0;
+  overflow-y: auto;
+  color: inherit;
   display: grid;
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--graph-line-strong);
   border-radius: 10px;
-  background: rgba(9, 24, 26, 0.98);
+  background: rgb(9, 24, 26);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.46);
 }
 
@@ -137,12 +138,17 @@
 .graph-style-warning { margin: -4px 0 0; color: #f2b76f; font-size: 0.69rem; line-height: 1.35; }
 
 .graph-page[data-graph-theme='paper'] .graph-viewport-panel { background: #f4f0e6; }
-.graph-page[data-graph-theme='paper'] .graph-svg-grid path,
-.graph-page[data-graph-theme='paper'] .graph-svg-grid ellipse { stroke: rgba(51, 62, 57, 0.15); }
+.graph-page[data-graph-theme='paper'] .graph-svg-grid path { stroke: rgba(51, 62, 57, 0.15); }
 .graph-page[data-graph-theme='paper'] .graph-svg-grid [data-grid-line='minor'] { stroke: rgba(51, 62, 57, 0.075); }
 .graph-page[data-graph-theme='paper'] .graph-svg-grid path[data-grid-line='axis'],
 .graph-page[data-graph-theme='paper'] .graph-svg-axes line { stroke: rgba(35, 43, 39, 0.72); }
-.graph-page[data-graph-theme='paper'] .graph-svg-ticks text { fill: rgba(42, 51, 46, 0.76); }
+.graph-page[data-graph-theme='paper'] .graph-svg-ticks text { fill: var(--paint-graph-axis-number-light); }
+.graph-page[data-graph-theme='paper'] .graph-svg-ticks .graph-axis-number-faint { fill-opacity: 0.72; }
+.graph-page[data-graph-theme='paper'] .graph-zoom-limit {
+  border-color: var(--paint-graph-view-line-light);
+  background: var(--paint-graph-view-panel-light);
+  color: var(--paint-graph-view-ink-light);
+}
 .graph-page[data-graph-theme='paper'] .graph-trace-callout {
   background: rgba(255, 252, 244, 0.96);
   color: #1b2621;

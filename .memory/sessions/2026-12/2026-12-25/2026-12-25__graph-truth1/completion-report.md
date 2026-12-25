@@ -15,16 +15,16 @@
 
 ## Authority
 
-The order of [the look](../../../../../docs/architecture/graphing/graphing-look.md) §6, chosen by the owner on 2026-12-25, and his go-ahead the same day with the 3D controls and changeable key bindings added (T2). Interface work only: the TypeScript engine gets no new kernel code. Subagents are allowed since T2 (owner: reviewer, implementer, researcher, tester); the root agent checks their work and commits. One commit per step, each after its report and the owner's word; one pull request at the end.
+The order of [the look](../../../../../docs/architecture/graphing/graphing-look.md) §6, chosen by the owner on 2026-12-25, and his go-ahead the same day with the 3D controls and changeable key bindings added (T2). Interface work only: the TypeScript engine gets no new kernel code. Subagents are allowed since T2 (owner: reviewer, implementer, researcher, tester); the root agent checks their work and commits. One commit per step. After T3 the milestone pauses on the owner's word (2026-12-25: "once T3 is done please open a PR, i will stop at T3 for now and record the changes. T4 and others start later"): T1 to T3 go to `main` in one pull request, and T4 to T6 start later.
 
 | Step | Content | State |
 | --- | --- | --- |
 | T1 | Points and labels | committed (`da4281524`) |
-| T2 | 3D numbers, light and controls, with changeable keys and mouse buttons (tried on a page first) | built |
-| T3 | Axis numbers | next |
-| T4 | Colours and small defects | planned |
-| T5 | Messages | planned |
-| T6 | Lines | planned |
+| T2 | 3D numbers, light and controls, with changeable keys and mouse buttons (tried on a page first) | committed (`dc099a8c0`) |
+| T3 | Axis numbers. Added by the owner during the step: the 2D/3D switch in the toolbar, and nothing on the page interferes with another thing | built |
+| T4 | Colours and small defects | later, on the owner's word |
+| T5 | Messages | later |
+| T6 | Lines | later |
 
 ## T1 (`ui`): points and labels
 
@@ -89,3 +89,74 @@ The order of [the look](../../../../../docs/architecture/graphing/graphing-look.
 - Wireframe draws every cell and looks like noise (item 23).
 - While the "+" menu of the tabs is open, the graph keeps its keys. This is the whole app's behaviour.
 - An exact 0 that comes from a slider reads `0.00000`, because today's engine proves only a range there (the kernel, K5 and K6).
+
+## T3 (`ui`): the numbers of the axes, and nothing that interferes
+
+**What a person sees.**
+
+- Every number is exactly the number of its line, at every zoom. Before, a number kept five decimals at most, so lines close in carried the same number.
+- Moving the graph changes no number: it only slides, or leaves at the edge. While zooming, numbers fade with the zoom and settle within 0.15 s.
+- Curves no longer run through the numbers. In long numbers the digits shared with the number before are fainter. Very large and very small numbers use powers of ten.
+- Numbers of an axis out of view wait at the nearest edge.
+- Each axis can count in multiples of π (Settings, Graphing, and Grid & Axes on the graph). The curve stays the same.
+- Polar grids write `π/6`, begin finer angles only where there is room, and keep their distances when the middle is out of view.
+- Zooming in ends where the computer has no numbers in between, and says so.
+- The 2D/3D switch is in the toolbar. With only Complex open it waits on 2D; with Both it turns the Real graph.
+- An open menu or panel lies wholly on top of what it covers; at rest no two things share a place.
+- The chip that names the view ("Real · SVG reference") stands at the bottom right beside REZANOVA | Graphing (owner's wish of 2026-12-25). The toolbar has its room: at 1280 px every control fits without the "…" button. In windows up to 1100 px wide the chip gives way.
+
+**How it is built.**
+
+- `src/lib/graphing/axes/`: `exact-lines.ts` counts lines in whole numbers, `axis-numbers.ts` decides which carry a number, `axis-layout.ts` and `polar-lines.ts` place them, `number-fade.ts` is their strength. They replace `sampling/grid.ts`.
+- The numbers have a layer of their own above the curves. The grid scene is version 3 and lives in memory only; the saved graph format did not change.
+- The setting `graphAxes` follows T2's `graph3dControls`.
+- `src/app/graphing/useMenuBeside.ts` opens the menus of the expression list in the browser's top layer. Everything that stands on the graph is locked in a layer of its own.
+- `mostZoom` in `graph-pointer-gesture.ts` is the one zoom limit for wheel, pinch and complex maps; `withinZoomLimit` keeps every other way to a view (Auto-Fit, Recenter, 1:1) inside it.
+- No kernel code was added.
+
+**Found on the way, and fixed.**
+
+- An old crash: the list of places to click was filled with squares far outside the picture. Zooming far into a curve filled the memory until the page stopped.
+- On phones "…" opened under the expression list, so Grid & Axes could not be tapped. Grid & Axes left the window on a phone and a tablet.
+- The menus for a curve's style, a slider's play options, a piecewise branch and "+ Add item" were cut off by the list. The Examples window lay partly under the graph.
+- Slivers of covered buttons stuck out beside Analyze.
+- The hint on an empty graph shared its place with the numbers.
+- Firefox draws the thin space between groups of digits as wide as a digit, so long numbers left the picture there. The gap is a distance now.
+- The desktop app would have dropped the choice for the axes, because it keeps only settings it knows. Its Rust side knows `graph_axes` now.
+- The first version was slower than `main` while zooming (numbers drawn twice in a frame, a page layout after every step, rings of over a hundred pieces). Rings are cubic arcs now, at most a fiftieth of a pixel off their circle.
+- The corpus of formulas for the Rust kernel was behind since T1: it collects the formulas of all tests, and T1 and T2 had added 38. It is written again (661 formulas, 21,609 answers) and pinned. Compared formula by formula, there is no new difference between the two engines; only the counts moved. T2's check of the static tests had missed this.
+
+**Found by the reviewer, and fixed.** Every one was checked against the code first, and each has a test now.
+
+- Auto-Fit, Recenter and 1:1 did not know the zoom limit. On the curve y = 4·10¹⁵ ten numbers stood on four places.
+- Opening Analyze on an empty graph moves the hint, and the numbers did not know its new place.
+- "As close as it goes" stayed after the view had changed in another way.
+- Far in, distances on a polar grid could vanish or swap while the graph only moved. Each one now decides for itself, angles too.
+- A view as wide as the computer's numbers reach would have stopped the page. No way there is known in ordinary use.
+- A menu stayed open when its row was scrolled out of the list. It closes.
+- The y axis had no 0 when x = 0 was out of view.
+- At the closest zoom on a very low graph, 1:1 could try for ever. This is older than T3.
+- Two rare effects of rounding: a number missing at the edge after a resize, and a step that changed while moving at exactly round views.
+
+**Found by the tester, and fixed.**
+
+- With 1:1 on, the graph zoomed out at every change of its size and never came back (older than T3; four changes between Real and Both made 20 units 323). T3's toolbar made phones open that way. The view that was asked for is kept now, and every size starts from it: back at the old size, the old view is back. A phone opens at ±10, before T3 at ±22.
+- Near some zooms the two sides of zero showed different numbers, because a minus needs room.
+- A polar grid had no distances while its middle was near the right or the lower edge.
+- "Switch to Polar grid" stood on the complex map and on 3D graphs, where it does nothing.
+- The note "As close as it goes" covered a number.
+
+**Older than T3, found on the way, and left for later steps.**
+
+- For T4: a phone on its side opens with the list over half the graph; after turning a phone, the "+" and "☰" of the tabs lie on the tab's own buttons; the maths keyboard covers the field on a phone on its side; Tab does not reach an open Grid & Axes panel.
+- For T5: "Enter an x-based expression to begin" also shows when a curve is only out of view or a parameter has no value.
+- For the kernel: very far in ("Precise mode"), a region that covers the whole picture, such as y < x² deep inside, is left empty. At ordinary zooms it is filled. Seen while the pictures were taken; `main` does the same.
+- For item 15 of the look: Auto-Fit goes further out at each press on curves such as sin x.
+- Outside Graphing: a card in Settings, General is cut at the right at 1280 × 800; two menus of the tabs do not follow the arrow keys.
+
+**Left as it is.**
+
+- 5, 15 and 25 leave once while zooming in and come back (known cost of steps 1, 2, 5).
+- Multiples of π go over to plain numbers finer than π/1800.
+- Fading numbers cost a little: twelve wheel steps on a page with ten curves take 7% more of the computer's time, moving a polar grid 11% more. Every frame stays within 17 ms.
+- 3D graphs and complex maps have no axis numbers yet (the look, item 22 and the smaller items).

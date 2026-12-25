@@ -358,7 +358,7 @@ export function SettingsPage({
       value: settings.equationHiddenRules.length > 0 ? `${settings.equationHiddenRules.length} hidden` : 'All shown',
     },
     {
-      description: '3D controls and rendering',
+      description: 'Axes, 3D controls and rendering',
       icon: ChartSpline,
       id: 'graphing',
       label: 'Graphing',
@@ -725,7 +725,9 @@ export function SettingsPage({
       case 'graphing':
         return (
           <GraphingSettingsPanel
+            axisUnits={settings.graphAxes}
             gpuRendering={settings.graphGpuRendering}
+            onAxisUnitsChange={(graphAxes) => onPatch({ graphAxes })}
             onGpuRenderingChange={(graphGpuRendering) => onPatch({ graphGpuRendering })}
             onThreeControlsChange={(graph3dControls) => onPatch({ graph3dControls })}
             threeControls={settings.graph3dControls}

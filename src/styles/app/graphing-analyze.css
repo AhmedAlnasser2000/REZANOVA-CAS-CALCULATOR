@@ -9,10 +9,9 @@
   overflow: visible;
   border: 1px solid rgba(160, 199, 181, 0.3);
   border-radius: 12px;
-  background: rgba(10, 24, 27, 0.96);
+  background: rgb(10, 24, 27);
   box-shadow: 0 22px 56px rgba(0, 0, 0, 0.44);
   color: #e4eee8;
-  backdrop-filter: blur(12px);
 }
 
 .graph-analyze-resize {
@@ -171,4 +170,9 @@
 @media (max-width: 880px) {
   .graph-analyze-overlay { right: 6px; width: min(340px, calc(100% - 12px)); }
   .graph-analyze-resize { display: none; }
+}
+
+/* It spans a narrow graph, so no edge of a covered button looks out beside it. */
+@container graph-panel (max-width: 390px) {
+  .graph-analyze-overlay { inset: 6px; width: auto; }
 }

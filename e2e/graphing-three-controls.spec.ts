@@ -208,7 +208,7 @@ test.describe('3D controls @gpu', () => {
       const canvas = read(getComputedStyle(panel).getPropertyValue('--graph-canvas'));
       const behind = (element: Element) => { const layers: number[][] = []; for (let e: Element | null = element; e && e !== panel; e = e.parentElement) layers.push(read(getComputedStyle(e).backgroundColor)); return layers.reverse().reduce((under, top) => over(top, under), canvas); };
       let least = { ratio: 21, text: '', count: 0 };
-      for (const element of panel.querySelectorAll<HTMLElement | SVGElement>('button, label, select, p, .graph-axis-balls text, .graph-surface-renderer, .graph-viewport-empty > *')) {
+      for (const element of panel.querySelectorAll<HTMLElement | SVGElement>('button, label, select, p:not(.graph-viewport-empty p), .graph-axis-balls text, .graph-surface-renderer, .graph-viewport-empty p > *')) {
         const style = getComputedStyle(element); const group = element.closest('.graph-axis-balls g'); if (element.getClientRects().length === 0 || element.closest('.graph-trace-instructions')) continue;
         let [ink, under] = [read(group ? style.fill : style.color), group ? read(getComputedStyle(group.querySelector('circle')!).fill) : behind(element)];
         if (group) { const share = Number(group.getAttribute('opacity')); [ink, under] = [ink, under].map((c) => over([c[0]!, c[1]!, c[2]!, share], canvas)) as [number[], number[]]; } else ink = over(ink, under);
@@ -223,7 +223,7 @@ test.describe('3D controls @gpu', () => {
       // The colours fade over from one background to the next; they are measured once they have.
       for (const name of names) { await themes.selectOption(name); await page.locator('.graph-viewport-panel').evaluate((panel) => Promise.all(panel.getAnimations({ subtree: true }).map((fade) => fade.finished))); const { count, ratio, text } = await weakest(); expect(count, `${where} ${name}`).toBeGreaterThanOrEqual(parts); expect(ratio, `${where} ${name}: ${text}`).toBeGreaterThanOrEqual(4.5); }
     };
-    await check('3D', 14); await page.getByRole('button', { name: '2D', exact: true }).click(); await page.getByRole('button', { name: 'Delete expression' }).first().click(); await expect(page.locator('.graph-viewport-empty')).toBeVisible(); await check('an empty graph', 4);
+    await check('3D', 13); await page.getByRole('button', { name: '2D', exact: true }).click(); await page.getByRole('button', { name: 'Delete expression' }).first().click(); await expect(page.locator('.graph-viewport-empty')).toBeVisible(); await check('an empty graph', 2);
   });
 
   test('without wish for motion, views change at once', async ({ page }) => {

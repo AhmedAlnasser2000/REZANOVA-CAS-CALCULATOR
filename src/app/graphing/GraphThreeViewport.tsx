@@ -4,7 +4,6 @@
 import { House, Move } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import {
-  buildGraphGridScene,
   createGraphThreeRenderer,
   type GraphCameraStateV1,
   type GraphDocumentV4,
@@ -105,7 +104,7 @@ export function GraphThreeViewport({
   }, [labelled, picking, point, size]);
   useLayoutEffect(() => {
     const host = hostRef.current; if (!host) return; const corner = host.getBoundingClientRect();
-    taken.current = [...(host.parentElement ?? host).querySelectorAll('[data-view-control]:not(.graph-trace-callout), .graph-dimension-switch, .graph-walk-help')].map((element) => {
+    taken.current = [...(host.parentElement ?? host).querySelectorAll('[data-view-control]:not(.graph-trace-callout), .graph-walk-help')].map((element) => {
       const { left, top, right, bottom } = element.getBoundingClientRect(); return { left: left - corner.left, top: top - corner.top, right: right - corner.left, bottom: bottom - corner.top };
     });
   }, [controls.feel.pad, labelled, padOpen, size, walking]);
@@ -198,11 +197,11 @@ export function GraphThreeViewport({
     renderer.setView({
       version: 1,
       viewport,
-      grid: buildGraphGridScene({ viewport, cssSize: size, policy: grid }),
+      grid: { version: 3, kind: grid.kind, strokes: [], numbers: [], mark: '', zoom: '' },
       policy: { quality: 'settled', reducedMotion: calmly(),
         maximumVertices: renderer.capabilities.maximumVertices, maximumLabels: 250, pixelRatioCap: 2 },
     });
-  }, [grid, ready, size, viewport]);
+  }, [grid.kind, ready, size, viewport]);
 
   useLayoutEffect(() => {
     const renderer = rendererRef.current;

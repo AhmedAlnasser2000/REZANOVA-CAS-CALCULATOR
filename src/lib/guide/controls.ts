@@ -146,6 +146,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Privacy', 'settings/privacy'], ['button', 'Language', 'settings/language'],
     ['radio', 'Suggested', 'graph-3d-controls/sets'], ['radio', 'Trackpad', 'graph-3d-controls/sets'],
     ['radio', 'Like Blender', 'graph-3d-controls/sets'], ['radio', 'Like Unity', 'graph-3d-controls/sets'],
+    ['button', 'Plain numbers', 'graph/grid'], ['button', 'Multiples of π', 'graph/grid'],
     ['slider', 'Turning speed', 'graph-3d-controls/feel'], ['slider', 'Zoom speed', 'graph-3d-controls/feel'],
     ['button', 'Middle of the picture', 'graph-3d-controls/feel'], ['button', 'Point under the pointer', 'graph-3d-controls/feel'],
     ['switch', 'Glide', 'graph-3d-controls/feel'], ['switch', 'Turning point', 'graph-3d-controls/feel'],

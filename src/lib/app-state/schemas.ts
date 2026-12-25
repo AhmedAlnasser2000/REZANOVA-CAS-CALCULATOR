@@ -22,6 +22,7 @@ import {
 } from '../notebook/preferences';
 import { sanitizeHiddenRules } from '../input-language/rules';
 import { sanitizeGraphThreeControls, type GraphThreeControlsSetting } from '../graphing/three-controls/setting';
+import { sanitizeAxisUnits, type AxisUnits } from '../graphing/axes/units';
 import { validateCanonicalResultDocument } from '../result-contract/current';
 
 export const modeIdSchema = z.enum([
@@ -164,6 +165,7 @@ export const settingsSchema = z.object({
   graphGpuRendering: z.enum(['auto', 'off']).default('auto'),
   // Damaged or unknown parts are left out one by one; the rest of the person's controls stay (GRAPH-TRUTH1 T2).
   graph3dControls: z.preprocess(sanitizeGraphThreeControls, z.custom<GraphThreeControlsSetting>()),
+  graphAxes: z.preprocess(sanitizeAxisUnits, z.custom<AxisUnits>()),
   // Only the warning and hint rules a user may hide, each once (W0B-1 WIRING1 part 1b); anything else is dropped.
   equationHiddenRules: z.preprocess((value) => (Array.isArray(value) ? sanitizeHiddenRules(value) : []), z.array(z.string())),
   notebook: notebookPreferencesSchema,

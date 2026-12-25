@@ -861,14 +861,16 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await enterExpression(page, 'r=2\\cos(2\\theta)\\{0\\le\\theta\\le\\pi\\}');
     await expect(page.getByTestId('graph-scene-paths').locator('path')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Switch to Polar grid' })).toBeVisible();
-    await expect(page.getByTestId('graph-scene-grid-labels')).not.toContainText('pi/');
+    await expect(page.getByTestId('graph-scene-grid-labels')).not.toContainText('π/');
 
     await page.getByRole('button', { name: 'Switch to Polar grid' }).click();
-    await expect(page.getByTestId('graph-scene-grid').locator('[data-grid-line="spoke"]')).toHaveCount(1);
-    await expect(page.getByTestId('graph-scene-grid-labels')).toContainText('pi/');
-    await expect.poll(() => page.getByTestId('graph-scene-grid').locator('ellipse').evaluateAll((nodes) => (
-      nodes.every((node) => node.getAttribute('fill') === 'none')
-    ))).toBe(true);
+    await expect(page.getByTestId('graph-scene-grid-labels')).toContainText('π/');
+    // A ring is one line of curved pieces; the farthest it reaches from side to side, in pixels.
+    const widestRing = () => page.getByTestId('graph-scene-grid').locator('path[data-grid-line="major"]').evaluate((path) => Math.max(
+      ...path.getAttribute('d')!.split('M').filter((line) => line.includes('C')).map((line) => {
+        const across = line.split(/[C ]/u).filter((_, index) => index % 2 === 0).map(Number); return Math.max(...across) - Math.min(...across);
+      }), 0));
+    await expect.poll(widestRing).toBeGreaterThan(0);
 
     const viewportBounds = await page.getByTestId('graph-viewport').boundingBox();
     if (!viewportBounds) throw new Error('Graph viewport did not have layout bounds.');
@@ -876,11 +878,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await page.mouse.down();
     await page.mouse.move(viewportBounds.x + viewportBounds.width * 0.9, viewportBounds.y + viewportBounds.height * 0.82, { steps: 10 });
     await page.mouse.up();
-    await expect(page.getByTestId('graph-scene-grid').locator('ellipse')).not.toHaveCount(0);
-    await expect(page.getByTestId('graph-scene-grid').locator('[data-grid-line="spoke"]')).toHaveCount(1);
-    await expect.poll(() => page.getByTestId('graph-scene-grid').locator('ellipse').evaluateAll((nodes) => (
-      Math.max(...nodes.map((node) => Number(node.getAttribute('rx') ?? 0)))
-    ))).toBeGreaterThan(viewportBounds.width * 0.45);
+    await expect.poll(widestRing).toBeGreaterThan(viewportBounds.width * 0.9);
 
     await enterExpression(page, '(\\cos(u),\\sin(u))\\{-1\\le u\\le1\\}');
     await expect(page.getByTestId('graph-scene-paths').locator('path')).toHaveCount(2);
