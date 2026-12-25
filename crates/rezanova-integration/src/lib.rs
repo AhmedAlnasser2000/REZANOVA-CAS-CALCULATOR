@@ -161,7 +161,8 @@
 //! - L2 [`poly`]: dense univariate polynomials, division, GCD, pseudo- and monic division;
 //! - L2 [`multivariate`]: sparse multivariate polynomials, their GCD and content;
 //! - L2 [`sparse`] (PORT3 G1a): the sparse helpers of multivariate factorization: division by leading terms, shifts,
-//!   specialization points, the square-free decomposition in the outer variable and integral normalization;
+//!   specialization points, the square-free decomposition in the outer variable (settled by one image when it can, 9A
+//!   G2a) and integral normalization;
 //! - L2 [`sturm`]: exact real-root counting by Sturm sequences;
 //! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
 //!   linear systems;
@@ -210,6 +211,7 @@
 //!   3 and 4.
 //! - L4 [`nf_proof`] (PORT4 G2b): the number-field routines' proof records as plain data (remainder sequences,
 //!   proven points, norms, Trager's factorization evidence);
+//! - L5 [`alg_separable`] (9A G2c, decision 29): a level's separability by one place with coprime images;
 //! - L5 [`algebraic`] (PORT4 G2a): algebraic extensions of Q and Q(x) and towers of them, one height seen as a field;
 //! - L6 [`nf_prime`] (PORT4 G2a): a tower of number fields modulo a word-size prime as one simple extension
 //!   (Ansari–Monagan's primitive element), with deterministic primes and tensor coordinates over Q;
@@ -239,6 +241,43 @@
 //!   one prime's degree evidence;
 //! - L4 [`tower_derivative`] (PORT3 G5a): a tower derivative's evidence and its check by dual numbers; every producer
 //!   refuses to run once the context forbids producers ([`execution::Ctx::forbid_producers`]), for replay.
+//! - L12 [`symbolic_constants`] (9A G1): the field Q(c₁, …, c_k) of symbolic constants as a base of algebraic towers
+//!   (the twin of Q(x): flat elements at arity k, the constants a tower's innermost variables), with every base trait
+//!   but an ordering.
+//! - L12 [`sc_image`] (9A G2a): a tower over the constants modulo a word prime at a point, with the monic Euclidean
+//!   algorithm over it and zero divisors split by the Chinese remainder theorem;
+//! - L12 [`sc_gcd`] (9A G2a): the GCD over Q(c₁, …)(α₁, …) by Javadi and Monagan's sparse modular GCD with Javadi's
+//!   corrections (MQRR, single scaling, transposed Vandermonde systems), unproved;
+//! - L12 [`sc_coprime`] (9A G2a): its certificate (exact cofactors and coprimality witnesses, checked without
+//!   producers), and Yun's square-free decomposition over Q(c₁, …)(α₁, …) certified by one witness.
+//! - L12 [`rel_ring`], [`rel_bounds`], [`rel_place`], [`rel_hensel`], [`rel_lift`], [`rel_knapsack`], [`rel_factor`]
+//!   (9A G2b):
+//!   Integration's own relative van Hoeij factoring over a simple number field (decisions 18, 23 and 24): the
+//!   integral presentation Z[θ], exact bounds with no numerics, degree-one places and degree patterns, the lifted
+//!   levels and reconstruction lattice, the knapsack fed gradually with its one-matrix stage certificate, and the
+//!   route with Trager's norms as the fallback.
+//! - L12 [`ef_point`], [`ef_series`], [`ef_recombine`], [`ef_lift`], [`ef_patterns`], [`ef_factor`], [`ef_route`]
+//!   (9A G2c): efactor over fields with algebraic levels over the symbolic constants (decisions 19 and 25–31): the
+//!   presentation over Q(c), good points and degree patterns at places of K, truncated series over L in the constants'
+//!   offsets, Hensel lifting one constant at a time with the earlier ones interpolated, recombination (subsets, then
+//!   Systems A and B), the certificate by the good-point theorem, and the engine's entry (Yun, then efactor per part,
+//!   Trager's norms for the rest).
+//! - L2 [`coprime_base`] (9A G1): natural coprime bases of positive integers by factor refinement (no integer
+//!   factoring), each input's exponents multiplied back as the certificate;
+//! - L4 [`integer_hnf`] (9A G1): the Hermite normal form over Z with both transformations, checked by two products
+//!   and the form;
+//! - L5 [`root_relations`] (9A G1): Zheng's exact generic branch: roots of one polynomial proved multiplicatively
+//!   independent, or no verdict;
+//! - L13 [`constant_symbols`] (9A G1): the symbol table of the symbolic constants (sources, provenance, exact relations
+//!   and normal forms, refinement with its substitution), checked without producers.
+//! - L14 [`constant_nonzero`] (9A G1): the per-step certifier: an element of Q(c) (or of Q(c)(α), through its norm)
+//!   proved nonzero at the true values by a tiered certificate checked without producers, or assumed;
+//! - L15 [`constant_obligations`] (9A G2a): decision 22's typed obligations beyond nonzero (not an integer, not
+//!   rational, Q-linearly independent, algebraically independent), each proved by a certificate checked without
+//!   producers, or assumed;
+//! - L16 [`constant_conditions`] (9A G1, typed in G2a): a run's record of the obligations it relied on, each proved or
+//!   assumed, saying whether "not elementary" may be given and which provisos an answer states, verified as a whole
+//!   without producers.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -305,6 +344,7 @@ pub mod alg_route_c;
 pub mod alg_route_d;
 pub mod alg_rr;
 pub mod alg_rupture;
+pub mod alg_separable;
 pub mod alg_space;
 pub mod alg_specialize;
 pub mod alg_subspace;
@@ -318,9 +358,21 @@ pub mod class_key;
 pub mod coefficients;
 pub mod compact;
 pub mod conditions;
+pub mod constant_conditions;
+pub mod constant_nonzero;
+pub mod constant_obligations;
+pub mod constant_symbols;
 pub mod contract;
+pub mod coprime_base;
 pub mod decision;
 pub mod differential;
+pub mod ef_factor;
+pub mod ef_lift;
+pub mod ef_patterns;
+pub mod ef_point;
+pub mod ef_recombine;
+pub mod ef_route;
+pub mod ef_series;
 pub mod execution;
 pub mod execution_input;
 pub mod exp_certificate;
@@ -346,6 +398,7 @@ pub mod hermite;
 pub mod hyper_decision;
 pub mod hyper_domain;
 pub mod integer;
+pub mod integer_hnf;
 pub mod integer_roots;
 pub mod irreducible;
 pub mod knapsack;
@@ -397,13 +450,25 @@ pub mod reduced_normality;
 pub mod reduced_pell;
 pub mod reduced_place;
 pub mod reduced_rr;
+pub mod rel_bounds;
+pub mod rel_factor;
+pub mod rel_hensel;
+pub mod rel_knapsack;
+pub mod rel_lift;
+pub mod rel_place;
+pub mod rel_ring;
 pub mod restrictions;
+pub mod root_relations;
+pub mod sc_coprime;
+pub mod sc_gcd;
+pub mod sc_image;
 pub mod series;
 pub mod sparse;
 pub mod square_free;
 pub mod sturm;
 pub mod subresultant;
 pub mod subresultant_specialization;
+pub mod symbolic_constants;
 pub mod tower;
 pub mod tower_admission;
 pub mod tower_conditions;

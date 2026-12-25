@@ -205,3 +205,137 @@ fn rational_factors_in_typescript_order() {
     assert_eq!(ordered.factors.last().unwrap().1, 2);
     assert!(factor_rational_ordered(c, &q, &q.zero()).unwrap().is_none());
 }
+
+fn replay() -> Ctx {
+    let mut c = ctx();
+    c.forbid_producers();
+    c
+}
+
+/// Evidence encoded, written to bytes, read back and decoded with factors at `arity` and multivariate lifts at
+/// `compressed`.
+fn wire(c: &mut Ctx, claim: &Factored, arity: usize, compressed: usize) -> Res<Factored> {
+    use crate::proof::tree::{self, TREE_BOUNDS};
+    let bytes = tree::encode(c, 0x9A02, &crate::proof::encode::factored(claim))?;
+    let back = tree::decode(c, 0x9A02, &bytes, TREE_BOUNDS)?;
+    crate::proof::decode::factored(c, &back, arity, compressed)
+}
+
+/// 9A G2a: Lecerf's (z)^{2d} certificate for F = (x₀² + z₁ + 2z₂)(x₀ + z₁ − z₂ + 3) in Q[x₀, z₁, z₂, z₃], where z₃
+/// does not occur: the lifts live in the compressed ring of three variables. With its rank witness it is checked
+/// with every producer refused, it is read back at the compressed arity, and lifts of another ring are refused.
+#[test]
+fn multivariate_evidence_with_a_dropped_variable() {
+    let (c, full, small) = (&mut ctx(), MvRing::new(RationalField, 4), MvRing::new(RationalField, 3));
+    let a = mv(c, &small, &[(1, &[2, 0, 0]), (1, &[0, 1, 0]), (2, &[0, 0, 1])]);
+    let b = mv(
+        c,
+        &small,
+        &[(1, &[1, 0, 0]), (1, &[0, 1, 0]), (-1, &[0, 0, 1]), (3, &[0, 0, 0])],
+    );
+    let f = small.mul(c, &a, &b).unwrap();
+    let mut stash = None;
+    let mut univariate = |ctx: &mut Ctx, cs: &[BigInt]| -> Res<Vec<Poly<Rational>>> {
+        let certified = factor_certified(ctx, cs)?;
+        let out = seeds(ctx, &certified)?;
+        stash = Some(certified);
+        Ok(out)
+    };
+    let m = multivariate(c, &small, &f, &mut univariate).unwrap();
+    let image = stash.unwrap();
+    let used = [0, 1, 2];
+    let ff = expand(c, &full, &used, &f).unwrap();
+    let factors = m
+        .factors
+        .iter()
+        .map(|g| expand(c, &full, &used, g))
+        .collect::<Res<Vec<_>>>()
+        .unwrap();
+    let claim = Factored {
+        factors: typescript_order(c, &full, &ff, factors).unwrap(),
+        evidence: Evidence::Multivariate {
+            slopes: m.slopes.clone(),
+            shifts: m.shifts.clone(),
+            image: image.clone(),
+            lifted: m.lifted.clone(),
+            witness: Some(m.witness.clone()),
+        },
+    };
+    verify_factored(&mut replay(), &full, &ff, &claim).unwrap();
+    assert_eq!(compressed_arity(c, 4, &ff).unwrap(), 3);
+    assert_eq!(wire(c, &claim, 4, 3).unwrap(), claim);
+    // The full arity is refused at decoding, and lifts expanded to it are refused by the checker.
+    assert!(wire(c, &claim, 4, 4).is_err());
+    let mut wide = claim.clone();
+    if let Evidence::Multivariate { lifted, .. } = &mut wide.evidence {
+        *lifted = lifted
+            .iter()
+            .map(|l| expand(c, &full, &used, l))
+            .collect::<Res<Vec<_>>>()
+            .unwrap();
+    }
+    let e = verify_factored(c, &full, &ff, &wide).unwrap_err();
+    assert_eq!(
+        (e.code, e.reason.as_str()),
+        (Code::VerificationFailed, "multivariate lift arity")
+    );
+    // The form written before 9A G2a (no witness) is still read, and its check needs a producer.
+    let mut old = claim.clone();
+    if let Evidence::Multivariate { witness, .. } = &mut old.evidence {
+        *witness = None;
+    }
+    let back = wire(c, &old, 4, 3).unwrap();
+    assert_eq!(back, old);
+    verify_factored(c, &full, &ff, &back).unwrap();
+    let e = verify_factored(&mut replay(), &full, &ff, &back).unwrap_err();
+    assert!(e.reason.contains("solve_linear_system"));
+    // A tampered witness is refused.
+    let mut forged = claim.clone();
+    if let Evidence::Multivariate { witness: Some(w), .. } = &mut forged.evidence {
+        w.columns.reverse();
+        w.columns.push(0);
+    }
+    assert_eq!(
+        verify_factored(&mut replay(), &full, &ff, &forged).unwrap_err().code,
+        Code::VerificationFailed
+    );
+}
+
+/// 9A G2a: line evidence over three inner variables, one of them absent, is checked with every producer refused and
+/// read back with its lifts in two variables; the form without a witness still reads and needs a producer; a lift
+/// at another arity is refused.
+#[test]
+fn line_evidence_round_trips_and_refuses_other_arities() {
+    let (c, r) = (&mut ctx(), MvRing::new(RationalField, 4));
+    // (x² − yz − 1)(x + y − 2z), w absent.
+    let m = mv(c, &r, &[(1, &[2, 0, 0, 0]), (-1, &[0, 1, 1, 0]), (-1, &[0, 0, 0, 0])]);
+    let n = mv(c, &r, &[(1, &[1, 0, 0, 0]), (1, &[0, 1, 0, 0]), (-2, &[0, 0, 1, 0])]);
+    let input = r.mul(c, &m, &n).unwrap();
+    let claim = factor_certified_multivariate(c, &r, &input).unwrap();
+    let Evidence::Line { lifted, witness, .. } = &claim.evidence else {
+        panic!("line evidence");
+    };
+    assert!(witness.is_some() && lifted.iter().all(|l| l.terms()[0].powers.len() == 2));
+    verify_factored(&mut replay(), &r, &input, &claim).unwrap();
+    let compressed = compressed_arity(c, 4, &input).unwrap();
+    assert_eq!(compressed, 3);
+    assert_eq!(wire(c, &claim, 4, compressed).unwrap(), claim);
+    let mut old = claim.clone();
+    if let Evidence::Line { witness, .. } = &mut old.evidence {
+        *witness = None;
+    }
+    let back = wire(c, &old, 4, compressed).unwrap();
+    assert_eq!(back, old);
+    verify_factored(c, &r, &input, &back).unwrap();
+    assert!(verify_factored(&mut replay(), &r, &input, &back).is_err());
+    let mut wide = claim.clone();
+    if let Evidence::Line { lifted, .. } = &mut wide.evidence {
+        let three = MvRing::new(RationalField, 3);
+        lifted[0] = expand(c, &three, &[0, 1], &lifted[0]).unwrap();
+    }
+    let e = verify_factored(c, &r, &input, &wide).unwrap_err();
+    assert_eq!(
+        (e.code, e.reason.as_str()),
+        (Code::VerificationFailed, "line lift arity")
+    );
+}

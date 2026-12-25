@@ -1,7 +1,7 @@
 # DEAD-CODE-REMOVAL1: the app's zombie code removed, and kept from coming back
 
-**Status (2026-12-20):** G0 (the map), G1 (dead files and names), G2 (test-only leftovers), G3 (export clutter outside Graphing), G4 (two unused packages) and G5 (the permanent check) built on `claude/dead-code-removal1` from main
-`613476ee5`; G2–G6 follow. A removal across workspaces, so it follows OLD-CODE-REMOVAL's rule: the map first, nothing
+**Status (2026-12-23):** complete, merged as #142 (`e4a8bceea`, 2026-12-20). G0 (the map), G1 (dead files and names), G2 (test-only leftovers), G3 (export clutter outside Graphing), G4 (two unused packages), G5 (the permanent check) and G6 (the full verification) built on `claude/dead-code-removal1` from main
+`613476ee5`. A removal across workspaces, so it follows OLD-CODE-REMOVAL's rule: the map first, nothing
 deleted without the owner's go. Dossier: `.memory/sessions/2026-12/2026-12-20/2026-12-20__dead-code-removal1/` (the
 full map is its `g0-map.md`).
 
@@ -139,9 +139,17 @@ review of it.
   calls itself, a dead name behind an unused re-export, the toolbar without its entry, a stale entry); `tsc -b`;
   ESLint; `test:ci-gate-alignment` (64), `test:license-headers`, `test:codex-agent-workflow`, zizmor.
 
-### G6 (planned)
+### G6: the full verification (done; recorded 2026-12-23, after the merge)
 
-The records, the full verification once on the final code, and the pull request.
+- **Merged before these results were pushed:** the owner merged #142 with G0–G5 on it, 17 seconds after its CI began;
+  the results below came later and were recorded with Integration's 9A C0.
+- **Locally, once on the final code (`e30d7f85e`):** 35 of the 36 steps of `test:gate` pass, each run whatever the
+  others did: every static check, the unit tests (226 files, 1,474), the UI tests (61 files, 446 and 4 skipped), lint,
+  the desktop crate's `cargo check` and tests. The production build passes. The browser step: 232 pass and 2 fail,
+  both Graphing's (`graphing-minimum-visible.spec.ts:74`, `graphing-performance.spec.ts:90`), which fail on this
+  machine only.
+- **On GitHub:** the pull request's run (50548841320) and main's (50548875006, `e4a8bceea`): every job a success,
+  the browser tests included.
 
 ## Attribution
 

@@ -208,6 +208,9 @@ pub enum Evidence {
         image: Certified,
         /// The line's lifted factors modulo t^(d_t + 1).
         lifted: Vec<Mv<Rational>>,
+        /// rank D_H ≥ s − (the number of factors) for the line's restriction H (9A G2a); `None` only in proofs
+        /// written before it, whose check computes the kernel (a producer).
+        witness: Option<crate::lecerf::RankWitness>,
     },
     /// Several inner variables occur and no tried line was good: Lecerf 2007's (z)^{2d} recombination after the change
     /// of variables z_i → z_i + a_i x_0 + b_i.
@@ -220,6 +223,9 @@ pub enum Evidence {
         image: Certified,
         /// The lifted factors modulo (z)^(2d).
         lifted: Vec<Mv<Rational>>,
+        /// rank D_σ ≥ s − (the number of factors) (9A G2a); `None` only in proofs written before it, whose check
+        /// computes the solution space (a producer).
+        witness: Option<crate::lecerf::RankWitness>,
     },
 }
 
@@ -312,6 +318,7 @@ pub fn irreducible_factors(
                         direction: l.direction,
                         image,
                         lifted: l.lifted,
+                        witness: Some(l.witness),
                     };
                     (l.factors, evidence)
                 }
@@ -321,6 +328,7 @@ pub fn irreducible_factors(
                         shifts: m.shifts,
                         image,
                         lifted: m.lifted,
+                        witness: Some(m.witness),
                     };
                     (m.factors, evidence)
                 }
@@ -434,9 +442,23 @@ pub fn factor_certified_multivariate(
     Ok(Factored { factors, evidence })
 }
 
+/// The number of variables `irreducible_factors` keeps for a polynomial of `arity` variables: x_0 and the inner
+/// variables that occur. Multivariate lifts live in that ring; bivariate and line lifts in a ring of two.
+pub fn compressed_arity(ctx: &mut Ctx, arity: usize, p: &Mv<Rational>) -> Res<usize> {
+    let degrees = partial_degrees(ctx, arity, p)?;
+    Ok((0..arity).filter(|&i| i == 0 || degrees[i] > 0).count())
+}
+
+/// Fails unless every lift has `arity` variables (9A G2a: a lift of another ring never reaches the arithmetic).
+fn lift_arity(lifted: &[Mv<Rational>], arity: usize, what: &str) -> Res<()> {
+    let fits = lifted.iter().all(|l| l.terms().iter().all(|t| t.powers.len() == arity));
+    demand(fits, Code::VerificationFailed, what)
+}
+
 /// Checks a factorization without searching: the input is integral and primitive, the factors are integral,
 /// primitive, of positive outer degree and multiply to it, and the evidence proves that the input has exactly as
-/// many irreducible factors as are claimed, so each is irreducible.
+/// many irreducible factors as are claimed, so each is irreducible. The lifts must live in the ring the producer
+/// keeps them in (two variables for bivariate and line evidence, the compressed ring for multivariate evidence).
 pub fn verify_factored(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &Mv<Rational>, claim: &Factored) -> Res<()> {
     let bad = |reason: &str| fail::<()>(Code::VerificationFailed, reason);
     let degree = ring.outer_degree(input)?;
@@ -481,6 +503,7 @@ pub fn verify_factored(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &Mv<R
             witness,
         } => {
             demand(small.arity == 2, Code::VerificationFailed, "bivariate evidence")?;
+            lift_arity(lifted, 2, "bivariate lift arity")?;
             let shifted = shift(ctx, &small, &p, point)?;
             let raw = specialize(ctx, &small, &shifted)?;
             let cs = primitive_integer(ctx, &raw)?;
@@ -497,22 +520,27 @@ pub fn verify_factored(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &Mv<R
             direction,
             image,
             lifted,
+            witness,
         } => {
             demand(small.arity >= 3, Code::VerificationFailed, "line evidence")?;
+            lift_arity(lifted, 2, "line lift arity")?;
             let g = crate::lecerf::substitute(ctx, &small, &p, slopes, shifts)?;
             let at_zero = crate::lecerf::at_origin(ctx, &small, &g)?;
             let cs = crate::line::integral_image(ctx, &at_zero)?;
             crate::univariate::verify_certified(ctx, &cs, image)?;
             let seeds = seeds(ctx, image)?;
-            crate::line::verify_line(ctx, &small, &p, slopes, shifts, direction, &seeds, lifted, count)
+            let w = witness.as_ref();
+            crate::line::verify_line(ctx, &small, &p, slopes, shifts, direction, &seeds, lifted, count, w)
         }
         Evidence::Multivariate {
             slopes,
             shifts,
             image,
             lifted,
+            witness,
         } => {
             demand(small.arity >= 3, Code::VerificationFailed, "multivariate evidence")?;
+            lift_arity(lifted, small.arity, "multivariate lift arity")?;
             let (_, g) = crate::lecerf::transformed(ctx, &small, &p, slopes, shifts)?;
             let at_zero = crate::lecerf::at_origin(ctx, &small, &g)?;
             let one = MvRing::new(RationalField, 1);
@@ -530,7 +558,8 @@ pub fn verify_factored(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &Mv<R
             let cs = specialize(ctx, &one, &w)?;
             crate::univariate::verify_certified(ctx, &cs, image)?;
             let seeds = seeds(ctx, image)?;
-            crate::lecerf::verify_multivariate(ctx, &small, &p, slopes, shifts, &seeds, lifted, count)
+            let w = witness.as_ref();
+            crate::lecerf::verify_multivariate(ctx, &small, &p, slopes, shifts, &seeds, lifted, count, w)
         }
     }
 }
