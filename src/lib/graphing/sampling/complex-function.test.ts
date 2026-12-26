@@ -1,23 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { describe, expect, it, vi } from 'vitest';
-import * as publicEvaluator from '../../symbolic-engine/equation/numeric/complex-sampling';
+import { describe, expect, it } from 'vitest';
 import { complex } from '../../numeric/complex';
-import { graphComplexFunction } from './complex-function';
+import { graphComplexEvaluator, graphComplexFunction } from './complex-function';
 import { sampleComplexMapping } from './complex';
-
-vi.mock('../../symbolic-engine/equation/numeric/complex-sampling', async (original) => {
-  const module = await original<typeof publicEvaluator>(); return { ...module, createComplexNumericEvaluator: vi.fn(module.createComplexNumericEvaluator) };
-});
 
 const RATIONAL = ['Divide', ['Add', ['Power', 'z', 3], -1], ['Add', ['Power', 'z', 2], 1]];
 
 describe('the function that maps, loci and traces share', () => {
-  it('computes a map without asking the public evaluator at every point', () => {
+  it('computes a whole map', () => {
     const { tile, invalidCount } = sampleComplexMapping({ itemId: 'a', relation: { expression: { mathJson: RATIONAL } } as never, viewport: { xMin: -10, xMax: 10, yMin: -6, yMax: 6 } as never,
       cssSize: { width: 1100, height: 700 }, quality: 'settled', parameters: {}, isCancelled: () => false });
-    expect(vi.mocked(publicEvaluator.createComplexNumericEvaluator)).not.toHaveBeenCalled();
     expect(invalidCount).toBe(0); expect(tile.width * tile.height).toBeGreaterThan(10_000);
   });
   it('knows decimals, which the public evaluator does not', () => {
@@ -30,8 +24,8 @@ describe('the function that maps, loci and traces share', () => {
     const inverse = graphComplexFunction(['Power', 'z', -1], {});
     expect(inverse(complex(1e-9))!.re).toBeCloseTo(1e9, -1); expect(inverse(complex(0))).toBeNull(); expect(inverse(complex(1e-13))).toBeNull();
   });
-  it('leaves an operator it does not cover to the public evaluator', () => {
-    expect(graphComplexFunction(['Arcsin', 'z'], {})(complex(1))!.re).toBeCloseTo(Math.PI / 2, 12);
-    expect(vi.mocked(publicEvaluator.createComplexNumericEvaluator)).toHaveBeenCalledTimes(1);
+  it('is nowhere defined for an operation without a complex value', () => {
+    expect(graphComplexFunction(['Floor', 'z'], {})(complex(1))).toBeNull();
+    expect(graphComplexEvaluator(['Floor', 'z'], {}).evaluateAt(complex(1)).status).toBe('undefined');
   });
 });

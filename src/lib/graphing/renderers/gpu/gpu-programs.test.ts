@@ -120,6 +120,17 @@ describe('Graph GPU complex program parity', () => {
     expect(compared).toBeGreaterThan(0);
   });
 
+  it.each(['Arcsin', 'Arccos', 'Arctan', 'Arsinh', 'Arcosh', 'Artanh'])('%s keeps single precision near 0 and far out', (name) => {
+    const program = translateGraphComplexMapping([name, 'z'], { key: `size:${name}` }); const cpu = compileGraphComplexPlan([name, 'z']);
+    if (!('kind' in program) || !cpu.ok) throw new Error(name);
+    for (const size of [1e-5, 1e-2, 1, 50, 3000, 1e6, 1e12]) for (let turn = 0.05; turn < 1; turn += 0.0625) {
+      const z = { re: Math.fround(size * Math.cos(2 * Math.PI * turn)), im: Math.fround(size * Math.sin(2 * Math.PI * turn)) };
+      const expected = cpu.plan.evaluate(z)!; const gpu = interpretGraphComplexProgramF32(program, z);
+      expect(gpu, `${size} at ${turn}`).not.toBeNull();
+      expect(Math.hypot(gpu!.re - expected.re, gpu!.im - expected.im) / Math.hypot(expected.re, expected.im), `${size} at ${turn}`).toBeLessThan(1e-6);
+    }
+  });
+
   it('matches undefined points exactly at poles and log zeros', () => {
     for (const [mathJson, point] of [
       [['Divide', 1, 'z'], { re: 0, im: 0 }],

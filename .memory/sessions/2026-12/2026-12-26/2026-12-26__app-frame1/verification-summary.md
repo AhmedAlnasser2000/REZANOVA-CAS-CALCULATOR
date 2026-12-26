@@ -75,3 +75,17 @@ Left for F5: Firefox, the fresh-eyes test, planted faults, and speed against `ma
 | Time until the picture shows, in the app | (z³ − 1)/(z² + 1): 6.3 s, now 0.17 s; √(z³ − 1): 4.0 s, now 0.19 s; 1/(z² + 1): 1.3 s, now 0.08 s |
 
 Found and fixed in the compiled function, which loci used already: a negative power threw an error beside its pole; ln had the wrong sign on its cut at a negative zero; a zero base with a positive fractional power had no value.
+
+## After F3: the inverse functions, and Analyze on the compiled function (`runtime`)
+
+| Check | Result |
+| --- | --- |
+| The six inverse functions at 472 points (|z| from 1e-9 to 1e300, beside the branch points and the cuts), against values with 400 digits | relative error at most 2.5e-16; the textbook formulas were off by more than 1e-10 at 19 to 122 of the points, and had no value at up to 35 |
+| The same on the cuts, both signs of zero | the public evaluator's value wherever it has one |
+| The graphics card's formulas in single precision, |z| from 1e-6 to 1e15 | relative error at most 3.8e-7; arcsin, arccos and arsinh were wrong or undefined from about 1,000 |
+| `graphing-gpu-parity`, with three new programs far out; gpu-complex, complex-loci, ptx | pass (13 tests, Chromium) |
+| Unit tests (`src/lib/graphing`, `src/app/graphing`) and interface tests of Graphing | pass (723 and 75 tests) |
+| Analyze's search for zeros, before and now | (z³ − 1)/(z² + 1): 8.4 s, now 4 ms; 0.5z² + 0.3: none, now both |
+| Type check, eslint, stylelint, dead code, file sizes, license headers, graph contracts, compartment boundaries, memory protocol, whitespace | pass |
+
+Open: Analyze's search starts from 57 points. It misses zeros of some maps (13 of the 20 of z²⁰ − 1; it says so in the count it proves), and lists a multiple zero many times ((z − 1)³(z + 2)² has 2 zeros and gets 28 entries). It did so before.

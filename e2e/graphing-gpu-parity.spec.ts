@@ -43,6 +43,10 @@ const PROGRAMS: GraphGpuProgram[] = [
   complexProgram(['Add', ['Log', ['Add', 'z', -1]], ['Divide', 1, 'z']]),
   complexProgram(['Divide', ['Power', 'z', 3], ['Add', ['Power', 'z', 2], 1]]),
   complexProgram(['Add', ['Sqrt', 'z'], ['Arctan', ['Divide', 'z', 2]], ['Exp', ['Multiply', ['Complex', 0, 1], 'z']]]),
+  // The inverse functions as they look zoomed far out, where the textbook formulas have no digits left.
+  complexProgram(['Add', ['Arcsin', ['Multiply', 2000, 'z']], ['Arcosh', ['Multiply', 3, 'z']]]),
+  complexProgram(['Add', ['Arccos', ['Multiply', 2000, 'z']], ['Artanh', 'z']]),
+  complexProgram(['Add', ['Arsinh', ['Multiply', 2000, 'z']], ['Arctan', 'z']]),
 ];
 
 

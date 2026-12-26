@@ -5,10 +5,7 @@ import {
   createGraphExpressionEvaluator,
   GraphExpressionPlanCache,
 } from '../evaluator';
-import {
-  createComplexNumericEvaluator,
-  findComplexNewtonCandidates,
-} from '../../symbolic-engine/equation/numeric/complex-sampling';
+import { findComplexNewtonCandidates } from '../../symbolic-engine/equation/numeric/complex-sampling';
 import type {
   GraphAnalysisEvidenceV1,
   GraphAnalysisFeature,
@@ -22,6 +19,7 @@ import type {
   GraphViewportV1,
 } from '../contracts';
 import { graphComplexBranchGeometry } from '../sampling/complex-branch-geometry';
+import { graphComplexEvaluator } from '../sampling/complex-function';
 import { solveGraphComplexRoots } from '../sampling/complex-roots';
 import { graphExactRootNear, graphExactVertex, graphValueAt } from './known-value';
 import { buildGraphAnalysisCanonicalResult, graphAnalysisExactForm, graphAnalysisExactValue, graphStretchEvidence } from './result-document';
@@ -109,8 +107,7 @@ function analyzeComplexMapping(input: {
     imMin: input.request.numericWindow?.yMin ?? -10, imMax: input.request.numericWindow?.yMax ?? 10,
   };
   const expression = input.relation.expression.mathJson;
-  const evaluator = createComplexNumericEvaluator({ expressionMathJson: expression, target: 'z',
-    parameters: input.request.parameterEnvironment });
+  const evaluator = graphComplexEvaluator(expression, input.request.parameterEnvironment);
   if (input.requested.has('complex-zero')) {
     const originIsExact = exactZeroAtOrigin(expression) && region.reMin <= 0 && region.reMax >= 0
       && region.imMin <= 0 && region.imMax >= 0;
@@ -160,8 +157,7 @@ function analyzeComplexMapping(input: {
         basis: { source: 'graph-symbolic', validator: 'structured denominator or negative-power exclusion' },
       }));
     } else if (poleExpression !== undefined) {
-      const poleEvaluator = createComplexNumericEvaluator({ expressionMathJson: poleExpression, target: 'z',
-        parameters: input.request.parameterEnvironment });
+      const poleEvaluator = graphComplexEvaluator(poleExpression, input.request.parameterEnvironment);
       const poles = findComplexNewtonCandidates({ evaluator: poleEvaluator, region, gridSize: 7, lowDiscrepancySeedCount: 8 });
       input.onEvaluations(poles.diagnostics.totalEvaluations);
       for (const candidate of poles.candidates) findings.push(evidence(

@@ -21,6 +21,8 @@ const EXPRESSIONS = [
   String.raw`\arg(z)`, String.raw`\overline{z}+2iz`, String.raw`e^{z}-2`, String.raw`\ln(z)`, String.raw`\sqrt{z}`,
   String.raw`\sin(z)\cos(z)`, String.raw`\tan(z)`, String.raw`z^{1/3}`, String.raw`z^{i}`, String.raw`\sinh(z)+\cosh(z)`,
   String.raw`\sqrt[3]{z}`, String.raw`a z^2`, String.raw`\frac{1}{z}`,
+  String.raw`\arcsin(z)+\arccos(2z)`, String.raw`\arctan(z)`, String.raw`\operatorname{arsinh}(z)`, String.raw`\operatorname{arcosh}(z)`,
+  String.raw`\operatorname{artanh}(z)`,
 ];
 
 describe('fast complex plan', () => {
@@ -47,8 +49,15 @@ describe('fast complex plan', () => {
     expect(compared).toBeGreaterThan(80);
   });
 
-  it('reports operators it does not cover so callers can fall back', () => {
-    expect(compileGraphComplexPlan(['Arcsin', 'z'])).toEqual({ ok: false, reason: 'operator:Arcsin' });
+  it('takes the degree of a root from a slider', () => {
+    const plan = compileGraphComplexPlan(['Root', 'z', 'n'], { n: 3 });
+    expect(plan.ok && plan.plan.evaluate(complex(8))!.re).toBeCloseTo(2, 12);
+    const none = compileGraphComplexPlan(['Root', 'z', 'n'], { n: 1 });
+    expect(none.ok && none.plan.evaluate(complex(8))).toBeNull();
+  });
+
+  it('reports operators it does not cover', () => {
+    expect(compileGraphComplexPlan(['Floor', 'z'])).toEqual({ ok: false, reason: 'operator:Floor' });
     expect(compileGraphComplexPlan(['Add', 'z', 'q'])).toEqual({ ok: false, reason: 'symbol:q' });
   });
 

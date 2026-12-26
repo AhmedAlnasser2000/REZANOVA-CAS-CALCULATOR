@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import {
-  findComplexNewtonCandidates,
-  type ComplexNumericEvaluator,
-} from '../../symbolic-engine/equation/numeric/complex-sampling';
+import { findComplexNewtonCandidates } from '../../symbolic-engine/equation/numeric/complex-sampling';
 import { complex, complexAbs, complexAdd, complexDiv, complexMul, complexSub, type ComplexValue } from '../../numeric/complex';
 import type { GraphExpressionIR, GraphViewportV1 } from '../contracts';
-import { compileGraphComplexPlan } from '../evaluator/complex-plan';
 import { isNonHolomorphicInZ } from '../parser/complex-relation';
+import { graphComplexEvaluator } from './complex-function';
 import { findGraphPlaneRoots } from './complex-plane-newton';
 import {
   deflateExact, exactGraphPolynomial, G0, gDiv, gIsZero, gNeg, gToComplex, qIsZero, qMul, qSub, qToNumber, qAdd, qDiv,
@@ -296,19 +293,6 @@ function substituteParameters(node: unknown, parameters: Readonly<Record<string,
   return Array.isArray(node) ? node.map((child, index) => (index === 0 ? child : substituteParameters(child, parameters))) : node;
 }
 
-function fastEvaluator(mathJson: unknown, parameters: Readonly<Record<string, number>>): ComplexNumericEvaluator | null {
-  const compiled = compileGraphComplexPlan(mathJson, parameters);
-  if (!compiled.ok) return null;
-  return {
-    evaluateAt(z) {
-      const value = compiled.plan.evaluate(z);
-      return value
-        ? { status: 'finite', value, residualNorm: complexAbs(value), diagnostics: [], evaluationCount: 1 }
-        : { status: 'undefined', value: null, residualNorm: null, diagnostics: [], evaluationCount: 1 };
-    },
-  };
-}
-
 /** Solves left = right in z. `viewport` bounds the search for non-polynomial equations. */
 export function solveGraphComplexRoots(input: {
   left: GraphExpressionIR;
@@ -326,8 +310,7 @@ export function solveGraphComplexRoots(input: {
     const roots = polynomials.flatMap((poly) => (poly.length > 1 ? polynomialRoots(poly) : []));
     return { roots: mergeMultiplicities(roots), complete: true, degree: roots.length };
   }
-  const evaluator = fastEvaluator(zeroForm, input.parameters);
-  if (!evaluator) return { roots: [], complete: false, degree: null };
+  const evaluator = graphComplexEvaluator(zeroForm, input.parameters);
   const { xMin, xMax, yMin, yMax } = input.viewport;
   if (isNonHolomorphicInZ(substituted)) {
     // Conjugates, Re, Im, |.| and arg have no complex derivative: solve the real 2-D system instead.

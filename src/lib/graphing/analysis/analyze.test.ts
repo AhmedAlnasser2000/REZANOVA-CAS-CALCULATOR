@@ -35,6 +35,20 @@ const request = (items: GraphAnalysisRequestV1['items'], features: GraphAnalysis
 });
 
 describe('Graph analysis authority', () => {
+  it('finds the zeros and poles of a complex map with decimals and with inverse functions', async () => {
+    const found = async (mathJson: GraphExpressionIR['mathJson'], feature: 'complex-zero' | 'complex-pole') => {
+      const result = await runGraphAnalysisRequest(request([complexMapping('map', mathJson)], [feature]), undefined, { now: () => 0 });
+      return result.evidence.filter((entry) => entry.feature === feature && entry.coordinates)
+        .map(({ coordinates }) => [coordinates!.x, coordinates!.y].map((value) => (value?.kind === 'approximate' ? Number(value.value.toFixed(9)) : Number.NaN)));
+    };
+    // 0.5z² + 2 is 0 at ±2i; z² − 0.25 is 0 at ±0.5; arcsin z = 0.5 at sin 0.5.
+    const halfSquare: GraphExpressionIR['mathJson'] = ['Add', ['Multiply', 0.5, ['Power', 'z', 2]], 2];
+    expect((await found(halfSquare, 'complex-zero')).sort((a, b) => a[1]! - b[1]!)).toEqual([[expect.closeTo(0, 9), -2], [expect.closeTo(0, 9), 2]]);
+    expect((await found(['Divide', 'z', ['Add', ['Power', 'z', 2], -0.25]], 'complex-pole')).sort((a, b) => a[0]! - b[0]!))
+      .toEqual([[-0.5, expect.closeTo(0, 9)], [0.5, expect.closeTo(0, 9)]]);
+    expect(await found(['Add', ['Arcsin', 'z'], -0.5], 'complex-zero')).toEqual([[Number(Math.sin(0.5).toFixed(9)), expect.closeTo(0, 9)]]);
+  });
+
   it('proves polynomial roots, intercepts, and extrema with producer-owned MathJSON', async () => {
     const result = await runGraphAnalysisRequest(request([
       item('quadratic', ['Add', ['Power', 'x', 2], -4]),
