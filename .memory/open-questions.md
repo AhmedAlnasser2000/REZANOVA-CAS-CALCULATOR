@@ -166,7 +166,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Frame timing in WebKitGTK** is not measured; every GRAPH-MOTION1 figure is from Chrome.
   - **Whether one shortened tape can serve a range of a slider's values** (K1, G6): to be measured at G7.
 - 2026-12-10 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]
-  - **For the native editor's E0** (after W5 and SLOWRUNS1), from the hardened handoff (`.memory/sessions/2026-12/2026-12-10/2026-12-10__w0-closeout/`), in addition to the E0 list of 2026-12-05:
+  - **For the native editor's E0** (it starts when the owner says; 2026-12-26), from the hardened handoff (`.memory/sessions/2026-12/2026-12-10/2026-12-10__w0-closeout/`), in addition to the E0 list of 2026-12-05:
     - **outside crates:** the handoff names `read-fonts`, `slotmap`, `proptest`, `cargo-fuzz` and `wasm-bindgen`; the Rust policy allows only `rezanova-*` crates (an exception, or our own MATH-table reader and raw exports);
     - **one tree or two:** the roadmap's E row (2026-12-05) has the editor edit `rezanova-input`'s lossless tree; the handoff keeps its own tree lowered into `rezanova-input`;
     - **millisecond budgets in CI** against "time is measured, never a grade" (measured on real machines, with deterministic counts in CI);

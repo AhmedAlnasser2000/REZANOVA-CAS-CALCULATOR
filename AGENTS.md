@@ -244,7 +244,7 @@
   - Rust files follow the file-size rule like all others: 1,300 code lines, 1,500 for tests.
   - Determinism: work ticks count size-normalized work, so WebAssembly and native stop at the same point. Never use randomly seeded hash maps where order can affect an answer.
 - MathLive is extended through our own package, never by editing its source. Use its public API first. Any access to its internals sits in one adapter file, with the MathLive version pinned and upgrade tests covering every internal touched. The package is `src/lib/mathlive-ext/` (W0A-5 MATHLIVE1), and its one adapter is `src/lib/mathlive-ext/adapter.ts` (W0A-8: MathLive's cached element boxes); `npm run test:mathlive-ext` checks it on real MathLive and runs on every change to it and on every MathLive upgrade (MathLive is pinned exactly, 0.111.4 since 2026-12-03).
-- **MathLive is frozen** (user decision, 2026-12-05) until our native editor, REZ, replaces it (gates E0–E3 in the Equation Phase 2 roadmap, after W5 and SLOWRUNS1; moved there by the user on 2026-12-10):
+- **MathLive is frozen** (user decision, 2026-12-05) until our native editor, REZ, replaces it (gates E0–E3 in the Equation Phase 2 roadmap, in a session of its own, starting when the owner says, independent of W5; owner, 2026-12-26):
   - no new features built on it, no new access to its internals, no Shadow DOM styling workarounds;
   - only fixes for crashes or regressions that block testing;
   - one exception (OFFLINE1, user decisions 2026-12-18 and 2026-12-19), on phones only (a coarse primary pointer with the screen's shorter side at most 640 px, `src/lib/device/phone.ts`):
