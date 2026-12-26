@@ -49,6 +49,7 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | F5 | Fresh-eyes test, review, planted faults, speed, final checks | built |
 | F6 | Formulas with i and roots keep their value (owner, 2026-12-26: before the pull request) | built |
 | F7 | Tabs that come back, and closed tabs that can be brought back (owner, 2026-12-26: before the pull request) | built |
+| F8 | A notebook keeps its last words when the page is left (owner, 2026-12-26: before the pull request) | built |
 
 ## 4. F1 as built
 
@@ -125,7 +126,7 @@ A tester who had not seen the work and a reviewer went over it. What they found 
 - **Speed.** Moving and zooming run at 60 pictures a second, as on `main`. On a processor slowed four times a picture takes 27 ms instead of 23, because the graph is a third larger; at the same size the two are equal.
 - **Tests** run in Firefox too: `phone-layout`, `app-frame`, `opens-at-its-control`, `graphing-frame`, `graphing-panels`, `graphing-spaces`. Three phone tests are left out there: the test tool cannot turn a phone page, drag with a finger or imitate a notch in Firefox.
 
-## 10. F6 and F7 as built
+## 10. F6, F7 and F8 as built
 
 **F6, formulas with i and roots.** The tester found that w = (z − i)/(z + i) was refused. The cause was wider: Compute Engine's canonical form does not always keep a formula's value.
 
@@ -148,6 +149,13 @@ A tester who had not seen the work and a reviewer went over it. What they found 
 - **Closing a graph asks nothing.** The question about running work now comes only where work would be lost, not while a graph is being drawn.
 - **On the desktop** the switch is kept with the other settings (`src-tauri/src/lib.rs`). The chosen 3D space (F3b) was missing there, so the desktop app forgot it; fixed.
 - **Tests**: `tab-session.test.ts`, `closed-tabs.test.ts`, `e2e/open-tabs.spec.ts`.
+
+**F8, a notebook's last words.** Notebook saves 750 ms after the last key. A save first reads the stored revision and then writes, and a page that is going away gets no answers any more, so what was typed last was lost.
+
+- **A copy in one step** (`src/lib/notebook/persistence/unsaved-copies.ts`): the page writes the unsaved notebook into a small database of its own, with one write and `commit()`. The browser finishes that without the page.
+- **The next opening** saves the copy like any other change and removes it. A save that was still on its way counts as the notebook's own.
+- **Another window's newer text is never replaced**: then the copy goes among the notebook's versions, where it can be restored. Of two copies the newer one is shown.
+- A copy that cannot be saved stays for the next time. Deleting a notebook for good deletes its copies.
 
 ## 11. Rules
 

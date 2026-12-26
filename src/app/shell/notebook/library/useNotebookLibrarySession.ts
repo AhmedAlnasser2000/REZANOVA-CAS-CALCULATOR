@@ -28,6 +28,7 @@ import {
   type NotebookVersionSnapshotV1,
 } from '../../../../lib/notebook';
 import { randomToken } from '../../../../lib/notebook/random-token';
+import { onHandOver } from '../../../runtime/pending-work';
 import type { WorkspaceInstanceStateSlot } from '../../../runtime/workspace-instances';
 
 const AUTOSAVE_DELAY_MS = 750;
@@ -673,6 +674,12 @@ export function useNotebookLibrarySession({
     const handle = window.setTimeout(() => void saveNow(), boundedDelayMs);
     return () => window.clearTimeout(handle);
   }, [autosaveDelayMs, document, saveNow, saveStatus]);
+
+  // A page that is left does not wait for the timer, and gets no answers from the library any more.
+  useEffect(() => onHandOver(() => {
+    if (!dirtyRef.current || !recordRef.current || !documentRef.current) return;
+    service.keepUnsaved(recordWithDocument(recordRef.current, documentRef.current)); void saveNow();
+  }), [saveNow, service]);
 
   useEffect(() => {
     const saveShortcut = (event: KeyboardEvent) => {

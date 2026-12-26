@@ -47,6 +47,33 @@ test.describe('on a computer', () => {
     await typeAnd('y=x+8', 'close'); await page.getByTestId('closed-tab-note').getByRole('button', { name: 'Undo' }).click(); await expect.poll(() => firstFormula(page)).toContain('8');
   });
 
+  test('the last words of a notebook are there after a reload in the same moment', async ({ page }) => {
+    await openTab(page, 'Notebook'); const text = page.locator('.notebook-rich-editor'); await text.click(); await page.keyboard.type('First words');
+    await expect(page.getByText('Saved locally')).toBeVisible();
+    for (const words of [' and more', ' and the last ones']) {
+      await text.click(); await page.keyboard.press('Control+End');
+      await Promise.all([page.waitForEvent('load'), page.evaluate((typed) => { document.execCommand('insertText', false, typed); window.location.reload(); }, words)]);
+      await expect(text).toContainText(words);
+    }
+    await expect(text).toContainText('First words and more and the last ones'); await expect(page.getByText('Saved locally')).toBeVisible();
+    // Saved like any other change: it is there without the copy too.
+    await page.reload(); await expect(text).toContainText('First words and more and the last ones');
+  });
+
+  test('so are the last words of a very long notebook, and a formula in it', async ({ page }) => {
+    await openTab(page, 'Notebook'); const text = page.locator('.notebook-rich-editor'); await text.click(); await page.keyboard.type('Start '); await page.getByRole('button', { name: 'Math', exact: true }).first().click();
+    const field = text.locator('math-field').first(); await expect(field).toBeVisible();
+    await Promise.all([page.waitForEvent('load'), field.evaluate((one) => {
+      (one as HTMLElement & { setValue(value: string): void }).setValue('x^2+7'); one.dispatchEvent(new Event('input', { bubbles: true, composed: true })); window.location.reload();
+    })]);
+    await expect.poll(() => field.evaluate((one) => (one as HTMLElement & { value: string }).value)).toContain('7');
+    // Beyond 150,000 characters the page gives the notebook its text a moment later.
+    await text.locator('p').first().click(); await page.keyboard.press('Home'); await page.evaluate(() => document.execCommand('insertText', false, 'word '.repeat(32_000))); await expect(page.getByText('Saved locally')).toBeVisible({ timeout: 20_000 });
+    await text.locator('p').first().click(); await page.keyboard.press('Home');
+    await Promise.all([page.waitForEvent('load'), page.evaluate(() => { document.execCommand('insertText', false, 'LASTWORD '); window.location.reload(); })]);
+    await expect(text).toContainText('LASTWORD', { timeout: 20_000 });
+  });
+
   test('they come back after the window was closed; a second window starts with its own', async ({ context, page }) => {
     await graph(page, 'y=x^2-4');
     const second = await context.newPage(); await second.goto('/'); await expect(tabs(second)).toHaveCount(1); expect(await names(second)).toEqual(['Equation']);

@@ -93,7 +93,7 @@ export const notebookArticles: GuideArticle[] = [
     summary: 'Notebooks save to a local library on this device. In the desktop app, keep a separate .cwiznb copy for transfer or backup.',
     sections: [
       section('save', 'Before you close a document',
-        'Check the save status beside the document. It reads Saving…, Saved locally, Unsaved changes or Save failed. Notebook saves by itself shortly after you stop typing, and Ctrl+S or Cmd+S saves at once. Autosave cannot be turned off. Settings → Notebook sets its delay.',
+        'Check the save status beside the document. It reads Saving…, Saved locally, Unsaved changes or Save failed. Notebook saves by itself shortly after you stop typing, and Ctrl+S or Cmd+S saves at once. Autosave cannot be turned off. Settings → Notebook sets its delay. If you reload or close the page before that, your last words are kept and are there when you open the notebook again.',
         'A browser profile and a desktop installation have different libraries. In the desktop app, save a portable .cwiznb package before a large rewrite or a device change. In a browser the package buttons are disabled, so export a PDF, Word or Web copy for safekeeping. Those copies cannot be imported back as a notebook.'),
       section('recover', 'If a page is missing',
         'Check the open document and the library first. Open File and choose Version History to look for an earlier snapshot. Look in Trash for a deleted notebook and restore it. Delete forever cannot be undone.',

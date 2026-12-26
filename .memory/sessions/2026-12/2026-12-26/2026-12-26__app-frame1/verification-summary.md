@@ -163,10 +163,28 @@ Found by the full run and fixed here: the Guide's list of controls lacked the ph
 | --- | --- |
 | 12,000 random complex formulas and 12,000 real ones, against the value as typed | before: 65 wrong, 53 refused, 1 with lost points; after: none |
 | The kernel's formula list and its two pins | 693 cases (679 before), from the new tests; both Rust tests pass |
-| A reviewer who had not seen the tab-saving code | ten defects, each shown in a browser. Nine fixed, each with a test: a freeze when the browser blocks site data, Back over newer work, windows over one another without locks, a long name that lost its tab, an error at the start that came back every time, the privacy switch not holding in other windows, a new window taking another's tabs, doubled tabs on a full disk, doubled older drafts. The tenth is older and Notebook's own (completion report) |
+| A reviewer who had not seen the tab-saving code | ten defects, each shown in a browser. Nine fixed, each with a test: a freeze when the browser blocks site data, Back over newer work, windows over one another without locks, a long name that lost its tab, an error at the start that came back every time, the privacy switch not holding in other windows, a new window taking another's tabs, doubled tabs on a full disk, doubled older drafts. The tenth is older and Notebook's own: F8 |
 | Planted faults in the new code | 41, and 11 more after the review: all caught, five of them after a test was added; one showed a line without use, removed |
 | Unit tests of the touched parts; interface tests of the frame and its runtime | 624 and 222 pass |
 | Browser tests: `open-tabs` (10, new) and the specs that use tabs, drafts, Settings, the Guide and Graphing's panels | pass |
 | Desktop settings (`src-tauri`) | the six tests of kept settings pass |
 
-The full set runs once, on the final code, before the push.
+## F8: a notebook keeps its last words (`ui`)
+
+| Check | Result |
+| --- | --- |
+| Which write survives a reload: 20 reloads each with 10 kB, 1 MB and 10 MB, in Chromium and Firefox | one write with `commit()`: 20 of 20 each time; the same without it: 0 of 20; localStorage: 20 of 20 up to 1 MB, 0 of 20 with 10 MB |
+| Text, a formula, and a word in a notebook of 160,000 characters, typed and reloaded in the same moment | kept in both browsers (new tests in `open-tabs`); before, all lost |
+| Unit tests of the copies: a save still on its way, another window's newer text, two windows, a full disk, a deleted notebook, a browser that keeps nothing | pass (8, new) |
+| 13 planted faults | caught, one after the order of handing over was made explicit |
+
+## The full set on the final code, before the push
+
+| Check | Result |
+| --- | --- |
+| All unit tests | pass (1,823) |
+| All interface tests | pass (550, 4 skipped) |
+| All browser tests, in Chromium | 398 of 400 pass. The other two fail on `main` too: the editor's selection colour (`graphing-minimum-visible`, the same colour written another way) and the speed test on a slowed processor (`graphing-performance`) |
+| The desktop app's Rust tests | pass (86) |
+| Lint, type check, every static check of CI that needs no Rust | pass |
+| `bundle-size`, which CI does not run | fails, as on `main`: 757 kB at the start (733 on `main`), limit 732 |

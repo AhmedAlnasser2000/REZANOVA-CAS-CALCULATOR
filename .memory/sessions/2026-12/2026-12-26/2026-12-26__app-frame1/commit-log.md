@@ -29,4 +29,5 @@ Authored in the user's name with Claude as co-author. Branch `claude/app-frame1`
 - F3b, the 3D spaces: `cd20078c7`.
 - F4, the phone: `3132c4872`.
 - F5, the final checks and what they found: `1e130e7ad`.
-- F6, formulas with i and roots keep their value, and F7, tabs that come back: the two commits after it.
+- F6, formulas with i and roots keep their value: `10653a74c`. F7, tabs that come back: `c33110be4`.
+- F8, a notebook keeps its last words: the commit after it.
