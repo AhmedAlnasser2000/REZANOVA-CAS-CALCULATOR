@@ -7,13 +7,15 @@ import { AnchoredMenu } from '../../components/AnchoredMenu';
 import { usePhoneLayout } from '../../lib/device/phone-layout';
 import { useLanguage } from '../../lib/language/language-context';
 import { watchKeyboardRoom } from '../../lib/virtual-keyboard/keyboard-room';
-import type { SingletonAppPageWorkspaceKind } from '../runtime/app-page-workspaces';
+import { GRAPHING_PAGE_WORKSPACE_KIND, type SingletonAppPageWorkspaceKind } from '../runtime/app-page-workspaces';
 import type { WorkspaceInstanceId, WorkspaceKind } from '../runtime/workspace-instances';
 import type { WorkspaceSurfaceKind, WorkspaceTabActionPolicy } from '../runtime/workspace-surfaces';
+import { ClosedTabNote } from './ClosedTabNote';
 import { InstallStepsDialog } from './offline/InstallStepsDialog';
 import { isWorkspaceCreateMenuShortcut, OPEN_WORKSPACE_CREATE_MENU_EVENT } from './workspaceCreateMenu';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { OpenTabsMenu, WorkspacePhoneBar } from './WorkspacePhoneBar';
+import { useClosedNoteEnd, type ClosedNote } from './useClosedNoteEnd';
 import { useRestingTab } from './useRestingTab';
 import { WorkspaceTabCard } from './WorkspaceTabCard';
 import { AppMenu, NewTabMenu, TabMenu, type OpenedAt } from './WorkspaceTabMenus';
@@ -28,8 +30,18 @@ export type WorkspaceTabItem = {
   activeJobCount: number;
 };
 
+/** A tab the "+" list can bring back. */
+export type ClosedTabItem = { id: WorkspaceInstanceId; title: string; workspaceKind: WorkspaceKind; formula: string | null };
+
 type WorkspaceTabsProps = {
   tabs: readonly WorkspaceTabItem[];
+  /** The last tabs closed with work in them, the newest first. */
+  closedTabs?: readonly ClosedTabItem[];
+  /** What the last closing took, while its note offers Undo. */
+  closedNote?: ClosedNote | null;
+  onDismissClosedNote?: () => void;
+  onReopenTab?: (tabId: WorkspaceInstanceId) => void;
+  onUndoClose?: () => void;
   /** What a tab's card shows; `null` for a page without formulas. */
   formulasOf?: (tabId: WorkspaceInstanceId) => readonly string[] | null;
   onCloseOtherTabs: (tabId: WorkspaceInstanceId) => void;
@@ -50,7 +62,10 @@ type Opened = OpenedAt & (
   | { what: 'tab' | 'close' | 'close-others'; tabId: WorkspaceInstanceId }
 );
 
+const NO_CLOSED_TABS: readonly ClosedTabItem[] = []; const nothing = () => undefined;
 const isBusy = (tab: WorkspaceTabItem) => tab.activeJobCount > 0;
+/** Whether closing the tab would lose a calculation. A graph only draws, and draws again when it comes back. */
+const wouldLoseJob = (tab: WorkspaceTabItem) => isBusy(tab) && tab.workspaceKind !== GRAPHING_PAGE_WORKSPACE_KIND;
 
 /** "Graphing 2": the name shortens before its number does. */
 function TabTitle({ title }: { title: string }) {
@@ -60,6 +75,7 @@ function TabTitle({ title }: { title: string }) {
 
 /** The slim strip along the window's top edge (APP-FRAME1): the open tabs, "+" and the app's menu. */
 export function WorkspaceTabs({
+  closedNote = null, closedTabs = NO_CLOSED_TABS, onDismissClosedNote = nothing, onReopenTab = nothing, onUndoClose = nothing,
   formulasOf, onCloseOtherTabs, onCloseTab, onCreateBlankTab, onCreateGraphPageTab, onCreateNotebookPageTab, onFocusTab, onOpenAppPageTab,
   onOpenNewIntegration, onRenameTab, onStopJobsInTab, tabs,
 }: WorkspaceTabsProps) {
@@ -70,6 +86,7 @@ export function WorkspaceTabs({
   const listRef = useRef<HTMLDivElement | null>(null);
   const addRef = useRef<HTMLButtonElement | null>(null); const appMenuRef = useRef<HTMLButtonElement | null>(null);
   const { leave: hideCard, resting, watch } = useRestingTab();
+  const holdNote = useClosedNoteEnd(closedNote, opened?.what === 'tabs', onDismissClosedNote);
   const phone = usePhoneLayout() !== null; const titleRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => (phone ? watchKeyboardRoom() : undefined), [phone]);
   const activeTabId = tabs.find((tab) => tab.isActive)?.id ?? null;
@@ -122,9 +139,9 @@ export function WorkspaceTabs({
   /** Closing asks first when a job would be lost. */
   const requestClose = (tab: WorkspaceTabItem) => {
     const button = tabElement(tab.id);
-    if (isBusy(tab) && button) setOpened({ what: 'close', tabId: tab.id, button }); else { close(); onCloseTab(tab.id); }
+    if (wouldLoseJob(tab) && button) setOpened({ what: 'close', tabId: tab.id, button }); else { close(); onCloseTab(tab.id); }
   };
-  const busyOthers = (tab: WorkspaceTabItem) => tabs.filter((other) => other.id !== tab.id && isBusy(other)).length;
+  const busyOthers = (tab: WorkspaceTabItem) => tabs.filter((other) => other.id !== tab.id && wouldLoseJob(other)).length;
   const requestCloseOthers = (tab: WorkspaceTabItem) => {
     const button = tabElement(tab.id);
     if (busyOthers(tab) > 0 && button) setOpened({ what: 'close-others', tabId: tab.id, button }); else onCloseOtherTabs(tab.id);
@@ -169,13 +186,15 @@ export function WorkspaceTabs({
           <button aria-label={text.closeTab(tab.title)} className="workspace-tab-close" onClick={() => requestClose(tab)} type="button"><X aria-hidden="true" size={14} /></button>
         </>}
       </div>)}
-      <div className="workspace-tabs-end">{buttons}</div>
+      <div className="workspace-tabs-end">{buttons}<div role="status" {...holdNote}>
+        {closedNote ? <ClosedTabNote note={closedNote} onDismiss={onDismissClosedNote} onUndo={onUndoClose} /> : null}
+      </div></div>
     </div>}
 
-    {at && opened?.what === 'new' ? <NewTabMenu {...at} onEquation={onCreateBlankTab} onGraphing={onCreateGraphPageTab} onIntegration={onOpenNewIntegration} onNotebook={onCreateNotebookPageTab} /> : null}
+    {at && opened?.what === 'new' ? <NewTabMenu {...at} closedTabs={closedTabs} onReopenTab={onReopenTab} onEquation={onCreateBlankTab} onGraphing={onCreateGraphPageTab} onIntegration={onOpenNewIntegration} onNotebook={onCreateNotebookPageTab} /> : null}
     {at && opened?.what === 'app' ? <AppMenu {...at} onInstallSteps={() => setInstallStepsOpen(true)} onOpenAppPageTab={onOpenAppPageTab} /> : null}
-    {at && opened?.what === 'tabs' ? <OpenTabsMenu {...at} formulasOf={formulasOf} onCloseOthers={requestCloseOthers} onFocusTab={onFocusTab}
-      onCloseTab={(tab) => (isBusy(tab) ? requestClose(tab) : onCloseTab(tab.id))} onRename={(tab) => setRenaming({ id: tab.id, draft: tab.title })} onStop={onStopJobsInTab} tabs={tabs} /> : null}
+    {at && opened?.what === 'tabs' ? <OpenTabsMenu {...at} closedNote={closedNote} onDismissClosedNote={onDismissClosedNote} onUndoClose={onUndoClose} formulasOf={formulasOf} onCloseOthers={requestCloseOthers} onFocusTab={onFocusTab}
+      onCloseTab={(tab) => (wouldLoseJob(tab) ? requestClose(tab) : onCloseTab(tab.id))} onRename={(tab) => setRenaming({ id: tab.id, draft: tab.title })} onStop={onStopJobsInTab} tabs={tabs} /> : null}
     {at && opened?.what === 'tab' && openedTab ? <TabMenu {...at} busy={isBusy(openedTab)} key={openedTab.id} onCloseOthers={() => requestCloseOthers(openedTab)} onCloseTab={() => requestClose(openedTab)}
       onRename={() => setRenaming({ id: openedTab.id, draft: openedTab.title })} onStop={() => onStopJobsInTab(openedTab.id)} policy={openedTab.actionPolicy} title={openedTab.title} /> : null}
     {at && openedTab && (opened?.what === 'close' || opened?.what === 'close-others') ? <AnchoredMenu {...at} key={opened.what} label={text.closeWithActiveJobs} role="alertdialog">

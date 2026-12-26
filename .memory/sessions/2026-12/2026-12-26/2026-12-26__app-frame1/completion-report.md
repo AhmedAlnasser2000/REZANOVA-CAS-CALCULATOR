@@ -26,13 +26,16 @@ The owner's request of 2026-12-25 ("a critical design issue that has lasted for 
 | F3b | The 3D spaces | built |
 | F4 | The phone | built |
 | F5 | Fresh-eyes test, review, planted faults, speed, final checks | built |
+| F6 | Formulas with i and roots keep their value | built |
+| F7 | Tabs that come back, and closed tabs that can be brought back | built |
 
 ## Seen by the tester, older than this milestone, not changed here
 
-Which of these are done, and where, is the owner's decision.
+The owner decided on 2026-12-26: the first two before the pull request (F6 and F7), the small Graphing ones with T4 and T5 of GRAPH-TRUTH1.
 
-- **Complex quotients with i**, such as w = (z − i)/(z + i), are refused as "not safe to evaluate": Compute Engine's canonical form of such a quotient has no value (`src/lib/graphing/parser/mathjson.ts`).
-- **Work can be lost:** a reload keeps only Equation's tabs; closing a tab with work asks nothing and cannot be undone; Reset Calculator Memory asks nothing.
+- **Done in F6. Complex quotients with i**, such as w = (z − i)/(z + i), are refused as "not safe to evaluate": Compute Engine's canonical form of such a quotient has no value (`src/lib/graphing/parser/mathjson.ts`).
+- **Done in F7, but for Reset Calculator Memory, which still asks nothing. Work can be lost:** a reload keeps only Equation's tabs; closing a tab with work asks nothing and cannot be undone; Reset Calculator Memory asks nothing.
+- **The last words typed in a notebook** less than a second before a reload are lost (found by F7's reviewer). Notebook writes to the browser's database, which a page that goes away cannot finish. It belongs to Notebook. Closing the tab loses nothing.
 - **History** stays empty after solving in Equation and Integration. This is known: Settings says that no workspace writes to it yet.
 - **Graphing:** typing `z=` shows Complex for a moment and moves the 2D and 3D buttons; labels of neighbouring asymptotes lie on one another (tan x); y = ax² still says "Enter an x-based expression to begin"; 1/z¹⁰ has no value near 0, because `src/lib/numeric/complex.ts` rounds parts below 1e-10 to 0; a quotient of degree 30 with long decimals takes 11 s in Analyze.
 - **Small ones:** a Notebook tab has no Rename; the details of an answer ("Evidence") show internal names.

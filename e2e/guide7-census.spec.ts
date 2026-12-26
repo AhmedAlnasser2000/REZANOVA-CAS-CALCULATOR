@@ -199,6 +199,12 @@ async function tabStates(page: Page, at: string) {
     await take(page, 'tabs', `${at} ${id}`);
     await page.keyboard.press('Escape');
   }
+  // A tab closed with work in it: its note offers Undo.
+  await openTab(page, 'Equation'); await setMathFieldLatex(page, 'x=1', 'new-equation-row-1');
+  const phone = ofTheTab === 'phone-bar-title'; if (phone) await page.getByTestId(ofTheTab).click();
+  await page.getByRole(phone ? 'menuitem' : 'button', { name: /^Close Equation/u }).last().click();
+  await expect(page.getByTestId('closed-tab-note')).toBeVisible();
+  await take(page, 'tabs', `${at} closed tab`);
 }
 
 async function censusAt(browser: Browser, at: string, options: Parameters<Browser['newContext']>[0]) {

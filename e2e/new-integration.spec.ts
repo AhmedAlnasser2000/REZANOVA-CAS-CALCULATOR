@@ -82,7 +82,7 @@ test('New Integration: exact answers, editable expressions, isolated tabs and sa
   await page.getByTestId('integration-artifact-file').setInputFiles(path);
   await expect(workspace.getByText('Computing and verifying the complete answer…')).toBeHidden({timeout: 30000});
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('x');
-  await page.reload(); await openTab(page, 'Integration');
+  await page.reload();
   await expect(workspace).toBeVisible();
   await expect(workspace.getByTestId('integration-result')).toHaveCount(0);
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('\\int');
@@ -161,7 +161,7 @@ test('New Integration restores full-view preference without restoring a result',
   await workspace.getByRole('button', {name: 'Example', exact: true}).click();
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
   await workspace.getByRole('button', {name: 'Show full formula', exact: true}).click();
-  await page.reload(); await openTab(page, 'Integration');
+  await page.reload(); await expect(workspace).toBeVisible();
   await expect(workspace.getByTestId('integration-result')).toHaveCount(0);
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
   await expect(workspace.getByRole('button', {name: 'Show compact formula', exact: true})).toBeVisible();

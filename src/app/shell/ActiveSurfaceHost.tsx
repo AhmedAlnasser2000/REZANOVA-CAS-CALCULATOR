@@ -82,6 +82,8 @@ type ActiveSurfaceHostProps = {
   onReplayHistoryEntry: (entry: HistoryEntry) => void;
   onResetCalculatorMemory: () => void;
   onResetHistory: () => void;
+  closedTabCount?: number;
+  onForgetClosedTabs?: () => void;
   onUpdateGraphSurfaceState: (instanceId: string, state: GraphWorkspaceSessionStateV7) => void;
   /** Opens a new Graph tab with the session `build` makes for it (gallery examples). */
   onOpenGraphTab?: (build: (instanceId: string, title: string) => GraphWorkspaceSessionStateV7) => void;
@@ -107,6 +109,8 @@ export function ActiveSurfaceHost({
   onReplayHistoryEntry,
   onResetCalculatorMemory,
   onResetHistory,
+  closedTabCount,
+  onForgetClosedTabs,
   onUpdateGraphSurfaceState,
   onOpenGraphTab,
   onOpenSettings,
@@ -163,7 +167,9 @@ export function ActiveSurfaceHost({
             initialCategoryId={settingsAt.category}
             settings={settings}
             onPatch={onPatchSettings}
+            closedTabCount={closedTabCount}
             onClearHistory={onResetHistory}
+            onForgetClosedTabs={onForgetClosedTabs}
             onResetCalculatorMemory={onResetCalculatorMemory}
           />
         </PageSurfaceSuspense>

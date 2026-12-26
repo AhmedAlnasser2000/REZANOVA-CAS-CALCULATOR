@@ -215,6 +215,11 @@
   .phone-bar .workspace-tab-rename input { flex: 1 1 0; min-width: 0; height: 36px; font-size: 1rem; }
   .phone-bar .workspace-tab-rename button { height: 40px; padding: 0 10px; border: 0; background: none; color: var(--ink-primary); font-size: 0.95rem; }
 
+  /* A tab closed a moment ago: Undo stands where the tab stood. */
+  .anchored-menu .closed-tab-note { height: 48px; margin: 0; padding-inline: 14px 4px; border-radius: 8px; font-size: 1rem; }
+  .anchored-menu .closed-tab-note > span { flex: 1 1 0; }
+  .anchored-menu .closed-tab-note > button { height: 40px; min-height: 40px; width: auto; padding-inline: 14px; }
+
   .phone-tab { display: flex; border-radius: 8px; }
   .phone-tab:has([aria-checked='true']) { background: var(--surface-menu-hover); }
   .phone-tab > button:first-child { flex: 1 1 0; min-width: 0; }

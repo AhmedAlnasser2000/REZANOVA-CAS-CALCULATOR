@@ -18,6 +18,7 @@ import {
   loadCalculatorMemorySnapshotWithCleanup,
   loadHistoryEntriesWithCleanup,
   persistSettings,
+  settingsOfOtherWindows,
 } from '../../lib/app-state/persistence';
 import type {
   CalculatorMemorySnapshot,
@@ -150,6 +151,17 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
 
     void persistSettings(options.settings);
   }, [hydrated, options.settings]);
+
+  // Settings are the app's, not a window's: what one window changes holds in the others, which would save theirs over it.
+  useEffect(() => {
+    if (!hydrated) return undefined;
+    const follow = async ({ key }: StorageEvent) => {
+      const latest = await settingsOfOtherWindows(key); const { setSettings, settings } = optionsRef.current;
+      if (latest && JSON.stringify(latest) !== JSON.stringify(settings)) setSettings(latest);
+    };
+    window.addEventListener('storage', follow);
+    return () => window.removeEventListener('storage', follow);
+  }, [hydrated]);
 
   useEffect(() => {
     if (hydrated) {

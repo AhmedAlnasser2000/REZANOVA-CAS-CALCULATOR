@@ -156,7 +156,40 @@
 }
 
 .workspace-tab-rename button { height: 24px; padding: 0 7px; border-radius: 5px; font-size: 0.84rem; }
+
+/* "Graphing 2 closed", with Undo: beside the buttons, so it covers nothing; a long name shortens. */
+.workspace-tabs-end > [role='status'] { display: flex; min-width: 0; }
+.closed-tab-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  margin-inline-start: 8px;
+  padding-inline: 11px 3px;
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
+  background: var(--surface-menu);
+  color: var(--ink-primary);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.closed-tab-note > span { display: flex; min-width: 0; gap: 0.3em; margin-inline-end: 6px; }
+.closed-tab-note > span > span { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+.closed-tab-note > button {
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.closed-tab-note > button:first-of-type { color: var(--accent); font-weight: 600; }
 .workspace-tab-rename button:hover { background: var(--surface-tint-2); }
+.closed-tab-note > button:hover { background: var(--surface-menu-hover); }
+.closed-tab-note > button > svg { display: block; }
 
 /* A workspace's mark, on its tab and in the menus. */
 .workspace-icon { display: inline-grid; flex: none; place-items: center; color: var(--workspace-other); }

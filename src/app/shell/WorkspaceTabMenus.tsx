@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, Clock, Download, Heart, Pencil, Square, X } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
+import { MathStatic } from '../../components/MathStatic';
 import { useLanguage } from '../../lib/language/language-context';
 import brandMark from '../../../src-tauri/icons/32x32.png';
 import { promptInstall } from '../../lib/pwa/offline-app';
@@ -18,6 +19,7 @@ import {
 } from '../runtime/app-page-workspaces';
 import type { WorkspaceTabActionPolicy } from '../runtime/workspace-surfaces';
 import { WorkspaceIcon } from './WorkspaceIcon';
+import type { ClosedTabItem } from './WorkspaceTabs';
 
 /** Retired workspaces stay listed, disabled and signed, so people see what is being rebuilt. */
 const BEING_REBUILT = DEFAULT_LAUNCHER_CATEGORIES.flatMap((category) => category.entries).filter((entry) => !isLauncherEntryAvailable(entry));
@@ -26,8 +28,10 @@ const APP_PAGES = [GUIDE_PAGE_WORKSPACE_KIND, HISTORY_PAGE_WORKSPACE_KIND, SETTI
 export type OpenedAt = { button: HTMLElement; fromKeyboard?: boolean };
 type MenuProps = OpenedAt & { onClose: () => void };
 
-/** The "+" list: the workspaces a new tab can be. */
-export function NewTabMenu({ button, fromKeyboard, onClose, onEquation, onGraphing, onIntegration, onNotebook }: MenuProps & {
+/** The "+" list: the workspaces a new tab can be, and the tabs closed last. */
+export function NewTabMenu({ button, closedTabs, fromKeyboard, onClose, onEquation, onGraphing, onIntegration, onNotebook, onReopenTab }: MenuProps & {
+  closedTabs: readonly ClosedTabItem[];
+  onReopenTab: (tabId: ClosedTabItem['id']) => void;
   onEquation: () => void;
   onGraphing: () => void;
   onIntegration?: () => void;
@@ -42,6 +46,16 @@ export function NewTabMenu({ button, fromKeyboard, onClose, onEquation, onGraphi
     {kinds.map(([kind, open]) => (open ? <button key={kind} onClick={() => { onClose(); open(); }} role="menuitem" type="button">
       <WorkspaceIcon kind={kind} /><span>{appPageWorkspaceTitle(kind)}</span>
     </button> : null))}
+    {closedTabs.length > 0 ? <>
+      <hr />
+      <div aria-label={text.recentlyClosed} className="closed-tabs" data-testid="closed-tabs" role="group">
+        <p aria-hidden="true">{text.recentlyClosed}</p>
+        {closedTabs.map(({ formula, id, title, workspaceKind }) => <button key={id} onClick={() => { onClose(); onReopenTab(id); }} role="menuitem" type="button">
+          <WorkspaceIcon kind={workspaceKind} /><span>{title}</span>
+          {formula ? <span aria-hidden="true" className="closed-tab-formula"><MathStatic latex={formula} normalizeDisplay={false} /></span> : null}
+        </button>)}
+      </div>
+    </> : null}
   </AnchoredMenu>;
 }
 

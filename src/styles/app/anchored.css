@@ -56,6 +56,7 @@
 }
 
 .anchored-menu [role='group'] button { padding-inline-start: 36px; }
+.anchored-menu .closed-tabs button { padding-inline-start: 10px; }
 .anchored-menu button:disabled { color: var(--ink-muted); cursor: default; }
 .anchored-menu button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .anchored-question button:hover,
@@ -115,6 +116,11 @@
 .workspace-tab-card { display: grid; gap: 7px; min-width: 150px; max-width: 320px; padding: 10px 13px; font-size: 0.92rem; }
 .workspace-tab-card > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .workspace-tab-card small { color: var(--ink-secondary); font-size: 0.84rem; }
+
+/* The tabs closed last, in the "+" list: each with its first formula at the end of its line. */
+.closed-tabs { display: grid; grid-template-columns: minmax(0, 1fr); }
+.closed-tabs > p { margin: 6px 10px 2px; color: var(--ink-secondary); font-size: 0.84rem; }
+.closed-tab-formula { flex: 0 1 auto; min-width: 0; max-width: 190px; margin-inline-start: auto; padding-inline-start: 18px; overflow: hidden; color: var(--ink-secondary); text-overflow: ellipsis; }
 
 /* A finger needs more room than a mouse. */
 @media (pointer: coarse) {

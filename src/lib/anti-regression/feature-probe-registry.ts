@@ -47,6 +47,11 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'patches the History setting from the General and Privacy categories',
   },
+  'remember-tabs-component': {
+    kind: 'component',
+    testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
+    testName: 'remembers the open tabs, or not, and forgets the closed ones',
+  },
   'calculator-memory-restore-persistence': {
     kind: 'persistence',
     testFile: 'src/app/runtime/useAppPersistenceRuntime.ui.test.tsx',
@@ -146,6 +151,10 @@ export const FEATURE_PROBE_REGISTRY = {
   historyEnabled: {
     policyClass: 'persistence-privacy',
     probes: ['history-enabled-component'],
+  },
+  rememberTabs: {
+    policyClass: 'persistence-privacy',
+    probes: ['remember-tabs-component'],
   },
   calculatorMemoryEnabled: {
     policyClass: 'persistence-privacy',

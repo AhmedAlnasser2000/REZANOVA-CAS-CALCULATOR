@@ -156,3 +156,17 @@ Tests that changed: those that used the tabs or the settings' list of sections o
 | The kernel's formula list (`k1-corpus.json`) and its two pins | follow the 19 formulas that this branch's tests added and the one they dropped; no answer to any other formula changed; both Rust tests pass |
 
 Found by the full run and fixed here: the Guide's list of controls lacked the phone's title bar, its list of tabs, the sheet's handle and the list of Real, Complex and Both; CI's list of browser tests lacked `guide-symbols`. Not run here, as nothing they cover changed: the other Rust checks, the website, the fuzz replays and the proofs. CI runs them.
+
+## F6 and F7: formulas with i, and tabs that come back (`ui`)
+
+| Check | Result |
+| --- | --- |
+| 12,000 random complex formulas and 12,000 real ones, against the value as typed | before: 65 wrong, 53 refused, 1 with lost points; after: none |
+| The kernel's formula list and its two pins | 693 cases (679 before), from the new tests; both Rust tests pass |
+| A reviewer who had not seen the tab-saving code | ten defects, each shown in a browser. Nine fixed, each with a test: a freeze when the browser blocks site data, Back over newer work, windows over one another without locks, a long name that lost its tab, an error at the start that came back every time, the privacy switch not holding in other windows, a new window taking another's tabs, doubled tabs on a full disk, doubled older drafts. The tenth is older and Notebook's own (completion report) |
+| Planted faults in the new code | 41, and 11 more after the review: all caught, five of them after a test was added; one showed a line without use, removed |
+| Unit tests of the touched parts; interface tests of the frame and its runtime | 624 and 222 pass |
+| Browser tests: `open-tabs` (10, new) and the specs that use tabs, drafts, Settings, the Guide and Graphing's panels | pass |
+| Desktop settings (`src-tauri`) | the six tests of kept settings pass |
+
+The full set runs once, on the final code, before the push.

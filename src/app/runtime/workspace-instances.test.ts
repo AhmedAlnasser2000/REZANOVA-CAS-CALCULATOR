@@ -321,8 +321,9 @@ describe('workspace instance model', () => {
     state = closeWorkspaceInstance(state, 'notebook.1', options);
 
     expect(state.instances).toHaveLength(1);
+    // Its number is a new one: the closed tab keeps its ID, under which it can come back.
     expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      id: 'new-equation.1',
+      id: 'new-equation.2',
       workspaceKind: 'new-equation',
       title: 'Equation',
     });

@@ -253,6 +253,8 @@ export type Settings = {
   outputStyle: OutputStyle;
   mathNotationDisplay: MathNotationDisplay; historyPageNotationMode: MathNotationDisplay;
   historyEnabled: boolean;
+  /** Whether the open tabs and the last closed ones are kept on this device for the next start (APP-FRAME1). */
+  rememberTabs: boolean;
   calculatorMemoryEnabled: boolean;
   calculatorMemoryAutosaveMode: 'settled' | 'interval';
   calculatorMemoryAutosaveIntervalSeconds: number;
@@ -320,6 +322,7 @@ export const DEFAULT_SETTINGS: Settings = {
   outputStyle: 'both',
   mathNotationDisplay: 'rendered', historyPageNotationMode: 'rendered',
   historyEnabled: true,
+  rememberTabs: true,
   calculatorMemoryEnabled: true,
   calculatorMemoryAutosaveMode: 'settled',
   calculatorMemoryAutosaveIntervalSeconds: 20,

@@ -44,6 +44,11 @@ type ShellLanguageCatalog = {
     rename: string;
     renameTab: (title: string) => string;
     closeOthers: string;
+    closedNote: string;
+    tabsClosed: (count: number) => string;
+    undo: string;
+    hideNote: string;
+    recentlyClosed: string;
     stopJobsInThisTab: string;
     cancelJobsAndClose: string;
     keepOpen: string;
@@ -107,6 +112,7 @@ type SettingsLanguageCatalog = {
     historyPageNotation: string;
     outputStyle: string;
     historyEnabled: string;
+    rememberTabs: string;
     saveCalculatorMemory: string;
     autosaveMode: string;
     autosaveInterval: string;
@@ -158,6 +164,7 @@ type SettingsLanguageCatalog = {
   actions: {
     resetHistory: string;
     resetCalculatorMemory: string;
+    forgetClosedTabs: string;
   };
 };
 

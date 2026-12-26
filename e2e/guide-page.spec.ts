@@ -77,10 +77,15 @@ test('a worked problem opened from the Guide preserves the Equation tab in use',
   expect(await getMathFieldLatex(page,'new-equation-row-1')).toContain('7');
 });
 
-test('first Integration launch restores existing drafts before adding the example', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('rezanova.new-integration.drafts.v2',JSON.stringify([
-    {title:'Keep this',draft:{source:'\\int x\\,dx',limits:{work:1000,allocation:1000}}},
-  ])));
+test('drafts kept before the tabs were open as tabs, and an example opens beside them', async ({ page }) => {
+  // Before the app starts, as an older version left this browser.
+  await page.addInitScript(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('rezanova.tabs.')) localStorage.removeItem(key);
+    localStorage.setItem('rezanova.new-integration.drafts.v2',JSON.stringify([
+      {title:'Keep this',draft:{source:'\\int x\\,dx',limits:{work:1000,allocation:1000}}},
+    ]));
+  });
+  await page.reload();
   await guide(page);
   await find(page,'Reverse the power rule','Enter an indefinite integral');
   await page.locator('[data-section="power"]').getByText('Open in New Tab').click();

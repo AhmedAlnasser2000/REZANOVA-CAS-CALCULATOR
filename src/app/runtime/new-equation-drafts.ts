@@ -6,9 +6,10 @@ import type { RowInput } from '../../lib/input-language/contract';
 import { DEFAULT_EQUATION_LIMITS, PRESENTATION_STYLES, validEquationLimits, validRowInput, type EquationDraft } from '../../lib/new-equation/types';
 
 /**
- * New Equation drafts, restored per tab: rows, unknowns, domain, answer style and limits. Answers are never stored.
+ * New Equation drafts: rows, unknowns, domain, answer style and limits. Answers are never stored. Since APP-FRAME1 the
+ * open tabs are kept together (tab-session.ts), which reads the drafts stored here before once and then removes them.
  * Version 2 (W0B-1 WIRING1) stores the binder's row shape (math rows and declaration rows). Version 1 stored LaTeX
- * strings: it is read once, when no version 2 drafts exist, each string becoming a math row, and is left in place.
+ * strings: it is read once, when no version 2 drafts exist, each string becoming a math row.
  */
 export const EQUATION_DRAFT_KEY = 'rezanova.new-equation.drafts.v2';
 export const EQUATION_DRAFT_KEY_V1 = 'rezanova.new-equation.drafts.v1';
@@ -45,10 +46,4 @@ export function loadEquationDrafts(storage: Pick<Storage, 'getItem'>): SavedEqua
   } catch {
     return [];
   }
-}
-
-export function saveEquationDrafts(storage: Pick<Storage, 'setItem'>, drafts: SavedEquationDraft[]) {
-  const text = JSON.stringify(drafts);
-  if (drafts.length > MAX_EQUATION_DRAFTS || text.length > MAX_EQUATION_DRAFT_BYTES) throw new Error('Open New Equation tabs exceed the local restore size limit; the newest changes are not saved.');
-  storage.setItem(EQUATION_DRAFT_KEY, text);
 }

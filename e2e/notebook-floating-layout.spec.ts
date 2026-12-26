@@ -115,16 +115,9 @@ async function installFloatingLayoutFixture(page: Page) {
     });
     database.close();
   });
+  // The notebook's tab comes back with the page (APP-FRAME1) and reads what was written.
   await page.reload();
-  await openTab(page, 'Notebook');
   await expect(page.getByLabel('Notebook rich document')).toBeVisible();
-  await page.getByRole('button', { name: 'File', exact: true }).click();
-  const backstage = page.getByRole('dialog', { name: 'Notebook File' });
-  await backstage.getByRole('button', { name: 'Open', exact: true }).click();
-  await backstage.getByLabel('All Notebooks')
-    .getByRole('button', { name: /Floating Layout Evidence/ })
-    .first()
-    .dblclick();
   await expect(page.getByLabel('Notebook title')).toHaveValue('Floating Layout Evidence');
 }
 

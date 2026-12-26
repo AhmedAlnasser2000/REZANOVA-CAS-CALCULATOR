@@ -45,6 +45,8 @@ struct Settings {
     output_style: OutputStyle,
     math_notation_display: MathNotationDisplay,
     history_enabled: bool,
+    /// Whether the open tabs are kept for the next start (APP-FRAME1). The web side keeps them.
+    remember_tabs: bool,
     calculator_memory_enabled: bool,
     calculator_memory_autosave_mode: String,
     calculator_memory_autosave_interval_seconds: i32,
@@ -65,6 +67,8 @@ struct Settings {
     graph3d_controls: serde_json::Value,
     /// Plain numbers or multiples of π on each axis of 2D graphs (GRAPH-TRUTH1 T3), read by the web side too.
     graph_axes: serde_json::Value,
+    /// The 3D space a new graph opens in (APP-FRAME1), a name the web side knows.
+    graph_space: String,
 }
 
 impl Default for Settings {
@@ -74,6 +78,7 @@ impl Default for Settings {
             output_style: OutputStyle::Both,
             math_notation_display: MathNotationDisplay::Rendered,
             history_enabled: true,
+            remember_tabs: true,
             calculator_memory_enabled: true,
             calculator_memory_autosave_mode: "settled".into(),
             calculator_memory_autosave_interval_seconds: 20,
@@ -91,6 +96,7 @@ impl Default for Settings {
             equation_hidden_rules: Vec::new(),
             graph3d_controls: no_graph_choice(),
             graph_axes: no_graph_choice(),
+            graph_space: String::new(),
         }
     }
 }
@@ -102,6 +108,7 @@ struct SettingsPatch {
     output_style: Option<OutputStyle>,
     math_notation_display: Option<MathNotationDisplay>,
     history_enabled: Option<bool>,
+    remember_tabs: Option<bool>,
     calculator_memory_enabled: Option<bool>,
     calculator_memory_autosave_mode: Option<String>,
     calculator_memory_autosave_interval_seconds: Option<i32>,
@@ -119,6 +126,7 @@ struct SettingsPatch {
     equation_hidden_rules: Option<Vec<String>>,
     graph3d_controls: Option<serde_json::Value>,
     graph_axes: Option<serde_json::Value>,
+    graph_space: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -347,6 +355,10 @@ fn sanitize_settings(settings: &mut Settings) {
     settings.graph3d_controls =
         sanitize_graph_choice(std::mem::take(&mut settings.graph3d_controls));
     settings.graph_axes = sanitize_graph_choice(std::mem::take(&mut settings.graph_axes));
+    // The web side reads a name it does not know as its first space.
+    if settings.graph_space.len() > 32 {
+        settings.graph_space = String::new();
+    }
     settings.calculator_memory_autosave_interval_seconds =
         settings.calculator_memory_autosave_interval_seconds.max(20);
     settings.approx_digits = settings.approx_digits.clamp(0, 20);
@@ -586,6 +598,30 @@ mod tests {
         assert_eq!(written["graphAxes"], own);
         let round: Settings = serde_json::from_value(written).expect("read");
         assert_eq!(round.graph_axes, own);
+    }
+
+    #[test]
+    fn keeps_the_space_of_3d_graphs_and_whether_tabs_come_back() {
+        let legacy: Settings =
+            serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
+        assert!(legacy.remember_tabs && legacy.graph_space.is_empty());
+        // The names the web side sends and reads.
+        let patch: SettingsPatch = serde_json::from_value(
+            serde_json::json!({ "graphSpace": "evening", "rememberTabs": false }),
+        )
+        .expect("patch");
+        let mut settings = Settings {
+            graph_space: patch.graph_space.expect("the space"),
+            remember_tabs: patch.remember_tabs.expect("the switch"),
+            ..Settings::default()
+        };
+        sanitize_settings(&mut settings);
+        let written = serde_json::to_value(&settings).expect("write");
+        assert_eq!(written["graphSpace"], "evening");
+        assert_eq!(written["rememberTabs"], false);
+        settings.graph_space = "x".repeat(33);
+        sanitize_settings(&mut settings);
+        assert!(settings.graph_space.is_empty());
     }
 
     #[test]
@@ -963,6 +999,9 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
     if let Some(history_enabled) = patch.history_enabled {
         snapshot.settings.history_enabled = history_enabled;
     }
+    if let Some(remember_tabs) = patch.remember_tabs {
+        snapshot.settings.remember_tabs = remember_tabs;
+    }
     if let Some(calculator_memory_enabled) = patch.calculator_memory_enabled {
         snapshot.settings.calculator_memory_enabled = calculator_memory_enabled;
     }
@@ -974,6 +1013,9 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
     }
     if let Some(graph_axes) = patch.graph_axes {
         snapshot.settings.graph_axes = sanitize_graph_choice(graph_axes);
+    }
+    if let Some(graph_space) = patch.graph_space {
+        snapshot.settings.graph_space = graph_space;
     }
     if let Some(graph_gpu_rendering) = patch.graph_gpu_rendering {
         snapshot.settings.graph_gpu_rendering = if graph_gpu_rendering == "off" {

@@ -167,6 +167,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', '×#^n', 'settings/math', '×10^n'], ['button', 'e', 'settings/math', 'or e'],
     ['button', 'Prefer Roots', 'settings/roots'], ['button', 'Prefer Powers', 'settings/roots'],
     ['switch', 'Flatten Nested Roots When Safe', 'settings/roots'],
+    ['switch', 'Remember my open tabs', 'settings/privacy'], ['button', 'Forget closed tabs', 'settings/privacy'],
     ['switch', 'Save Calculator Memory', 'settings/memory'], ['button', 'After Settled Changes', 'settings/memory'],
     ['button', 'Every N Seconds', 'settings/memory'], ['button', 'Reset Calculator Memory', 'settings/memory'],
     ['button', 'Decrease Autosave Interval', 'settings/memory', 'Autosave Interval'],
@@ -241,6 +242,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['menuitem', 'Close', 'welcome/tabs', 'close it'], ['menuitem', 'Close others', 'welcome/tabs', 'close others'],
     ['menuitem', 'Stop jobs in this tab', 'welcome/tabs', 'active work'],
     ['menuitem', 'Support REZANOVA', 'welcome/tabs'],
+    ['button', 'Undo', 'welcome/return'], ['menuitem', 'Undo', 'welcome/return'], ['button', 'Hide this note', 'welcome/return', '× puts the note away'],
     // A phone's title bar and its list of open tabs.
     ['button', '<tab>. Show the open tabs', 'welcome/phone', 'touch the name in it'], ['menuitem', '<tab>', 'welcome/phone', 'list of open tabs'],
     ['menuitem', 'Close <tab>', 'welcome/phone', '× closes it'], ['menuitem', 'Rename <tab>', 'welcome/phone', 'rename the open tab'],

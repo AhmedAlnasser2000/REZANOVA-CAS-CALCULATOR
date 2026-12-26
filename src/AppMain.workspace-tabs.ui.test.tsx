@@ -18,6 +18,7 @@ import {
 import AppMain from './AppMain';
 import { WEB_PREVIEW_APP_STATE_STORAGE_KEY } from './lib/app-state/tauri';
 import { DEFAULT_SETTINGS } from './types/calculator';
+import { setCurrentTabSession } from './app/runtime/tab-session-window';
 
 function setViewportWidth(width: number) {
   Object.defineProperty(window, 'innerWidth', {
@@ -54,6 +55,7 @@ describe('AppMain workspace tabs', () => {
   beforeEach(() => {
     setViewportWidth(1366);
     window.localStorage.clear();
+    setCurrentTabSession(null);
     vi.clearAllMocks();
   });
 

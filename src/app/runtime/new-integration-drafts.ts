@@ -3,7 +3,8 @@
 
 import { DEFAULT_INTEGRATION_LIMITS, validIntegrationLimits, type IntegrationDraft } from '../../lib/calculus/new-integration/types';
 /** Version 2 since the switch to Rust (Integration PORT4 G1): drafts carry Rust's two limits. Version 1 drafts (with
- * TypeScript's four) are discarded, never carried forward (owner, 2026-12-09). */
+ * TypeScript's four) are discarded, never carried forward (owner, 2026-12-09).
+ * Since APP-FRAME1 the open tabs are kept together (tab-session.ts), which reads the drafts stored here once and then removes them. */
 export const INTEGRATION_DRAFT_KEY = 'rezanova.new-integration.drafts.v2';
 const OLDER_DRAFT_KEYS = ['rezanova.new-integration.drafts.v1'];
 export type FormulaView = 'compact' | 'full';
@@ -26,9 +27,4 @@ export function loadIntegrationDrafts(storage: Pick<Storage, 'getItem'> & Partia
       && item.draft && typeof item.draft.source === 'string' && validIntegrationLimits(item.draft.limits)
       ? [{title: item.title, draft: readIntegrationDraft(item.draft), formulaView: readFormulaView(item)}] : []);
   } catch {return [];}
-}
-export function saveIntegrationDrafts(storage: Pick<Storage, 'setItem'>, drafts: SavedIntegrationDraft[]) {
-  const text = JSON.stringify(drafts);
-  if (drafts.length > 64 || text.length > 4 * 1024 * 1024) throw Error('Open drafts exceed the local restore size limit. Export important derivations before closing.');
-  storage.setItem(INTEGRATION_DRAFT_KEY, text);
 }

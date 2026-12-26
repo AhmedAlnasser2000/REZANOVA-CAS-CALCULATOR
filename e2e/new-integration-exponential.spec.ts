@@ -80,7 +80,7 @@ test('New Integration exponential artifact correspondence, cancellation, saved t
   await page.getByTestId('integration-artifact-file').setInputFiles(savedPath);
   await expect(tabs).toHaveCount(2, {timeout: 60000});
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('x^2');
-  await page.reload(); await openTab(page, 'Integration');
+  await page.reload(); await expect(workspace).toBeVisible();
   await expect(workspace.getByTestId('integration-result')).toHaveCount(0);
   await expect(tabs).toHaveCount(2);
 });

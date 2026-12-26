@@ -2,11 +2,11 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, it } from 'vitest';
-import { INTEGRATION_DRAFT_KEY, loadIntegrationDrafts, readIntegrationDraft, saveIntegrationDrafts } from './new-integration-drafts';
+import { INTEGRATION_DRAFT_KEY, loadIntegrationDrafts, readIntegrationDraft } from './new-integration-drafts';
 it('restores only validated drafts, titles and limits, never results or jobs', () => {
-  const values = new Map<string, string>(), storage = {getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => {values.set(k, v);}};
+  const values = new Map<string, string>(), storage = {getItem: (k: string) => values.get(k) ?? null};
   const draft = readIntegrationDraft(null); draft.source = '\\int x\\,dx'; draft.limits.work = 42;
-  saveIntegrationDrafts(storage, [{title: 'My integral', draft}]); expect(loadIntegrationDrafts(storage)).toEqual([{title: 'My integral', draft, formulaView: 'compact'}]);
+  values.set(INTEGRATION_DRAFT_KEY, JSON.stringify([{title: 'My integral', draft}])); expect(loadIntegrationDrafts(storage)).toEqual([{title: 'My integral', draft, formulaView: 'compact'}]);
   values.set(INTEGRATION_DRAFT_KEY, JSON.stringify([{title: 'Test', draft: {...draft, verified: true, response: {}}}]));
   expect(loadIntegrationDrafts(storage)[0].draft).toEqual(draft);
   values.set(INTEGRATION_DRAFT_KEY, JSON.stringify([{title: 'Test', draft: {...draft, limits: {work: Infinity}}}]));

@@ -29,6 +29,7 @@ import {
   subscribeToWorkspaceTabJobChanges,
   summarizeWorkspaceTabJobs,
 } from './workspaceTabJobs';
+import { handOverPendingWork } from './pending-work';
 import { workspaceFormulas } from './workspace-formulas';
 import {
   resolveWorkspaceSurfaceDescriptor,
@@ -112,6 +113,13 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
     return instance ? workspaceFormulas(instance) : null;
   }, [workspaceInstances.workspaceInstances]);
 
+  const closedTabs = useMemo(() => workspaceInstances.closedTabs.map(({ tab }) => ({
+    id: tab.id, title: tab.title, workspaceKind: tab.workspaceKind, formula: workspaceFormulas(tab)?.[0] ?? null,
+  })), [workspaceInstances.closedTabs]);
+  const closedNote = useMemo(() => (workspaceInstances.undoableClose
+    ? { titles: workspaceInstances.undoableClose.tabs.map(({ tab }) => tab.title), index: workspaceInstances.undoableClose.tabs[0].index } : null),
+  [workspaceInstances.undoableClose]);
+
   const focusTab = useCallback((instanceId: WorkspaceInstanceId) => {
     workspaceInstances.focusInstance(instanceId);
   }, [workspaceInstances]);
@@ -128,6 +136,7 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
     if (!workspaceInstances.workspaceInstances.some((instance) => instance.id === instanceId)) {
       return;
     }
+    handOverPendingWork();
     cancelTabJobs(instanceId, 'Workspace tab closed.');
     workspaceInstances.closeInstance(instanceId);
   }, [cancelTabJobs, workspaceInstances]);
@@ -136,6 +145,7 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
     if (!workspaceInstances.workspaceInstances.some((instance) => instance.id === instanceId)) {
       return;
     }
+    handOverPendingWork();
     for (const instance of workspaceInstances.workspaceInstances) {
       if (instance.id !== instanceId) {
         cancelTabJobs(instance.id, 'Other workspace tabs closed.');
@@ -231,8 +241,14 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
     };
   }, [closeTab, focusTab, syncNotebookTitle, workspaceInstances.workspaceInstances]);
 
+  const { dismissUndo, reopenClosed, undoClose } = workspaceInstances;
   return useMemo(() => ({
+    closedNote,
+    closedTabs,
     formulasOf,
+    onDismissClosedNote: dismissUndo,
+    onReopenTab: reopenClosed,
+    onUndoClose: undoClose,
     onCloseOtherTabs: closeOtherTabs,
     onCloseTab: closeTab,
     onCreateBlankTab: createTab,
@@ -244,7 +260,12 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
     onStopJobsInTab: stopTabJobs,
     tabs,
   }), [
+    closedNote,
+    closedTabs,
+    dismissUndo,
     formulasOf,
+    reopenClosed,
+    undoClose,
     closeOtherTabs,
     closeTab,
     createTab,

@@ -280,6 +280,20 @@ describe('SettingsPage', () => {
     expect(onResetCalculatorMemory).toHaveBeenCalled();
   });
 
+  it('remembers the open tabs, or not, and forgets the closed ones', () => {
+    const onPatch = vi.fn(); const onForgetClosedTabs = vi.fn();
+    const page = (closedTabCount: number) => <SettingsPage closedTabCount={closedTabCount} settings={DEFAULT_SETTINGS} onPatch={onPatch} onClearHistory={vi.fn()}
+      onForgetClosedTabs={onForgetClosedTabs} onResetCalculatorMemory={vi.fn()} />;
+    const { rerender } = render(page(2));
+    fireEvent.click(screen.getByTestId('settings-category-privacy'));
+    fireEvent.click(screen.getByRole('switch', { name: settingsText.fields.rememberTabs }));
+    expect(onPatch).toHaveBeenLastCalledWith({ rememberTabs: false });
+    fireEvent.click(screen.getByRole('button', { name: settingsText.actions.forgetClosedTabs }));
+    expect(onForgetClosedTabs).toHaveBeenCalledOnce();
+    rerender(page(0));
+    expect(screen.getByRole('button', { name: settingsText.actions.forgetClosedTabs })).toBeDisabled();
+  });
+
   it('patches the History setting from the General and Privacy categories', () => {
     const onPatch = vi.fn();
     render(

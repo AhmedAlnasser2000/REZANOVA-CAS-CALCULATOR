@@ -19,6 +19,7 @@ import {
   type GraphSampleResultV6,
   type GraphViewportV1,
 } from '../../lib/graphing';
+import { onHandOver } from '../runtime/pending-work';
 import type {
   GraphWorkspaceSessionStateV7,
 } from './graph-workspace-session';
@@ -155,6 +156,9 @@ export function useGraphWorkspaceController({
       persistRef.current(sessionRef.current);
     }, SESSION_PERSIST_DELAY_MS);
   }, []);
+
+  // A tab that closes and a page that is left do not wait for the timer.
+  useEffect(() => onHandOver(() => { if (persistTimerRef.current) persistSoon(sessionRef.current, true); }), [persistSoon]);
 
   const commitSession = useCallback((
     next: GraphWorkspaceSessionStateV7,

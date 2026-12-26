@@ -3,6 +3,8 @@
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { currentTabSession, openTabSession, setCurrentTabSession } from './tab-session-window';
+import { useTabSession } from './useTabSession';
 import { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { useNewIntegrationRuntime } from './useNewIntegrationRuntime';
 import { readIntegrationDraft } from './new-integration-drafts';
@@ -14,14 +16,18 @@ import {exactIntegrationMathLatex} from '../../lib/result-contract/current/integ
 import { integrationError } from '../../lib/calculus/new-integration/error';
 vi.mock('../../lib/calculus/new-integration/runtime', () => ({runIntegrationJob: vi.fn()}));
 vi.mock('../../lib/calculus/new-integration/engine-pool', () => ({warmIntegrationEngine: vi.fn()}));
-beforeEach(() => {localStorage.clear(); vi.mocked(runIntegrationJob).mockReset(); vi.mocked(warmIntegrationEngine).mockReset();});
-function hook() {return renderHook(() => {const workspaces = useWorkspaceInstancesRuntime(); const integration = useNewIntegrationRuntime(workspaces); return {workspaces, integration};});}
+beforeEach(() => {localStorage.clear(); sessionStorage.clear(); setCurrentTabSession(null); vi.mocked(runIntegrationJob).mockReset(); vi.mocked(warmIntegrationEngine).mockReset();});
+const unused = () => undefined;
+/** The page is left and opened again. */
+const openAgain = async () => {currentTabSession().leave(); setCurrentTabSession(await openTabSession());};
+function hook() {return renderHook(() => {const workspaces = useWorkspaceInstancesRuntime({startTabs: () => currentTabSession().start()}); useTabSession(workspaces.state, true, unused); const integration = useNewIntegrationRuntime(workspaces); return {workspaces, integration};});}
 it('starts the engine when the first Integration tab opens, not before and not again', () => {
   const h = hook(); expect(warmIntegrationEngine).not.toHaveBeenCalled();
   act(() => h.result.current.integration.open()); expect(warmIntegrationEngine).toHaveBeenCalledTimes(1);
   act(() => h.result.current.integration.open()); expect(warmIntegrationEngine).toHaveBeenCalledTimes(1);
 });
 it('keeps tabs independent, restores drafts and limits, and does not restore proof status', async () => {
+  setCurrentTabSession(await openTabSession());
   const h = hook(); act(() => h.result.current.integration.open());
   const first = h.result.current.workspaces.activeInstanceId;
   const draft = readIntegrationDraft(null); draft.source = '\\int x\\,dx'; draft.limits.work = 1234;
@@ -31,7 +37,7 @@ it('keeps tabs independent, restores drafts and limits, and does not restore pro
   expect(readIntegrationDraft(h.result.current.workspaces.activeInstance?.surfaceState).source).toBe('');
   act(() => h.result.current.workspaces.focusInstance(first));
   expect(readIntegrationDraft(h.result.current.workspaces.activeInstance?.surfaceState)).toEqual(draft);
-  h.unmount(); const restored = hook(); act(() => restored.result.current.integration.open());
+  h.unmount(); await openAgain(); const restored = hook();
   expect(restored.result.current.workspaces.workspaceInstances.filter(v => v.workspaceKind === 'new-integration')).toHaveLength(2);
   expect(restored.result.current.integration.views).toEqual({}); expect(runIntegrationJob).not.toHaveBeenCalled();
 });
@@ -49,6 +55,7 @@ it('switching leaves work running; editing or closing aborts and drops late repl
   await waitFor(() => expect(pending[1].signal.aborted).toBe(true));
 });
 it('persists per-tab formula view without changing a running request or its revision', async () => {
+  setCurrentTabSession(await openTabSession());
   let resolve!: (v: IntegrationResponse) => void;
   vi.mocked(runIntegrationJob).mockImplementation(() => new Promise(r => {resolve = r;}));
   const h = hook(); act(() => h.result.current.integration.open()); const first = h.result.current.workspaces.activeInstanceId;
@@ -64,7 +71,7 @@ it('persists per-tab formula view without changing a running request or its revi
   expect(h.result.current.workspaces.activeInstance?.surfaceState).toHaveProperty('formulaView', 'full');
   act(() => h.result.current.integration.open());
   expect(h.result.current.workspaces.activeInstance?.surfaceState).toHaveProperty('formulaView', 'compact');
-  h.unmount(); const restored = hook(); act(() => restored.result.current.integration.open());
+  h.unmount(); await openAgain(); const restored = hook();
   const tabs = restored.result.current.workspaces.workspaceInstances.filter(v => v.workspaceKind === 'new-integration');
   expect(tabs.map(t => (t.surfaceState as {formulaView: string}).formulaView)).toEqual(['full', 'compact']);
   expect(restored.result.current.integration.views).toEqual({});
@@ -138,5 +145,8 @@ it('opens saved output only at verified delivery and cancels export if its new t
   act(()=>{p.callbacks.verified!(p.response);p.callbacks.exporting!();});const target=h.result.current.workspaces.activeInstanceId;expect(target).not.toBe(id);
   expect(h.result.current.integration.views[target].response).toBe(p.response);
   act(()=>h.result.current.workspaces.closeInstance(target));await waitFor(()=>expect(p.signal.aborted).toBe(true));
-  await act(async()=>p.resolve({...p.response,artifact:'late'}));expect(h.result.current.integration.views[target]).toBeUndefined();
+  await act(async()=>p.resolve({...p.response,artifact:'late'}));
+  // The closed tab can still be brought back, so its answer waits for it; nothing late reaches it.
+  expect(h.result.current.integration.views[target]).toMatchObject({response:p.response,running:false});
+  act(()=>h.result.current.workspaces.forgetClosed());expect(h.result.current.integration.views[target]).toBeUndefined();
 });

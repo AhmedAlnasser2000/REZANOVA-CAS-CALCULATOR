@@ -3,6 +3,8 @@
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { currentTabSession, openTabSession, setCurrentTabSession } from './tab-session-window';
+import { useTabSession } from './useTabSession';
 import { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { answerOutdated, resolvedTargets, useNewEquationRuntime } from './useNewEquationRuntime';
 import { blankEquationDraft, readEquationDraft } from './new-equation-drafts';
@@ -15,17 +17,21 @@ import { equationRows } from '../../lib/new-equation/testing/latex-rows';
 import { localBinding } from '../../lib/new-equation/testing/local-binding';
 
 vi.mock('../../lib/new-equation/runtime', async importOriginal => ({ ...await importOriginal<object>(), runEquationJob: vi.fn() }));
-beforeEach(() => { localStorage.clear(); vi.mocked(runEquationJob).mockReset(); });
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); setCurrentTabSession(null); vi.mocked(runEquationJob).mockReset(); });
 // Rows bind on the test thread (jsdom has no workers); the app binds in its worker.
 beforeAll(() => problemReader.useLocal(localBinding()));
 afterAll(() => problemReader.useLocal(undefined));
 const math = (...rows: string[]): RowInput[] => rows.map(m => ({ math: m }));
 const settings = { outputStyle: 'both' as const, approxDigits: 8 };
+const unused = () => undefined;
+/** The page is left and opened again. */
+const openAgain = async () => { currentTabSession().leave(); setCurrentTabSession(await openTabSession()); };
 function hook() {
-  return renderHook(() => { const workspaces = useWorkspaceInstancesRuntime(); const equation = useNewEquationRuntime(workspaces, settings); return { workspaces, equation }; });
+  return renderHook(() => { const workspaces = useWorkspaceInstancesRuntime({ startTabs: () => currentTabSession().start() }); useTabSession(workspaces.state, true, unused); const equation = useNewEquationRuntime(workspaces, settings); return { workspaces, equation }; });
 }
 
-it('starts from the settings style, keeps tabs independent and restores drafts without answers', () => {
+it('starts from the settings style, keeps tabs independent and restores drafts without answers', async () => {
+  setCurrentTabSession(await openTabSession());
   // Equation is the starting workspace: the boot tab is an Equation tab and saving starts at once.
   const h = hook();
   const first = h.result.current.workspaces.activeInstanceId;
@@ -36,7 +42,8 @@ it('starts from the settings style, keeps tabs independent and restores drafts w
   act(() => h.result.current.equation.open());
   expect(h.result.current.workspaces.activeInstanceId).not.toBe(first);
   expect(readEquationDraft(h.result.current.workspaces.activeInstance?.surfaceState).rows).toEqual(math('', ''));
-  h.unmount();
+  act(() => h.result.current.workspaces.focusInstance(first));
+  h.unmount(); await openAgain();
   const restored = hook();
   const tabs = restored.result.current.workspaces.workspaceInstances.filter(v => v.workspaceKind === 'new-equation');
   expect(tabs).toHaveLength(2);
@@ -47,11 +54,12 @@ it('starts from the settings style, keeps tabs independent and restores drafts w
   expect(runEquationJob).not.toHaveBeenCalled();
 });
 
-it('opens a further blank tab after the boot tab restored the saved drafts', () => {
+it('opens a further blank tab after the boot tab restored the saved drafts', async () => {
+  setCurrentTabSession(await openTabSession());
   const h = hook();
   const boot = h.result.current.workspaces.activeInstanceId;
   act(() => h.result.current.equation.change(boot, { ...blankEquationDraft('both'), rows: math('x=1', '') }));
-  h.unmount();
+  h.unmount(); await openAgain();
   const restored = hook();
   act(() => restored.result.current.equation.open());
   const tabs = restored.result.current.workspaces.workspaceInstances.filter(v => v.workspaceKind === 'new-equation');

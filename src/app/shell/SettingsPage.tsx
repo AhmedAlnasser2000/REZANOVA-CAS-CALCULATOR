@@ -41,6 +41,9 @@ type SettingsPageProps = {
   settings: Settings;
   onPatch: (patch: SettingsPatch) => void;
   onClearHistory: () => void;
+  /** How many closed tabs the "+" list still offers. */
+  closedTabCount?: number;
+  onForgetClosedTabs?: () => void;
   onResetCalculatorMemory: () => void;
 };
 
@@ -152,6 +155,8 @@ export function SettingsPage({
   settings,
   onPatch,
   onClearHistory,
+  closedTabCount = 0,
+  onForgetClosedTabs,
   onResetCalculatorMemory,
 }: SettingsPageProps) {
   const { strings } = useLanguage();
@@ -359,6 +364,19 @@ export function SettingsPage({
   function renderPrivacy() {
     return (
       <>
+        <SettingsSection title="Open Tabs">
+          <ToggleRow
+            label={settingsText.fields.rememberTabs}
+            hint="Your tabs and what is in them come back the next time you open the app. They stay in this browser on this device. When this is off, the app starts with one empty tab."
+            checked={settings.rememberTabs}
+            onChange={(checked) => onPatch({ rememberTabs: checked })}
+          />
+          <div className="settings-page-actions">
+            <button type="button" className="settings-page-action is-danger" disabled={closedTabCount === 0} onClick={onForgetClosedTabs}>
+              {settingsText.actions.forgetClosedTabs}
+            </button>
+          </div>
+        </SettingsSection>
         <SettingsSection title="History Records">
           <ToggleRow label={settingsText.fields.historyEnabled} checked={settings.historyEnabled} onChange={(checked) => onPatch({ historyEnabled: checked })} />
           <SettingsRow

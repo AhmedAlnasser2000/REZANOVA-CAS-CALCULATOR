@@ -14,6 +14,7 @@ import 'mathlive/fonts.css'
 import './styles/themes/instrument.css'
 import './index.css'
 import App from './App.tsx'
+import { currentTabSession, startTabSession } from './app/runtime/tab-session-window.ts'
 import { AppCrashBoundary } from './app/shell/AppCrashBoundary.tsx'
 import { configureMathLiveRuntime, warmMathLiveTypesetting } from './mathlive-runtime.ts'
 import { browserOfflineAppHost, isTauriHost, startOfflineApp } from './lib/pwa/offline-app.ts'
@@ -27,10 +28,11 @@ warmMathLiveTypesetting()
 // The offline web app (OFFLINE1): production web builds only; development and the Tauri app have no service worker.
 if (import.meta.env.PROD) startOfflineApp(browserOfflineAppHost())
 
-createRoot(document.getElementById('root')!).render(
+// The tabs open before are found first, so the app is drawn with them (APP-FRAME1).
+void startTabSession().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AppCrashBoundary>
+    <AppCrashBoundary onStopped={() => currentTabSession().markStopped()}>
       <App />
     </AppCrashBoundary>
   </StrictMode>,
-)
+))

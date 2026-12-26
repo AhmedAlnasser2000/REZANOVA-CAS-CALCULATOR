@@ -19,10 +19,13 @@ import {
   getActiveWorkspaceInstance,
   openAppPageWorkspaceInstance,
   renameWorkspaceInstance,
+  reopenClosedInstance,
+  undoWorkspaceClose,
   updateWorkspaceInstanceSurfaceState,
   workspaceInstanceRuntimeContext,
   type WorkspaceInstanceFactoryOptions,
   type WorkspaceInstanceId,
+  type WorkspaceInstancesState,
   type WorkspaceInstanceStateSlot,
   type WorkspaceKind,
 } from './workspace-instances';
@@ -33,6 +36,8 @@ export function useWorkspaceInstancesRuntime(
   options: WorkspaceInstanceFactoryOptions & {
     /** The first tab's kind; the app starts on Equation. */
     initialWorkspaceKind?: WorkspaceKind;
+    /** The tabs that were open before, when there are any (tab-session-window.ts). */
+    startTabs?: () => WorkspaceInstancesState | null;
   } = {},
 ) {
   const factoryOptions = useCallback(
@@ -44,7 +49,7 @@ export function useWorkspaceInstancesRuntime(
   );
 
   const [state, setState] = useState(() =>
-    createInitialWorkspaceInstancesState({
+    options.startTabs?.() ?? createInitialWorkspaceInstancesState({
       idFactory: options.idFactory,
       now: options.now,
     }, options.initialWorkspaceKind));
@@ -115,13 +120,23 @@ export function useWorkspaceInstancesRuntime(
   }, [factoryOptions]);
 
   const closeOtherInstances = useCallback((instanceId: WorkspaceInstanceId) => {
-    setState((currentState) => closeOtherWorkspaceInstances(currentState, instanceId));
-  }, []);
+    setState((currentState) => closeOtherWorkspaceInstances(currentState, instanceId, factoryOptions()));
+  }, [factoryOptions]);
+
+  const undoClose = useCallback(() => setState((currentState) => undoWorkspaceClose(currentState, factoryOptions())), [factoryOptions]);
+  /** The note of the last closing goes; its tabs stay in the "+" list. */
+  const dismissUndo = useCallback(() => setState((currentState) => (currentState.undo ? { ...currentState, undo: null } : currentState)), []);
+  const reopenClosed = useCallback((instanceId: WorkspaceInstanceId) =>
+    setState((currentState) => reopenClosedInstance(currentState, instanceId, factoryOptions())), [factoryOptions]);
+  const forgetClosed = useCallback(() => setState((currentState) => ({ ...currentState, closed: [], undo: null })), []);
 
   const openAppPageInstance = useCallback((workspaceKind: SingletonAppPageWorkspaceKind) => {
     setState((currentState) =>
       openAppPageWorkspaceInstance(currentState, workspaceKind, factoryOptions()));
   }, [factoryOptions]);
+
+  /** The closed tabs that can still be brought back: what belongs to them is kept until then. */
+  const keptClosedIds = useMemo(() => [...new Set([...state.closed, ...state.undo?.tabs ?? []].map(({ tab }) => tab.id))], [state.closed, state.undo]);
 
   const activeInstance = getActiveWorkspaceInstance(state);
   const activeRuntimeContext = activeInstance
@@ -155,13 +170,21 @@ export function useWorkspaceInstancesRuntime(
     activeRuntimeContext,
     closeInstance,
     closeOtherInstances,
+    closedTabs: state.closed,
     createBlankInstance,
     createNewEquationTabs,
     createNewIntegrationTabs,
+    dismissUndo,
     focusInstance,
+    forgetClosed,
     isWorkspaceInstanceOpen,
+    keptClosedIds,
     openAppPageInstance, openGraphTab,
     renameInstance,
+    reopenClosed,
+    state,
+    undoableClose: state.undo,
+    undoClose,
     updateInstanceSurfaceState,
     workspaceInstances: state.instances,
   }), [
@@ -172,12 +195,16 @@ export function useWorkspaceInstancesRuntime(
     createBlankInstance,
     createNewEquationTabs,
     createNewIntegrationTabs,
+    dismissUndo,
     focusInstance,
+    forgetClosed,
     isWorkspaceInstanceOpen,
+    keptClosedIds,
     openAppPageInstance, openGraphTab,
     renameInstance,
-    state.activeInstanceId,
-    state.instances,
+    reopenClosed,
+    state,
+    undoClose,
     updateInstanceSurfaceState,
   ]);
 }

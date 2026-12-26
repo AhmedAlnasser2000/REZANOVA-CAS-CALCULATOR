@@ -29,6 +29,10 @@ The owner named the empty bands around the app a critical design issue that had 
 | 3D spaces | Studio, Day, Evening and Dark, 3D only, with an endless ground that fades into the horizon. A new graph opens with Studio, the last choice is remembered, and the choice stands in the toolbar's Theme list. The first 3D view is lower, so the horizon shows |
 | A wrong key in the 3D controls | The app says why and offers the matching key actions on the spot; the other way round it points to the mouse row. The heading "What does what" becomes "Keys and mouse actions" |
 | Search box | Later, as its own step |
+| Tabs come back (2026-12-26) | Always: after a reload and after the browser or the computer was closed. The same tabs, order, names, formulas and view. They stay in this browser on this device |
+| Closing a tab with work | It closes at once. The tab line says "Graphing 2 closed, Undo", beside "+" and ☰, so it covers nothing. On a phone the note stands in the list where the tab was. "Close others" gives one note for all |
+| Closed tabs | The last ten are in the "+" list, each with its first formula |
+| Privacy | In Settings: the switch "Remember my open tabs", on at first, and the button "Forget closed tabs". Off, the app starts with one empty tab each time |
 
 Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a renamed tab keeps its name; a name shortens before its number; an unsaved notebook's title inside the page stays "Untitled Notebook".
 
@@ -43,6 +47,8 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | F3b | The 3D spaces | built |
 | F4 | The phone | built |
 | F5 | Fresh-eyes test, review, planted faults, speed, final checks | built |
+| F6 | Formulas with i and roots keep their value (owner, 2026-12-26: before the pull request) | built |
+| F7 | Tabs that come back, and closed tabs that can be brought back (owner, 2026-12-26: before the pull request) | built |
 
 ## 4. F1 as built
 
@@ -119,13 +125,37 @@ A tester who had not seen the work and a reviewer went over it. What they found 
 - **Speed.** Moving and zooming run at 60 pictures a second, as on `main`. On a processor slowed four times a picture takes 27 ms instead of 23, because the graph is a third larger; at the same size the two are equal.
 - **Tests** run in Firefox too: `phone-layout`, `app-frame`, `opens-at-its-control`, `graphing-frame`, `graphing-panels`, `graphing-spaces`. Three phone tests are left out there: the test tool cannot turn a phone page, drag with a finger or imitate a notch in Firefox.
 
-## 10. Rules
+## 10. F6 and F7 as built
+
+**F6, formulas with i and roots.** The tester found that w = (z − i)/(z + i) was refused. The cause was wider: Compute Engine's canonical form does not always keep a formula's value.
+
+- **What changed the value**: its arithmetic with i (2(i − 2) became 2i, and 1/(2i) became −i); joining powers, so that (z³)^(1/2) became z^(3/2), which has the other sign on part of the plane; and taking numbers out of roots inside a quotient (∛(√2)/x became 1/x).
+- **The fix** (`src/lib/graphing/parser/exact-form.ts`): the library sees a letter in place of each such part, and the part is put back after it. Everything else is simplified as before.
+- **Measured** on 12,000 random complex formulas and 12,000 real ones, against the value of the formula as typed: before, 65 wrong, 53 refused and 1 with lost points; after, none.
+- Equation and Integration are not affected: Equation reads formulas with its own reader, and Integration takes the library's raw form, which changes nothing. When Graphing's parser moves to Rust it gets a canonical form of its own.
+
+**F7, tabs that come back.**
+
+- **One store** (`src/app/runtime/tab-session.ts`, `tab-session-window.ts`) holds all tabs of a window in localStorage, under `rezanova.tabs.v1.<number>`. It replaces the drafts that Equation and Integration each kept; those are read once and removed after the first successful save.
+- **Several windows.** Each window holds a Web Lock on its number. A window opened beside another starts empty. The first window after all were closed takes the tabs of the last one closed that has work, and the tabs with work of the others. A reloaded page, also after a crash, finds its own number.
+- **Never over another's work.** A window writes only where it finds what it read or wrote itself; otherwise it goes on under a new number. This holds without the locks too (a plain http address): two open windows can then show the same tabs, but none is lost, and a tab both held stays one. A page that the browser brings back with its Back button gives way to a later page of the same window.
+- **When it writes**: 400 ms after a change, when the page is hidden and when it is left. Text that Graphing had not yet taken over (it waits 240 ms) is handed over first (`pending-work.ts`), also when its tab closes.
+- **After an error page, or a start that never got through** (the page did not answer five seconds after it opened), the tabs are kept and an empty one opens in front, so that a tab that stops or freezes the app cannot do it every time.
+- **Settings hold in every open window** (`useAppPersistenceRuntime.ts`). Before, a second window saved its older settings over a change made in the first, which would have switched "Remember my open tabs" on again.
+- **A browser that blocks what a site keeps** starts the app with one empty tab.
+- **A full disk**: the oldest closed tabs are given up first, then the app says that the tabs could not be saved.
+- **Answers are not stored.** While a closed tab can be brought back, it keeps its answer in memory.
+- **Closing a graph asks nothing.** The question about running work now comes only where work would be lost, not while a graph is being drawn.
+- **On the desktop** the switch is kept with the other settings (`src-tauri/src/lib.rs`). The chosen 3D space (F3b) was missing there, so the desktop app forgot it; fixed.
+- **Tests**: `tab-session.test.ts`, `closed-tabs.test.ts`, `e2e/open-tabs.spec.ts`.
+
+## 11. Rules
 
 - Nothing is drawn over an opened panel, and at rest no two things share a place (`e2e/graphing-panels.spec.ts`).
 - Other sessions' areas change in look and place only.
 - The Guide changes in the step that changes what a person sees.
 
-## 11. After this milestone
+## 12. After this milestone
 
 - **Better pictures of complex maps** (scaled numbers, averaged dots) are a pull request of their own, after this one. **The complete zero search** for maps that are not quotients of polynomials comes with the Rust kernel (K4, K5); its findings are recorded with that pull request (owner, 2026-12-26).
 - **A search box for the app** (owner, 2026-12-25: later, as its own step). It finds open tabs, workspaces, settings and Guide articles. Ctrl+K, which opens the "+" list today, would open it.

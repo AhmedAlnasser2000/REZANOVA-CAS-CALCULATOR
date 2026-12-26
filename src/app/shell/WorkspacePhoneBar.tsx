@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import type { ReactNode, RefObject } from 'react';
+import { Fragment, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, Pencil, Square, X } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
 import { MathStatic } from '../../components/MathStatic';
 import { useLanguage } from '../../lib/language/language-context';
 import type { WorkspaceInstanceId } from '../runtime/workspace-instances';
+import { ClosedTabNote } from './ClosedTabNote';
 import { PHONE_BAR_TOOLS_ID } from './phone-bar';
+import type { ClosedNote } from './useClosedNoteEnd';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import type { OpenedAt } from './WorkspaceTabMenus';
 import type { WorkspaceTabItem } from './WorkspaceTabs';
@@ -39,7 +41,11 @@ export function WorkspacePhoneBar({ buttons, listOpen, onToggleList, renaming, t
 }
 
 /** The open tabs with their first formula and a close button, and what can be done with the one in front. */
-export function OpenTabsMenu({ button, formulasOf, fromKeyboard, onClose, onCloseOthers, onCloseTab, onFocusTab, onRename, onStop, tabs }: OpenedAt & {
+export function OpenTabsMenu({ button, closedNote, formulasOf, fromKeyboard, onClose, onCloseOthers, onCloseTab, onDismissClosedNote, onFocusTab, onRename, onStop, onUndoClose, tabs }: OpenedAt & {
+  /** What was just closed: its row says so, with Undo, where the tab stood. */
+  closedNote: ClosedNote | null;
+  onDismissClosedNote: () => void;
+  onUndoClose: () => void;
   formulasOf?: (tabId: WorkspaceInstanceId) => readonly string[] | null;
   onClose: () => void;
   onCloseOthers: (tab: WorkspaceTabItem) => void;
@@ -51,18 +57,21 @@ export function OpenTabsMenu({ button, formulasOf, fromKeyboard, onClose, onClos
 }) {
   const text = useLanguage().strings.shell.workspaceTabs; const front = tabs.find((tab) => tab.isActive);
   const choose = (act: () => void) => () => { onClose(); act(); };
+  const note = closedNote ? <div role="status"><ClosedTabNote inList note={closedNote} onDismiss={onDismissClosedNote} onUndo={onUndoClose} /></div> : null;
+  const noteAt = closedNote ? closedNote.titles.length > 1 ? tabs.length : Math.min(closedNote.index, tabs.length) : -1;
   return <AnchoredMenu button={button} fromKeyboard={fromKeyboard} label={text.openTabs} onClose={onClose} testId="phone-tab-list">
-    {tabs.map((tab) => {
+    {tabs.map((tab, index) => {
       const formula = formulasOf?.(tab.id)?.[0];
-      return <div className="phone-tab" data-testid="phone-tab" data-workspace-kind={tab.workspaceKind} key={tab.id}>
+      return <Fragment key={tab.id}>{index === noteAt ? note : null}<div className="phone-tab" data-testid="phone-tab" data-workspace-kind={tab.workspaceKind}>
         <button aria-checked={tab.isActive} onClick={choose(() => onFocusTab(tab.id))} role="menuitemradio" type="button">
           <WorkspaceIcon kind={tab.workspaceKind} /><span>{tab.title}</span>
           {tab.activeJobCount > 0 ? <span aria-label={text.runningMeta} className="workspace-tab-busy" role="img" /> : null}
           {formula ? <span aria-hidden="true" className="phone-tab-formula"><MathStatic latex={formula} normalizeDisplay={false} /></span> : null}
         </button>
         <button aria-label={text.closeTab(tab.title)} onClick={() => onCloseTab(tab)} role="menuitem" type="button"><X aria-hidden="true" size={18} /></button>
-      </div>;
+      </div></Fragment>;
     })}
+    {noteAt === tabs.length ? note : null}
     {front ? <>
       <hr />
       {front.actionPolicy.canRename ? <button onClick={choose(() => onRename(front))} role="menuitem" type="button"><Pencil aria-hidden="true" size={16} /><span>{text.renameTab(front.title)}</span></button> : null}

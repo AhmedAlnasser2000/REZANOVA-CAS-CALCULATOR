@@ -23,6 +23,10 @@ export type SingletonAppPageWorkspaceKind =
   | typeof HISTORY_PAGE_WORKSPACE_KIND
   | typeof GUIDE_PAGE_WORKSPACE_KIND;
 
+/** Guide, History and Settings have one tab each. */
+export const isSingletonWorkspaceKind = (kind: AppPageWorkspaceKind): kind is SingletonAppPageWorkspaceKind =>
+  kind === SETTINGS_PAGE_WORKSPACE_KIND || kind === HISTORY_PAGE_WORKSPACE_KIND || kind === GUIDE_PAGE_WORKSPACE_KIND;
+
 export const APP_PAGE_WORKSPACE_KINDS: readonly AppPageWorkspaceKind[] = [
   NEW_INTEGRATION_PAGE_WORKSPACE_KIND,
   NEW_EQUATION_PAGE_WORKSPACE_KIND,

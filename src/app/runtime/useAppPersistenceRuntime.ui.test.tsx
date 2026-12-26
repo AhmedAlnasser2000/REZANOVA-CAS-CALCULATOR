@@ -27,6 +27,7 @@ import {
   loadHistoryEntriesWithCleanup,
   persistCalculatorMemorySnapshot,
   persistSettings,
+  settingsOfOtherWindows,
 } from '../../lib/app-state/persistence';
 import { useAppPersistenceRuntime } from './useAppPersistenceRuntime';
 import { historyEntryFixture } from '../../test-utils/history-result-document';
@@ -41,6 +42,7 @@ vi.mock('../../lib/app-state/persistence', () => ({
   loadHistoryEntriesWithCleanup: vi.fn(),
   persistCalculatorMemorySnapshot: vi.fn(),
   persistSettings: vi.fn(),
+  settingsOfOtherWindows: vi.fn(),
 }));
 
 function createHistoryEntry(id = 'history.1'): HistoryEntry {
@@ -251,6 +253,15 @@ describe('useAppPersistenceRuntime', () => {
       displayOutcome: null,
       session: {},
     });
+  });
+
+  it('takes over the settings another window saved, once they differ', async () => {
+    const delegates = createDelegates(); const { hook } = renderAppPersistenceRuntime({ delegates }); await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
+    delegates.setSettings.mockClear(); const saved = (key: string) => act(async () => { window.dispatchEvent(new StorageEvent('storage', { key })); });
+    vi.mocked(settingsOfOtherWindows).mockResolvedValue({ ...DEFAULT_SETTINGS }); await saved('state'); expect(settingsOfOtherWindows).toHaveBeenLastCalledWith('state');
+    vi.mocked(settingsOfOtherWindows).mockResolvedValue(null); await saved('another'); expect(delegates.setSettings).not.toHaveBeenCalled();
+    const theirs = { ...DEFAULT_SETTINGS, rememberTabs: false };
+    vi.mocked(settingsOfOtherWindows).mockResolvedValue(theirs); await saved('state'); expect(delegates.setSettings).toHaveBeenCalledExactlyOnceWith(theirs);
   });
 
   it('resets calculator memory and says so', async () => {

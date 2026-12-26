@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import type { ComponentProps } from 'react';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -9,6 +11,7 @@ import {
   within,
 } from '@testing-library/react';
 import {
+  afterEach,
   describe,
   expect,
   it,
@@ -35,7 +38,7 @@ function tab(input: Partial<WorkspaceTabItem> & Pick<WorkspaceTabItem, 'id'>): W
   };
 }
 
-function renderTabs(tabs: WorkspaceTabItem[]) {
+function renderTabs(tabs: WorkspaceTabItem[], closed: Pick<ComponentProps<typeof WorkspaceTabs>, 'closedNote' | 'closedTabs'> = {}) {
   const handlers = {
     onCloseOtherTabs: vi.fn(),
     onCloseTab: vi.fn(),
@@ -47,9 +50,12 @@ function renderTabs(tabs: WorkspaceTabItem[]) {
     onOpenNewIntegration: vi.fn(),
     onRenameTab: vi.fn(),
     onStopJobsInTab: vi.fn(),
+    onDismissClosedNote: vi.fn(),
+    onReopenTab: vi.fn(),
+    onUndoClose: vi.fn(),
   };
 
-  render(<WorkspaceTabs tabs={tabs} {...handlers} />);
+  render(<WorkspaceTabs tabs={tabs} {...closed} {...handlers} />);
   return handlers;
 }
 
@@ -150,7 +156,7 @@ describe('WorkspaceTabs', () => {
   });
 
   it('goes on beside the button when Tab leaves a menu, and keeps Tab inside a question', () => {
-    renderTabs([tab({ id: 'a', isActive: true, activeJobCount: 1 })]); const add = screen.getByTestId('workspace-tab-add'); fireEvent.click(add);
+    renderTabs([tab({ id: 'a', isActive: true, activeJobCount: 1, workspaceKind: 'new-equation' })]); const add = screen.getByTestId('workspace-tab-add'); fireEvent.click(add);
     fireEvent.keyDown(screen.getByTestId('workspace-tab-create-menu'), { key: 'Tab' }); expect(screen.queryByTestId('workspace-tab-create-menu')).toBeNull(); expect(add).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Close Sketch' })); const choices = within(screen.getByRole('alertdialog')).getAllByRole('button'); expect(choices[0]).toHaveFocus();
     fireEvent.keyDown(choices[0]!, { key: 'Tab', shiftKey: true }); expect(choices.at(-1)).toHaveFocus(); fireEvent.keyDown(choices.at(-1)!, { key: 'Tab' }); expect(choices[0]).toHaveFocus();
@@ -226,7 +232,7 @@ describe('WorkspaceTabs', () => {
   it('dispatches close others and stop actions from the tab menu', () => {
     const handlers = renderTabs([
       tab({
-        activeJobCount: 1,
+        activeJobCount: 1, workspaceKind: 'new-equation',
         id: 'workspace.graphing.1',
         isActive: true,
       }),
@@ -259,7 +265,7 @@ describe('WorkspaceTabs', () => {
   it('confirms before closing a tab with active jobs', () => {
     const handlers = renderTabs([
       tab({
-        activeJobCount: 1,
+        activeJobCount: 1, workspaceKind: 'new-equation',
         id: 'workspace.graphing.1',
         isActive: true,
       }),
@@ -309,5 +315,50 @@ describe('WorkspaceTabs', () => {
     expect(screen.getByRole('menuitem', { name: 'Close' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Close others' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Stop jobs in this tab' })).not.toBeInTheDocument();
+  });
+});
+
+it('closes a graph that is still drawing without a question: nothing is lost', () => {
+  const handlers = renderTabs([tab({ id: 'a', isActive: true, title: 'Graphing', activeJobCount: 1 })]);
+  fireEvent.click(screen.getByRole('button', { name: 'Close Graphing' }));
+  expect(screen.queryByRole('alertdialog')).toBeNull(); expect(handlers.onCloseTab).toHaveBeenCalledWith('a');
+});
+
+describe('a tab that was closed', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const open = [tab({ id: 'a', isActive: true, title: 'Graphing' })];
+
+  it('says so beside the buttons, with Undo, and can be put away', () => {
+    const handlers = renderTabs(open, { closedNote: { titles: ['Graphing 2'], index: 1 } });
+    expect(screen.getByRole('status')).toHaveTextContent('Graphing 2 closed');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' })); expect(handlers.onUndoClose).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide this note' })); expect(handlers.onDismissClosedNote).toHaveBeenCalledOnce();
+  });
+
+  it('counts them when several were closed at once', () => {
+    renderTabs(open, { closedNote: { titles: ['Graphing 2', 'Equation', 'Settings'], index: 1 } });
+    expect(screen.getByRole('status')).toHaveTextContent('3 tabs closed');
+  });
+
+  it('stays while someone points at it, and ends by itself afterwards', () => {
+    vi.useFakeTimers(); const handlers = renderTabs(open, { closedNote: { titles: ['Graphing 2'], index: 1 } }); const note = screen.getByRole('status');
+    act(() => { vi.advanceTimersByTime(9_000); }); fireEvent.pointerEnter(note); act(() => { vi.advanceTimersByTime(60_000); });
+    expect(handlers.onDismissClosedNote).not.toHaveBeenCalled();
+    fireEvent.pointerLeave(note); act(() => { vi.advanceTimersByTime(10_000); });
+    expect(handlers.onDismissClosedNote).toHaveBeenCalledOnce();
+  });
+
+  it('is in the plus list under "Recently closed" and comes back from there', () => {
+    const handlers = renderTabs(open, { closedTabs: [{ id: 'b', title: 'Graphing 2', workspaceKind: 'graphing', formula: 'y=x^2' }, { id: 'c', title: 'Notes', workspaceKind: 'notebook', formula: null }] });
+    fireEvent.click(screen.getByTestId('workspace-tab-add'));
+    const closed = within(screen.getByRole('group', { name: 'Recently closed' }));
+    expect(closed.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([expect.stringMatching(/^(x=)?Graphing 2/u), expect.stringMatching(/Notes$/u)]);
+    fireEvent.click(closed.getByRole('menuitem', { name: 'Notes' }));
+    expect(handlers.onReopenTab).toHaveBeenCalledWith('c'); expect(screen.queryByTestId('closed-tabs')).toBeNull();
+  });
+
+  it('leaves the plus list as it is when nothing was closed', () => {
+    renderTabs(open); fireEvent.click(screen.getByTestId('workspace-tab-add'));
+    expect(screen.queryByText('Recently closed')).toBeNull();
   });
 });

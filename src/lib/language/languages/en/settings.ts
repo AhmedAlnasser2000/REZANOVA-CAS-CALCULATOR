@@ -22,6 +22,7 @@ export const englishSettings = {
     historyPageNotation: 'History Page Notation',
     outputStyle: 'Output Style',
     historyEnabled: 'History Enabled',
+    rememberTabs: 'Remember my open tabs',
     saveCalculatorMemory: 'Save Calculator Memory',
     autosaveMode: 'Autosave Mode',
     autosaveInterval: 'Autosave Interval',
@@ -74,5 +75,6 @@ export const englishSettings = {
   actions: {
     resetHistory: 'Reset History',
     resetCalculatorMemory: 'Reset Calculator Memory',
+    forgetClosedTabs: 'Forget closed tabs',
   },
 } satisfies LanguageCatalog['settings'];
