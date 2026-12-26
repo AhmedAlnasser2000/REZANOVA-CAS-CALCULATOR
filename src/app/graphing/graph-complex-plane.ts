@@ -142,12 +142,12 @@ function formatPart(value: number) {
   return String(Math.abs(value) < 1e-12 ? 0 : Number(value.toPrecision(6)));
 }
 
-/** "z = −1/2 + √13/2 · exact" or "z ≈ 0.693 + 6.28i · numeric". */
+/** "z = −1/2 + √13/2" or "z ≈ 0.693 + 6.28i". */
 export function complexPlaneRootText(root: GraphComplexPlaneRoot) {
   const multiplicity = root.multiplicity > 1 ? ` · multiplicity ${root.multiplicity}` : '';
-  if (root.exact && root.label) return `z = ${root.label} · exact${multiplicity}`;
+  if (root.exact && root.label) return `z = ${root.label}${multiplicity}`;
   const im = formatPart(Math.abs(root.im));
-  return `z ≈ ${formatPart(root.re).replace('-', '−')} ${root.im < 0 && im !== '0' ? '−' : '+'} ${im}i · ${root.exact ? 'exact' : 'numeric'}${multiplicity}`;
+  return `z ≈ ${formatPart(root.re).replace('-', '−')} ${root.im < 0 && im !== '0' ? '−' : '+'} ${im}i${multiplicity}`;
 }
 
 /** Points of interest as grey dots (intersections of loci), like Desmos. */

@@ -33,9 +33,12 @@ import { useGraphEqualAxes } from './useGraphEqualAxes';
 import { useGraphComplexPlaneItems } from './useGraphComplexPlaneItems';
 import { graphItemTraceRoutes } from './graph-item-routes';
 import { graphMenuKeyDown } from './graph-menu-keys';
+import { useMenuBeside } from './useMenuBeside';
 import { usePtxPointsOfInterest } from './ptx/usePtxPointsOfInterest';
 import { isTouchScreen } from '../../lib/device/phone';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
+import type { ViewBindings } from '../../lib/graphing/three-controls/bindings';
+import { useGraphThreeControls, viewControlsHint } from './three-controls/controls-context';
 
 type GraphWorkspacePageProps = {
   gpuRendering?: 'auto' | 'off';
@@ -146,9 +149,15 @@ function GraphRowOrderControls({
 }
 
 /** The status bar's how-to line: mouse words on a mouse, finger words on a touch screen (OFFLINE1 phone pass). */
-function graphFooterHint(threeD: boolean, touch: boolean) {
-  if (touch) return threeD ? 'Drag to orbit · two fingers to pan · pinch to zoom' : 'Tap a curve to trace · drag to pan · pinch to zoom';
-  return threeD ? 'MMB pan · Alt+LMB orbit · wheel zoom · F focus · Home reset' : 'Click to trace · move to sweep · scroll to zoom · drag to pan';
+function graphFooterHint(threeD: boolean, touch: boolean, bindings: ViewBindings) {
+  if (threeD) return viewControlsHint(bindings, touch);
+  return touch ? 'Tap a curve to trace · drag to pan · pinch to zoom' : 'Click to trace · move to sweep · scroll to zoom · drag to pan';
+}
+
+/** The status bar's view chip: what the graph shows, and what draws it. */
+function graphViewChip(mode: 'real' | 'complex' | 'both', threeD: boolean) {
+  if (mode === 'real') return `Real · ${threeD ? 'Three interactive' : 'SVG reference'}`;
+  return mode === 'complex' ? 'Complex · mapping' : 'Real + Complex';
 }
 
 export default function GraphWorkspacePage({
@@ -165,6 +174,7 @@ export default function GraphWorkspacePage({
   const addItemMenuRef = useRef<HTMLDivElement>(null);
   const addItemTriggers = useMemo(() => [addItemButtonRef], []);
   useLightDismiss({ open: addItemOpen, onClose: () => setAddItemOpen(false), layerRef: addItemMenuRef, triggerRefs: addItemTriggers });
+  useMenuBeside({ open: addItemOpen, onClose: () => setAddItemOpen(false), menuRef: addItemMenuRef, buttonRef: addItemButtonRef, side: 'above', asWide: true });
   const [examplesOpen, setExamplesOpen] = useState(false);
   const examplesTriggerRef = useRef<HTMLButtonElement | null>(null);
   const examplesTriggers = useMemo(() => [examplesTriggerRef, addItemButtonRef], []);
@@ -311,7 +321,8 @@ export default function GraphWorkspacePage({
     piecewiseFocusItemIdRef.current = null;
   }, [controller.session.authoring?.piecewiseDrafts.length]);
 
-  const hint = graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen());
+  const { controls } = useGraphThreeControls();
+  const hint = graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen(), controls.bindings);
   return (
     <GraphMotionContext.Provider value={motion}>
     <article className="app-page app-page--graphing graph-page" data-size-class={sizeClass} data-graph-theme={controller.session.surface.appearance.theme}
@@ -452,7 +463,7 @@ export default function GraphWorkspacePage({
             grid={controller.session.surface.grid}
             onPaneViewChange={(values) => controller.updatePaneView('real', values)}
             onSelectItem={controller.selectItem}
-            onSizeChange={handleRealPaneSize} ptxAsymptotes={ptxAsymptotes} ptxDots={ptxDots} ptxStretches={ptxStretches}
+            onSizeChange={handleRealPaneSize} piecewiseConditions={piecewiseEvidenceByItem} ptxAsymptotes={ptxAsymptotes} ptxDots={ptxDots} ptxStretches={ptxStretches}
             ptxMirror={controller.session.surface.viewPolicy.mode === 'both' ? complexTraced : null}
             onViewportChange={saveRealView}
             itemRoutes={itemRoutes}
@@ -471,10 +482,8 @@ export default function GraphWorkspacePage({
             displayMode={controller.session.surface.complex.displayMode}
             document={controller.session.document} gpuRendering={gpuRendering}
             onDisplayModeChange={(displayMode) => controller.updateComplexView({ displayMode })}
-            onPaneViewChange={(values) => controller.updatePaneView('complex', values)}
             onSizeChange={controller.session.surface.viewPolicy.mode === 'complex' ? reportPaneSize : undefined}
             onViewportChange={controller.setViewport}
-            paneView={controller.session.surface.panes.complex}
             planeItems={complexPlaneItems} presentation={presentation} ptxDots={ptxDots}
             onSelectItem={controller.selectItem} onTracedPointChange={setComplexTraced}
             tile={activeComplexTile}
@@ -488,9 +497,10 @@ export default function GraphWorkspacePage({
             <span className="graph-pending-badge">{controller.suppressedPiecewiseItems.size > 0
               ? 'Complete piecewise branches' : 'Updating'}</span>
           ) : null}
-          {hasPolarRelation && controller.session.surface.grid.kind !== 'polar' ? (
+          {hasPolarRelation && controller.session.surface.grid.kind !== 'polar' && controller.session.surface.viewPolicy.mode === 'real'
+            && controller.session.surface.panes.real.dimension === '2d' ? (
             <button
-              className="graph-polar-grid-suggestion"
+              className="graph-polar-grid-suggestion" data-covers-graph=""
               onClick={() => controller.updateGrid({ kind: 'polar', angleLabels: true })}
               type="button"
             >
@@ -512,6 +522,7 @@ export default function GraphWorkspacePage({
         <span className="graph-visible-count">{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
         <span className="graph-footer-hint" title={hint}>{hint}</span>
         <span className="graph-footer-brand">
+          <span className="graph-view-chip">{graphViewChip(controller.session.surface.viewPolicy.mode, controller.session.surface.panes.real.dimension === '3d')}</span>
           <span className="graph-brand-mark" aria-hidden="true">
             <img alt="" src={graphBrandIcon} />
           </span>

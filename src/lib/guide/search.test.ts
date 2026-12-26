@@ -12,6 +12,13 @@ describe('guide search', () => {
     }
   })
 
+  it('finds the 3D controls by the words people bring from other apps', () => {
+    for (const [term, section] of [['key binding', 'change'], ['rotate', 'mouse'], ['gizmo', 'corner'], ['shortcut', 'keys'], ['WASD', 'walk']]) {
+      expect(searchGuide(term, ACTIVE_CAPABILITIES).find((result) => result.id === 'graph-3d-controls')?.route, term)
+        .toEqual({ screen: 'article', articleId: 'graph-3d-controls', section })
+    }
+  })
+
   it('finds no removed workspace articles', () => {
     expect(searchGuide('Maclaurin', ACTIVE_CAPABILITIES).some((result) => result.kind === 'article')).toBe(false)
     expect(searchGuide('phase shift', ACTIVE_CAPABILITIES).some((result) => result.kind === 'article')).toBe(false)

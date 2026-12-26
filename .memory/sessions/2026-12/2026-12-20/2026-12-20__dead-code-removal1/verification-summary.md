@@ -43,5 +43,10 @@
   files valid (after restoring 3 headers lost in G2–G3 and deleting 2 emptied files); `test:codex-agent-workflow`
   17 pass; zizmor offline: no findings.
 
+- **G6** (2026-12-20, recorded 2026-12-23 by claude / claude-opus-5-6 / opus-5.6): on `e30d7f85e`, 35 of 36 `test:gate`
+  steps pass (unit 226 files, 1,474 tests; UI 61 files, 446 passed and 4 skipped; lint; the desktop crate) and the
+  production build passes; Playwright 232 pass, 2 fail, both Graphing's and on this machine only. The pull request's CI
+  (run 50548841320) and main's (50548875006): every job a success.
+
 ## Not checked yet
-- The full static gate list, the production build, the golden tests and Playwright: once, on the final code (G6).
+- Nothing for this milestone.

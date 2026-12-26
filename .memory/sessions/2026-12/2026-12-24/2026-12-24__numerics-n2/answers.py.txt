@@ -1,0 +1,27 @@
+"""Graphing's and Integration's answers, tried: the Graeffe sum in two calls, and every partial sum within the bound of the whole window."""
+import importlib.util, random, sys
+from fractions import Fraction as F
+sys.argv = ['x', '0']
+s = importlib.util.spec_from_file_location('balls', 'balls.py'); B = importlib.util.module_from_spec(s); s.loader.exec_module(B)
+rng = random.Random(2); bad = n = 0; most = 0
+for deg in list(range(0, 24)) + [870]:
+    P = [rng.randint(-99, 99) for _ in range(deg + 1)]
+    for i in (range(deg + 1) if deg < 100 else (0, 1, 217, 435, 436, 870)):
+        want = sum((-1) ** (2 * i - j) * P[j] * P[2 * i - j] for j in range(max(0, 2 * i - deg), min(deg, 2 * i) + 1))
+        half = F((-1) ** i * P[i] ** 2, 2); lo = max(0, 2 * i - deg)
+        for par in (0, 1):
+            j0 = lo + (lo % 2 != par); cnt = max(0, (i - j0 + 1) // 2); most = max(most, cnt)
+            for k in range(cnt): j = j0 + 2 * k; assert j < i; half += (-1) ** par * P[j] * P[2 * i - j]
+        n += 1; bad += 2 * half != want
+print('Graeffe coefficients', n, 'wrong', bad, '; most products in one call', most)
+bad = n = 0; worst = F(0)
+for _ in range(6000):
+    p = rng.choice([11, 24, 53, 128]); k = rng.choice([2, 3, 8, 30]); g = rng.choice([0, 9, 200])
+    xs, ys = [B.dyadic(p, g) for _ in range(k)], [B.dyadic(p, 0) for _ in range(k)]
+    tops = [B.top(a) + B.top(b) for a, b in zip(xs, ys) if a and b]
+    if not tops: continue
+    E = max(tops); low = E - p - k.bit_length() - 2; S = T = F(0)
+    for a, b in zip(xs, ys):
+        q = abs(a * b) / B.two(low); S += (1 if a * b > 0 else -1) * B.fl(q) * B.two(low); T += a * b; n += 1
+        e = abs(B.rnd(S, p)[0] - T); bad += e > B.two(E - p - 2) + B.err(S, p)
+print('partial sums', n, 'outside the bound', bad)

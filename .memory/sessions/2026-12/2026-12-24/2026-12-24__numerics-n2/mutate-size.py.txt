@@ -1,0 +1,21 @@
+import shutil, subprocess, os, sys
+from concurrent.futures import ThreadPoolExecutor
+R='/home/user/rezanova-cas-calculator'
+M=[('nothing planted','',''),
+ ('bits below the top 64 are forgotten','let exact = !below && top << BITS == 0;','let exact = { let _ = below; top << BITS == 0 };'),
+ ('the 34 bits cut off are forgotten','let exact = !below && top << BITS == 0;','let exact = !below;'),
+ ('up is one too high when exact','if up && !exact { kept + 1 }','if up { kept + 1 }'),
+ ('up rounds down','if up && !exact { kept + 1 }','if up && !exact { kept }'),
+ ('down rounds up','if up && !exact { kept + 1 }','if !exact { kept + 1 }'),
+ ('exponent one too low','as i64 - BITS as i64), exact)','as i64 - BITS as i64 - 1), exact)')]
+def run(i):
+    n,a,b=M[i]; d=f'/root/proof-tools/n2/mut/s{i}'; shutil.rmtree(d,ignore_errors=True)
+    shutil.copytree(R+'/crates',d,ignore=shutil.ignore_patterns('target'))
+    p=d+'/rezanova-numerics/src/radius.rs'; s=open(p).read()
+    if a: assert s.count(a)==1,(n,s.count(a)); open(p,'w').write(s.replace(a,b))
+    r=subprocess.run(['cargo','test','-q','-p','rezanova-numerics','-p','rezanova-numerics-check'],cwd=d,capture_output=True,text=True,env={**os.environ,'CARGO_TARGET_DIR':f'/root/proof-tools/n2/mut/t{i%3}','CARGO_BUILD_JOBS':'2'})
+    shutil.rmtree(d); return n,r.returncode==0
+def lane(k): return [run(i) for i in range(len(M)) if i%3==k]
+with ThreadPoolExecutor(3) as e:
+    for l in e.map(lane,range(3)):
+        for n,ok in l: print(('tests pass' if ok else 'CAUGHT    '),n)

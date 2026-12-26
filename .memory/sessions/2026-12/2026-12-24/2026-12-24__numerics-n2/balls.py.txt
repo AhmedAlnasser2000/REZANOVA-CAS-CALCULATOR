@@ -1,0 +1,132 @@
+"""Gate N2's rules, tried against exact fractions. python3 -I balls.py [rounds] [fault or -] [seed]
+With the outside review's two changes: the quotient of the sizes, and the finer unit of the radii."""
+import random, sys
+from fractions import Fraction as F
+ROUNDS = int(sys.argv[1]) if len(sys.argv) > 1 else 4000
+FAULT = sys.argv[2].strip('-') if len(sys.argv) > 2 else ''
+two = lambda k: F(2) ** k if k >= 0 else F(1, 2 ** -k)
+def top(x):
+    """2^(top-1) <= |x| < 2^top"""
+    x = abs(x); t = x.numerator.bit_length() - x.denominator.bit_length()
+    return t + 1 if two(t) <= x else t
+def fl(x): return x.numerator // x.denominator
+def rnd(x, p, way='near'):
+    """|x| to p bits: near (ties to even), up or down in size. Returns the number and 'exact'."""
+    if x == 0: return F(0), True
+    u = two(top(x) - p); q = abs(x) / u; n = fl(q); rest = q - n
+    if way == 'up': n += rest > 0
+    elif way == 'near': n += rest > F(1, 2) or (rest == F(1, 2) and n % 2 == 1)
+    return (n * u if x > 0 else -n * u), rest == 0
+up = lambda x: rnd(x, 30, 'down' if FAULT == 'radius_down' else 'up')[0]
+dn = lambda x: rnd(x, 30, 'down')[0]
+def err(x, p):
+    """The bound of rnd's error, from sizes alone."""
+    return F(0) if rnd(x, p)[1] else two(top(x) - p - (2 if FAULT == 'half_error' else 1))
+class ByZero(Exception): pass
+def add(x, y, p, sign=1):
+    (a, ra), (b, rb) = x, y; e = a + sign * b
+    return rnd(e, p)[0], up(up(ra + rb) + err(e, p))
+def mul(x, y, p):
+    (a, ra), (b, rb) = x, y; e = a * b
+    cross = F(0) if FAULT == 'no_cross' else rb
+    return rnd(e, p)[0], up(up(up(up(abs(a)) * rb) + up(up(up(abs(b)) + cross) * ra)) + err(e, p))
+def div(x, y, p):
+    (a, ra), (b, rb) = x, y
+    if abs(b) <= rb: raise ByZero
+    e = a / b; m = rnd(e, p)[0]; q = up(up(abs(a)) / (up(abs(b)) if FAULT == 'div_up' else dn(abs(b))))
+    low = dn(abs(b)) if FAULT == 'div_low' else dn(abs(b) - rb)
+    return m, up(up(up(ra + up(q * rb)) / low) + err(e, p))
+def dot(xs, ys, p):
+    """One window for all products."""
+    terms = [(x, y) for x, y in zip(xs, ys)]
+    tops = [top(a) + top(b) for (a, _), (b, _) in terms if a and b]
+    n = len(terms); g = n.bit_length(); s = F(0); c = 0; low = None
+    if tops:
+        low = max(tops) - p - g - 2
+        for (a, _), (b, _) in terms:
+            if a and b:
+                if top(a) + top(b) <= low: c += 1; continue
+                q = abs(a * b) / two(low); k = fl(q); c += q != k; s += (k if a * b > 0 else -k) * two(low)
+    # The radii: every product of two 30-bit numbers is rounded up to a multiple of one unit.
+    parts = [(u, v) for (a, ra), (b, rb) in terms for u, v in ((up(abs(a)), rb), (up(abs(b)), ra), (ra, rb)) if u and v]
+    r = F(0)
+    if parts:
+        unit = two(max(top(u) + top(v) for u, v in parts) - 35)
+        r = sum(-fl(-(u * v) / unit) for u, v in parts) * unit
+        assert r / unit < 2 ** 64
+    cut = F(0) if FAULT == 'no_cut' or not tops else c * two(low)
+    return rnd(s, p)[0], up(up(up(r) + up(cut)) + err(s, p)), (c, low, s, max(tops, default=None))
+def sign(x):
+    m, r = x
+    return (1 if m > 0 else -1) if abs(m) > r else 0 if m == 0 and r == 0 else None
+def less(x, y):
+    d = y[0] - x[0]; r = up(x[1] + y[1])
+    return None if abs(d) <= r and not (d == 0 and r == 0) else d > 0
+def log2(x, q, side):
+    """A multiple of 2^-(q+1): not above (side -1) or not below (side 1) log2 of the ball's smallest or largest size."""
+    m, r = x; w = q + 6; way = 'down' if side < 0 else 'up'
+    z = rnd(abs(m) + side * r, w, way)[0]; t = top(z) - 1; z /= two(t); v = t
+    for i in range(1, q + 2):
+        z = rnd(z * z, w, way)[0]
+        if z >= 2: z /= 2; v += two(-i)
+        # Rounding up can reach 2 twice only when z = 2 exactly; then the bits go on as zeros.
+    return v + (two(-(q + 1)) if side > 0 else 0)
+def log2_ok(v, y, q, side):
+    """Exact check: v <= log2 y (side -1), and v + 2^-q >= it; by powers: 2^(v*k) against y^k with k = 2^(q+1)."""
+    k = 2 ** (q + 1); yk = y ** k; low = v * k; assert low.denominator == 1 if isinstance(low, F) else True
+    low = int(low)
+    return (two(low) <= yk <= two(low + 2)) if side < 0 else (two(low - 2) <= yk <= two(low))
+rng = random.Random(int(sys.argv[3]) if len(sys.argv) > 3 else 5)
+def dyadic(bits, spread):
+    m = rng.choice([rng.getrandbits(bits), (1 << bits) - 1, 1 << (bits - 1), (1 << bits - 1) + 1, rng.getrandbits(3)])
+    return rng.choice([-1, 1]) * m * two(rng.randint(-spread, spread))
+def ball(p, spread):
+    m = dyadic(rng.choice([p, p, 1, 2 * p]), spread)
+    kind = rng.randrange(5)
+    r = F(0) if kind == 0 else up(rng.getrandbits(30) * two(rng.randint(-spread - p, spread))) if kind < 3 or m == 0 else up(abs(m) * two(-rng.randint(0, p + 5)))
+    return m, r
+def points(x):
+    m, r = x; return [m - r, m + r, m, m + r * F(rng.randint(-1000, 1000), 1000)]
+inside = lambda v, z: abs(v - z[0]) <= z[1]
+bad = {}; count = {}; loose = {}
+def check(name, ok, info=None):
+    count[name] = count.get(name, 0) + 1
+    if not ok: bad.setdefault(name, info)
+def tight(name, r, ideal):
+    if ideal: loose[name] = max(loose.get(name, F(0)), r / ideal - 1)
+for i in range(ROUNDS):
+    p = rng.choice([2, 5, 24, 53, 64, 100, 128]); g = rng.choice([0, 3, 40, 200, 700]); x, y = ball(p, g), ball(p, g)
+    for name, f, exact in (('add', add(x, y, p), lambda u, v: u + v), ('sub', add(x, y, p, -1), lambda u, v: u - v), ('mul', mul(x, y, p), lambda u, v: u * v)):
+        for u in points(x):
+            for v in points(y): check(name, inside(exact(u, v), f), (x, y, p))
+    (a, ra), (b, rb) = x, y
+    tight('add', add(x, y, p)[1], ra + rb + err(a + b, p)); tight('mul', mul(x, y, p)[1], abs(a) * rb + abs(b) * ra + ra * rb + err(a * b, p))
+    check('exact stays exact', not (ra == rb == 0 and rnd(a * b, p)[1]) or mul(x, y, p) == (a * b, 0))
+    if abs(b) > rb:
+        z = div(x, y, p)
+        for u in points(x):
+            for v in points(y): check('div', inside(u / v, z), (x, y, p))
+        if b: tight('div', z[1], (ra + abs(a / b) * rb) / (abs(b) - rb) + err(a / b, p))
+    s, t = sign(x), less(x, y)
+    for u in points(x):
+        check('sign', s is None or (u > 0) - (u < 0) == s, x)
+        for v in points(y): check('less', t is None or (u < v) == t, (x, y))
+    if i % 4 == 0:
+        n = rng.choice([1, 2, 3, 7, 8, 30]); xs, ys = [ball(p, g) for _ in range(n)], [ball(p, g) for _ in range(n)]
+        if rng.random() < .4 and n > 1: xs[1], ys[1] = (-xs[0][0], xs[0][1]), ys[0]
+        *z, (c, low, S, E) = dot(xs, ys, p)
+        for k in range(4):
+            v = sum((lambda q, w: q * w)(points(q)[k], points(w)[k if k > 1 else rng.randrange(2)]) for q, w in zip(xs, ys))
+            check('dot', inside(v, z), (xs, ys, p))
+        if E is not None:
+            true = sum(q[0] * w[0] for q, w in zip(xs, ys))
+            check('dot, middle', abs(z[0] - true) <= two(E - p - 2) + err(S, p), (xs, ys, p))
+            check('dot, window size', abs(S / two(low)) < two(p + 2 * n.bit_length() + 2))
+        tight('dot', z[1], sum(abs(q[0]) * w[1] + abs(w[0]) * q[1] + q[1] * w[1] for q, w in zip(xs, ys)) + (c * two(low) if c else 0) + err(S, p))
+    if i % 8 == 0 and abs(a) > ra:
+        q = rng.choice([1, 2, 4, 7, 9])
+        check('log2 low', log2_ok(log2(x, q, -1), abs(a) - ra, q, -1), (x, q)); check('log2 high', log2_ok(log2(x, q, 1), abs(a) + ra, q, 1), (x, q))
+print('fault:', FAULT or 'none', '| checks:', sum(count.values()), {k: v for k, v in count.items()})
+print('widest radius over the best possible one:', {k: f'{float(v):.2e} (2^{(top(v))})' for k, v in loose.items() if v})
+for k, v in bad.items(): print('WRONG', k, str(v)[:200])
+print('all right' if not bad else 'caught')

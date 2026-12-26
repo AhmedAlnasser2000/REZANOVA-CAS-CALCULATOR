@@ -7,6 +7,9 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
+[features]
+limb32 = ["rezanova-bigint/limb32"]
+
 [dependencies]
 rezanova-bigint = { path = "../../../crates/rezanova-bigint" }
 

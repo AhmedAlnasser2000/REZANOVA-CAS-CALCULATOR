@@ -40,6 +40,18 @@ const scene: SampledSceneRuntimeV2 = {
 };
 
 describe('GraphSvgViewport', () => {
+  it('sets apart the digits a long number shares with the one before, and the digits of a power', () => {
+    const show = (near: GraphViewportV1) => <GraphSvgViewport itemRoutes={{}} onSizeChange={vi.fn()} onViewportChange={vi.fn()} pending={false}
+      presentation={{ version: 1, contentRevision: 1, items: [] }} scene={scene} viewport={near} />;
+    const { rerender } = render(show({ ...viewport, xMin: 52460.4121, xMax: 52460.4139 })); const numbers = screen.getByTestId('graph-scene-grid-labels');
+    const long = [...numbers.children].find((node) => (node as SVGElement).dataset.written?.startsWith('52\u202f460.4132'))!;
+    expect([...long.children].map((part) => [part.textContent, part.classList.contains('graph-axis-number-faint'), part.getAttribute('dx')])).toEqual([
+      ['52', true, null], ['460.413', true, '3.6'], ['2', false, null]]);
+    rerender(show({ ...viewport, xMin: -8e6, xMax: 8e6 }));
+    const power = [...numbers.children].find((node) => (node as SVGElement).dataset.written?.startsWith('4×10⁶'))!;
+    expect([...power.children].map((part) => [part.textContent, part.classList.contains('graph-axis-number-raised')])).toEqual([['4×10', false], ['6', true]]);
+  });
+
   it('renders region triangles beneath relation-correct boundary styling', () => {
     const implicitScene: SampledSceneRuntimeV2 = {
       ...scene,
@@ -272,8 +284,8 @@ describe('GraphSvgViewport', () => {
     expect(document.querySelector('.graph-trace-callout')).not.toBeVisible();
     fireEvent.pointerDown(host, { button: 0, clientX: 548, clientY: 200, pointerId: 4 });
     fireEvent.pointerUp(host, { clientX: 548, clientY: 200, pointerId: 4 });
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('(1, 2)'));
-    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Trace point (1, 2)');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('(≈ 1, ≈ 2)'));
+    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Trace point (≈ 1, ≈ 2)');
     rerender(
       <GraphSvgViewport
         itemRoutes={{ 'explicit-x': 'explicit-x', points: 'point-set' }}
@@ -335,7 +347,7 @@ describe('GraphSvgViewport', () => {
     fireEvent.pointerDown(host, { button: 0, clientX: client.x, clientY: client.y, pointerId: 14 });
     fireEvent.pointerUp(host, { clientX: client.x, clientY: client.y, pointerId: 14 });
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('(0.5, 0.5)'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('(≈ 0.5, ≈ 0.5)'));
     const marker = document.querySelector<HTMLElement>('.graph-trace-marker');
     expect(marker).toHaveAttribute('data-trace-item-id', 'explicit-x');
     expect(marker?.style.transform).toBe('translate3d(498px,269px,0)');
@@ -361,12 +373,12 @@ describe('GraphSvgViewport', () => {
     });
     fireEvent.pointerDown(host, { button: 0, clientX: 528, clientY: 200, pointerId: 9 });
     fireEvent.pointerUp(host, { clientX: 528, clientY: 200, pointerId: 9 });
-    expect(screen.getByRole('status')).toHaveTextContent('(1, 2)');
-    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Trace point (1, 2)');
+    expect(screen.getByRole('status')).toHaveTextContent('(≈ 1, ≈ 2)');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Trace point (≈ 1, ≈ 2)');
     expect(onViewportChange).not.toHaveBeenCalled();
 
     fireEvent.keyDown(host, { key: 'ArrowRight' });
-    expect(screen.getByRole('status')).toHaveTextContent('(3, 4)');
+    expect(screen.getByRole('status')).toHaveTextContent('(≈ 3, ≈ 4)');
     rerender(
       <GraphSvgViewport
         itemRoutes={{ 'explicit-x': 'explicit-x', points: 'point-set' }}
@@ -377,11 +389,11 @@ describe('GraphSvgViewport', () => {
         viewport={viewport}
       />,
     );
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('(3, 4)'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('(≈ 3, ≈ 4)'));
     fireEvent.keyDown(host, { key: 'Escape' });
     expect(document.querySelector('.graph-trace-callout')).not.toBeVisible();
     fireEvent.keyDown(host, { key: 'Enter' });
-    expect(screen.getByRole('status')).toHaveTextContent('(1, 2)');
+    expect(screen.getByRole('status')).toHaveTextContent('(≈ 1, ≈ 2)');
   });
 
   it('holds the view fixed: a drag and a wheel leave the viewport unchanged, and a tap still traces (GUIDE8)', async () => {
@@ -421,7 +433,7 @@ describe('GraphSvgViewport', () => {
     // A tap on a point still traces it.
     fireEvent.pointerDown(host, { button: 0, clientX: 528, clientY: 200, pointerId: 22 });
     fireEvent.pointerUp(host, { clientX: 528, clientY: 200, pointerId: 22 });
-    expect(screen.getByRole('status')).toHaveTextContent('(1, 2)');
+    expect(screen.getByRole('status')).toHaveTextContent('(≈ 1, ≈ 2)');
     expect(onViewportChange).not.toHaveBeenCalled();
   });
 
@@ -448,6 +460,103 @@ describe('GraphSvgViewport', () => {
     };
     touchEvent('pointerdown');
     touchEvent('pointerup');
-    expect(screen.getByRole('status')).toHaveTextContent('(1, 2)');
+    expect(screen.getByRole('status')).toHaveTextContent('(≈ 1, ≈ 2)');
+  });
+
+  describe('clicking a named point (GRAPH-TRUTH1)', () => {
+    // The scene's curve starts at (0, 0), where the named point sits.
+    const origin = { key: 'root-0', plane: 'real' as const, feature: 'root' as const, itemIds: ['explicit-x'], x: 0, y: 0, level: 'interval-proved' as const, errorBound: 1e-15,
+      shown: { x: { value: 0.3472963553338607, status: 'proved' as const, errorBound: 1e-15 }, y: { value: 0, status: 'exact' as const } } };
+    const setup = (props: Partial<Parameters<typeof GraphSvgViewport>[0]> = {}) => {
+      const onTraceItemChange = vi.fn();
+      const element = (more: typeof props = {}) => <GraphSvgViewport itemRoutes={{ 'explicit-x': 'explicit-x', points: 'point-set' }} onSizeChange={vi.fn()}
+        onTraceItemChange={onTraceItemChange} onViewportChange={vi.fn()} pending={false} scene={scene} selectedItemId="explicit-x" viewport={viewport} {...props} {...more} />;
+      const { rerender } = render(element());
+      const host = screen.getByTestId('graph-viewport');
+      Object.defineProperty(host, 'setPointerCapture', { configurable: true, value: vi.fn() });
+      const press = (x: number, y: number) => fireEvent.pointerDown(host, { button: 0, clientX: x, clientY: y, pointerId: 31 });
+      const lift = (x: number, y: number) => fireEvent.pointerUp(host, { clientX: x, clientY: y, pointerId: 31 });
+      return { host, label: document.querySelector<HTMLElement>('.graph-trace-callout')!, lift, onTraceItemChange, press, update: (more: typeof props) => rerender(element(more)) };
+    };
+    const size = { width: 960, height: 600 };
+    const at = (x: number, y: number) => ({ x: (x - viewport.xMin) / (viewport.xMax - viewport.xMin) * size.width, y: (viewport.yMax - y) / (viewport.yMax - viewport.yMin) * size.height });
+    const frames = () => act(async () => { await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
+
+    it('keeps the curve selected while the pointer is pressed, and takes the point with its name', async () => {
+      const { host, label, lift, onTraceItemChange, press } = setup({ ptxDots: [origin] });
+      const place = at(0, 0);
+      press(place.x + 9, place.y);
+      expect(onTraceItemChange).not.toHaveBeenCalled();
+      lift(place.x + 9, place.y);
+      expect(label).toHaveTextContent('Root x = 0.347296…');
+      expect(onTraceItemChange).not.toHaveBeenCalledWith(null);
+      // The label stays on the point: moving on does not sweep it away.
+      fireEvent.pointerMove(host, { clientX: place.x + 90, clientY: place.y - 90, pointerId: 31 });
+      await frames();
+      expect(label).toBeVisible();
+      expect(label).toHaveTextContent('Root x = 0.347296…');
+    });
+
+    it('opens on a click of the label or Enter to more digits and one sentence, and closes again', () => {
+      const { host, label, lift, press } = setup({ ptxDots: [origin] });
+      const place = at(0, 0); press(place.x, place.y); lift(place.x, place.y);
+      expect(label).toHaveClass('is-held');
+      fireEvent.pointerDown(label, { button: 0, pointerId: 32 }); fireEvent.pointerUp(label, { pointerId: 32 }); fireEvent.click(label);
+      expect(label).toHaveTextContent(/^Root x = 0\.3472963553338\d*…Proved: a root is here, and every digit shown is right\.$/u);
+      fireEvent.keyDown(host, { key: 'Enter' });
+      expect(label.textContent).toBe('Root x = 0.347296…');
+      fireEvent.keyDown(host, { key: 'Escape' });
+      expect(label).not.toBeVisible();
+    });
+
+    it('lets the curve go only on a tap on empty space, not on a drag', () => {
+      const { host, lift, onTraceItemChange, press } = setup({ ptxDots: [origin] });
+      press(40, 560); fireEvent.pointerMove(host, { clientX: 90, clientY: 520, pointerId: 31 }); lift(90, 520);
+      expect(onTraceItemChange).not.toHaveBeenCalled();
+      press(40, 560); lift(40, 560);
+      expect(onTraceItemChange).toHaveBeenCalledWith(null);
+    });
+
+    it('takes the point once it is found, when the first click selected the curve', async () => {
+      const { label, lift, press, update } = setup({ selectedItemId: null });
+      const place = at(0, 0); press(place.x + 3, place.y); lift(place.x + 3, place.y);
+      expect(label).toBeVisible();
+      expect(label).not.toHaveTextContent('Root');
+      update({ ptxDots: [origin], selectedItemId: 'explicit-x' });
+      expect(label).toHaveTextContent('Root x = 0.347296…');
+      expect(label).toHaveClass('is-held');
+    });
+
+    it('waits for the clicked curve’s own points while the last curve’s are still there', () => {
+      // One of the last curve's points lies within reach of the click too.
+      const last = { ...origin, key: 'last', itemIds: ['points'], x: 13 / size.width * (viewport.xMax - viewport.xMin), y: 0 };
+      const { label, lift, press, update } = setup({ ptxDots: [last], selectedItemId: 'points' });
+      const place = at(0, 0); press(place.x + 3, place.y); lift(place.x + 3, place.y);
+      update({ ptxDots: [last], selectedItemId: 'explicit-x' });
+      expect(label).not.toHaveTextContent('Root');
+      expect(label).not.toHaveClass('is-held');
+      update({ ptxDots: [origin], selectedItemId: 'explicit-x' });
+      expect(label).toHaveTextContent('Root x = 0.347296…');
+    });
+
+    it('keeps a click on another curve when the last pointer step still belonged to the first', async () => {
+      const { host, label, lift, press } = setup();
+      const place = at(0, 0); press(place.x, place.y); lift(place.x, place.y);
+      expect(label).toHaveAttribute('data-trace-item-id', 'explicit-x');
+      fireEvent.pointerMove(host, { clientX: 528, clientY: 200, pointerId: 31 });
+      press(528, 200); lift(528, 200);
+      await frames();
+      expect(label).toHaveAttribute('data-trace-item-id', 'points');
+      expect(label).toHaveTextContent('(≈ 1, ≈ 2)');
+    });
+
+    it('leaves the label alone when the points arrive after the pointer has moved on', async () => {
+      const { host, label, lift, press, update } = setup({ selectedItemId: null });
+      const place = at(0, 0); press(place.x + 3, place.y); lift(place.x + 3, place.y);
+      fireEvent.pointerMove(host, { clientX: place.x + 60, clientY: place.y - 60, pointerId: 31 });
+      await frames();
+      update({ ptxDots: [origin], selectedItemId: 'explicit-x' });
+      expect(label).not.toHaveTextContent('Root');
+    });
   });
 });

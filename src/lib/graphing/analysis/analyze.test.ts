@@ -77,6 +77,36 @@ describe('Graph analysis authority', () => {
     expect(validateGraphAnalysisResult(structuredClone(result)).ok).toBe(true);
   });
 
+  it('bounds the height of what it proves, and says which kind of turning point it is (GRAPH-TRUTH1)', async () => {
+    const result = await runGraphAnalysisRequest(request([
+      item('sine', ['Sin', 'x']), item('wave', ['Add', ['Cos', 'x'], 1]), item('half', ['Divide', 'x', 2]), item('bowl', ['Add', ['Multiply', 3, ['Power', 'x', 2]], ['Multiply', -2, 'x']]),
+    ], ['root', 'y-intercept', 'extremum', 'intersection']), undefined, { now: () => 0 });
+    const of = (feature: string, id: string) => result.evidence.filter((entry) => entry.feature === feature && entry.itemIds.includes(id));
+    const holds = (value: unknown, truth: number) => {
+      const { errorBound, value: shown } = value as { errorBound: number; value: number };
+      expect(errorBound).toBeLessThan(1e-9); expect(Math.abs(shown - truth)).toBeLessThanOrEqual(errorBound);
+    };
+    for (const turn of of('extremum', 'sine')) {
+      const x = turn.coordinates!.x as { errorBound: number; value: number };
+      const peak = turn.detail!.kind === 'maximum';
+      expect(Math.abs(x.value - (Math.round((x.value / Math.PI) - (peak ? 0.5 : -0.5)) + (peak ? 0.5 : -0.5)) * Math.PI)).toBeLessThanOrEqual(x.errorBound * (1 + 1e-9) + 1e-15);
+      holds(turn.coordinates!.y, peak ? 1 : -1);
+      // No double is nearer to these places than 6 × 10⁻¹⁷, so neither is a bound that holds them.
+      expect(x.errorBound).toBeGreaterThan(6e-17);
+    }
+    expect(of('extremum', 'sine').map((entry) => entry.detail?.kind).sort()).toEqual(['maximum', 'maximum', 'minimum', 'minimum']);
+    expect(of('extremum', 'bowl')[0]).toMatchObject({ level: 'exact-proved', detail: { kind: 'minimum' },
+      coordinates: { x: { value: { mathJson: ['Rational', 1, 3] } }, y: { value: { mathJson: ['Rational', -1, 3] } } } });
+    expect(of('y-intercept', 'wave')[0]).toMatchObject({ level: 'interval-proved', coordinates: { x: { value: { mathJson: 0 } } } });
+    holds(of('y-intercept', 'wave')[0]!.coordinates!.y, 2);
+    expect(of('root', 'sine').filter((entry) => entry.level === 'interval-proved').every((entry) => entry.coordinates?.y?.kind === 'exact')).toBe(true);
+    // half and bowl meet at 0 and 5/6, exactly, with the line's own height there.
+    const met = result.evidence.filter((entry) => entry.feature === 'intersection' && entry.itemIds.includes('half') && entry.itemIds.includes('bowl'));
+    expect(met.map((entry) => entry.coordinates)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ x: { kind: 'exact', value: expect.objectContaining({ mathJson: ['Rational', 5, 6] }) }, y: { kind: 'exact', value: expect.objectContaining({ mathJson: ['Rational', 5, 12] }) } }),
+    ]));
+  });
+
   it('reports exact real-domain boundaries for logarithms and radicals', async () => {
     const result = await runGraphAnalysisRequest(request([
       item('log', ['Ln', ['Add', 'x', 2]]), item('root', ['Sqrt', ['Add', 'x', -3]]),

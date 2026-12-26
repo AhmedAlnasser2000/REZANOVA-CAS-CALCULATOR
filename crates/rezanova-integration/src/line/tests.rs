@@ -12,6 +12,12 @@ fn ctx() -> Ctx {
     })
 }
 
+fn replay() -> Ctx {
+    let mut c = ctx();
+    c.forbid_producers();
+    c
+}
+
 fn mv(c: &mut Ctx, r: &MvRing<RationalField>, terms: &[(i64, &[u64])]) -> Mv<Rational> {
     let terms = terms.iter().map(|&(k, p)| Term {
         powers: p.into(),
@@ -73,27 +79,16 @@ fn three_inner_variables_and_the_certificate() {
     for p in [&a, &b, &e] {
         assert!(line.factors.contains(p));
     }
-    // The certificate: the image's seeds and the line's lifts prove three factors, and no other count.
+    // The certificate: the image's seeds and the line's lifts prove three factors, and no other count. With its rank
+    // witness it is checked with every producer refused (9A G2a); without one the kernel is solved, a producer.
     let (_, top) = top_coefficient(c, &f, &line.slopes).unwrap();
     assert!(!top.is_zero());
     let g = substitute(c, &r, &f, &line.slopes, &line.shifts).unwrap();
     let image = at_origin(c, &r, &g).unwrap();
     let cs = integral_image(c, &image).unwrap();
     let s = seeds(c, &cs).unwrap();
-    verify_line(
-        c,
-        &r,
-        &f,
-        &line.slopes,
-        &line.shifts,
-        &line.direction,
-        &s,
-        &line.lifted,
-        3,
-    )
-    .unwrap();
-    for wrong in [1, 2, 4] {
-        let e = verify_line(
+    let check = |c: &mut Ctx, count: usize, w: Option<&RankWitness>| {
+        verify_line(
             c,
             &r,
             &f,
@@ -102,10 +97,93 @@ fn three_inner_variables_and_the_certificate() {
             &line.direction,
             &s,
             &line.lifted,
-            wrong,
-        );
-        assert_eq!(e.unwrap_err().code, Code::VerificationFailed);
+            count,
+            w,
+        )
+    };
+    check(&mut replay(), 3, Some(&line.witness)).unwrap();
+    check(c, 3, None).unwrap();
+    assert!(
+        check(&mut replay(), 3, None)
+            .unwrap_err()
+            .reason
+            .contains("solve_linear_system")
+    );
+    for wrong in [1, 2, 4] {
+        for w in [Some(&line.witness), None] {
+            assert_eq!(check(c, wrong, w).unwrap_err().code, Code::VerificationFailed);
+        }
     }
+    // A tampered witness: a perturbed inverse, a repeated row, a row dropped.
+    assert!(line.lifted.len() > 3, "the image splits further than the input");
+    let mut forged = line.witness.clone();
+    forged.inverse[0][0] = forged.inverse[0][0].add(c, &Rational::one()).unwrap();
+    let mut repeated = line.witness.clone();
+    let first = repeated.rows[0];
+    *repeated.rows.last_mut().unwrap() = first;
+    let mut short = line.witness.clone();
+    short.rows.pop();
+    for w in [&forged, &repeated, &short] {
+        assert!(w == &line.witness || check(&mut replay(), 3, Some(w)).unwrap_err().code == Code::VerificationFailed);
+    }
+}
+
+/// x² + y − z depends on y and z only through y − z, which the first direction (−1, −1) kills: that line's
+/// restriction is free of t, so it is skipped as a bad line (before 9A G2a Lecerf's bivariate step stopped on it with
+/// a zero leading coefficient), the next direction (−1, 0) certifies, and the checker refuses the degenerate one.
+#[test]
+fn degenerate_lines_are_skipped_and_refused() {
+    let (c, r) = (&mut ctx(), MvRing::new(RationalField, 3));
+    let f = mv(c, &r, &[(1, &[2, 0, 0]), (1, &[0, 1, 0]), (-1, &[0, 0, 1])]);
+    let line = factor_line(c, &r, &f, &mut seeds).unwrap().unwrap();
+    assert_eq!(line.factors, core::slice::from_ref(&f));
+    assert_eq!(line.direction, [BigInt::from(-1), BigInt::ZERO]);
+    let g = substitute(c, &r, &f, &line.slopes, &line.shifts).unwrap();
+    let image = at_origin(c, &r, &g).unwrap();
+    let cs = integral_image(c, &image).unwrap();
+    let s = seeds(c, &cs).unwrap();
+    let w = Some(&line.witness);
+    verify_line(
+        &mut replay(),
+        &r,
+        &f,
+        &line.slopes,
+        &line.shifts,
+        &line.direction,
+        &s,
+        &line.lifted,
+        1,
+        w,
+    )
+    .unwrap();
+    let degenerate = [BigInt::from(-1), BigInt::from(-1)];
+    let e = verify_line(
+        c,
+        &r,
+        &f,
+        &line.slopes,
+        &line.shifts,
+        &degenerate,
+        &s,
+        &line.lifted,
+        1,
+        w,
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.code, e.reason.as_str()),
+        (Code::VerificationFailed, "a line whose restriction keeps t")
+    );
+    // Two factors in y − z only: every line through (1, 1) stays degenerate, and the factors are still found.
+    let h = mv(
+        c,
+        &r,
+        &[(1, &[2, 0, 0]), (2, &[0, 1, 0]), (-2, &[0, 0, 1]), (1, &[0, 0, 0])],
+    );
+    let fh = r.mul(c, &f, &h).unwrap();
+    let line = factor_line(c, &r, &fh, &mut seeds).unwrap().unwrap();
+    assert_eq!(line.factors.len(), 2);
+    assert!(line.factors.contains(&f) && line.factors.contains(&h));
 }
 
 #[test]

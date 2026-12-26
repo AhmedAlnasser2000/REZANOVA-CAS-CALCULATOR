@@ -18,7 +18,9 @@ const request = (items: GraphAnalysisRequestV1['items']): GraphAnalysisRequestV1
   numericWindow: { coordinateSystem: 'cartesian', xMin: -5, xMax: 5, yMin: -5, yMax: 5 }, maximumTimeMs: 2000,
 });
 const at = (entry: { coordinates?: { x?: unknown; y?: unknown } }) => {
-  const value = (v: unknown) => Number((v as { value: number }).value.toFixed(5)) + 0;
+  // An exact coordinate (0 on its own axis) carries its number as MathJSON.
+  const number = (v: { value: number | { mathJson: number } }) => (typeof v.value === 'number' ? v.value : v.value.mathJson);
+  const value = (v: unknown) => Number(number(v as never).toFixed(5)) + 0;
   return `${value(entry.coordinates?.x)},${value(entry.coordinates?.y)}`;
 };
 
@@ -33,7 +35,24 @@ describe('PTX3 analysis of every curve kind', () => {
     expect(of('y-intercept').map(at).sort()).toEqual(['0,-1', '0,1']);
     expect(of('turning-point').map((entry) => `${entry.detail?.kind} ${at(entry)}`).sort()).toEqual(['highest 0,1', 'leftmost -1,0', 'lowest 0,-1', 'rightmost 1,0']);
     expect(of('intersection').map(at).sort()).toEqual(['-0.70711,-0.70711', '0.70711,0.70711']);
+    // The line's guaranteed ranges reach the finder, so its crossings with a curve are proved (GRAPH-TRUTH1).
+    expect(of('intersection').map((entry) => entry.level)).toEqual(['interval-proved', 'interval-proved']);
     expect(validateGraphAnalysisResult(structuredClone(result)).ok).toBe(true);
+  });
+
+  it('bounds the whole error of a proved crossing, on a large circle too (GRAPH-TRUTH1)', async () => {
+    const side = (operator: string) => e(['Multiply', 1000, [operator, 't']], ['t']);
+    const result = await runGraphAnalysisRequest({ ...request([
+      relation('circle', { kind: 'parametric-curve', parameterSymbol: 't', x: side('Cos'), y: side('Sin') } as GraphRelationIR),
+      relation('line', { kind: 'explicit-y', rhs: e('x', ['x']), origin: 'bare-expression' } as GraphRelationIR),
+    ]), numericWindow: { coordinateSystem: 'cartesian', xMin: -1500, xMax: 1500, yMin: -1500, yMax: 1500 } }, undefined, { now: () => 0 });
+    const crossings = result.evidence.filter((entry) => entry.feature === 'intersection');
+    expect(crossings).toHaveLength(2);
+    // √500000 is 2.6 × 10⁻¹⁴ away from its nearest double, so a bound that holds it is at least that.
+    for (const { coordinates, level } of crossings) {
+      expect(level).toBe('interval-proved');
+      expect((coordinates!.x as { errorBound: number }).errorBound).toBeGreaterThan(2.6e-14);
+    }
   });
 
   it('gives an implicit curve, a polar curve and a region their points', async () => {

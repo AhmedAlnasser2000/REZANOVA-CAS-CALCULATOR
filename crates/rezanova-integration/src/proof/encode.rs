@@ -399,7 +399,8 @@ fn arity_of(p: &Mv<Rational>) -> usize {
 fn mvs(ps: &[Mv<Rational>]) -> N {
     list(ps.iter().map(|p| mv(arity_of(p), p)).collect())
 }
-/// Irreducible factors with their evidence.
+/// Irreducible factors with their evidence. Line and multivariate evidence with a rank witness (9A G2a) end with it
+/// (six and five items after the tag); without one (proofs written before) they keep their old five and four.
 pub fn factored(f: &Factored) -> N {
     let evidence = match &f.evidence {
         Evidence::Linear => list(alloc::vec![text("linear")]),
@@ -422,26 +423,36 @@ pub fn factored(f: &Factored) -> N {
             direction,
             image,
             lifted,
-        } => list(alloc::vec![
-            text("line"),
-            ints(slopes),
-            ints(shifts),
-            ints(direction),
-            certified(image),
-            mvs(lifted)
-        ]),
+            witness,
+        } => {
+            let mut items = alloc::vec![
+                text("line"),
+                ints(slopes),
+                ints(shifts),
+                ints(direction),
+                certified(image),
+                mvs(lifted)
+            ];
+            items.extend(witness.as_ref().map(rank_witness));
+            list(items)
+        }
         Evidence::Multivariate {
             slopes,
             shifts,
             image,
             lifted,
-        } => list(alloc::vec![
-            text("multivariate"),
-            ints(slopes),
-            ints(shifts),
-            certified(image),
-            mvs(lifted)
-        ]),
+            witness,
+        } => {
+            let mut items = alloc::vec![
+                text("multivariate"),
+                ints(slopes),
+                ints(shifts),
+                certified(image),
+                mvs(lifted)
+            ];
+            items.extend(witness.as_ref().map(rank_witness));
+            list(items)
+        }
     };
     list(alloc::vec![mvs(&f.factors), evidence])
 }

@@ -14,7 +14,7 @@
 
 Tasks 1 to 3 were built while claude-opus-5-5 served, task 4 mostly and task 5 wholly while claude-opus-5-6 did; the times are in `task1.md` and the journals.
 
-**Status, 2026-12-26: finished on the branch `claude/w3a`.** Three things wait for the owner's word (decision 38): `main` is brought into the branch, everything is replayed once on the joined code, and the pull request is opened.
+**Status, 2026-12-26: finished, with `main` brought in; the pull request waits for the owner's merge** (decision 38).
 
 ## What is built
 
@@ -37,6 +37,13 @@ Tasks 1 to 3 were built while claude-opus-5-5 served, task 4 mostly and task 5 w
 | Unit tests of the result format, the Equation page and the Guide | 213 pass |
 | Browser tests | the Guide's 80 and the Equation page's 19 pass, with the freeze test that is red on `main` |
 | By hand on the page | the design's eight problems, three with constants and L879: ten "Verified exactly"; Vieta's system and L879 "Tested, not proven" |
+
+## Again on the joined code, with `main` at `8563254c1`
+
+- Only four record files conflicted; both sides' entries are kept. `main` brought 14 pull requests, among them bigint's new division.
+- All 5,695 recorded answers and the same work total on the four builds; the loader, the benchmark, the planted mistakes, letter names, tidy and unfold tests: as above.
+- All 1,696 unit tests of the app, and the 99 browser tests of the Guide and the Equation page, pass.
+- The fuzz run and the check by hand on the page were made before `main` came in.
 
 ## Found by these checks, and fixed
 

@@ -42,6 +42,21 @@ async function realScale(page: Page) {
 }
 
 test.describe('Graph equal axes', () => {
+  test('comes back to the same view when the window, the list and the pane do, also after moving in between', async ({ page }) => {
+    await openGraph(page); await enterExpression(page, String.raw`y=\sin(x)`); const view = async () => (await page.getByTestId('graph-viewport').getAttribute('data-viewport'))!.split(',').map(Number);
+    const first = await view(); const near = async (to: number[]) => { await expect.poll(async () => Math.max(...(await view()).map((end, index) => Math.abs(end - to[index]!)))).toBeLessThan(1e-9); };
+    for (let turn = 0; turn < 3; turn += 1) {
+      await page.getByRole('button', { name: 'Both', exact: true }).click(); await page.waitForTimeout(200); await page.getByRole('button', { name: 'Real', exact: true }).click(); await near(first);
+      await page.setViewportSize({ width: 900, height: 700 }); await page.waitForTimeout(200); await page.setViewportSize({ width: 1440, height: 900 }); await near(first);
+      await page.getByRole('button', { name: 'Collapse expression rail' }).click(); await page.waitForTimeout(300); await page.getByRole('button', { name: 'Expand expression rail' }).click(); await near(first);
+    }
+    // Moved in the narrow window: the wide one shows the same scale as before, about the new middle.
+    await page.setViewportSize({ width: 900, height: 700 }); await page.waitForTimeout(300); const box = (await page.getByTestId('graph-viewport').boundingBox())!;
+    await page.mouse.move(box.x + 200, box.y + 200); await page.mouse.down(); await page.mouse.move(box.x + 260, box.y + 220, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(300); const moved = await view();
+    await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(400); const last = await view();
+    expect(last[1]! - last[0]!).toBeCloseTo(first[1]! - first[0]!, 9); expect(last[0]! + last[1]!).toBeCloseTo(moved[0]! + moved[1]!, 9); expect(moved[0]! + moved[1]!).not.toBeCloseTo(first[0]! + first[1]!, 1);
+  });
+
   test('draws round circles in Real, Complex and Both, and after a resize', async ({ page }, testInfo) => {
     await openGraph(page);
     await enterExpression(page, String.raw`x^2+y^2=1`);
@@ -78,6 +93,8 @@ test.describe('Graph equal axes', () => {
     await page.waitForTimeout(600);
     const scale = await complexScale(page);
     expect(Math.abs(scale.x / scale.y - 1)).toBeGreaterThan(0.05);
+    // At this width the button is in the "…" menu.
+    if (!await toggle.isVisible()) await page.getByRole('button', { name: 'More graph controls' }).click();
     await toggle.click();
     await expect.poll(async () => {
       const next = await complexScale(page);

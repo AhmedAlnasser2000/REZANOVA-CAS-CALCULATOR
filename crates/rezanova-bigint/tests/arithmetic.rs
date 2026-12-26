@@ -28,6 +28,13 @@ fn small_values_match_i128() {
             assert_eq!((&a * &b).to_i128(), Some(p), "{a} * {b}");
         }
         if y != 0 && !(x == i128::MIN && y == -1) {
+            // The exact x/y against x/y rounded toward zero: the sign of (x mod y)/y.
+            let order = ((x % y).signum() * y.signum()).cmp(&0);
+            assert_eq!(
+                a.checked_div_trunc_cmp(&b),
+                Some((BigInt::from(x / y), order)),
+                "{a} / {b}"
+            );
             let (q, r) = a.div_rem_trunc(&b);
             assert_eq!((q.to_i128(), r.to_i128()), (Some(x / y), Some(x % y)), "{a} /% {b}");
             let (q, r) = a.div_rem_euclid(&b);
@@ -58,6 +65,95 @@ fn ring_identities_on_large_values() {
         assert_eq!(&a + &(-&a), BigInt::ZERO);
         assert_eq!(-(-&a), a);
     }
+}
+
+/// The truncated quotient with its comparison, at the edges: a zero divisor, the one quotient that leaves `i64`,
+/// divisors ±1, and divisors with zero digits at the bottom, where only the dividend's digits below them are left.
+#[test]
+fn truncated_quotient_with_its_comparison() {
+    use core::cmp::Ordering::{Equal, Greater, Less};
+    let i = |v: i64| BigInt::from(v);
+    assert_eq!(i(5).checked_div_trunc_cmp(&BigInt::ZERO), None);
+    assert_eq!(BigInt::ZERO.checked_div_trunc_cmp(&BigInt::ZERO), None);
+    let min = i(i64::MIN);
+    let cases = [
+        (i(7), i(2), i(3), Greater),
+        (i(-7), i(2), i(-3), Less),
+        (i(7), i(-2), i(-3), Less),
+        (i(-7), i(-2), i(3), Greater),
+        (i(6), i(-3), i(-2), Equal),
+        (i(0), i(-9), i(0), Equal),
+        (i(1), i(-9), i(0), Less),
+        (i(-1), i(-9), i(0), Greater),
+        (min.clone(), i(-1), -&min, Equal),
+        (min.clone(), i(1), min.clone(), Equal),
+        (min.clone(), i(2), i(i64::MIN / 2), Equal),
+        (min.clone(), i(-3), i(i64::MIN / -3), Greater),
+        (min.clone(), i(3), i(i64::MIN / 3), Less),
+    ];
+    for (a, b, q, order) in cases {
+        assert_eq!(a.checked_div_trunc_cmp(&b), Some((q, order)), "{a} / {b}");
+    }
+    // b = 3·2^256: the part above 2^256 divides exactly, and only the dividend's bits below it decide.
+    let b = &i(3) << 256;
+    for (low, order) in [
+        (i(0), Equal),
+        (i(5), Greater),
+        (&BigInt::ONE << 255, Greater),
+        (&(&BigInt::ONE << 256) - &BigInt::ONE, Greater),
+    ] {
+        for k in [i(2), &i(7) << 300] {
+            let a = &(&k * &b) + &low;
+            assert_eq!(a.checked_div_trunc_cmp(&b), Some((k.clone(), order)), "{a} / {b}");
+            let neg = if order == Equal { Equal } else { Less };
+            assert_eq!(a.checked_div_trunc_cmp(&-&b), Some((-&k, neg)), "{a} / -{b}");
+            assert_eq!(
+                (-&a).checked_div_trunc_cmp(&-&b),
+                Some((k.clone(), order)),
+                "-{a} / -{b}"
+            );
+        }
+    }
+    // A zero dividend and divisors ±1 of a long number: no shortcut may report something left.
+    let big: BigInt = &BigInt::ONE << 700;
+    for (a, b, q) in [
+        (BigInt::ZERO, big.clone(), BigInt::ZERO),
+        (BigInt::ZERO, -&big, BigInt::ZERO),
+        (big.clone(), i(1), big.clone()),
+        (big.clone(), i(-1), -&big),
+        (-&big, i(1), -&big),
+        (-&big, i(-1), big.clone()),
+    ] {
+        assert_eq!(a.checked_div_trunc_cmp(&b), Some((q, Equal)), "{a} / {b}");
+    }
+    // Long division with a remainder whose only bits are at its bottom, or at its top: each end of the remainder
+    // must count.
+    let b: BigInt = &(&BigInt::ONE << 200) + &i(12345);
+    for low in [
+        i(1),
+        &BigInt::ONE << 199,
+        &BigInt::ONE << 64,
+        &BigInt::ONE << 63,
+        &BigInt::ONE << 32,
+    ] {
+        for k in [i(7), &(&BigInt::ONE << 300) + &i(3)] {
+            let a = &(&k * &b) + &low;
+            assert_eq!(a.checked_div_trunc_cmp(&b), Some((k.clone(), Greater)), "{a} / {b}");
+            assert_eq!((-&a).checked_div_trunc_cmp(&b), Some((-&k, Less)), "-{a} / {b}");
+        }
+    }
+    // One-digit divisors of a long dividend, and a dividend smaller than the divisor.
+    let long = &(&BigInt::ONE << 700) * &i(12);
+    assert_eq!(
+        long.checked_div_trunc_cmp(&i(3)),
+        Some((&(&BigInt::ONE << 700) * &i(4), Equal))
+    );
+    assert_eq!(
+        (&long + &BigInt::ONE).checked_div_trunc_cmp(&i(-3)),
+        Some((-&(&(&BigInt::ONE << 700) * &i(4)), Less))
+    );
+    assert_eq!(i(5).checked_div_trunc_cmp(&long), Some((BigInt::ZERO, Greater)));
+    assert_eq!(i(-5).checked_div_trunc_cmp(&long), Some((BigInt::ZERO, Less)));
 }
 
 fn check_division(a: &BigInt, b: &BigInt) {

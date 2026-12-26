@@ -4,6 +4,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GraphAnalysisRequestV1, GraphSampleRequestV6 } from '../../lib/graphing';
+import { GraphAxisUnitsContext } from './axis-units-context';
 import { createGraphWorkspaceSessionState } from './graph-workspace-session';
 import { createGraphNoteItem, replaceGraphDocumentNote } from './graph-document';
 import GraphWorkspacePage from './GraphWorkspacePage';
@@ -18,8 +19,7 @@ const { createGraphThreeRenderer, runGraphAnalyzeWithOoe, runGraphSampleWithOoe,
     },
     mount: vi.fn(), resize: vi.fn(), setView: vi.fn(), setScene: vi.fn(),
     setPresentation: vi.fn(), setCamera: vi.fn(), clear: vi.fn(), dispose: vi.fn(),
-    getItemCenter: vi.fn(() => null), hitTest: vi.fn(() => null),
-    screenToPlane: vi.fn(() => ({ x: 0, y: 0, z: 0 })), showPivot: vi.fn(),
+    getSurfaceGrid: vi.fn(() => null), hitTest: vi.fn(() => null),
     handleContextRestored: vi.fn(),
   };
   return {
@@ -679,10 +679,11 @@ describe('GraphWorkspacePage', () => {
     expect(await screen.findByRole('complementary', { name: 'Analyze graph' })).toBeVisible();
     // One analysis for the panel (the marker search of the now selected item runs beside it, through the same call).
     await waitFor(() => expect(runGraphAnalyzeWithOoe.mock.calls.filter(([request]) => request.requestId.includes('.analysis.'))).toHaveLength(1));
-    expect(screen.getByText('exact proved')).toBeVisible();
-    expect(screen.getByText('sampled estimate')).toBeVisible();
+    // Proof is quiet: only the finding that is not proved says so.
+    expect(screen.queryByText(/^(?:Exact|Proved)$/u)).toBeNull();
+    expect(screen.getByText('Read from samples')).toBeVisible();
 
-    const rootCard = screen.getByText('x 2').closest<HTMLElement>('.graph-feature-card')!;
+    const rootCard = screen.getByText('x = 2').closest<HTMLElement>('.graph-feature-card')!;
     fireEvent.mouseEnter(rootCard);
     expect(document.querySelector('.graph-analysis-marker.is-preview')).not.toBeNull();
     fireEvent.click(rootCard.querySelectorAll('button')[1]!);
@@ -697,7 +698,7 @@ describe('GraphWorkspacePage', () => {
     expect(screen.queryByText('Complex solve')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Features' }));
     const viewportBefore = onUpdateSession.mock.calls.at(-1)?.[0].surface.viewportRevision;
-    const currentRootCard = screen.getByText('x 2').closest<HTMLElement>('.graph-feature-card')!;
+    const currentRootCard = screen.getByText('x = 2').closest<HTMLElement>('.graph-feature-card')!;
     fireEvent.click(currentRootCard.querySelectorAll('button')[0]!);
     await waitFor(() => expect(onUpdateSession.mock.calls.at(-1)?.[0].surface.viewportRevision).toBeGreaterThan(viewportBefore));
   });
@@ -720,7 +721,8 @@ describe('GraphWorkspacePage', () => {
     fireEvent.click(screen.getByRole('button', { name: '3D' }));
     await waitFor(() => expect(screen.getByTestId('graph-three-viewport')).toHaveAttribute('data-ready', 'true'));
     expect(screen.getByRole('button', { name: '3D' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(screen.getByRole('toolbar', { name: 'Graph controls' })).getByText('Real · Three interactive')).toBeVisible();
+    expect(screen.getByText('Left drag to turn · Right drag to move · Scroll to zoom')).toBeVisible();
+    expect(screen.getByText('Real · Three interactive').closest('footer')).toHaveClass('graph-page-footer');
     expect(onUpdateSession.mock.calls.at(-1)?.[0]).toMatchObject({
       version: 7,
       document: { mathematicsRevision: 0 },
@@ -733,6 +735,38 @@ describe('GraphWorkspacePage', () => {
     expect(screen.getByRole('button', { name: '2D' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('graph-viewport')).toBeVisible();
     expect(threeRenderer.dispose).toHaveBeenCalledOnce();
+  });
+
+  it('has one 2D/3D switch for the page: waiting on 2D with only Complex open, and for the Real pane with Both (GRAPH-TRUTH1 T3)', async () => {
+    const onUpdateSession = vi.fn(); const session = createGraphWorkspaceSessionState('graphing.2', 'Untitled Graph');
+    const complex = { ...session.surface.panes.complex, dimension: '3d' as const };
+    vi.stubGlobal('ResizeObserver', class { observe() { /* no sizes in a test page */ } disconnect() { /* nothing to stop */ } });
+    render(<GraphWorkspacePage onUpdateSession={onUpdateSession} workspaceContext={workspaceContext}
+      session={{ ...session, surface: { ...session.surface, panes: { ...session.surface.panes, complex } } }} />);
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    press('Complex');
+    expect(screen.getByRole('button', { name: '2D' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '3D' })).toBeDisabled();
+    press('Both');
+    expect(screen.getByRole('button', { name: '3D' })).toBeEnabled(); press('3D');
+    expect(screen.getByRole('button', { name: '3D' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(onUpdateSession.mock.calls.at(-1)?.[0].surface.panes.real.dimension).toBe('3d'));
+    expect(screen.getByTestId('graph-three-viewport')).toBeInTheDocument(); vi.unstubAllGlobals();
+  });
+
+  it('offers plain numbers or multiples of π for each axis, for a rectangular grid only (GRAPH-TRUTH1 T3)', () => {
+    const onChange = vi.fn();
+    render(<GraphAxisUnitsContext.Provider value={{ units: { x: 'pi', y: 'pi' }, onChange }}>
+      <GraphWorkspacePage onUpdateSession={vi.fn()} session={createGraphWorkspaceSessionState('graphing.2', 'Untitled Graph')} workspaceContext={workspaceContext} />
+    </GraphAxisUnitsContext.Provider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Grid & Axes' }));
+    const x = within(screen.getByRole('group', { name: 'Numbers on the x axis' })); const y = within(screen.getByRole('group', { name: 'Numbers on the y axis' }));
+    expect(x.getByRole('button', { name: 'Plain numbers' })).toHaveAttribute('aria-pressed', 'false');
+    expect(y.getByRole('button', { name: 'Multiples of π' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(x.getByRole('button', { name: 'Plain numbers' })); expect(onChange).toHaveBeenLastCalledWith({ x: 'plain', y: 'pi' });
+    fireEvent.click(y.getByRole('button', { name: 'Plain numbers' })); expect(onChange).toHaveBeenLastCalledWith({ x: 'pi', y: 'plain' });
+    fireEvent.click(screen.getByRole('button', { name: 'Polar' }));
+    expect(x.getByRole('button', { name: 'Multiples of π' })).toBeDisabled();
   });
 
   it('authors explicit real surfaces and locks optional x/y bounds from the compact row', async () => {

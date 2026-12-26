@@ -2,6 +2,7 @@
 @import './styles/app/guide.css';
 @import './styles/app/notebook.css';
 @import './styles/app/graphing.css';
+@import './styles/app/graph-controls-settings.css';
 @import './styles/app/offline.css';
 @import './styles/app/crash.css';
 @import './styles/app/phone.css';

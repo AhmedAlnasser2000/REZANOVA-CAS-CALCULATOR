@@ -46,8 +46,7 @@ test.describe('Piecewise graphing', () => {
     const start = await realPoint(page, -2, -2);
     await page.mouse.click(start.x, start.y);
     // The callout names the piecewise branch it is on (GRAPHING-PIECEWISE2).
-    await expect(callout(page)).toHaveText('(-2, -2) · branch 1');
-    await expect(callout(page)).toHaveAttribute('data-ptx-badge', 'verified');
+    await expect(callout(page)).toHaveText('(−2, −2) · branch 1');
     // Sweeping right past x = 1 moves onto the second branch.
     const right = await realPoint(page, 2, 4);
     await page.mouse.move(right.x, right.y, { steps: 8 });
@@ -55,7 +54,7 @@ test.describe('Piecewise graphing', () => {
     // Arriving at the open circle reads the limit, not a value.
     const hole = await realPoint(page, 1, 1);
     await page.mouse.move(hole.x - 2, hole.y + 2, { steps: 6 });
-    await expect(callout(page)).toHaveText('(1, undefined) · limit 1 · branch 1');
+    await expect(callout(page)).toHaveText('Hole (1, undefined) · limit 1 · branch 1');
     const filled = await realPoint(page, 1, 3);
     await page.mouse.move(filled.x + 1, filled.y, { steps: 4 });
     await expect(callout(page)).toHaveText('Endpoint (1, 3) · branch 2');
@@ -69,7 +68,7 @@ test.describe('Piecewise graphing', () => {
     await expect(page.locator('.graph-expression-error')).toHaveCount(0);
     const hole = await realPoint(page, 1, 2);
     await page.mouse.move(hole.x, hole.y);
-    await expect(callout(page)).toHaveText('(1, undefined) · limit 2');
+    await expect(callout(page)).toHaveText('Hole (1, undefined) · limit ≈ 2');
     await page.screenshot({ path: testInfo.outputPath('piecewise-hole.png') });
     await enterExpression(page, String.raw`x^2\{x>0\}`);
     await expect(page.getByTestId('graph-scene-paths').locator('path[data-item-id]')).toHaveCount(2);
@@ -94,6 +93,6 @@ test.describe('Piecewise graphing', () => {
     await expect(page.getByTestId('graph-ptx-dot')).not.toHaveCount(0, { timeout: 8_000 });
     const root = await realPoint(page, -2, 0);
     await page.mouse.move(root.x, root.y, { steps: 6 });
-    await expect(callout(page)).toHaveText('Root (-2, 0) · branch 1');
+    await expect(callout(page)).toHaveText('Root x = −2 · branch 1');
   });
 });

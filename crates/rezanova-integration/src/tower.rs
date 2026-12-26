@@ -94,16 +94,35 @@ impl Tower {
         ZRing::new(h)
     }
 
+    /// The tower with no levels, for the level-free entry points (9A G1). The field operations ([`Tower::make`],
+    /// [`Tower::add`], [`Tower::mul`], [`Tower::inverse`], [`Tower::div`], [`Tower::embed`], [`Tower::rational`])
+    /// never read the levels, so at any arity k they are the arithmetic of Q(y₁, …, y_k), the flat field of
+    /// symbolic constants; [`Tower::check_flat`] checks its elements.
+    pub fn flat() -> Tower {
+        Tower { levels: Vec::new() }
+    }
+
     /// Checks that an element is canonical in height h.
     pub fn check(&self, ctx: &mut Ctx, h: usize, a: &Element) -> Res<()> {
         demand(h >= 1 && h <= self.height(), Code::DomainMismatch, "tower height")?;
-        let arity_ok = a.num.terms().iter().chain(a.den.terms()).all(|t| t.powers.len() == h);
+        self.check_flat(ctx, h, a)
+    }
+
+    /// Checks that an element is canonical with `arity` variables, reading no levels (the flat field of
+    /// [`Tower::flat`]; [`Tower::check`] adds the bound by the tower's height).
+    pub fn check_flat(&self, ctx: &mut Ctx, arity: usize, a: &Element) -> Res<()> {
+        let arity_ok = a
+            .num
+            .terms()
+            .iter()
+            .chain(a.den.terms())
+            .all(|t| t.powers.len() == arity);
         demand(
             arity_ok && !a.den.is_zero(),
             Code::DomainMismatch,
             "tower element arity",
         )?;
-        let canonical = self.make(ctx, h, a.num.clone(), a.den.clone())?;
+        let canonical = self.make(ctx, arity, a.num.clone(), a.den.clone())?;
         demand(
             canonical == *a,
             Code::VerificationFailed,

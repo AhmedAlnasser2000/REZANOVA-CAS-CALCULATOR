@@ -153,4 +153,163 @@ def nat.mul.mul_basecase_into
       (core.iter.traits.iterator.IteratorSliceIter Std.U32) i4
   nat.mul.mul_basecase_into_loop iter out1 long
 
+/-- [rezanova_bigint::nat::mul::square_basecase_into]: loop body 0:
+    Visibility: public -/
+@[rust_loop_body]
+def nat.mul.square_basecase_into_loop0.body
+  (a : Slice Std.U32) (n : Std.Usize) (iter : core.ops.range.Range Std.Usize)
+  (out : Slice Std.U32) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Slice Std.U32))
+    (Slice Std.U32))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done out)
+  | some i =>
+    let i1 ← Slice.index_usize a i
+    if i1 = 0#u32
+    then ok (cont (iter1, out))
+    else
+      let i2 ← i + 1#usize
+      let rest ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U32) a
+          { start := i2 }
+      let b ← core.slice.Slice.is_empty rest
+      if b
+      then ok (cont (iter1, out))
+      else
+        let i3 ← 2#usize * i
+        let i4 ← i3 + 1#usize
+        let i5 ← i3 + 1#usize
+        let i6 := Slice.len rest
+        let i7 ← i5 + i6
+        let (s, index_mut_back) ←
+          core.slice.index.Slice.index_mut
+            (core.slice.index.SliceIndexRangeUsizeSlice Std.U32) out
+            { start := i4, «end» := i7 }
+        let (carry, s1) ← nat.mul.mul_limb_add_in_place s rest i1
+        let i8 ← i + n
+        let out1 := index_mut_back s1
+        let s2 ← Slice.update out1 i8 carry
+        ok (cont (iter1, s2))
+
+/-- [rezanova_bigint::nat::mul::square_basecase_into]: loop 0:
+    Visibility: public -/
+@[rust_loop]
+def nat.mul.square_basecase_into_loop0
+  (iter : core.ops.range.Range Std.Usize) (out : Slice Std.U32)
+  (a : Slice Std.U32) (n : Std.Usize) :
+  Result (Slice Std.U32)
+  := do
+  loop
+    (fun (iter1, out1) => nat.mul.square_basecase_into_loop0.body a n iter1
+      out1)
+    (iter, out)
+
+/-- [rezanova_bigint::nat::mul::square_basecase_into]: loop body 1:
+    Visibility: public -/
+@[rust_loop_body]
+def nat.mul.square_basecase_into_loop1.body
+  (iter : core.slice.iter.IterMut Std.U32)
+  (back : core.slice.iter.IterMut Std.U32 → core.slice.iter.IterMut Std.U32)
+  (top : Std.U32) :
+  Result (ControlFlow ((core.slice.iter.IterMut Std.U32) ×
+    (core.slice.iter.IterMut Std.U32 → core.slice.iter.IterMut Std.U32) ×
+    Std.U32) (Std.U32 × (core.slice.iter.IterMut Std.U32) ×
+    (core.slice.iter.IterMut Std.U32 → core.slice.iter.IterMut Std.U32)))
+  := do
+  let (o, iter1, next_back) ← core.slice.iter.IteratorIterMut.next iter
+  match o with
+  | none =>
+    ok (done (top, iter1, fun im => let im1 := next_back im none
+                                    back im1))
+  | some d =>
+    let i ← limb.LIMB_BITS - 1#u32
+    let next ← d >>> i
+    let i1 ← d <<< 1#i32
+    let d1 ← lift (i1 ||| top)
+    ok (cont (iter1, fun im => let im1 := next_back im (some d1)
+                               back im1, next))
+
+/-- [rezanova_bigint::nat::mul::square_basecase_into]: loop 1:
+    Visibility: public -/
+@[rust_loop]
+def nat.mul.square_basecase_into_loop1
+  (iter : core.slice.iter.IterMut Std.U32)
+  (back : core.slice.iter.IterMut Std.U32 → core.slice.iter.IterMut Std.U32)
+  (top : Std.U32) :
+  Result (Std.U32 × (core.slice.iter.IterMut Std.U32) ×
+    (core.slice.iter.IterMut Std.U32 → core.slice.iter.IterMut Std.U32))
+  := do
+  loop
+    (fun (iter1, back1, top1) => nat.mul.square_basecase_into_loop1.body iter1
+      back1 top1)
+    (iter, back, top)
+
+/-- [rezanova_bigint::nat::mul::square_basecase_into]: loop body 2:
+    Visibility: public -/
+@[rust_loop_body]
+def nat.mul.square_basecase_into_loop2.body
+  (a : Slice Std.U32) (iter : core.ops.range.Range Std.Usize)
+  (out : Slice Std.U32) (carry : Std.U32) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Slice Std.U32) ×
+    Std.U32) ((Slice Std.U32) × Std.U32))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done (out, carry))
+  | some i =>
+    let i1 ← Slice.index_usize a i
+    let i2 ← 2#usize * i
+    let i3 ← Slice.index_usize out i2
+    let (lo, hi) ← limb.mul_add2 i1 i1 i3 carry
+    let out1 ← Slice.update out i2 lo
+    let i4 ← i2 + 1#usize
+    let i5 ← Slice.index_usize out1 i4
+    let (s, c) ← lift (core.num.U32.overflowing_add i5 hi)
+    let i6 ← i2 + 1#usize
+    let s1 ← Slice.update out1 i6 s
+    let carry1 ← lift (core.convert.num.FromU32Bool.from c)
+    ok (cont (iter1, s1, carry1))
+
+/-- [rezanova_bigint::nat::mul::square_basecase_into]: loop 2:
+    Visibility: public -/
+@[rust_loop]
+def nat.mul.square_basecase_into_loop2
+  (iter : core.ops.range.Range Std.Usize) (out : Slice Std.U32)
+  (a : Slice Std.U32) (carry : Std.U32) :
+  Result ((Slice Std.U32) × Std.U32)
+  := do
+  loop
+    (fun (iter1, out1, carry1) => nat.mul.square_basecase_into_loop2.body a
+      iter1 out1 carry1)
+    (iter, out, carry)
+
+/-- [rezanova_bigint::nat::mul::square_basecase_into]:
+    Visibility: public -/
+def nat.mul.square_basecase_into
+  (out : Slice Std.U32) (a : Slice Std.U32) : Result (Slice Std.U32) := do
+  let n := Slice.len a
+  let left_val := Slice.len out
+  let right_val ← 2#usize * n
+  massert (left_val = right_val)
+  let out1 ← core.slice.Slice.fill core.clone.CloneU32 out 0#u32
+  let out2 ←
+    nat.mul.square_basecase_into_loop0 { start := 0#usize, «end» := n } out1
+      a n
+  let (iter, iter_mut_back) ← core.slice.Slice.iter_mut out2
+  let (top, im, back) ←
+    nat.mul.square_basecase_into_loop1 iter (fun im1 => im1) 0#u32
+  massert (top = 0#u32)
+  let im1 := back im
+  let s := iter_mut_back im1
+  let (out3, carry) ←
+    nat.mul.square_basecase_into_loop2 { start := 0#usize, «end» := n } s a
+      0#u32
+  massert (carry = 0#u32)
+  ok out3
+
 end bigint32

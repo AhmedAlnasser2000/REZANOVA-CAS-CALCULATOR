@@ -169,8 +169,6 @@ button.graph-piecewise-swatch:focus-visible { box-shadow: 0 0 0 2px #071214, 0 0
 }
 
 /* Small menus (a branch's options, Examples). */
-.graph-piecewise-menu-host { position: relative; }
-
 .graph-piecewise-menu-button {
   display: grid;
   place-items: center;
@@ -187,10 +185,13 @@ button.graph-piecewise-swatch:focus-visible { box-shadow: 0 0 0 2px #071214, 0 0
 .graph-piecewise-menu-button[aria-expanded='true'] { background: rgba(255, 255, 255, 0.06); color: #e6f2ea; }
 
 .graph-piecewise-menu {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 4px);
-  right: 0;
+  position: fixed;
+  inset: auto;
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  margin: 0;
+  overflow-y: auto;
+  color: inherit;
   display: grid;
   min-width: 150px;
   padding: 4px;

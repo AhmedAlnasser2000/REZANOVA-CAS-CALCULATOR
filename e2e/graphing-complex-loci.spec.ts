@@ -48,7 +48,7 @@ test.describe('Graph complex loci and roots', () => {
       const point = await complexPoint(page, -0.5, Math.sqrt(3) / 2);
       await page.mouse.move(point.x, point.y);
       return page.getByTestId('graph-complex-root-readout').textContent().catch(() => null);
-    }, { timeout: 8_000 }).toBe('z = e^(2πi/3) · exact');
+    }, { timeout: 8_000 }).toBe('z = e^(2πi/3)');
     await page.screenshot({ path: testInfo.outputPath('complex-loci-roots.png') });
     // Both shows the same loci in the Real pane at x = Re z, y = Im z.
     await page.getByRole('button', { name: 'Both', exact: true }).click();
@@ -65,7 +65,7 @@ test.describe('Graph complex loci and roots', () => {
       const point = await complexPoint(page, -0.5, Math.sqrt(3) / 2);
       await page.mouse.move(point.x, point.y);
       return page.getByTestId('graph-complex-root-readout').textContent().catch(() => null);
-    }, { timeout: 8_000 }).toMatch(/^z ≈ −0\.5 \+ 0\.866025i · numeric/u);
+    }, { timeout: 8_000 }).toMatch(/^z ≈ −0\.5 \+ 0\.866025i$/u);
   });
 
   test('labels a traced complex value of a real curve as the complex part', async ({ page }) => {
@@ -84,7 +84,7 @@ test.describe('Graph complex loci and roots', () => {
     await page.mouse.click(point.x, point.y);
     const callout = page.locator('.graph-trace-callout');
     await expect(callout).toContainText('Complex part · Im f(');
-    await expect(callout).toContainText(/f\([\d.]+\) = 0 \+ [\d.]+i/u);
+    await expect(callout).toContainText(/f\([\d.]+\) ≈ [\d.]+i/u);
   });
 
   test('keeps drawing 3D after many 2D and 3D switches', async ({ page }) => {

@@ -29,6 +29,8 @@ export type GraphSurfaceGpuPlan = {
   /** Per-item reasons for surfaces left on the CPU mesh. */
   reasons: string[];
   preciseMode: boolean;
+  /** The sliders' values as drawn now, a moving one included. */
+  parameters: Readonly<Record<string, number>>;
 };
 
 /**
@@ -89,9 +91,9 @@ export function useGraphSurfaceGpu({ document, enabled, viewport }: {
 
   return useMemo((): GraphSurfaceGpuPlan => {
     const candidates = surfaces.length;
-    if (!enabled) return { frame: null, candidates, reasons: ['GPU rendering is off in Settings'], preciseMode: false };
-    if (loadFailed) return { frame: null, candidates, reasons: ['the GPU renderer could not load'], preciseMode: false };
-    if (!gpu) return { frame: null, candidates, reasons: [], preciseMode: false };
+    if (!enabled) return { frame: null, candidates, reasons: ['GPU rendering is off in Settings'], preciseMode: false, parameters };
+    if (loadFailed) return { frame: null, candidates, reasons: ['the GPU renderer could not load'], preciseMode: false, parameters };
+    if (!gpu) return { frame: null, candidates, reasons: [], preciseMode: false, parameters };
     const resolution = Math.max(MINIMUM_SURFACE_RESOLUTION,
       Math.min(MAXIMUM_SURFACE_RESOLUTION, Math.floor(MAXIMUM_SURFACE_RESOLUTION / Math.sqrt(Math.max(1, candidates)))));
     const reasons: string[] = [];
@@ -112,6 +114,6 @@ export function useGraphSurfaceGpu({ document, enabled, viewport }: {
       entry.program.parameterNames.forEach((name) => { used[name] = parameters[name]!; });
       items.push({ itemId: entry.itemId, route: 'real-surface', program: entry.program, surface: { domain, resolution } });
     }
-    return { frame: items.length > 0 ? { version: 1, items, parameters: used } : null, candidates, reasons, preciseMode };
+    return { frame: items.length > 0 ? { version: 1, items, parameters: used } : null, candidates, reasons, preciseMode, parameters };
   }, [enabled, gpu, loadFailed, parameters, programs, surfaces.length, viewport]);
 }

@@ -58,7 +58,7 @@ test.describe('Graph GPU complex domain colouring @gpu', () => {
 
     // Trace reads the CPU evaluator at the exact point.
     await page.mouse.click(box.x + box.width * 0.75, box.y + box.height * 0.5);
-    await expect(complex.locator('.graph-complex-trace')).toContainText('w =');
+    await expect(complex.locator('.graph-complex-trace')).toContainText('w ≈');
 
     // An expression the CPU authority cannot evaluate is never GPU-drawn.
     await enterExpression(page, String.raw`f(z)=z+0.5+0.25i`);

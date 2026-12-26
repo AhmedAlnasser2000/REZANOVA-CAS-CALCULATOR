@@ -377,7 +377,7 @@ pub fn verify_lift(ctx: &mut Ctx, st: &Setting<'_, '_>, d: &Divisor<'_>, lp: &Li
     demand(d.counts.len() == d.components.len(), FAIL, "the divisor's counts")?;
     let mut degree = BigInt::ZERO;
     for (c, comp) in d.counts.iter().zip(d.components) {
-        degree = degree + c * &BigInt::from(comp.degree as u64);
+        degree += c * &BigInt::from(comp.degree as u64);
     }
     demand(degree.is_zero(), FAIL, "a divisor of degree zero")?;
     let k = d.components.len();

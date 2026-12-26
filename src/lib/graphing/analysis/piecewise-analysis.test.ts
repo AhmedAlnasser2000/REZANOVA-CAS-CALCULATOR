@@ -109,6 +109,33 @@ describe('Piecewise analysis', () => {
       .map((entry) => Number((entry.coordinates?.x as { value: number }).value.toFixed(9)));
     // x² = 2 at −√2 on the left branch, and 3 − x = 2 at x = 1, where the right branch (x ≥ 1) is drawn.
     expect(points).toEqual([-1.414213562, 1]);
+    // The crossing inside a branch is proved, with its height; the one at the step has no curve on one side (GRAPH-TRUTH1).
+    const inside = result.evidence.find((entry) => entry.feature === 'intersection' && (entry.coordinates?.x as { value: number }).value < 0)!;
+    expect(inside.level).toBe('interval-proved');
+    expect(Math.abs((inside.coordinates!.y as { value: number }).value - 2)).toBeLessThanOrEqual((inside.coordinates!.y as { errorBound: number }).errorBound);
+  });
+
+  it('gives a crossing its exact place and height, whichever curve comes first (GRAPH-TRUTH1)', async () => {
+    for (const pair of [[item('p', 'y=x^2'), item('l', 'y=2')], [item('l', 'y=2'), item('p', 'y=x^2')]]) {
+      const result = await analyze(pair, ['intersection']);
+      expect(result.evidence.map((entry) => entry.coordinates)).toEqual([String.raw`-\sqrt{2}`, String.raw`\sqrt{2}`].map((canonicalLatex) => (
+        { x: { kind: 'exact', value: expect.objectContaining({ canonicalLatex }) }, y: { kind: 'exact', value: { canonicalLatex: '2', mathJson: 2 } } })));
+    }
+  });
+
+  it('knows a piecewise curve’s heights from the branch drawn there (GRAPH-TRUTH1)', async () => {
+    const result = await analyze([item('p', String.raw`\begin{cases}\cos(x)&x<2\\x^2-7&x\ge2\end{cases}`), item('q', String.raw`\begin{cases}e^x&x\ge1\\x^2-3&x<1\end{cases}`)], ['root', 'y-intercept', 'extremum']);
+    const of = (feature: string, id: string) => result.evidence.filter((entry) => entry.feature === feature && entry.itemIds[0] === id);
+    expect(of('y-intercept', 'q')[0]).toMatchObject({ level: 'exact-proved', coordinates: { x: { value: { mathJson: 0 } }, y: { value: { mathJson: -3 } } } });
+    const top = of('y-intercept', 'p')[0]!;
+    expect(top.level).toBe('interval-proved');
+    expect((top.coordinates!.y as { errorBound: number }).errorBound).toBeLessThan(1e-12);
+    const peak = of('extremum', 'p').find((entry) => Math.abs((entry.coordinates!.x as { value: number }).value) < 1e-3)!;
+    expect(peak).toMatchObject({ level: 'interval-proved', detail: { kind: 'maximum' } });
+    const height = peak.coordinates!.y as { value: number; errorBound: number };
+    expect(Math.abs(height.value - 1)).toBeLessThanOrEqual(height.errorBound);
+    // A proved root lies on the axis by definition.
+    expect(of('root', 'p').every((entry) => entry.coordinates?.y?.kind === 'exact')).toBe(true);
   });
 
   it('works out only the focused items’ own points but still meets them with every other curve (GRAPHING-PERF1)', async () => {

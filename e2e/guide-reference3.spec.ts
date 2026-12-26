@@ -103,17 +103,19 @@ test('the saved-derivation walkthrough recovers from a different current problem
   await workspace.screenshot({path:info.outputPath('reopened.png')});
 });
 
-test('complex 3D explains its limitation and the real surface controls work',async({page},info)=>{
+test('complex maps leave the 3D button waiting and the real surface controls work',async({page},info)=>{
   await page.goto('/');
   await article(page,'Zeros and poles','See a complex function');await launch(page,'complex-map');
-  const dimension=page.getByRole('group',{name:'Complex graph dimension',exact:true});
-  await dimension.getByRole('button',{name:'3D',exact:true}).click();
-  await expect(page.getByText('The 3D Riemann surface view arrives in a later Graphing milestone.')).toBeVisible();
-  await dimension.getByRole('button',{name:'2D',exact:true}).click();
+  const inThreeD=page.getByRole('group',{name:'Graph dimension',exact:true}).getByRole('button',{name:'3D',exact:true});
+  await expect(inThreeD).toBeDisabled();
+  await expect(inThreeD).toHaveAttribute('title','Complex maps are drawn in 2D');
   await article(page,'A wave in two directions','Explore a surface in 3D');await launch(page,'wave');
   const controls=page.getByRole('toolbar',{name:'3D view controls'});
-  await controls.getByRole('button',{name:'Front',exact:true}).click();
-  await controls.getByLabel('3D projection').selectOption('orthographic');
+  const surface=page.getByTestId('graph-three-viewport');
+  await surface.getByRole('button',{name:'Look from the front',exact:true}).click();
+  await expect(surface).toHaveAttribute('data-camera-orientation','front');
+  await controls.getByRole('button',{name:'Perspective',exact:true}).click();
+  await expect(surface).toHaveAttribute('data-camera-projection','orthographic');
   await controls.getByLabel('Vertical exaggeration').selectOption('2');
   await controls.getByRole('button',{name:'Wireframe',exact:true}).click();
   await expect(controls.getByRole('button',{name:'Wireframe',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -126,7 +128,7 @@ test('every expanded Graphing and Integration article fits on a phone',async({pa
   await page.setViewportSize({width:360,height:800});await page.goto('/');
   const failures: Array<{title:string;overflow:Array<string|null>}> = [];
   for(const title of ['Draw a graph and vary a parameter','Curves, regions and piecewise functions',
-    'Trace, analyze and interpret a marker','See a complex function','Explore a surface in 3D',
+    'Trace, analyze and interpret a marker','See a complex function','Explore a surface in 3D','Control a 3D graph',
     'Fix a missing or unexpected graph','Enter an indefinite integral','Read a verified primitive',
     'Save, reopen and verify a derivation','Fix an Integration request']) {
     await article(page,title,title);
@@ -145,9 +147,11 @@ test('the documented surface controls remain accessible on a touch phone',async(
   try {
     const page=await context.newPage();await page.goto('http://127.0.0.1:4173/');
     await article(page,'A wave in two directions','Explore a surface in 3D');await launch(page,'wave');
-    await expect(page.locator('.graph-footer-hint')).toContainText('Drag to orbit');
-    await page.getByRole('toolbar',{name:'3D view controls'}).getByRole('button',{name:'Top',exact:true}).click();
-    await expect(page.getByRole('button',{name:'Top',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.graph-footer-hint')).toContainText('Drag turns');
+    await page.getByRole('button',{name:'Look from the top',exact:true}).tap();
+    await expect(page.getByTestId('graph-three-viewport')).toHaveAttribute('data-camera-orientation','top');
+    await page.getByRole('button',{name:'Arrow buttons',exact:true}).tap();
+    await expect(page.getByRole('group',{name:'Turn and zoom',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Expand expression rail'}).click();
     await expect(page.getByRole('slider',{name:'a slider'})).toBeVisible();
     await page.screenshot({path:info.outputPath('touch-controls.png'),fullPage:true});

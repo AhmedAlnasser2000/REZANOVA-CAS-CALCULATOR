@@ -32,4 +32,6 @@ Branch `claude/w3a`, from `claude/w3-planning` at `30a998fc` (which holds `main`
 - W3a task 5: decisions 33 and 34 (`3a18716b`)
 - W3a task 5, second part: the approved answers are recorded, L879 waits (`082489de`)
 - W3a task 5, third part: L879 signed off, the checker looks further for it (`8159df22`)
-- W3a task 5, last part: the crash without an unknown, the preview count, the benchmark report, the completion report (this commit)
+- W3a task 5, last part: the crash without an unknown, the preview count, the benchmark report, the completion report (`47210f95`)
+- W3c's comparison with five other systems, planned (`7860b7e7`)
+- `main` (`8563254c`) brought in, everything replayed (this commit); then the pull request

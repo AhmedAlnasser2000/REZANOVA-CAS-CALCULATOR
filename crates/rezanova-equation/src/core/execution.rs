@@ -224,6 +224,22 @@ impl Ctx {
         self.allocate(c.words)
     }
 
+    /// Charges a known sum of steps at once and answers whether it did: only when both budgets cover all of it.
+    /// Otherwise nothing is charged, and the caller runs the steps one by one, so that they stop where they always did.
+    #[inline]
+    pub fn charge_sum(&mut self, work: u64, allocation: u64) -> bool {
+        // A measurement attributes each step to its caller, so it always runs the steps.
+        let covered = !cfg!(feature = "profile")
+            && self.stopped.is_none()
+            && work <= self.work_budget - self.work
+            && allocation <= self.allocation_budget - self.allocation;
+        if covered {
+            self.work += work;
+            self.allocation += allocation;
+        }
+        covered
+    }
+
     /// Charges an operation of `work` units producing `limbs` new limbs, as TypeScript's `ctx.charge(work, limbs)`:
     /// at least one unit of work.
     #[cfg_attr(feature = "profile", track_caller)]

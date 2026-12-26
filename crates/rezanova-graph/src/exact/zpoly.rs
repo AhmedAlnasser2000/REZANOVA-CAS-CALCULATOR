@@ -169,8 +169,8 @@ fn unpack(v: &BigInt, n: usize, b: u64, out: &mut ZPoly) {
     let mut hi = hi;
     if lo.bit_len() >= k {
         // lo ∈ [2^{k−1}, 2^k): take the balanced representative lo − 2^k and carry one into the high part.
-        lo = lo - BigInt::ONE.shl(k);
-        hi = hi + BigInt::ONE;
+        lo -= BigInt::ONE.shl(k);
+        hi += BigInt::ONE;
     }
     unpack(&lo, h, b, out);
     unpack(&hi, n - h, b, out);

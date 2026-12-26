@@ -21,5 +21,6 @@
 2. G2 (2026-12-20): the test-only leftovers and their tests: `d76f3b860`.
 3. G3 (2026-12-20): the export clutter outside Graphing, and the Notebook test made timing-proof: `4216caccd`.
 4. G4 (2026-12-20): the two unused packages: `5ed760df3`.
-5. G5 (2026-12-20): the permanent dead-code check, the lost license headers restored. Its hash is recorded with the
-   next commit.
+5. G5 (2026-12-20): the permanent dead-code check, the lost license headers restored:
+   `e30d7f85e`. Merged as #142 (`e4a8bceea`).
+6. G6's results were recorded after the merge, with Integration's 9A C0 (2026-12-23).

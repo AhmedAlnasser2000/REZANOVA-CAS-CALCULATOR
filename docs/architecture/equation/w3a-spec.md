@@ -1,6 +1,6 @@
 # W3a: letters in systems, constants beside letters, and conditions as signs
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24 (decisions 9 to 11 below); finished on `claude/w3a` on 2026-12-26, before `main` is brought in (decision 38).** The results are in the dossier's `completion-report.md`. The implementation plan is `plan.md` in `.memory/sessions/2026-12/2026-12-24/2026-12-24__w3a/`.
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24 (decisions 9 to 11 below); finished on `claude/w3a` on 2026-12-26, with `main` (`8563254c1`) brought in and everything replayed (decision 38); its pull request waits for the owner's merge.** The results are in the dossier's `completion-report.md`. The implementation plan is `plan.md` in `.memory/sessions/2026-12/2026-12-24/2026-12-24__w3a/`.
 
 ## Attribution
 - primary_agent: claude
@@ -110,7 +110,7 @@ Decided after task 4 (2026-12-25, in plan mode; the plan of task 5 is approved w
     9. Conditions that are products are multiplied out: bc − bd − cd + d² = 0 for (b − d)(c − d) = 0.
     10. A boundary where two solutions meet gets a case of its own (decision 34).
 37. **L879 is signed off, and the checker is fixed for it** (owner, 2026-12-25: "Option 1 but when we fix the checker for it so it doesn't leak silently"). The checker found no letter values where the discriminant is negative: its search tries 300 combinations, most with nearly equal letters, and the simplest one there is a = 2, b = 1, c = −2, d = −1. Before it calls a case not checked, the checker now tries every combination of the simple values, up to 10,000 and 50 million units of work. L879 is **tested** in all eight cases; a wrong answer put in any one of them is refused in seven and not checked in the eighth (the double root, where values beside e itself are not found). The solver keeps its short search. No recorded answer had this reason but L879.
-38. **`main` comes into `claude/w3a` later** (owner). On 2026-12-25 the owner chose that `main` is merged into the branch, never the other way, and everything replayed on the joined code ("I bring main in (Recommended)"). On 2026-12-26: "don't pull main yet because there is an important change going to happen soon". The gate's checks run on the branch alone until then, and once more on the joined code.
+38. **`main` comes into `claude/w3a` later** (owner). On 2026-12-25 the owner chose that `main` is merged into the branch, never the other way, and everything replayed on the joined code ("I bring main in (Recommended)"). On 2026-12-26: "don't pull main yet because there is an important change going to happen soon". Later the same day: "still we need time for that change to come so pull main and open request". So `main` at `8563254c1` is merged in, without that change, and every check ran again on the joined code.
 
 ## 3. What you will see
 

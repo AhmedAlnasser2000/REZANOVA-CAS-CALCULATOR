@@ -1,0 +1,45 @@
+"""The reference of long sums and logarithms against exact fractions."""
+import random, re, sys
+from fractions import Fraction as F
+src = open('/root/proof-tools/n2/golden/golden.py').read(); src = src[:src.index("\ncases = []\n")]
+ns = {}; exec(src, ns); ns['written'] = str
+two = lambda k: F(2) ** k if k >= 0 else F(1, 2 ** -k)
+num = lambda t: (lambda m, e: int(m) * two(int(e)))(*t.split('@'))
+def ball(t): m, _, r = t.partition('+'); return num(m), num(r) if r else F(0)
+full = lambda t: (lambda x: f'{x[0][0]}@{x[0][1]}' + (f'+{x[1][0]}@{x[1][1]}' if x[1][0] else ''))(ns['ball'](t))
+top = lambda x: (lambda t: t + 1 if two(t) <= abs(x) else t)(abs(x).numerator.bit_length() - abs(x).denominator.bit_length())
+bad = 0; n_sum = n_log = 0; worst = F(0); rng = random.Random(9)
+PART = int(sys.argv[1])
+for line in open('/root/proof-tools/n2/golden/cases.txt').read().splitlines()[PART::4]:
+    op, *a = line.split(' ')
+    if op in ('bsum', 'rsum', 'rparts'):
+        out, *_ = ns['long_sum'](op, a)
+        if out == 'range': continue
+        if any(abs(int(e)) > 9999 for x in (a[1], a[5], a[8]) for e in re.findall(r'@(-?\d+)', x)): continue
+        p = int(a[0]); xs = [ball(full(t)) for t in a[5].split(',')] if a[5] != '-' else []; ys = xs if a[8] == '=' else [ball(full(t)) for t in a[8].split(',')] if a[8] != '-' else []
+        s = ball(full(a[1])); pairs = [(xs[int(a[3]) + i * int(a[4])], ys[int(a[6]) + i * int(a[7])]) for i in range(int(a[2]))]
+        n = len(pairs) + (s != (0, 0)); exact = [s[0]]
+        for x, y in pairs: exact.append(exact[-1] + x[0] * y[0])
+        n_sum += 1
+        if op == 'bsum':
+            m, r = ball(out)
+            for _ in range(4):
+                pick = lambda b: b[0] + rng.choice((-1, 1, 0)) * b[1]
+                v = pick(s) + sum(pick(x) * pick(y) for x, y in pairs)
+                if abs(v - m) > r: bad += 1; print('NOT INSIDE', line[:200])
+            ideal = s[1] + sum(abs(x[0]) * y[1] + abs(y[0]) * x[1] + x[1] * y[1] for x, y in pairs); wide = r - ideal
+        got = [num(t) for t in out.split(';')] if op == 'rparts' else [num(out.partition('+')[0])]; want = exact if op == 'rparts' else exact[-1:]
+        tops = [top(x[0]) + top(y[0]) for x, y in pairs if x[0] and y[0]] + ([top(s[0]) + 1] if s[0] else [])
+        if len(got) != len(want): bad += 1; print('LENGTH', line[:200])
+        for u, v in zip(got, want):
+            allowed = (two(max(tops) - p - 2) if tops else 0) + (two(max(top(u), top(v) if v else top(u)) - p - 1) if u else 0)
+            if abs(u - v) > allowed: bad += 1; print('TOO FAR', line[:200])
+            if n == 1 and u and abs(u - v) > two(top(v) - p - 1): bad += 1; print('ONE ROUNDING', line[:200])
+    if op in ('blow', 'bhigh'):
+        out, *_ = ns['logarithm'](op, a); q = int(a[0])
+        if out in ('range', 'none') or q > 8 or any(len(t.split('@')[-1].strip('-')) > 3 for t in a[1].split('+')): continue
+        x = ball(full(a[1])); y = abs(x[0]) + (x[1] if op == 'bhigh' else -x[1]); v = num(out); k = 2 ** (q + 1); e = int(v * k); assert e == v * k
+        n_log += 1
+        ok = two(e - 2) <= y ** k <= two(e) if op == 'bhigh' else two(e) <= y ** k <= two(e + 2)
+        if not ok: bad += 1; print('LOG', line[:200], out)
+print(n_sum, 'sums and', n_log, 'logarithms compared with exact fractions;', bad, 'wrong')

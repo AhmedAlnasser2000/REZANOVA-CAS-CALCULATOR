@@ -33,9 +33,17 @@ export const CARGO_FUZZ_INSTALL_COMMAND = 'cargo install cargo-fuzz --version 0.
 export const FUZZ_REPLAY_COMMAND = 'node tools/fuzz-replay.mjs --sample 8';
 export const FUZZ_WEEKLY_COMMAND = 'node tools/fuzz-replay.mjs --fuzz 1800 --sample 8';
 
-/** The proofs about our numerics (docs/architecture/numerics/n0-spec.md §4), and the check's own planted mistakes. */
+/** The proofs about our numerics (docs/architecture/numerics/n0-spec.md §4), and the check's own planted mistakes in halves. */
 export const PROOFS_COMMAND = 'node tools/proofs-check.mjs';
-export const PROOFS_FAULTS_COMMAND = 'node tools/proofs-check.mjs --faults';
+export const PROOFS_FAULTS_COMMAND = 'node tools/proofs-check.mjs --faults "$PART"';
+export const PROOFS_FAULTS_PARTS = "part: ['1/2', '2/2']";
+
+/** A newer commit stops the checks of the older one: in each pull request, and on `main` when the next merge arrives. */
+export const CI_CONCURRENCY = [
+  'concurrency:',
+  '  group: ci-${{ github.event.pull_request.number || github.ref }}',
+  '  cancel-in-progress: true',
+].join('\n');
 
 const ZIZMOR_PIN = /^zizmor==\d+\.\d+\.\d+( --hash=sha256:[0-9a-f]{64})+$/u;
 
@@ -159,10 +167,16 @@ export function assertSupplyChain({
   }
 
   // --- every pull request
-  const proofsJob = job(ciWorkflow, 'proofs');
-  if (proofsJob === null) throw new Error('CI workflow must have a proofs job');
-  for (const command of [PROOFS_COMMAND, PROOFS_FAULTS_COMMAND]) {
-    if (commandIndex(proofsJob, command) < 0) throw new Error(`CI proofs job must run ${command}`);
+  if (ciWorkflow.split(/^\s*concurrency:/mu).length !== 2 || !`\n${ciWorkflow}`.includes(`\n${CI_CONCURRENCY}\n`)) {
+    throw new Error('CI workflow must stop the checks of an older commit, in each pull request and on main (CI_CONCURRENCY)');
+  }
+  for (const [name, command] of [['proofs', PROOFS_COMMAND], ['proofs-faults', PROOFS_FAULTS_COMMAND]]) {
+    const proofsJob = job(ciWorkflow, name);
+    if (proofsJob === null) throw new Error(`CI workflow must have a ${name} job`);
+    if (commandIndex(proofsJob, command) < 0) throw new Error(`CI ${name} job must run ${command}`);
+  }
+  if (!job(ciWorkflow, 'proofs-faults').split('\n').some((line) => line.trim() === PROOFS_FAULTS_PARTS)) {
+    throw new Error(`CI proofs-faults job must run every part (${PROOFS_FAULTS_PARTS})`);
   }
   const lintJob = job(ciWorkflow, 'workflow-lint');
   if (lintJob === null) throw new Error('CI workflow must have a workflow-lint job');
@@ -180,9 +194,10 @@ export function supplyChainFixture(packageCommand) {
   return {
     packageCommand,
     ciWorkflow: [
-      'jobs:', '  workflow-lint:', `      - run: ${WORKFLOW_LINT_COMMAND}`, '  ci-linux:', '      - run: true',
+      CI_CONCURRENCY, 'jobs:', '  workflow-lint:', `      - run: ${WORKFLOW_LINT_COMMAND}`, '  ci-linux:', '      - run: true',
       '  fuzz-replay:', `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`, `      - run: ${FUZZ_REPLAY_COMMAND}`,
-      '  proofs:', `      - run: ${PROOFS_COMMAND}`, `      - run: ${PROOFS_FAULTS_COMMAND}`, '',
+      '  proofs:', `      - run: ${PROOFS_COMMAND}`,
+      '  proofs-faults:', `        ${PROOFS_FAULTS_PARTS}`, `      - run: ${PROOFS_FAULTS_COMMAND}`, '',
     ].join('\n'),
     releaseWorkflow: [
       'permissions:',

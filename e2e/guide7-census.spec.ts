@@ -86,6 +86,14 @@ async function graphingStates(page: Page, at: string) {
     await expect(visible(page, 'graph-page').locator('.graph-status')).toContainText('Ready', { timeout: 60_000 });
     await take(page, 'graphing', `${at} graphing ${id}`);
   }
+  // A point read on the surface, and on a touch screen the arrow buttons.
+  const surface = visible(page, 'graph-three-viewport');
+  await expect(surface).toHaveAttribute('data-surface-mesh-count', '1', { timeout: 60_000 });
+  await surface.click({ position: await surface.evaluate(e => ({ x: e.clientWidth * 0.45, y: e.clientHeight * 0.5 })) });
+  await expect(page.locator('.graph-three-trace')).toBeVisible();
+  const arrows = surface.getByRole('button', { name: 'Arrow buttons', exact: true });
+  if (await arrows.isVisible()) await arrows.click();
+  await take(page, 'graphing', `${at} graphing point on the surface`);
 }
 
 async function integrationStates(page: Page, at: string) {

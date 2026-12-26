@@ -18,7 +18,12 @@
 //! The certificate needs no multivariate lift: the line's bivariate certificate proves that H has exactly r
 //! irreducible factors over Q, and every factorization of G restricts to one of H with as many factors (each factor of
 //! G has a constant leading coefficient in x_0, so it keeps its degree), so r factors of G multiplying to G are
-//! irreducible.
+//! irreducible. Its rank witness (9A G2a, as PORT4 G15a gave the bivariate route) lets the checker multiply instead of
+//! solving.
+//!
+//! A line whose restriction is free of t (G depends on the inner variables only through forms that vanish on the
+//! direction, as y² + c₁ − c₂ on (−1, −1)) tells nothing beyond G(x_0, 0): it counts as a bad line, one of the tries,
+//! and the checker refuses one (9A G2a; before, Lecerf's bivariate step stopped on it).
 
 use alloc::collections::BTreeMap;
 use alloc::vec;
@@ -30,7 +35,7 @@ use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, RationalField, Ring};
 use crate::finite::{PrimeField, is_small_prime};
 use crate::integer::{iadd, imul, ipow, isub};
-use crate::lecerf::{Univariate, at_origin, bivariate, substitute, top_coefficient, verify_bivariate};
+use crate::lecerf::{RankWitness, Univariate, at_origin, bivariate, substitute, top_coefficient, verify_bivariate};
 use crate::multivariate::{Mv, MvRing, Term};
 use crate::poly::{Poly, PolyRing, gcd};
 use crate::rational::Rational;
@@ -54,6 +59,8 @@ pub struct Line {
     pub direction: Vec<BigInt>,
     /// The bivariate lifts of the line's restriction, for its certificate.
     pub lifted: Vec<Mv<Rational>>,
+    /// rank D_H ≥ s − (the number of factors) for the line's restriction H (9A G2a).
+    pub witness: RankWitness,
     /// The irreducible factors over Q, in the original variables.
     pub factors: Vec<Mv<Rational>>,
 }
@@ -132,7 +139,7 @@ pub fn integral_image(ctx: &mut Ctx, p: &Poly<Rational>) -> Res<Vec<BigInt>> {
 }
 
 /// Factors an integral primitive polynomial, square-free in x_0, with at least one inner variable, on a line; `None`
-/// when [`LINE_TRIES`] lines were all bad.
+/// when [`LINE_TRIES`] lines were all bad (a line whose restriction is free of t is one of them).
 pub fn factor_line(
     ctx: &mut Ctx,
     ring: &MvRing<RationalField>,
@@ -149,6 +156,9 @@ pub fn factor_line(
     for _ in 0..LINE_TRIES {
         let Some(direction) = directions.next(ctx)? else { break };
         let h = restrict(ctx, &g, &direction)?;
+        if !keeps_t(ctx, &h)? {
+            continue;
+        }
         let result = bivariate(ctx, &line, &h, &seeds)?;
         let groups: Vec<Vec<usize>> = result
             .basis
@@ -186,11 +196,17 @@ pub fn factor_line(
                 shifts,
                 direction,
                 lifted: result.lifted,
+                witness: result.witness,
                 factors,
             }));
         }
     }
     Ok(None)
+}
+
+/// Whether a line's restriction H(x_0, t) has positive degree in t (otherwise the line is degenerate).
+fn keeps_t(ctx: &mut Ctx, h: &Mv<Rational>) -> Res<bool> {
+    Ok(partial_degrees(ctx, 2, h)?[1] >= 1)
 }
 
 /// `n/d mod p` for a rational with a denominator prime to p; `None` otherwise.
@@ -364,10 +380,11 @@ fn lift_mod(
 }
 
 /// Verifies that an integral primitive F, square-free in x_0, has exactly `count` irreducible factors over Q: the
-/// change of variables reaches (H), and the restriction to the line has exactly `count` irreducible factors by its
-/// bivariate certificate (`seeds` are the certified monic factors of the image at the origin, `lifted` the line's
-/// lifts). Every factorization of F restricts to one of the line with as many factors, so F has at most `count`;
-/// the caller checks that `count` factors multiply to F.
+/// change of variables reaches (H), the restriction to the line keeps t, and it has exactly `count` irreducible
+/// factors by its bivariate certificate (`seeds` are the certified monic factors of the image at the origin, `lifted`
+/// the line's lifts). Every factorization of F restricts to one of the line with as many factors, so F has at most
+/// `count`; the caller checks that `count` factors multiply to F. With a rank witness nothing is solved; without one
+/// (proofs written before 9A G2a) the kernel is computed, which needs a producer.
 #[allow(clippy::too_many_arguments)]
 pub fn verify_line(
     ctx: &mut Ctx,
@@ -379,6 +396,7 @@ pub fn verify_line(
     seeds: &[Poly<Rational>],
     lifted: &[Mv<Rational>],
     count: usize,
+    witness: Option<&RankWitness>,
 ) -> Res<()> {
     let (d, top) = top_coefficient(ctx, f, slopes)?;
     demand(
@@ -401,7 +419,12 @@ pub fn verify_line(
         "(H) separable",
     )?;
     let h = restrict(ctx, &g, direction)?;
-    verify_bivariate(ctx, &MvRing::new(RationalField, 2), &h, seeds, lifted, count, None)
+    demand(
+        keeps_t(ctx, &h)?,
+        Code::VerificationFailed,
+        "a line whose restriction keeps t",
+    )?;
+    verify_bivariate(ctx, &MvRing::new(RationalField, 2), &h, seeds, lifted, count, witness)
 }
 
 #[cfg(test)]

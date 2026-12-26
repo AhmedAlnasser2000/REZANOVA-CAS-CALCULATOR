@@ -1,6 +1,6 @@
 [package]
 name = "rezanova-bigint"
-version = "0.1.0"
+version = "0.1.1"
 description = "Arbitrary-precision signed integers in safe Rust, with no dependencies and no_std support, and identical results on every platform, WebAssembly included."
 authors.workspace = true
 edition.workspace = true

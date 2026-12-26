@@ -441,19 +441,20 @@ type GraphSceneLabelV1 = {
   plainText?: string;
 };
 
-type GraphGridSceneV2 = {
-  version: 2;
-  kind: 'cartesian' | 'polar' | 'argand' | 'none';
-  lines: Array<{ lineId: string; role: 'major' | 'minor' | 'axis' | 'spoke'; x1: number; y1: number; x2: number; y2: number }>;
-  circles: Array<{ circleId: string; role: 'major' | 'minor'; center: { x: number; y: number }; radius: number }>;
-  labels: GraphSceneLabelV1[];
-  hysteresisKey: string;
+// Version 3 since GRAPH-TRUTH1 T3 (2026-12-25).
+type GraphGridSceneV3 = {
+  version: 3;
+  kind: 'cartesian' | 'polar' | 'none';
+  strokes: Array<{ role: 'major' | 'minor' | 'axis'; points: number[] }>;
+  numbers: GraphAxisNumberV3[];
+  mark: string;
+  zoom: string;
 };
 ```
 
 Runtime arrays are transferable performance data. Stable `pathId`, `regionId`, and `pointBatchId` values make region-boundary references and later hit-testing unambiguous without renderer authority. The snapshot is bounded, deterministic, JSON-safe, sorted by stable IDs, finite-number validated, and suitable for golden tests and SVG export. Neither contains renderer-specific types or objects. Strict inequalities emit open/dashed boundary semantics; inclusive inequalities emit closed/solid semantics. Region triangles and boundary geometry are distinct.
 
-Sampled geometry and its deterministic snapshot contain mathematical geometry only. `GraphGridSceneV2` is renderer-neutral but generated synchronously from the live camera on the main thread at most once per animation frame: Cartesian ticks use `1, 2, 5 x 10^n`, hysteresis, minor subdivisions, and collision budgets; polar grids use adaptive rings/spokes and restrained angle/radial labels even with the origin offscreen. Grid work never enters React, OOE, or the sampling worker. The Unit Circle remains a separate optional sampled teaching overlay.
+Sampled geometry and its deterministic snapshot contain mathematical geometry only. `GraphGridSceneV3` is renderer-neutral but generated synchronously from the live camera on the main thread at most once per animation frame (`src/lib/graphing/axes/`). A Cartesian line is a whole number times `1, 2, 5 x 10^n`, or a multiple of π in steps that contain one another, in whole-number arithmetic, and its number is written from those digits. The step follows from the zoom alone, so moving the view changes no line and no number; each number decides from its own value and the zoom whether it is shown, and fades with the zoom. Polar grids use rings and angle lines that begin where there is room for them, with angles at the edge of the picture and distances also when the origin is offscreen. Grid work never enters React, OOE, or the sampling worker. The Unit Circle remains a separate optional sampled teaching overlay.
 
 ### Renderer contracts
 
@@ -490,7 +491,7 @@ interface InteractiveGraphRenderer {
 type GraphRendererViewFrameV1 = {
   version: 1;
   viewport: GraphViewportV1;
-  grid: GraphGridSceneV2;
+  grid: GraphGridSceneV3;
   policy: GraphRenderPolicy;
 };
 

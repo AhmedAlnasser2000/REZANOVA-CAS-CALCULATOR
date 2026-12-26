@@ -19,9 +19,9 @@ Reviewed against b1f8182b2 plus this milestone’s working changes on 19 Decembe
 | Trace, step/sweep, feature cards, preview, recenter, pin/unpin, resize and bounded search | graph-analysis/trace-keys, graph-analysis/panel | GraphSvgViewport, GraphAnalyzeOverlay, ptx |
 | Exact/interval/numeric evidence, scope, method, certainty, residual and interval findings | graph-analysis/badges, graph-analysis/residual | GraphAnalyzeOverlay |
 | Real/Complex/Both, pane divider, automatic view notice and Undo | complex/views | GraphToolbar, GraphPaneResizer, graph-view-auto-switch |
-| Domain color, four components, map tracing and current complex 3D placeholder | complex/views, complex/color | GraphComplexViewport |
+| Domain color, four components and map tracing; the 2D/3D switch waits on 2D | complex/views, complex/color | GraphComplexViewport |
 | Complex sets, roots, local assumptions, bounded counts and branch-geometry status | complex/counts, complex/sets | GraphAnalyzeOverlay, GraphComplexViewport |
-| Real 3D projection, directions, height, wireframe, picking, F/Home and Fly keys | surfaces/camera, surfaces/fly | GraphThreeViewport, graph-camera |
+| Real 3D shape and scale; mouse, trackpad, touch, keys, walking, arrow buttons, axis balls, point reading, perspective, height and wireframe; control sets and changed controls | surfaces/camera, graph-3d-controls (all sections) | GraphThreeViewport, three-controls, GraphControlsPanel |
 | Finite surface bounds, locking and Use current view | surfaces/domain, graph-help/bounds | GraphSurfaceBoundsEditor |
 | GPU Auto/Off, fallback, Graphics Diagnostics and rerun | graph-help/graphics | GraphingSettingsPanel, GraphicsDiagnosticsPanel |
 | Updating, incomplete branches, missing markers and unresolved regions | graph-help/pending, graph-help/markers | GraphWorkspacePage, GraphExpressionRow |

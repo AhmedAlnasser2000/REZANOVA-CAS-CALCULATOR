@@ -8,10 +8,12 @@ import test from 'node:test';
 import {
   ATTEST_ACTION_REF,
   CARGO_FUZZ_INSTALL_COMMAND,
+  CI_CONCURRENCY,
   FUZZ_REPLAY_COMMAND,
   FUZZ_WEEKLY_COMMAND,
   PROOFS_COMMAND,
   PROOFS_FAULTS_COMMAND,
+  PROOFS_FAULTS_PARTS,
   RELEASE_EVIDENCE_COMMANDS,
   RELEASE_EVIDENCE_GLOB,
   SIGNATURE_AUDIT_COMMAND,
@@ -127,7 +129,21 @@ test('a pull request replays the saved fuzz inputs, in a job of its own, with a 
 test('a pull request checks the proofs, in a job of its own, and the check proves that it can fail', () => {
   assert.throws(() => check(without('ciWorkflow', '  proofs:\n')), /CI workflow must have a proofs job/u);
   assert.throws(() => check(without('ciWorkflow', `      - run: ${PROOFS_COMMAND}\n`)), /CI proofs job must run node tools\/proofs-check\.mjs$/u);
-  assert.throws(() => check(without('ciWorkflow', `      - run: ${PROOFS_FAULTS_COMMAND}\n`)), /CI proofs job must run node tools\/proofs-check\.mjs --faults/u);
+  assert.throws(() => check(without('ciWorkflow', '  proofs-faults:\n')), /CI workflow must have a proofs-faults job/u);
+  assert.throws(() => check(without('ciWorkflow', `      - run: ${PROOFS_FAULTS_COMMAND}\n`)), /CI proofs-faults job must run node tools\/proofs-check\.mjs --faults/u);
+  assert.throws(() => check(without('ciWorkflow', `        ${PROOFS_FAULTS_PARTS}\n`)), /CI proofs-faults job must run every part/u);
+});
+
+test('a newer commit stops the checks of the older one, in a pull request and on main', () => {
+  const change = (from, to) => (input) => ({ ...input, ciWorkflow: input.ciWorkflow.replace(from, to) });
+  const rule = /CI workflow must stop the checks of an older commit, in each pull request and on main/u;
+  assert.throws(() => check(without('ciWorkflow', `${CI_CONCURRENCY}\n`)), rule);
+  // A group for each run: nothing would ever stop on main.
+  assert.throws(() => check(change('github.event.pull_request.number || github.ref', 'github.event.pull_request.number || github.run_id')), rule);
+  // One group for everything: a pull request would stop main's run, and other pull requests.
+  assert.throws(() => check(change('ci-${{ github.event.pull_request.number || github.ref }}', 'ci')), rule);
+  assert.throws(() => check(change('cancel-in-progress: true', 'cancel-in-progress: false')), rule);
+  assert.throws(() => check(change('  proofs:\n', '  proofs:\n    concurrency: one-at-a-time\n')), rule);
 });
 
 test('the weekly job fuzzes each target for half an hour and keeps what it finds', () => {

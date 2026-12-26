@@ -1,0 +1,24 @@
+"""The block study on Graphing's 18 polynomials: its own step counts and final precisions, centre 0. For notes only."""
+import struct, sys, time
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+src = open('blocks.py').read(); exec(src[:src.index("if __name__ == '__main__':")])
+F = '<trials>/x2/x2-for-numerics/inputs/'
+SET = {'r10-16': (16, 128), 'r15-2048': (19, 128), 'r20-256': (21, 256), 'r30-16': (23, 512), 'r30-256': (23, 256), 'r30-2048': (23, 256), 'n256-16384': (19, 128), 'n512-8192': (21, 256), 'n512-65536': (21, 256),
+       'w128': (17, 512), 'cheb128': (17, 512), 'm64-256': (15, 64), 'm128-512odd': (17, 64), 'mpos64-128': (15, 64), 'clus-sqrt2-8-400': (11, 256), 'multiscale-24-600': (12, 64), 'cusp-256': (11, 64), 'cusp-2048': (11, 64)}
+def read(name):
+    b = open(F+name+'.bin', 'rb').read(); n, = struct.unpack_from('<I', b); at, out = 4, []
+    for _ in range(n):
+        h, = struct.unpack_from('<i', b, at); at += 4; w = abs(h); v = int.from_bytes(b[at:at+4*w], 'little'); at += 4*w; out.append(-v if h < 0 else v)
+    assert at == len(b); return fmpz_poly(out)
+def one(name):
+    g, p = SET[name]; P = read(name); ctx.prec = p; A = arb_poly(P); R = []
+    for k in range(g):
+        R.append(study(A, p, 3*p+512)); M = arb_poly([(-1)**i * A[i] for i in range(A.degree()+1)]); Q = A*M; A = arb_poly([Q[2*i] for i in range(A.degree()+1)])
+    return name, P.degree(), max(abs(int(c)).bit_length() for c in P.coeffs()), g, p, np.array(R)
+t = time.time(); names = [n for n in SET if n in sys.argv[1:]] or list(SET)
+with ProcessPoolExecutor(3) as ex:
+    for name, d, h, g, p, R in ex.map(one, names):
+        T = R.sum(0); half = np.searchsorted(np.cumsum(R[:, 0]), 0.9*T[0])+1; long = [k+1 for k in range(g) if R[k, 3] >= 0.5*R[k, 0]]
+        print(f"{name:<18}| {d:>3} | {h:>6} | {p:>3} | {T[0]/1e3:7.1f}k of {T[1]/1e3:7.0f}k = {100*T[0]/T[1]:3.0f}% | 32+ {100*T[2]/T[0]:3.0f}% 64+ {100*T[3]/T[0]:3.0f}% 128+ {100*T[4]/T[0]:3.0f}% | 90% of the products by step {half:>2} of {g} | mostly long blocks in steps {long[0] if long else '-'}..{long[-1] if long else '-'}", flush=True)
+print(round(time.time()-t), 's')

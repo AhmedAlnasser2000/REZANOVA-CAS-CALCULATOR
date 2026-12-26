@@ -1,6 +1,6 @@
 # Graphing Outcome Ladder and Finishing Rule
 
-Date: 2026-12-04. Status: **contract, decided by the user on 2026-12-04; nothing is built.** The kernel, the interface and the tests cite this document. How the states look on screen is decided in the experience track's investigation gate (E0), with mock-ups.
+Date: 2026-12-04. Status: **contract, decided by the user on 2026-12-04; nothing is built.** The kernel, the interface and the tests cite this document. How the states look on screen was decided on 2026-12-25 in the experience track's investigation gate (E0), with mock-ups: [the look](graphing-look.md) §2.
 
 It replaces, for the Rust kernel, the eight evidence levels of today's TypeScript engine (§7). It is Graphing's own ladder; Equation's benchmark outcome ladder is a different contract.
 
@@ -54,7 +54,7 @@ A provisional value or curve:
 
 - Coordinates do not depend on pixel size or zoom.
 - **Exact class:** the coordinate is exact; digits are produced on request without limit.
-- **Otherwise:** every displayed digit is proved (16 significant digits by default). More digits come on request through the any-precision ladder: for polynomial work from X3a, for the elementary functions from X3b.
+- **Otherwise:** every displayed digit is proved. A label shows six and grows to 16 on a click (owner, 2026-12-25; before, 16 by default); a shortened number is cut, never rounded, and ends in dots. More digits come on request through the any-precision ladder: for polynomial work from X3a, for the elementary functions from X3b.
 - A "proved count" or "undecided" point shows its enclosing disc or box, not a single number.
 
 ## 6. Evidence this contract requires
@@ -80,7 +80,7 @@ The TypeScript engine keeps its levels while it serves the app. Persisted graph 
 
 ## 8. Open
 
-1. How each state looks, and how quiet a fully proved picture is (E0, with mock-ups).
+1. **Settled (2026-12-25):** how each state looks, and how quiet a fully proved picture is ([the look](graphing-look.md) §2: it carries no mark).
 2. The bar for the everyday corpus.
 3. The `conditional` level (§7).
-4. The words shown to users for each state.
+4. The words shown to users for each state: proposed in [the look](graphing-look.md) §2 and shown to the owner on the mock sheet; to be tried on students before they are fixed.

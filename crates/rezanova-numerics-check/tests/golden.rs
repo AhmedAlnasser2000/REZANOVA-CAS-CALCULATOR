@@ -37,6 +37,15 @@ fn known_answers() {
         ("count 3:1 4:2", "ok ok\t7\t3"),
         ("budget 10:4 7:4 3:0 1:0", "ok ok work\t0\t0"),
         ("budget 10:4 11:1 1:5 10:4", "work memory ok\t0\t0"),
+        ("new 12 0", "3@2\t17\t1"),
+        ("add 3@1 1@0", "7@0\t18\t2"),
+        ("sub 3@1 6@0", "0@0\t18\t2"),
+        ("mul -3@5 7@-9", "-21@-4\t17\t2"),
+        ("cmp 1@1000000000000 3@0", "greater\t16\t0"),
+        ("ratio 6 3", "1@1\t20\t4"),
+        ("ratio 1 3", "none\t20\t4"),
+        ("frac 5@-3", "5/8\t18\t2"),
+        ("add 1@4000000000000000000 1@0", "range\t0\t0"),
     ] {
         assert_eq!(run_case(case), expected, "case: {case}");
     }

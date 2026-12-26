@@ -20,7 +20,7 @@ private lemma limb_bits : limb.LIMB_BITS.val = 64 := by
 
 /-- `a·b + c + d` in two digits. -/
 @[local step]
-private theorem mul_add2_spec (a b c d : U64) :
+theorem mul_add2_spec (a b c d : U64) :
     limb.mul_add2 a b c d ⦃ (lo, hi) => lo.val + hi.val * 2^64 = a.val * b.val + c.val + d.val ⦄ := by
   unfold limb.mul_add2
   have hab : a.val * b.val ≤ (2^64 - 1) * (2^64 - 1) := Nat.mul_le_mul (by scalar_tac) (by scalar_tac)
@@ -39,7 +39,7 @@ private theorem mul_add2_spec (a b c d : U64) :
   omega
 
 /-- The slice loop: `acc[..a.len()] += a·m`, with the carry digit returned; digits above are untouched. -/
-private theorem mul_limb_add_spec (acc a : Slice U64) (m : U64) (h : a.length ≤ acc.length) :
+theorem mul_limb_add_spec (acc a : Slice U64) (m : U64) (h : a.length ≤ acc.length) :
     nat.mul.mul_limb_add_in_place acc a m ⦃ (carry, r) =>
       r.length = acc.length ∧ (∀ j ≥ a.length, of r j = of acc j) ∧
       sum (of r) a.length + carry.val * 2^(64*a.length) = sum (of acc) a.length + val a * m.val ⦄ := by

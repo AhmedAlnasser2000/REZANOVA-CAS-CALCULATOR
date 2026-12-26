@@ -46,3 +46,20 @@
 Not verified: that Chrome's processor slowdown reaches our sampling worker; the cause of the 26 screen changes a second in our `roots` play when slowed (the page's elements changed in 11 frames a second).
 
 Not run: any unit, UI or canary suite of the app. Nothing under `src/` changed.
+
+## Stages 4 to 6 (`backend`; records only): the look, the state mock-ups and the report
+
+By claude / claude-opus-5-6 / opus-5.6 (live), 2026-12-24 and 2026-12-25.
+
+| Check | Result |
+| --- | --- |
+| The four studies' 40 findings, tried by a separate reviewer | 33 confirmed, 7 in part, none wrong as a whole; the refuted sub-claims are dropped |
+| The most serious findings, repeated by hand on the page | confirmed: the clicked root, the walls of `tan x`, the torn half-sphere, the left drag that does nothing, `x^2-4` |
+| The colour distance against published values | Petroff's six, eight and ten colours give 20.5, 18.1 and 16.2 |
+| The settled colours | closest pair 17.2 on dark and 18.8 on Light, over normal sight and three kinds of colour-blindness; contrast at least 4.5 on Dark and Midnight, 3.1 on Light |
+| The mock pages | no script error; every control of the settled-look page pressed and its effect read back; no sideways scroll at 390 px |
+| `npm run test:memory-protocol`, `git diff --check`, `node tools/validate-file-sizes.mjs` | pass, clean, within caps |
+
+Not verified: no colour-blind reader and no student has tried the colours, the marks or the words. The measurements are from one computer.
+
+Not run: any unit, UI or canary suite of the app. Nothing under `src/` changed.

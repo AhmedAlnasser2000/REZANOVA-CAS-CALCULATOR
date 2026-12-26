@@ -10,8 +10,8 @@ import { GRAPH_GPU_REAL_PRELUDE } from '../gpu/real-program';
 // z = f(x, y) from the translated Graph program, with finite-difference
 // normals, the CPU mesh's height ramp, and 1 px iso-contours at the CPU
 // contour levels. Domain and parameters are uniforms, so sliders never
-// rebuild geometry or recompile. Display only: picking, trace, bounds, and
-// export keep reading the CPU mesh.
+// rebuild geometry or recompile. Display only: a picked point is read from the
+// formula, and bounds and export keep reading the CPU mesh.
 
 const PARAMETERS = GRAPH_GPU_FIELD_LIMITS.maximumParameters;
 
@@ -22,6 +22,7 @@ export type GraphGpuSurface = {
   /** Program identity; a different key needs a new surface. */
   readonly key: string;
   readonly resolution: number;
+  readonly domain: GraphGpuSurfaceGridV1['domain'];
   /** Swaps the grid only; the compiled program is kept. */
   setResolution(resolution: number): void;
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
@@ -167,13 +168,14 @@ export function createGraphGpuSurface(input: {
   const mesh = new THREE.Mesh(unitGrid(resolution), material);
   mesh.name = 'graph-gpu-surface';
   // The shader displaces a flat grid: bounds are unknown to Three, and picking
-  // belongs to the CPU mesh.
+  // follows the grid through the formula.
   mesh.frustumCulled = false;
   mesh.raycast = () => undefined;
   return {
     itemId,
     key: graphGpuSurfaceKey(program),
     get resolution() { return resolution; },
+    get domain() { return domain; },
     mesh,
     setResolution(next) {
       if (next === resolution) return;

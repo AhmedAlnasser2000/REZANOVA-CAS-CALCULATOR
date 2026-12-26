@@ -28,6 +28,16 @@ export function graphAnalysisAnnotationId(entry: GraphAnalysisEvidenceV1) {
   return `annotation.${entry.feature}.${(hash >>> 0).toString(36)}`;
 }
 
+/** The pin on a finding: the same feature of the same items at the same place, however its numbers were written. */
+export function graphPinOf(entry: GraphAnalysisEvidenceV1, pins: readonly GraphPinnedAnnotationV2[]) {
+  const same = (a: GraphFeatureValueV1 | undefined, b: GraphFeatureValueV1 | undefined) => {
+    const [first, second] = [graphFeatureNumber(a), graphFeatureNumber(b)];
+    return first === undefined || second === undefined ? first === second : Math.abs(first - second) <= 1e-9 * Math.max(1, Math.abs(first));
+  };
+  return pins.find((pin) => pin.annotationId === graphAnalysisAnnotationId(entry) || (pin.feature === entry.feature
+    && pin.itemIds.join() === entry.itemIds.join() && (['x', 'y', 'z'] as const).every((axis) => same(pin.coordinates[axis], entry.coordinates?.[axis]))));
+}
+
 export function graphPinnedAnnotation(entry: GraphAnalysisEvidenceV1): GraphPinnedAnnotationV2 | null {
   if (!entry.coordinates || (entry.level !== 'exact-proved' && entry.level !== 'interval-proved' && entry.level !== 'numeric-validated')) return null;
   // A pin stores exact or validated; an interval proof is pinned as validated (true, and the stored schema is unchanged).

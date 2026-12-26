@@ -62,6 +62,39 @@ describe('Graph scene hit testing and tracing', () => {
     })).toMatchObject({ kind: 'point', itemId: 'points', pointIndex: 0 });
   });
 
+  it('finds in the index what a search through every curve finds, however far the view is zoomed in', () => {
+    let state = 7;
+    const random = () => { state = (state * 48271) % 2147483647; return state / 2147483647; };
+    let found = 0;
+    for (const reach of [1, 40, 1e5, 1e9, 1e14]) {
+      for (let round = 0; round < 40; round += 1) {
+        // Curves whose ends are up to `reach` views away, one of them straight up and one level.
+        const far = () => (random() - 0.5) * 10 * reach;
+        const near = () => (random() - 0.5) * 10;
+        const [cx, cy] = [near(), near()];
+        const [dx, dy] = [far(), far()];
+        const lines = [[cx - dx, cy - dy, cx + dx * 0.6, cy + dy * 0.6], [cx, -Math.abs(far()), cx, Math.abs(far())], [far(), cy, far(), cy]];
+        const drawn: SampledSceneRuntimeV2 = {
+          ...scene,
+          paths: lines.map((coordinates, index) => ({
+            pathId: `line-${index}`, itemId: `line-${index}`, coordinates: new Float64Array(coordinates),
+            segmentOffsets: new Uint32Array([0]), closed: false,
+          })),
+        };
+        const index = buildGraphTraceIndex(drawn, viewport, size);
+        expect(index.cells.size).toBeLessThanOrEqual(32 * 32);
+        for (let tries = 0; tries < 30; tries += 1) {
+          const screen = { x: random() * size.width, y: random() * size.height };
+          const one = hitTestGraphScene({ scene: drawn, viewport, size, screen, maximumDistancePixels: 28 });
+          const other = hitTestGraphTraceIndex({ index, scene: drawn, screen, maximumDistancePixels: 28 });
+          expect(other).toEqual(one);
+          if (one) found += 1;
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(500);
+  });
+
   it('projects to the closest segment point and keeps a selected path authoritative', () => {
     const overlapping: SampledSceneRuntimeV2 = {
       ...scene,

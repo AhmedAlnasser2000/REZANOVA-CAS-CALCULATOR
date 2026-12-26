@@ -18,7 +18,7 @@ use crate::repr::BigInt;
 pub enum ParseBigIntError {
     /// No digits (an empty string or a lone sign).
     Empty,
-    /// A character other than an ASCII digit, at this byte index (an optional leading `+` or `-` is allowed).
+    /// A character that is no digit of the base, at this byte index (an optional leading `+` or `-` is allowed).
     InvalidDigit(usize),
 }
 
@@ -26,7 +26,7 @@ impl fmt::Display for ParseBigIntError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ParseBigIntError::Empty => f.write_str("no digits"),
-            ParseBigIntError::InvalidDigit(i) => write!(f, "invalid decimal digit at byte {i}"),
+            ParseBigIntError::InvalidDigit(i) => write!(f, "invalid digit at byte {i}"),
         }
     }
 }

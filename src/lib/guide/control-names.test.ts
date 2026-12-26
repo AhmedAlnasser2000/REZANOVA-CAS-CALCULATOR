@@ -32,6 +32,9 @@ it('folds names a person wrote into one placeholder, so the control is counted o
   expect(censusName('settings', 'button', 'Display 100% UI')).toBe('Display');
   expect(censusName('settings', 'button', 'Equation All shown')).toBe('Equation');
   expect(censusName('settings', 'button', 'Rendered Math')).toBe('Rendered Math');
+  expect(censusName('settings', 'button', 'Add to Bring a point to the middle')).toBe('Add to <action>');
+  expect(censusName('settings', 'button', 'Remove Shift + left drag from Move')).toBe('Remove <input> from <action>');
+  expect(censusName('graphing', 'button', 'Point (0.72, −1.58, −0.0121373…)')).toBe('Point <coordinates>');
   expect(censusName('settings', 'slider', 'Math Size')).toBe('Math Size');
 });
 

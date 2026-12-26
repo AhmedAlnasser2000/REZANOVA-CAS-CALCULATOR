@@ -150,9 +150,35 @@ fn several_inner_variables() {
             let (_, cs) = integral_poly(c, &image).unwrap();
             univariate_seeds(c, &cs).unwrap()
         };
-        verify_multivariate(c, &r, &pq, &result.slopes, &result.shifts, &seeds, &result.lifted, 2).unwrap();
-        let wrong = verify_multivariate(c, &r, &pq, &result.slopes, &result.shifts, &seeds, &result.lifted, 1);
-        assert_eq!(wrong.unwrap_err().code, Code::VerificationFailed);
+        // With the rank witness the check runs with every producer refused (9A G2a); without one it solves.
+        let (a, b, l) = (&result.slopes, &result.shifts, &result.lifted);
+        let w = Some(&result.witness);
+        let replay = &mut ctx();
+        replay.forbid_producers();
+        verify_multivariate(replay, &r, &pq, a, b, &seeds, l, 2, w).unwrap();
+        verify_multivariate(c, &r, &pq, a, b, &seeds, l, 2, None).unwrap();
+        let solved = verify_multivariate(replay, &r, &pq, a, b, &seeds, l, 2, None).unwrap_err();
+        assert!(solved.reason.contains("solve_linear_system"));
+        for (count, w) in [(1, w), (3, w), (1, None), (3, None)] {
+            let wrong = verify_multivariate(c, &r, &pq, a, b, &seeds, l, count, w);
+            assert_eq!(wrong.unwrap_err().code, Code::VerificationFailed);
+        }
+        // A forged inverse, or another certificate's witness, is refused.
+        let mut forged = result.witness.clone();
+        if let Some(row) = forged.inverse.first_mut() {
+            row[0] = row[0].add(c, &Rational::one()).unwrap();
+            let e = verify_multivariate(replay, &r, &pq, a, b, &seeds, l, 2, Some(&forged)).unwrap_err();
+            assert_eq!(e.code, Code::VerificationFailed);
+        }
+        let empty = RankWitness {
+            rows: Vec::new(),
+            columns: Vec::new(),
+            inverse: Vec::new(),
+        };
+        if result.witness != empty {
+            let e = verify_multivariate(replay, &r, &pq, a, b, &seeds, l, 2, Some(&empty)).unwrap_err();
+            assert_eq!(e.code, Code::VerificationFailed);
+        }
     }
 }
 

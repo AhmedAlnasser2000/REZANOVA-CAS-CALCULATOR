@@ -31,10 +31,12 @@ import {
   WEEKLY_AUDIT_COMMANDS,
 } from './ci-gate-alignment-core.mjs';
 import {
+  CI_CONCURRENCY,
   CARGO_FUZZ_INSTALL_COMMAND,
   FUZZ_REPLAY_COMMAND,
   PROOFS_COMMAND,
   PROOFS_FAULTS_COMMAND,
+  PROOFS_FAULTS_PARTS,
   FUZZ_WEEKLY_COMMAND,
   ATTEST_ACTION_REF,
   RELEASE_EVIDENCE_COMMANDS,
@@ -62,6 +64,7 @@ function fixture(overrides = {}) {
       '  push:',
       '    branches:',
       '      - main',
+      CI_CONCURRENCY,
       'jobs:',
       '  codex-agent-workflow:',
       `      - run: ${CODEX_AGENT_WORKFLOW_COMMAND}`,
@@ -89,6 +92,8 @@ function fixture(overrides = {}) {
       `      - run: ${FUZZ_REPLAY_COMMAND}`,
       '  proofs:',
       `      - run: ${PROOFS_COMMAND}`,
+      '  proofs-faults:',
+      `        ${PROOFS_FAULTS_PARTS}`,
       `      - run: ${PROOFS_FAULTS_COMMAND}`,
     ].join('\n'),
     releaseWorkflow: [

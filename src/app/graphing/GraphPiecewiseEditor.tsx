@@ -27,6 +27,7 @@ import {
   graphPiecewiseDraftFromItem,
 } from './graph-document';
 import { graphMenuKeyDown } from './graph-menu-keys';
+import { useMenuBeside } from './useMenuBeside';
 import type { GraphPiecewiseAuthoringDraftV1 } from './graph-workspace-session';
 import { GRAPH_PIECEWISE_DRAFT_OTHERWISE, type GraphPiecewiseDraftAction } from './useGraphPiecewiseDrafts';
 
@@ -61,6 +62,7 @@ function GraphEditorMenu({ children, label, trigger }: {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const triggerRefs = useMemo(() => [triggerRef], []);
   useLightDismiss({ open, onClose: () => setOpen(false), layerRef, triggerRefs });
+  useMenuBeside({ open, onClose: () => setOpen(false), menuRef: layerRef, buttonRef: triggerRef, align: 'end' });
   const close = () => setOpen(false);
   return <div className="graph-piecewise-menu-host">
     <button aria-expanded={open} aria-haspopup="menu" aria-label={label} className="graph-piecewise-menu-button"

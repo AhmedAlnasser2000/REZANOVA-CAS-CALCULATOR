@@ -15,6 +15,7 @@ import type { WorkspaceInstanceRuntimeContext } from '../../../types/calculator/
 import { graphAnalysisStoppedAtItsLimit } from '../graph-analysis-limit';
 import { classifiedGraphItems, graphParameterEnvironment } from '../graph-controller-support';
 import type { GraphWorkspaceSessionStateV7 } from '../graph-workspace-session';
+import { ptxShownFeature, type PtxShown } from './ptx-number-text';
 import { ptxStretchesFromEvidence, type PtxStretch } from './ptx-stretch-layer';
 
 const NO_STRETCHES: PtxStretch[] = [];
@@ -37,6 +38,8 @@ export type PtxDot = {
   y: number;
   level: PtxLevel;
   errorBound: number;
+  /** Each coordinate as well as it is known, when the finding says so itself. */
+  shown?: { x: PtxShown; y: PtxShown };
 };
 
 const FEATURES = ['root', 'x-intercept', 'extremum', 'intersection', 'y-intercept', 'complex-zero', 'complex-pole',
@@ -80,6 +83,7 @@ export function ptxDotsFromEvidence(evidence: readonly GraphAnalysisEvidenceV1[]
     dots.push({
       key: entry.evidenceId, plane, feature: entry.feature as PtxDot['feature'], itemIds: entry.itemIds,
       x: x.value, y: y.value, level: entry.level as PtxLevel, errorBound: Math.max(x.errorBound, y.errorBound),
+      shown: { x: ptxShownFeature(entry.coordinates!.x!, x.value, entry.level), y: ptxShownFeature(entry.coordinates!.y!, y.value, entry.level) },
       ...(entry.detail ? { detail: entry.detail } : {}),
     });
   }

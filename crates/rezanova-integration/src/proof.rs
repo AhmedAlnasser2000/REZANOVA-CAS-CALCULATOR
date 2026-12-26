@@ -27,6 +27,7 @@ pub mod algebraic;
 pub mod decode;
 pub mod decode_answers;
 pub mod decode_rde;
+pub mod ef_wire;
 pub mod encode;
 pub mod encode_answers;
 pub mod encode_rde;

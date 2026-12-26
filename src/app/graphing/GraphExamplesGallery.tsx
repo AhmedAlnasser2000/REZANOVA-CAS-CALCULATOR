@@ -5,6 +5,7 @@ import { useRef, useState, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { MathEditor } from '../../components/MathEditor';
 import { useLightDismiss } from '../../components/useLightDismiss';
+import { useTopLayer } from './useMenuBeside';
 import {
   GRAPH_EXAMPLE_CATEGORIES,
   GRAPH_EXAMPLES,
@@ -30,6 +31,7 @@ export function GraphExamplesGallery({ graphEmpty, onAdd, onClose, onLoad, onOpe
   const [pending, setPending] = useState<GraphExample | null>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   useLightDismiss({ open: true, onClose, layerRef, triggerRefs });
+  useTopLayer(layerRef);
   const examples = GRAPH_EXAMPLES.filter((example) => example.category === category);
   const choose = (example: GraphExample) => {
     if (graphEmpty) { onLoad(example); onClose(); } else setPending(example);

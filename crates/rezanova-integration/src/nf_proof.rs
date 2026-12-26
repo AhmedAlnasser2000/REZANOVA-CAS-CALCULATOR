@@ -135,12 +135,31 @@ pub struct TragerComponent<C, V> {
     pub shift: u64,
     /// The norm of c(x − sα).
     pub norm: Norm<C>,
-    /// The witness that gcd(N, N′) = 1 (one prime's Bézout identity over number fields, the exact one over Q(x)).
+    /// The witness that gcd(N, N′) = 1 (one prime's Bézout identity over number fields, the exact one over Q(x), a
+    /// coprimality witness over the symbolic constants).
     pub separable: GcdWitness<C>,
     /// N's factorization one height below.
     pub parent: Box<AlgebraicFactorization<C, V>>,
     /// For each F_j, the monic GCD of c(x − sα) and the lifted F_j with its witness.
     pub gcds: Vec<(Poly<C>, GcdWitness<C>)>,
+}
+
+/// A specialization proving two polynomials over K = Q(c₁, …, c_k)(α₁, …, α_r) coprime in one variable (9A G2a,
+/// decision 20): modulo the prime, the constants take `constants`, the tower's generators the `roots` (which satisfy
+/// the levels' relations there; a level need not stay irreducible modulo p), and the other polynomial variables
+/// `others`; both leading coefficients in the variable survive and the images have GCD one over F_p. The map is a ring
+/// homomorphism on the elements whose denominators survive, and it takes the resultant in that variable to the images'
+/// resultant, which is nonzero: so is the resultant over K (Ansari and Monagan, CASC 2025, Thm 12).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CoprimeWitness {
+    /// The prime, below 2³².
+    pub prime: u64,
+    /// The constants' values, c₁ first.
+    pub constants: Vec<u64>,
+    /// The generators' values, bottom level first.
+    pub roots: Vec<u64>,
+    /// The other polynomial variables' values (none over one main variable).
+    pub others: Vec<u64>,
 }
 
 /// Why g is the monic GCD of a and b.
@@ -160,5 +179,15 @@ pub enum GcdWitness<C> {
         trial: u64,
         /// ḡ, s̄, t̄ in R's power basis.
         images: [Vec<Vec<u64>>; 3],
+    },
+    /// g·q_a = a and g·q_b = b exactly, and q_a, q_b coprime by one specialization per variable in which both have
+    /// positive degree (9A G2a, decision 20: the sparse modular GCD over the symbolic constants, `sc_coprime`).
+    Coprime {
+        /// a / g.
+        quotient_a: Poly<C>,
+        /// b / g.
+        quotient_b: Poly<C>,
+        /// The coprimality witnesses (none when a cofactor is constant).
+        witnesses: Vec<CoprimeWitness>,
     },
 }

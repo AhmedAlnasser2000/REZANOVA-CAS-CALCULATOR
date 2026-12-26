@@ -5,9 +5,10 @@
 //!
 //! A tower over a base field K is K ⊂ K(α₁) ⊂ … ⊂ K(α₁, …, α_n). Level h is K_{h−1}[α_h]/(m_h) for a monic m_h over
 //! the field of height h − 1, admitted only when it is proven irreducible (TypeScript's factorization: one factor of
-//! multiplicity one) and separable (its Bézout identity with its derivative has GCD one). An element of height h > 0
-//! is its reduced representative, a polynomial in α_h of degree below deg m_h over the field of height h − 1; height 0
-//! is the base. Representatives are unique, so values and equality are TypeScript's.
+//! multiplicity one) and separable (one place where its image and its derivative's image are coprime,
+//! [`crate::alg_separable`]). An element of height h > 0 is its reduced representative, a polynomial in α_h of degree
+//! below deg m_h over the field of height h − 1; height 0 is the base. Representatives are unique, so values and
+//! equality are TypeScript's.
 //!
 //! [`AlgebraicField`] is one height of a tower seen as a field, so PORT1's polynomial algorithms (division, the
 //! extended Euclidean algorithm) run over it, as PORT3's `TowerField` does for exponential and logarithmic towers. The
@@ -16,7 +17,7 @@
 //!
 //! Irreducibility over a base field is proven by the base ([`AlgebraicBase`]); over an algebraic level it is Trager's
 //! factorization, which PORT4's G2b adds. The construction evidence is Rust's own (G1's decision for factorizations):
-//! the base factorization's certificate and the separability identity, both checked by [`AlgebraicTower::verify`].
+//! the base factorization's certificate and the separability witness, both checked by [`AlgebraicTower::verify`].
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -26,12 +27,13 @@ use core::fmt::Debug;
 
 use rezanova_bigint::BigInt;
 
+use crate::alg_separable::{SeparableWitness, check_separable, find_separable};
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, IntegralDomain, RationalField, Ring};
+use crate::finite::PrimeField;
 use crate::mv_factor::{RationalFactorEvidence, factor_rational_evidence, verify_rational_factorization};
 use crate::nf_proof::AlgebraicFactorization;
-use crate::poly::{Bezout, Poly, PolyRing, divide, extended_gcd, valid_variable};
-use crate::quotient::verify_bezout;
+use crate::poly::{Poly, PolyRing, divide, extended_gcd, valid_variable};
 use crate::rational::Rational;
 use crate::tower::{Element, Tower};
 use crate::tower_factor::{TowerFactorization, factor_tower_polynomial, verify_tower_factorization};
@@ -62,10 +64,24 @@ pub trait AlgebraicBase: Field + Clone + Debug {
     fn reciprocal(&self, _ctx: &mut Ctx, _a: &Self::E) -> Res<Self::E> {
         fail(Code::DomainMismatch, "reciprocal substitution of the base")
     }
+    /// `e` modulo p at the base's point number `point` (Q has none; Q(x) takes x = point; Q(c) the constants' values
+    /// [`crate::symbolic_constants::SymbolicConstants::point`]), or `None` where its denominator vanishes there: a ring
+    /// homomorphism on the elements whose denominators survive (primitive presentations' square-free images, decision
+    /// 29's separability witnesses).
+    fn residue(&self, ctx: &mut Ctx, e: &Self::E, fp: &PrimeField, point: u64) -> Res<Option<u64>>;
 }
 
 impl AlgebraicBase for RationalField {
     type Evidence = RationalFactorEvidence;
+    fn residue(&self, ctx: &mut Ctx, e: &Rational, fp: &PrimeField, _: u64) -> Res<Option<u64>> {
+        let den = fp.reduce(ctx, e.denominator())?;
+        if den == 0 {
+            return Ok(None);
+        }
+        let num = fp.reduce(ctx, e.numerator())?;
+        let inverse = fp.inverse(ctx, &den)?;
+        Ok(Some(fp.mul(ctx, &num, &inverse)?))
+    }
     fn prove_irreducible(
         &self,
         ctx: &mut Ctx,
@@ -166,6 +182,27 @@ impl Field for RationalFunctions {
 
 impl AlgebraicBase for RationalFunctions {
     type Evidence = TowerFactorization;
+    fn residue(&self, ctx: &mut Ctx, e: &Element, fp: &PrimeField, point: u64) -> Res<Option<u64>> {
+        let x = point % fp.prime();
+        let at = |ctx: &mut Ctx, p: &crate::zmv::ZPoly| -> Res<u64> {
+            let mut out = 0;
+            for t in p.terms() {
+                let mut v = fp.reduce(ctx, &t.coefficient)?;
+                for _ in 0..t.powers.first().copied().unwrap_or(0) {
+                    v = fp.mul(ctx, &v, &x)?;
+                }
+                out = fp.add(ctx, &out, &v)?;
+            }
+            Ok(out)
+        };
+        let d = at(ctx, &e.den)?;
+        if d == 0 {
+            return Ok(None);
+        }
+        let inverse = fp.inverse(ctx, &d)?;
+        let n = at(ctx, &e.num)?;
+        Ok(Some(fp.mul(ctx, &n, &inverse)?))
+    }
     fn prove_irreducible(
         &self,
         ctx: &mut Ctx,
@@ -299,8 +336,8 @@ pub struct Level<E, V> {
     pub modulus: Poly<Alg<E>>,
     /// Why m_h is irreducible.
     pub irreducible: Irreducibility<E, V>,
-    /// m_h's Bézout identity with its derivative (GCD one: separable).
-    pub separable: Bezout<Alg<E>>,
+    /// The place where m_h and its derivative have coprime images (separable; 9A decision 29).
+    pub separable: SeparableWitness,
 }
 
 /// Irreducibility evidence that only a module above this one can check.
@@ -432,8 +469,7 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
                     "algebraic factorization over an algebraic parent (alg_factor::extend)",
                 );
             };
-            let derivative = ring.derivative(ctx, &monic)?;
-            let separable = extended_gcd(ctx, &ring, &monic, &derivative)?;
+            let separable = find_separable(ctx, self, &monic)?;
             Level {
                 variable: variable.into(),
                 relation,
@@ -461,8 +497,7 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
         let level = {
             let ring = self.ring(self.levels.len(), variable)?;
             let (normalization, monic) = normalize(ctx, &ring, &relation)?;
-            let derivative = ring.derivative(ctx, &monic)?;
-            let separable = extended_gcd(ctx, &ring, &monic, &derivative)?;
+            let separable = find_separable(ctx, self, &monic)?;
             Level {
                 variable: variable.into(),
                 relation,
@@ -605,13 +640,7 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
             #[cfg(test)]
             Irreducibility::Assumed => demand(h > 1, Code::VerificationFailed, "assumed irreducibility above Q")?,
         }
-        let derivative = ring.derivative(ctx, &level.modulus)?;
-        verify_bezout(ctx, &ring, &level.modulus, &derivative, &level.separable)?;
-        demand(
-            level.separable.gcd == ring.one(),
-            Code::VerificationFailed,
-            "algebraic separability",
-        )
+        check_separable(ctx, self, h - 1, &level.modulus, &level.separable)
     }
 }
 
@@ -739,8 +768,7 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
         let level = {
             let ring = self.ring(self.levels.len(), variable)?;
             let (normalization, monic) = normalize(ctx, &ring, &relation)?;
-            let derivative = ring.derivative(ctx, &monic)?;
-            let separable = extended_gcd(ctx, &ring, &monic, &derivative)?;
+            let separable = find_separable(ctx, self, &monic)?;
             Level {
                 variable: variable.into(),
                 relation,

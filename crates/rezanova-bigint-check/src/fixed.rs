@@ -98,6 +98,20 @@ pub fn run_single(words: u64, shift: u64, a: &BigInt, b: &BigInt) -> Result<Vec<
     sizes!(1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25)
 }
 
+/// The size of `a`, whatever its sign, in `words` words; no result when it is too long.
+pub fn run_abs(words: u64, a: &BigInt) -> Result<Vec<Arg>, Status> {
+    macro_rules! sizes {
+        ($($w:literal)*) => {
+            match words {
+                $( $w => Fixed::<{ 2 * $w }>::from_abs(a).map(|x| x.to_bigint()), )*
+                _ => return Err(Status::BadInput),
+            }
+        };
+    }
+    let size = sizes!(1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25);
+    Ok(vec![Arg::Int(size.ok_or(Status::NoResult)?)])
+}
+
 /// [`sums`] for the listed pairs of sizes, in an accumulator one word longer than the product.
 pub fn run_sums(words: (u64, u64), shift: u64, acc: &BigInt, a: &BigInt, b: &BigInt) -> Result<Vec<Arg>, Status> {
     let shift = shift_of(shift)?;

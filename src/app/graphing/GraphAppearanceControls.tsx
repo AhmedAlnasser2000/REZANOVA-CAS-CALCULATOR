@@ -3,6 +3,7 @@
 
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
+import { useMenuBeside } from './useMenuBeside';
 import {
   GRAPH_COLOR_TOKENS,
   graphThemeLabel,
@@ -86,6 +87,7 @@ export function GraphStylePopover({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const triggerRefs = useMemo(() => [triggerRef], [triggerRef]);
   useLightDismiss({ open: true, onClose, layerRef: panelRef, triggerRefs });
+  useMenuBeside({ open: true, onClose, menuRef: panelRef, buttonRef: triggerRef });
   const value = normalizeGraphItemPresentation(presentation);
   const resolvedColor = resolveGraphPresentationColor(value, colorVisionMode);
   useEffect(() => {

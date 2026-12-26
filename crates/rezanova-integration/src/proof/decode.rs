@@ -568,32 +568,38 @@ fn shortcut(ctx: &mut Ctx, n: &N) -> Res<crate::irreducible::Shortcut> {
         _ => fail(BAD, WHAT),
     }
 }
-/// Irreducible factors (`arity` variables) with their evidence.
-pub fn factored(ctx: &mut Ctx, n: &N, arity: usize) -> Res<Factored> {
+/// Irreducible factors (`arity` variables) with their evidence. The lifts are read where the producer keeps them
+/// (9A G2a): bivariate and line lifts in two variables, multivariate lifts in `compressed` (x_0 and the inner
+/// variables that occur, [`crate::mv_factor::compressed_arity`]). Line and multivariate evidence is read with its rank
+/// witness (six and five items) or in the form written before 9A G2a (five and four items, no witness).
+pub fn factored(ctx: &mut Ctx, n: &N, arity: usize, compressed: usize) -> Res<Factored> {
     const WHAT: &str = "irreducible factors";
     let x = items(n, 2, WHAT)?;
     let (tag, r) = tagged(&x[1], WHAT)?;
+    let witness = |w: Option<&N>| w.map(rank_witness).transpose();
     let evidence = match (tag, r.len()) {
         ("linear", 0) => Evidence::Linear,
         ("univariate", 1) => Evidence::Univariate(certified(ctx, &r[0])?),
         ("bivariate", 4) => Evidence::Bivariate {
             point: integers(&r[0], WHAT)?,
             image: certified(ctx, &r[1])?,
-            lifted: mvs(ctx, &r[2], arity)?,
+            lifted: mvs(ctx, &r[2], 2)?,
             witness: rank_witness(&r[3])?,
         },
-        ("line", 5) => Evidence::Line {
+        ("line", 5 | 6) => Evidence::Line {
             slopes: integers(&r[0], WHAT)?,
             shifts: integers(&r[1], WHAT)?,
             direction: integers(&r[2], WHAT)?,
             image: certified(ctx, &r[3])?,
-            lifted: mvs(ctx, &r[4], arity)?,
+            lifted: mvs(ctx, &r[4], 2)?,
+            witness: witness(r.get(5))?,
         },
-        ("multivariate", 4) => Evidence::Multivariate {
+        ("multivariate", 4 | 5) => Evidence::Multivariate {
             slopes: integers(&r[0], WHAT)?,
             shifts: integers(&r[1], WHAT)?,
             image: certified(ctx, &r[2])?,
-            lifted: mvs(ctx, &r[3], arity)?,
+            lifted: mvs(ctx, &r[3], compressed)?,
+            witness: witness(r.get(4))?,
         },
         _ => return fail(BAD, WHAT),
     };
@@ -614,10 +620,12 @@ pub fn tower_factorization(ctx: &mut Ctx, n: &N, h: usize) -> Res<TowerFactoriza
         })?,
         components: each(&x[2], WHAT, |c| {
             let y = items(c, 3, WHAT)?;
+            let working = mv(ctx, &y[0], h + 1)?;
+            let compressed = crate::mv_factor::compressed_arity(ctx, h + 1, &working)?;
             Ok(FactorComponent {
-                working: mv(ctx, &y[0], h + 1)?,
+                working,
                 multiplicity: natural(&y[1], WHAT)?,
-                factored: factored(ctx, &y[2], h + 1)?,
+                factored: factored(ctx, &y[2], h + 1, compressed)?,
             })
         })?,
     })

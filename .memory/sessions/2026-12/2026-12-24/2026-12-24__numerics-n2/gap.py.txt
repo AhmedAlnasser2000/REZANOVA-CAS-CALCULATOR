@@ -1,0 +1,29 @@
+"""The shortcut for far-apart numbers: b far below a is replaced by a tiny number of its sign. All small cases, all three ways."""
+import importlib.util, sys, random
+from fractions import Fraction as F
+sys.argv = ['x', '0']
+s = importlib.util.spec_from_file_location('balls', 'balls.py'); B = importlib.util.module_from_spec(s); s.loader.exec_module(B)
+n = bad = needed = 0
+for p in (2, 3, 4, 5):
+    for m in range(1, 64):                      # a = m, e_a = the zeros of m
+        if m % 2 == 0: continue                 # shortest form: m odd, so e_a = 0
+        a = F(m); K = min(0, B.top(a) - p - 2)  # every rounding point of a's size is a multiple of 2^(K+1)
+        for drop in (0, 1, 2):
+            for t in range(0, 4):
+                for bm in range(1, 16):
+                    b = F(bm) * B.two(-B.top(F(bm))) * B.two(K - drop - t)   # top(b) = K - drop - t
+                    for sg in (1, -1):
+                        for way in ('near', 'up', 'down'):
+                            want = B.rnd(a + sg * b, p, way)[0]
+                            got = B.rnd(a + sg * B.two(K - 1), p, way)[0]
+                            n += 1
+                            if want != got: bad += 1; first = (p, m, b, sg, way, want, got) if bad == 1 else first
+print(n, 'cases, wrong:', bad, first if bad else '')
+rng = random.Random(3); worst = {}
+for p in (2, 5, 24, 53, 64, 128):
+    w = F(0)
+    for _ in range(3000):
+        a, b = F(rng.getrandbits(p) + 1), F(rng.getrandbits(p) + 1) * B.two(rng.randint(-9, 9)); ra, rb = B.up(a * B.two(-rng.randint(0, p + 5))), B.up(b * B.two(-rng.randint(1, p + 5)))
+        if b > rb: w = max(w, B.div((a, ra), (b, rb), p)[1] / ((ra + a / b * rb) / (b - rb) + B.err(a / b, p)) - 1)
+    worst[p] = f'{float(w):.1e}'
+print('division, radius too wide by at most:', worst)

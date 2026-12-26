@@ -40,14 +40,15 @@ test.describe('PTX point tracing', () => {
     await expect(page.locator('.graph-complex-toolbar > span').first()).toContainText('1 locus');
     const near = await complexPoint(page, 3.03, 0);
     await page.mouse.click(near.x, near.y);
-    await expect(readout(page)).toContainText('z = 3');
+    await expect(readout(page)).toContainText('z ≈ 3');
     await expect(readout(page)).toHaveAttribute('data-ptx-level', 'numeric-validated');
-    await expect(readout(page).locator('.graph-ptx-badge')).toHaveText('verified');
+    // No badge: the ≈ says it is not proved, and the sentence says it in words.
+    await expect(readout(page)).toHaveAttribute('title', 'Checked numerically, not proved.');
     // Sweeping: the pointer above the circle's top is projected onto it.
     const top = await complexPoint(page, 1.1, 2.4);
     await page.mouse.move(top.x, top.y, { steps: 6 });
     await expect.poll(async () => {
-      const match = /z = ([-−\d.]+) \+ ([\d.]+)i/u.exec(await readout(page).textContent() ?? '');
+      const match = /z ≈ ([-−\d.]+) \+ ([\d.]+)i/u.exec(await readout(page).textContent() ?? '');
       return match ? Math.abs(Math.hypot(Number(match[1]!.replace('−', '-')) - 1, Number(match[2])) - 2) : 1;
     }).toBeLessThan(1e-4);
     const before = await readout(page).textContent();
@@ -64,14 +65,14 @@ test.describe('PTX point tracing', () => {
     await enterExpression(page, String.raw`|z-2|=2`);
     const start = await complexPoint(page, 2.02, 0);
     await page.mouse.click(start.x, start.y);
-    await expect(readout(page)).toContainText('z = 2');
+    await expect(readout(page)).toContainText('z ≈ 2');
     // Wait for the points of interest (computed in the worker) before sweeping onto one.
     await page.waitForTimeout(900);
     const crossing = await complexPoint(page, 1, Math.sqrt(3));
     await expect.poll(async () => {
       await page.mouse.move(crossing.x + 1, crossing.y + 1);
       return readout(page).textContent();
-    }, { timeout: 8_000 }).toContain('Intersection · z = 1 + 1.73205i');
+    }, { timeout: 8_000 }).toContain('Intersection · z ≈ 1 + 1.73205i');
     const away = await complexPoint(page, 1.4, 1.46);
     await page.mouse.move(away.x, away.y);
     await expect(readout(page)).not.toContainText('Intersection');
@@ -83,7 +84,7 @@ test.describe('PTX point tracing', () => {
     const probe = await complexPoint(page, 1, 1);
     await page.mouse.click(probe.x, probe.y);
     await expect(readout(page)).toContainText('pinned');
-    await expect(readout(page)).toContainText('w = ');
+    await expect(readout(page)).toContainText('w ≈ ');
     const elsewhere = await complexPoint(page, -2, -1);
     await page.mouse.move(elsewhere.x, elsewhere.y);
     await expect(readout(page)).toContainText('pinned');
@@ -99,7 +100,7 @@ test.describe('PTX point tracing', () => {
     await page.getByRole('button', { name: 'Both', exact: true }).click();
     const onCircle = await complexPoint(page, 3.02, 0);
     await page.mouse.click(onCircle.x, onCircle.y);
-    await expect(readout(page)).toContainText('z = 3');
+    await expect(readout(page)).toContainText('z ≈ 3');
     await expect(page.getByTestId('graph-ptx-mirror')).toBeVisible();
   });
 });
@@ -125,13 +126,12 @@ test.describe('PTX points of interest in the Real pane', () => {
     await page.mouse.click(start.x, start.y);
     await expect(callout).toBeVisible();
     await expect(page.getByTestId('graph-ptx-dot')).not.toHaveCount(0, { timeout: 8_000 });
-    // PTX-ENGINE1: the value at the traced x is proved by interval evaluation.
-    await expect(callout).toHaveAttribute('data-ptx-badge', 'proved');
+    // x² at a decimal is exact, so the free trace carries no ≈ and no badge.
+    await expect(callout).toHaveText(/^\([\d.]+…?, [\d.]+…?\)$/u);
     // Sweeping onto (1, 1) snaps to the intersection; nearby is plain tracing.
     const crossing = await realPoint(page, 1, 1);
     await page.mouse.move(crossing.x, crossing.y, { steps: 6 });
     await expect(callout).toHaveText(/^Intersection \(1, 1\)$/u);
-    await expect(callout).toHaveAttribute('data-ptx-badge', 'exact');
     const near = await realPoint(page, 1.25, 1.5625);
     await page.mouse.move(near.x, near.y, { steps: 4 });
     await expect(callout).toHaveText('(1.25, 1.5625)');
@@ -139,7 +139,7 @@ test.describe('PTX points of interest in the Real pane', () => {
     await page.keyboard.press('Shift+ArrowLeft');
     await expect(callout).toHaveText(/^Intersection \(1, 1\)$/u);
     await page.keyboard.press('Shift+ArrowLeft');
-    await expect(callout).toHaveText(/^(?:Intersection|Root|Extremum) \(0, 0\)$/u);
+    await expect(callout).toHaveText(/^(?:Intersection \(0, 0\)|Root x = 0|Minimum \(0, 0\))$/u);
   });
 
   test('never pulls a trace toward a dot it has not reached', async ({ page }) => {
@@ -155,13 +155,13 @@ test.describe('PTX points of interest in the Real pane', () => {
       const point = await realPoint(page, x, Math.sin(x) / x);
       await page.mouse.move(point.x, point.y);
       await expect.poll(async () => {
-        const match = /^\(([\d.]+), ([\d.]+)\)$/u.exec(await callout.textContent() ?? '');
+        const match = /^\(([\d.]+), ([\d.]+)…\)$/u.exec(await callout.textContent() ?? '');
         return match ? Math.abs(Number(match[2]) - Math.sin(Number(match[1])) / Number(match[1])) : 1;
       }).toBeLessThan(1e-5);
     }
     // Only on the ring itself does the trace take the hole: no value there, only the limit.
     const hole = await realPoint(page, 0.01, 1);
     await page.mouse.move(hole.x, hole.y);
-    await expect(callout).toHaveText(/^\(0, undefined\) · limit 1$/u);
+    await expect(callout).toHaveText(/^Hole \(0, undefined\) · limit ≈ 1$/u);
   });
 });

@@ -60,6 +60,7 @@ import { useGraphViewAutoSwitch } from './graph-view-auto-switch';
 import { usePiecewiseSuppression } from './usePiecewiseSuppression';
 import { enqueueGraphSample, GRAPH_FIRST_PICTURE, graphSampleInputKeys, type GraphQueuedSample } from './graph-sample-queue';
 import { createGraphSampleResults } from './graph-sample-results';
+import { withinZoomLimit } from './graph-pointer-gesture';
 
 // How long a half-typed row waits before its error message shows (a message wait; the drawing has no waits).
 const INVALID_GRACE_MS = 200;
@@ -442,10 +443,12 @@ export function useGraphWorkspaceController({
 
   /**
    * Saves the view. `firstPictureDrawn`: the live lane has already drawn this very view at the first picture's
-   * quality (a wheel zoom that has just ended), so only the polish is still to come.
+   * quality (a wheel zoom that has just ended), so only the polish is still to come. Every way to a view comes through
+   * here, so none leads closer than the numbers can tell apart.
    */
-  const setViewport = useCallback((viewport: GraphViewportV1, firstPictureDrawn = false) => {
-    if (!isFiniteGraphViewport(viewport)) return;
+  const setViewport = useCallback((wished: GraphViewportV1, firstPictureDrawn = false) => {
+    if (!isFiniteGraphViewport(wished)) return;
+    const viewport = withinZoomLimit(wished, cssSize);
     const current = sessionRef.current;
     firstPictureDrawnRef.current = firstPictureDrawn ? current.surface.viewportRevision + 1 : null;
     activeInputRevisionRef.current = null;
@@ -457,7 +460,7 @@ export function useGraphWorkspaceController({
         viewportRevision: current.surface.viewportRevision + 1,
       },
     });
-  }, [commitSession]);
+  }, [commitSession, cssSize]);
 
   const {
     addAssumption,

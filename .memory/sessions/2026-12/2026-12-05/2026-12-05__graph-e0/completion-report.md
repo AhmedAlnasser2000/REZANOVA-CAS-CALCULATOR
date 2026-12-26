@@ -62,9 +62,19 @@ Graphing roadmap step 1 (E0), planned with the user on 2026-12-05 in three quest
 
 **Conditions changed from the plan.** The runs opened no visible windows (user, 2026-12-07: "can you run them but nowt by disturbing me?"). Chrome without a window uses the same graphics card on this machine, and a recheck of five of stage 1's cases without a window gave the same rates, with waits within one frame of stage 1's.
 
-## Stages 3 to 6
+## Stages 3 to 6, as they stood on 2026-12-08
 
-Not started: the experiments; the look; the state mock-ups; the report. On 2026-12-08 the user chose to fix the causes found here as their own milestone, GRAPH-MOTION1 (decisions in `.memory/decisions.md`), which also writes K1's frame interface. Stages 1 and 2 go to main in their own pull request; the user decides later whether stage 3 is still needed; the look, the state mock-ups and the report follow on a new branch.
+Not started then: the experiments; the look; the state mock-ups; the report. On 2026-12-08 the user chose to fix the causes found here as their own milestone, GRAPH-MOTION1 (decisions in `.memory/decisions.md`), which also writes K1's frame interface. Stages 1 and 2 go to main in their own pull request; the user decides later whether stage 3 is still needed; the look, the state mock-ups and the report follow on a new branch.
+
+## Stages 4 to 6 (`backend`; records only): the look, the state mock-ups and the report — complete
+
+Done on 2026-12-24 and 2026-12-25 by claude / claude-opus-5-6 / opus-5.6 (live), 3D included (owner, 2026-12-24). Four subagents and one reviewer worked at the owner's request, an exception to the "no subagents" of the plan.
+
+- **Settled by the owner from a mock sheet (2026-12-25):** the seven choices of `docs/architecture/graphing/graphing-look.md` §1, a brighter green, and a setting for the grid's strength.
+- **The report:** `look-report.md` (how it was reached) and the look document's §6 (the order of the later parts, and which need the kernel).
+- **Settled by question (2026-12-25):** exponent typing, the "Checking…" delay, the slider row and where the grid's strength is remembered (the look document's §7). One question is left open there: the page around the Light background.
+
+Stage 3 was dropped on 2026-12-09. **GRAPH-E0 is complete.** Nothing under `src/` changed.
 
 ## Durable memory updated
 

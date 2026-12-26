@@ -122,6 +122,13 @@ function cellKey(x: number, y: number, cellSize: number) {
   return `${Math.floor(x / cellSize)}:${Math.floor(y / cellSize)}`;
 }
 
+/** How far from the pointer an indexed curve or point is still found. */
+const INDEX_REACH = 30;
+
+/**
+ * The curves and points near each 32 px square of the view. Only squares inside the view are filled: the pointer is
+ * never elsewhere, and zoomed far in the rest of a curve is millions of pixels long.
+ */
 export function buildGraphTraceIndex(
   scene: SampledSceneRuntimeV2,
   viewport: GraphViewportV1,
@@ -138,15 +145,19 @@ export function buildGraphTraceIndex(
     cells.set(key, created);
     return created;
   };
+  /** The squares within reach of a stretch from `low` to `high`, kept inside the view of this length. */
+  const squares = (low: number, high: number, length: number) => ({
+    first: Math.max(0, Math.floor((low - INDEX_REACH) / cellSize)),
+    last: Math.min(Math.floor(length / cellSize), Math.floor((high + INDEX_REACH) / cellSize)),
+  });
   scene.pointBatches.forEach((batch, batchIndex) => {
     for (let pointIndex = 0; pointIndex * 2 + 1 < batch.coordinates.length; pointIndex += 1) {
       const screen = screenPoint(batch.coordinates[pointIndex * 2]!, batch.coordinates[pointIndex * 2 + 1]!, viewport, size);
+      const columns = squares(screen.x, screen.x, size.width);
+      const rows = squares(screen.y, screen.y, size.height);
+      if (!(columns.first <= columns.last && rows.first <= rows.last)) continue;
       const index = points.push({ batchIndex, pointIndex, screen }) - 1;
-      const minX = Math.floor((screen.x - 30) / cellSize);
-      const maxX = Math.floor((screen.x + 30) / cellSize);
-      const minY = Math.floor((screen.y - 30) / cellSize);
-      const maxY = Math.floor((screen.y + 30) / cellSize);
-      for (let x = minX; x <= maxX; x += 1) for (let y = minY; y <= maxY; y += 1) {
+      for (let x = columns.first; x <= columns.last; x += 1) for (let y = rows.first; y <= rows.last; y += 1) {
         cell(`${x}:${y}`).points.push(index);
       }
     }
@@ -158,13 +169,22 @@ export function buildGraphTraceIndex(
       if (starts.has(vertexIndex)) continue;
       const previous = screenPoint(path.coordinates[(vertexIndex - 1) * 2]!, path.coordinates[(vertexIndex - 1) * 2 + 1]!, viewport, size);
       const next = screenPoint(path.coordinates[vertexIndex * 2]!, path.coordinates[vertexIndex * 2 + 1]!, viewport, size);
-      const index = segments.push({ pathIndex, vertexIndex, previous, next }) - 1;
-      const minX = Math.floor((Math.min(previous.x, next.x) - 30) / cellSize);
-      const maxX = Math.floor((Math.max(previous.x, next.x) + 30) / cellSize);
-      const minY = Math.floor((Math.min(previous.y, next.y) - 30) / cellSize);
-      const maxY = Math.floor((Math.max(previous.y, next.y) + 30) / cellSize);
-      for (let x = minX; x <= maxX; x += 1) for (let y = minY; y <= maxY; y += 1) {
-        cell(`${x}:${y}`).segments.push(index);
+      const dx = next.x - previous.x;
+      const dy = next.y - previous.y;
+      const columns = squares(Math.min(previous.x, next.x), Math.max(previous.x, next.x), size.width);
+      let index = -1;
+      for (let x = columns.first; x <= columns.last; x += 1) {
+        // The part of the segment within reach of this column, then the rows within reach of that part.
+        const along = (edge: number) => Math.max(0, Math.min(1, (edge - previous.x) / dx));
+        const enters = dx === 0 ? 0 : along(x * cellSize - INDEX_REACH);
+        const leaves = dx === 0 ? 1 : along((x + 1) * cellSize + INDEX_REACH);
+        const oneEnd = previous.y + dy * enters;
+        const otherEnd = previous.y + dy * leaves;
+        const rows = squares(Math.min(oneEnd, otherEnd), Math.max(oneEnd, otherEnd), size.height);
+        for (let y = rows.first; y <= rows.last; y += 1) {
+          if (index < 0) index = segments.push({ pathIndex, vertexIndex, previous, next }) - 1;
+          cell(`${x}:${y}`).segments.push(index);
+        }
       }
     }
   });

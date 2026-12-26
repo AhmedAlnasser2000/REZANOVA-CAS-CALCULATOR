@@ -3,6 +3,7 @@
 
 export * from './contracts';
 export * from './analysis';
+export * from './axes';
 export * from './evaluator';
 export * from './headless';
 export * from './ooe';

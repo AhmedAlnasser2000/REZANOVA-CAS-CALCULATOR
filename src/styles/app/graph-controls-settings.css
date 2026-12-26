@@ -1,0 +1,107 @@
+/* Settings → Graphing. */
+.graphing-settings { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+/* 3D controls. */
+.graph-control-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.graph-control-sets legend { margin-bottom: 8px; padding: 0; color: var(--ink-secondary); }
+
+.graph-control-sets label {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: 8px;
+  background: var(--surface-tint-1);
+  cursor: pointer;
+}
+
+.graph-control-sets label:has(input:checked) { border-color: var(--accent-border-10); }
+.graph-control-sets label:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.graph-control-sets input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent); }
+.graph-control-sets span { display: grid; gap: 2px; }
+.graph-control-sets small { color: var(--ink-muted); font-size: 0.8rem; line-height: 1.4; }
+
+.graph-control-group h3 { margin: 18px 0 4px; font-size: 0.92rem; }
+
+.graph-control {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.42fr) minmax(0, 1fr);
+  gap: 6px 16px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--border-1);
+}
+
+.graph-control-name small { display: block; margin-top: 2px; color: var(--ink-muted); font-size: 0.78rem; }
+.graph-control-inputs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.graph-control-input {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding-inline-start: 11px;
+  border-radius: 6px;
+  background: var(--surface-tint-2);
+  font-size: 0.88rem;
+}
+
+.graph-control-input button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.graph-control-input button:hover { color: var(--ink-primary); }
+.graph-control-none { color: var(--ink-muted); font-size: 0.88rem; }
+
+.graph-control-add {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.graph-control-add:hover { color: var(--ink-primary); border-color: var(--border-3); }
+
+.graph-control-ask {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border: 1px dashed var(--accent-border-10);
+  border-radius: 8px;
+}
+
+.graph-control-ask p { margin: 0; }
+.graph-control-ask small { color: var(--ink-muted); }
+.graph-control-ask > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.graph-control-ask.is-listening { display: grid; align-content: center; gap: 4px; min-height: 96px; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.graph-control-ask.is-listening:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.graphing-settings .settings-page-segmented button { padding-block: 6px; }
+
+/* In a narrow column a control goes under its label, so nothing is cut at the side. */
+@container (max-width: 520px) {
+  .graphing-settings .settings-page-row,
+  .graph-control { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (pointer: coarse) {
+  .graph-control-add,
+  .graph-control-input { min-height: 40px; }
+  .graph-control-input button { width: 40px; height: 40px; }
+}

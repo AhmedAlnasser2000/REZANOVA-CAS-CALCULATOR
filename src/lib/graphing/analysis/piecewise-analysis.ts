@@ -9,10 +9,11 @@ import type {
   GraphViewportV1,
 } from '../contracts';
 import {
-  defaultPtxSolverPort, ptxAsymptotes, ptxGrowsToward, ptxRealDiscontinuities, ptxNumber, ptxOneSidedLimit as oneSidedLimit, ptxProveRealZero, ptxRealExtrema, ptxRealRoots, ptxRealZeroStretches,
+  defaultPtxSolverPort, ptxAsymptotes, ptxGrowsToward, ptxRealDiscontinuities, ptxNumber, ptxOneSidedLimit as oneSidedLimit, ptxProveRealExtremum, ptxProveRealZero, ptxRealExtrema, ptxRealRoots, ptxRealZeroStretches,
   type PtxRealFunction,
 } from '../ptx';
 import { graphPiecewiseForm } from '../sampling/piecewise';
+import { graphValueAt } from './known-value';
 import { graphStretchEvidence } from './result-document';
 import { buildGraphPiecewiseConditionPartition } from '../sampling/piecewise-condition-evidence';
 
@@ -60,14 +61,20 @@ export function analyzeGraphPiecewise(input: {
     return { findings, run: null };
   }
   const itemIds = [snapshot.itemId];
+  const activeBranch = (x: number) => snapshot.piecewise.branches.findIndex((branch) => {
+    const f = port.piecewiseFunction({ version: 1, branches: [branch] }, 'x', input.parameters);
+    return f !== null && f(x) !== undefined;
+  });
+  /** The height at a place, from the expression drawn there: exact, within a proved bound, or without one. */
+  const heightAt = (at: { value: number; errorBound?: number; mathJson?: unknown }, value: number) => {
+    const relation = (snapshot.piecewise.branches[activeBranch(at.value)] ?? { relation: snapshot.piecewise.otherwise }).relation;
+    return graphValueAt({ f: run, expression: relation?.kind === 'explicit-y' ? relation.rhs.mathJson : undefined, variable: 'x',
+      parameters: input.parameters, at, value });
+  };
   if (requested.has('root') || requested.has('x-intercept')) {
     // A root is exact when the branch drawn there is a polynomial with that exact root.
     const branchRoots = snapshot.piecewise.branches.map((branch) => (branch.relation.kind === 'explicit-y'
       ? port.realPolynomialRoots(branch.relation.rhs.mathJson, 'x', input.parameters) ?? [] : []));
-    const activeBranch = (x: number) => snapshot.piecewise.branches.findIndex((branch) => {
-      const f = port.piecewiseFunction({ version: 1, branches: [branch] }, 'x', input.parameters);
-      return f !== null && f(x) !== undefined;
-    });
     const span = window.xMax - window.xMin;
     const boundaryValues = partition.evidence.boundaries.map((boundary) => boundary.value);
     for (const found of ptxRealRoots(run, window.xMin, window.xMax, input.finder)) {
@@ -85,7 +92,7 @@ export function analyzeGraphPiecewise(input: {
       const root = proof ? { ...found, x: (proof.lo + proof.hi) / 2, errorBound: (proof.hi - proof.lo) / 2 + Number.EPSILON, level: 'interval-proved' as const } : found;
       for (const feature of ['root', 'x-intercept'] as const) if (requested.has(feature)) {
         findings.push(evidence(feature, itemIds, exact ? 'exact-proved' : root.level, {
-          coordinates: exact ? { x: input.exact(exact.value, exact.form), y: input.exact(0) } : { x: approximate(root.x, root.errorBound), y: approximate(0, root.residual || 1e-9) },
+          coordinates: exact ? { x: input.exact(exact.value, exact.form), y: input.exact(0) } : { x: approximate(root.x, root.errorBound), y: proof ? input.exact(0) : approximate(0, root.residual || 1e-9) },
           basis: exact ? { source: 'graph-symbolic', validator: 'exact root of the branch drawn there' }
             : { source: 'numeric-validator', validator: proof ? (proof.unique ? 'Krawczyk test: exactly one root in the bound' : 'guaranteed sign change on a continuous interval')
               : 'bracketed or touching root of the piecewise function', residualBound: Math.max(root.residual, 1e-12) },
@@ -102,15 +109,22 @@ export function analyzeGraphPiecewise(input: {
   }
   if (requested.has('extremum')) {
     for (const extremum of ptxRealExtrema(run, window.xMin, window.xMax, input.finder)) {
-      findings.push(evidence('extremum', itemIds, extremum.level, {
-        coordinates: { x: approximate(extremum.x, extremum.errorBound), y: approximate(extremum.y, 1e-12 * Math.max(1, Math.abs(extremum.y))) },
-        basis: { source: 'numeric-validator', validator: `local ${extremum.kind} of the piecewise function` },
+      const proof = ptxProveRealExtremum(run, extremum.x, extremum.errorBound, extremum.kind);
+      const errorBound = proof ? Math.max(extremum.x - proof.lo, proof.hi - extremum.x) : extremum.errorBound;
+      findings.push(evidence('extremum', itemIds, proof ? 'interval-proved' : extremum.level, {
+        coordinates: { x: approximate(extremum.x, errorBound), y: proof ? heightAt({ value: extremum.x, errorBound }, extremum.y) : approximate(extremum.y) },
+        detail: { kind: extremum.kind },
+        basis: { source: 'numeric-validator', validator: `local ${extremum.kind} of the piecewise function${proof ? ': guaranteed slope sign change' : ''}` },
       }));
     }
   }
   if (requested.has('y-intercept') && window.xMin <= 0 && window.xMax >= 0) {
     const y = run(0);
-    if (y !== undefined) findings.push(evidence('y-intercept', itemIds, 'numeric-validated', { coordinates: { x: input.exact(0), y: approximate(y, 1e-12 * Math.max(1, Math.abs(y))) } }));
+    if (y !== undefined) {
+      const height = heightAt({ value: 0, mathJson: 0 }, y);
+      findings.push(evidence('y-intercept', itemIds, height.kind === 'exact' ? 'exact-proved' : height.errorBound !== undefined ? 'interval-proved' : 'numeric-validated',
+        { coordinates: { x: input.exact(0), y: height } }));
+    }
   }
   if (requested.has('hole') || requested.has('pole') || requested.has('vertical-asymptote')) {
     findings.push(...branchDiscontinuities({ ...input, partition, itemIds }));

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { AxisNumberFade, placeAxisNumber } from '../../axes';
+import { NUMBER_WIDTH } from '../../axes/axis-numbers';
 import type {
   GraphHitResult,
   GraphAppearanceThemeV1,
@@ -122,6 +124,24 @@ function syncKeyed<T extends SVGElement>(
   existing.forEach((node, id) => { if (!keep.has(id)) node.remove(); });
 }
 
+/** Writes an axis number: the digits it shares with the one before fainter, and the digits of a power raised. Browsers do
+ *  not agree how wide the thin space between groups of digits is, so it is drawn as a distance. */
+function writeAxisNumber(node: SVGTextElement, text: string, faint: number) {
+  const written = `${text}|${faint}`; if (node.dataset.written === written) return;
+  node.dataset.written = written; node.replaceChildren(); let raised = false; let gap = false;
+  for (const [part, isFaint] of [[text.slice(0, faint), true], [text.slice(faint), false]] as const) {
+    for (const run of part.split(/(\u202f|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/u)) {
+      if (!run) continue; if (run === '\u202f') { gap = true; continue; }
+      const span = svgElement('tspan'); const up = /^[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/u.test(run);
+      span.textContent = up ? run.normalize('NFKC') : run;
+      if (up) span.classList.add('graph-axis-number-raised'); if (isFaint) span.classList.add('graph-axis-number-faint');
+      if (up !== raised) span.setAttribute('dy', up ? '-4' : '4');
+      if (gap) span.setAttribute('dx', String(NUMBER_WIDTH / 2));
+      raised = up; gap = false; node.append(span);
+    }
+  }
+}
+
 export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
   readonly capabilities: GraphRendererCapabilities = {
     rendererId: 'svg', interactive: true, hitTesting: false, regionFill: true,
@@ -138,8 +158,12 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
   private gesturePoints: SVGGElement | null = null;
   private gestureFrame: { sourceViewport: GraphViewportV1; projectionSize: Size; itemIds: Set<string>; replacesPoints: boolean } | null = null;
   private gridLines: SVGGElement | null = null;
-  private gridCircles: SVGGElement | null = null;
-  private labels: SVGGElement | null = null;
+  private numbersSvg: SVGSVGElement | null = null;
+  private numbers: SVGGElement | null = null;
+  private readonly fade = new AxisNumberFade();
+  private fadeFrame: number | null = null;
+  /** Whether the view was drawn since the last display frame. */
+  private viewMoved = false;
   private geometry: SVGGElement | null = null;
   private regions: SVGGElement | null = null;
   private paths: SVGGElement | null = null;
@@ -155,8 +179,8 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
 
   mount(target: HTMLElement) {
     this.dispose();
-    // Grid SVG, GPU field slot, geometry SVG: GPU-drawn fields sit above the
-    // grid and below CPU curves, points, and markers.
+    // Grid SVG, GPU field slot, geometry SVG, numbers SVG: GPU-drawn fields sit above the
+    // grid and below CPU curves, points, and markers. The numbers of the axes stand above the curves.
     const svg = svgElement('svg');
     svg.classList.add('graph-svg-canvas', 'graph-svg-grid-canvas');
     svg.setAttribute('aria-hidden', 'true');
@@ -166,9 +190,12 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
     const gpuSlot = document.createElement('div');
     gpuSlot.className = 'graph-svg-gpu-slot';
     const grid = svgElement('g'); grid.classList.add('graph-svg-grid'); grid.dataset.testid = 'graph-scene-grid';
-    const gridLines = svgElement('g'); const gridCircles = svgElement('g');
-    grid.append(gridLines, gridCircles);
-    const labels = svgElement('g'); labels.classList.add('graph-svg-ticks'); labels.dataset.testid = 'graph-scene-grid-labels';
+    const gridLines = svgElement('g'); grid.append(gridLines);
+    const numbersSvg = svgElement('svg');
+    numbersSvg.classList.add('graph-svg-canvas', 'graph-svg-numbers-canvas');
+    numbersSvg.setAttribute('aria-hidden', 'true');
+    const numbers = svgElement('g'); numbers.classList.add('graph-svg-ticks'); numbers.dataset.testid = 'graph-scene-grid-labels';
+    numbersSvg.append(numbers);
     const geometry = svgElement('g'); geometry.classList.add('graph-svg-sampled-geometry');
     const surfaces = svgElement('g'); surfaces.classList.add('graph-svg-surfaces'); surfaces.dataset.testid = 'graph-scene-surfaces';
     const regions = svgElement('g'); regions.classList.add('graph-svg-regions'); regions.dataset.testid = 'graph-scene-regions';
@@ -178,16 +205,20 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
     gesturePaths.dataset.testid = 'graph-scene-gesture-paths';
     const gestureRegions = svgElement('g'); gestureRegions.classList.add('graph-svg-regions', 'graph-svg-gesture-regions');
     const gesturePoints = svgElement('g'); gesturePoints.classList.add('graph-svg-points', 'graph-svg-gesture-points');
-    geometry.append(surfaces, regions, paths, points); svg.append(grid, labels);
+    geometry.append(surfaces, regions, paths, points); svg.append(grid);
     geometrySvg.append(geometry, gestureRegions, gesturePaths, gesturePoints);
-    target.replaceChildren(svg, gpuSlot, geometrySvg);
-    Object.assign(this, { svg, geometrySvg, gpuSlot, gesturePaths, gestureRegions, gesturePoints, gridLines, gridCircles, labels, geometry, surfaces, regions, paths, points });
+    target.replaceChildren(svg, gpuSlot, geometrySvg, numbersSvg);
+    Object.assign(this, { svg, geometrySvg, gpuSlot, gesturePaths, gestureRegions, gesturePoints, gridLines, numbersSvg, numbers, geometry, surfaces, regions, paths, points });
     this.resize(this.size.width, this.size.height, 1);
   }
 
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number) {
     void devicePixelRatio;
-    this.size = { width: Math.max(1, cssWidth), height: Math.max(1, cssHeight) };
+    const next = { width: Math.max(1, cssWidth), height: Math.max(1, cssHeight) };
+    // A graph of another size is another picture, not a zoom: its numbers do not fade.
+    if (next.width !== this.size.width || next.height !== this.size.height) this.fade.reset();
+    this.size = next;
+    this.numbersSvg?.setAttribute('viewBox', `0 0 ${this.size.width} ${this.size.height}`);
     this.svg?.setAttribute('viewBox', `0 0 ${this.size.width} ${this.size.height}`);
     this.geometrySvg?.setAttribute('viewBox', `0 0 ${this.size.width} ${this.size.height}`);
   }
@@ -203,55 +234,42 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
 
   setView(frame: GraphRendererViewFrameV1) {
     this.view = frame;
-    if (!this.gridLines || !this.gridCircles || !this.labels) return;
-    const { grid, viewport } = frame;
-    const lineRoles = ['minor', 'major', 'axis', 'spoke'] as const;
-    syncKeyed<SVGPathElement>(this.gridLines, lineRoles.map((role) => ({
+    if (!this.gridLines) return;
+    const { strokes } = frame.grid; const roles = ['minor', 'major', 'axis'] as const;
+    syncKeyed<SVGPathElement>(this.gridLines, roles.map((role) => ({
       id: `grid-lines:${role}`,
       update: (node) => {
-        const data = grid.lines.filter((line) => line.role === role).map((line) => {
-          const start = project(line.x1, line.y1, viewport, this.size);
-          const end = project(line.x2, line.y2, viewport, this.size);
-          return `M${start.x.toFixed(2)} ${start.y.toFixed(2)}L${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
-        }).join('');
+        let data = '';
+        for (const stroke of strokes) if (stroke.role === role) for (let at = 0; at < stroke.points.length; at += 2) {
+          data += `${at === 0 ? 'M' : !stroke.curved ? 'L' : at % 6 === 2 ? 'C' : ' '}${stroke.points[at]!.toFixed(2)} ${stroke.points[at + 1]!.toFixed(2)}`;
+        }
         setAttribute(node, 'd', data);
         node.dataset.gridLine = role;
       },
     })), 'path');
-    syncKeyed<SVGEllipseElement>(this.gridCircles, grid.circles.map((circle) => ({
-      id: circle.circleId,
+    this.viewMoved = true; this.drawNumbers(performance.now());
+    this.updateGeometryTransform();
+  }
+
+  /** The numbers of the axes above the curves. While one is fading, the next display frame draws them again, unless the
+   *  view itself is being drawn at every frame. */
+  private drawNumbers(time: number) {
+    if (this.fadeFrame !== null) { cancelAnimationFrame(this.fadeFrame); this.fadeFrame = null; }
+    if (!this.numbers || !this.view) return;
+    const { grid, policy, viewport } = this.view; const { numbers, busy } = this.fade.next(grid, time, policy.reducedMotion);
+    syncKeyed<SVGTextElement>(this.numbers, numbers.map(({ number, strength }) => ({
+      id: number.key,
       update: (node) => {
-        const center = project(circle.center.x, circle.center.y, viewport, this.size);
-        const edgeX = project(circle.center.x + circle.radius, circle.center.y, viewport, this.size);
-        const edgeY = project(circle.center.x, circle.center.y + circle.radius, viewport, this.size);
-        setAttribute(node, 'cx', String(center.x)); setAttribute(node, 'cy', String(center.y));
-        setAttribute(node, 'rx', String(Math.abs(edgeX.x - center.x)));
-        setAttribute(node, 'ry', String(Math.abs(edgeY.y - center.y)));
-        setAttribute(node, 'fill', 'none');
-        node.dataset.gridLine = circle.role;
-      },
-    })), 'ellipse');
-    syncKeyed<SVGTextElement>(this.labels, grid.labels.filter((label) => label.plainText).map((label) => ({
-      id: label.labelId,
-      update: (node) => {
-        const anchor = project(label.anchor.x, label.anchor.y, viewport, this.size);
-        setAttribute(node, 'x', String(anchor.x)); setAttribute(node, 'y', String(anchor.y));
-        const text = label.plainText ?? ''; if (node.textContent !== text) node.textContent = text;
-        setAttribute(node, 'dy', label.labelId.startsWith('grid:x:') ? '18' : '4');
-        if (label.labelId.startsWith('grid:y:')) { setAttribute(node, 'dx', '-8'); setAttribute(node, 'text-anchor', 'end'); }
-        else if (label.labelId.startsWith('grid:x:')) {
-          // A number at the left or right edge is drawn inside the graph, not cut in half by it (OFFLINE1 decision 20, G).
-          const half = text.length * 4 + 2;
-          const edge = anchor.x < half ? 'start' : anchor.x > this.size.width - half ? 'end' : null;
-          if (edge === null) node.removeAttribute('text-anchor');
-          else {
-            setAttribute(node, 'text-anchor', edge);
-            setAttribute(node, 'x', String(edge === 'start' ? Math.max(2, anchor.x) : Math.min(this.size.width - 2, anchor.x)));
-          }
-        }
+        const { left, base } = placeAxisNumber(number, viewport, this.size);
+        setAttribute(node, 'x', left.toFixed(2)); setAttribute(node, 'y', base.toFixed(2));
+        writeAxisNumber(node, number.text, number.faint);
+        node.style.opacity = strength === 1 ? '' : strength.toFixed(3);
       },
     })), 'text');
-    this.updateGeometryTransform();
+    const onFrame = (now: number) => {
+      if (this.viewMoved) { this.viewMoved = false; this.fadeFrame = requestAnimationFrame(onFrame); } else { this.fadeFrame = null; this.drawNumbers(now); }
+    };
+    if (busy) this.fadeFrame = requestAnimationFrame(onFrame);
   }
 
   setScene(frame: GraphRendererSceneFrame | null) {
@@ -477,9 +495,11 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
   handleContextRestored() {}
   clear() { this.setScene(null); }
   dispose() {
+    if (this.fadeFrame !== null) { cancelAnimationFrame(this.fadeFrame); this.fadeFrame = null; }
+    this.fade.reset(); this.numbersSvg?.remove(); this.numbersSvg = this.numbers = null;
     this.svg?.remove(); this.geometrySvg?.remove(); this.gpuSlot?.remove();
     this.geometrySvg = null; this.gpuSlot = null; this.gesturePaths = this.gestureRegions = this.gesturePoints = null; this.gestureFrame = null;
-    this.svg = this.gridLines = this.gridCircles = this.labels = this.geometry = this.surfaces = this.regions = this.paths = this.points = null;
+    this.svg = this.gridLines = this.geometry = this.surfaces = this.regions = this.paths = this.points = null;
     this.view = null; this.scene = null;
     this.presentation.clear();
   }

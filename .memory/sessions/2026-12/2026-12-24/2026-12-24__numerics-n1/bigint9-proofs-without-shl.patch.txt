@@ -1,0 +1,108 @@
+diff --git a/proofs/numerics/ASSUMPTIONS.md b/proofs/numerics/ASSUMPTIONS.md
+index 7d4a29d5..45650599 100644
+--- a/proofs/numerics/ASSUMPTIONS.md
++++ b/proofs/numerics/ASSUMPTIONS.md
+@@ -29,7 +29,6 @@ A1 to A4 are proved about bigint's own Rust code, with 64-bit and with 32-bit di
+
+ **What is left to trust here:**
+ - **The same functions.** Our crate's proofs and these proofs read two separate translations. That both mean the same Rust functions is not a theorem; we read it off their names.
+-- **One Rust detail.** `is_odd` uses `&` on a reference to an `i64`, which the tool does not know: `integer64.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand` and `integer32.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand`. We assume that it is `&` on the `i64` itself (`AndOnReference`).
+ - **A stored number is as bigint stores it:** in an `i64` when it fits, otherwise without a zero digit on top, below 2^50 bits. The proofs show that every function of A1 and A4 gives such a number.
+
+ ### Still assumed
+diff --git a/proofs/numerics/Proofs/BigInt64.lean b/proofs/numerics/Proofs/BigInt64.lean
+index 3c2a9c15..bcb54c56 100644
+--- a/proofs/numerics/Proofs/BigInt64.lean
++++ b/proofs/numerics/Proofs/BigInt64.lean
+@@ -276,17 +276,13 @@ theorem bit_len_fact {x : Big} (h : Fine x) : ∃ n, integer64.integers.bit_len
+     · rfl
+     · show _ = bits (-(num mag.val : ℤ)); rw [bits_neg]
+
+-/-- What the tool does not know about Rust: `&` on a reference to an `i64` is `&` on the `i64`. -/
+-def AndOnReference : Prop := ∀ a b : I64, integer64.Shared0I64.Insts.CoreOpsBitBitAndI64I64.bitand a b = ok (a &&& b)
+-
+-theorem is_odd_fact (R : AndOnReference) {x : Big} (h : Fine x) : integer64.integers.is_odd x = ok (decide (val x % 2 = 1)) := by
++theorem is_odd_fact {x : Big} (h : Fine x) : integer64.integers.is_odd x = ok (decide (val x % 2 = 1)) := by
+   have even : rezanova_bigint.repr.BigInt.is_even x = ok (decide (val x % 2 = 0)) := by
+     unfold rezanova_bigint.repr.BigInt.is_even
+     cases x with
+     | Small v =>
+       dsimp only
+-      rw [R v 1#i64]
+-      refine (Aeneas.Std.bind_tc_ok _ _).trans ?_
++      simp only [lift, bind_ok]
+       congr 1; exact decide_eq_decide.mpr (i64_even v)
+     | Large neg mag =>
+       have hp := large_pos h
+@@ -540,6 +536,21 @@ theorem floor_negative {z : ℤ} (hz : z < 0) (k : ℕ) :
+     generalize ((n / 2^k : ℕ) : ℤ) = A at hd ⊢
+     rw [hd]; simp
+
++/-- A number of an `i64` shifted right by 63 or more is 0 or −1, like by 63. -/
++theorem floor_far {z : ℤ} (h1 : -2^63 ≤ z) (h2 : z < 2^63) {k : ℕ} (hk : 63 ≤ k) : z / 2^63 = z / 2^k := by
++  have hle : (2:ℤ)^63 ≤ 2^k := pow_le_pow_right₀ (by norm_num) hk
++  have far : ∀ m : ℤ, 2^63 ≤ m → z / m = if z < 0 then -1 else 0 := fun m hm => by
++    split
++    · exact ((Int.ediv_emod_unique (r := z + m) (by omega)).mpr ⟨by ring, by omega, by omega⟩).1
++    · exact Int.ediv_eq_zero_of_lt (by omega) (by omega)
++  rw [far _ (le_refl _), far _ hle]
++
++/-- A short number, or one whose digits are in memory. -/
++theorem short_or_long (x : Big) : (∃ v, x = .Small v) ∨ rezanova_bigint.repr.BigInt.to_i64 x = ok none := by
++  cases x with
++  | Small v => exact .inl ⟨v, rfl⟩
++  | Large _ _ => exact .inr rfl
++
+ theorem shr_floor_fact {x : Big} (k : U64) (h : Fine x) :
+     ∃ y, integer64.integers.shr_floor x k = ok y ∧ Fine y ∧ val y = val x / 2^k.val := by
+   apply of_spec
+@@ -556,6 +567,23 @@ theorem shr_floor_fact {x : Big} (k : U64) (h : Fine x) :
+     · rw [ite_eq_left (by simp [h0]), WP.spec_ok]
+       exact ⟨h, by rw [h0]; simp⟩
+     · rw [ite_eq_right (by simp [h0])]
++      rcases short_or_long x with ⟨v, rfl⟩ | hlong
++      · rw [show rezanova_bigint.repr.BigInt.to_i64 (.Small v) = ok (some v) from rfl, bind_ok]
++        obtain ⟨r1, r2⟩ := i64_range v
++        obtain ⟨n, hn, hn1, hn2⟩ : ∃ n : U64, (if k < 63#u64 then ok k else ok 63#u64) = ok n ∧ n.val < 64 ∧
++            v.val / 2^n.val = v.val / 2^k.val := by
++          by_cases hlt : k.val < 63
++          · exact ⟨k, ite_eq_left ((UScalar.lt_equiv _ _).mpr hlt), by omega, rfl⟩
++          · exact ⟨63#u64, ite_eq_right fun h' => hlt ((UScalar.lt_equiv _ _).mp h'), by simp, floor_far r1 r2 (by omega)⟩
++        dsimp only
++        rw [hn, bind_ok]
++        step with (I64.ShiftRight_spec v n hn1) as ⟨w, hw, _⟩
++        show (ok (rezanova_bigint.repr.Repr.Small w) : Result Big) ⦃ _ ⦄
++        rw [WP.spec_ok]
++        refine ⟨trivial, ?_⟩
++        show w.val = v.val / 2^k.val
++        rw [hw, Int.shiftRight_eq_div_pow, ← hn2]; norm_cast
++      rw [hlong, bind_ok]
+       obtain ⟨m, s, p1, p2, p3, p4, p5⟩ := parts_spec h
+       have hbn : bits (num s.val : ℤ) = bits (val x) := by rw [p3, bits_natAbs]
+       have hsz := size_fact h
+@@ -645,7 +673,7 @@ noncomputable def ops : Ops where
+   div_rem _ _ := fail .panic
+
+ /-- **Step B1: the facts A1 to A4 hold for bigint's own code.** -/
+-noncomputable def known (R : AndOnReference) : Known ops where
++noncomputable def known : Known ops where
+   val := val
+   fine := Fine
+   size := size_fact
+@@ -654,7 +682,7 @@ noncomputable def known (R : AndOnReference) : Known ops where
+   from_i64 := from_i64_fact
+   clone := fun {x} _ => clone_fact x
+   is_zero := is_zero_fact
+-  is_odd := is_odd_fact R
++  is_odd := is_odd_fact
+   signum := signum_fact
+   bit_len := bit_len_fact
+   trailing_zeros := trailing_zeros_fact
+@@ -664,6 +692,6 @@ noncomputable def known (R : AndOnReference) : Known ops where
+   shr_floor := fun k => shr_floor_fact k
+
+ /-- The same, as a theorem for the list of what is proved. -/
+-theorem step_b1 (R : AndOnReference) : Nonempty (Known ops) := ⟨known R⟩
++theorem step_b1 : Nonempty (Known ops) := ⟨known⟩
+
+ end BigInt64
