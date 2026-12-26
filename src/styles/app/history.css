@@ -166,7 +166,7 @@
   .history-page-row--pending > :nth-child(6) { display: block; }
 }
 
-@media (max-width: 840px) {
+@media (max-width: 840px), (pointer: coarse) and (max-height: 640px) {
   .history-page-hero { padding: 12px 16px 6px; }
   .history-page-toolbar { padding: 4px 16px 12px; }
   .history-page-search { flex: 1 1 100%; }

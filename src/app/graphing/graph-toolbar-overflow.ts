@@ -8,9 +8,9 @@
 //
 // Levels hide, in order: Theme, Accessible colors, 1:1 and Grid & Axes (into
 // the "…" menu), then Auto-Fit and Analyze lose their labels, then the choice
-// of how a complex map is drawn moves, and last (compact windows) Undo and Redo.
+// of how a complex map is drawn moves, and last (small windows) Redo and then Undo.
 
-export const GRAPH_TOOLBAR_LEVELS = 7;
+export const GRAPH_TOOLBAR_LEVELS = 8;
 
 export type GraphToolbarWidths = {
   /** Controls that always stay: the list toggle, the 2D/3D and view switches, an auto-switch notice. */
@@ -34,7 +34,7 @@ export type GraphToolbarWidths = {
 
 /** The width the bar needs at a level. */
 export function graphToolbarRequiredWidth(widths: GraphToolbarWidths, level: number) {
-  const items = [...widths.fixed, ...(level >= 7 ? [] : widths.history),
+  const items = [...widths.fixed, ...(level >= 8 ? [] : level >= 7 ? widths.history.slice(0, 1) : widths.history),
     level >= 5 ? widths.autofitIcon : widths.autofit,
     level >= 5 ? widths.analyzeIcon : widths.analyze];
   if (level < 1) items.push(widths.theme);

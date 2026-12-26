@@ -14,8 +14,9 @@ describe('Graph toolbar overflow (GRAPHING-UI1)', () => {
     const full = graphToolbarRequiredWidth(widths, 0);
     expect(graphToolbarLevel(widths, full)).toBe(0);
     expect(graphToolbarLevel(widths, full - 1)).toBe(1);
-    expect(graphToolbarLevel(widths, 0)).toBe(7);
-    expect(graphToolbarRequiredWidth(widths, 6) - graphToolbarRequiredWidth(widths, 7)).toBe(40 + 40 + 2 * widths.gap);
+    expect(graphToolbarLevel(widths, 0)).toBe(8);
+    // Redo goes first, then Undo.
+    for (const level of [6, 7]) expect(graphToolbarRequiredWidth(widths, level) - graphToolbarRequiredWidth(widths, level + 1)).toBe(40 + widths.gap);
   });
 
   it('is monotonic in the width and changes only at thresholds, so it cannot flip back and forth', () => {

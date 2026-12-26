@@ -5,7 +5,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { GRAPH_RAIL_MAX_WIDTH, GRAPH_RAIL_MIN_WIDTH } from '../../lib/graphing';
 import { GraphPaneResizer } from './GraphPaneResizer';
 import { useWindowSizeClass } from './graph-size-class';
-import { isPhone } from '../../lib/device/phone';
+import { usePhoneLayout } from '../../lib/device/phone-layout';
 import type { useGraphWorkspaceController } from './useGraphWorkspaceController';
 
 // The Graph workbench layout (GRAPHING-UI1), by window size class: from
@@ -16,6 +16,8 @@ import type { useGraphWorkspaceController } from './useGraphWorkspaceController'
 // remembered in the graph session. Analyze stands beside the graph (APP-FRAME1),
 // with a width that is dragged and remembered; only a compact window has it over
 // the graph. The lines between the parts are what is dragged.
+// On an upright phone, and in any compact window, the list and Analyze are sheets under the graph (GraphSheetTop). On a
+// phone's side they stand beside the graph, one at a time, and the list is closed at first.
 
 export const GRAPH_RAIL_DEFAULT_WIDTH = 332;
 const ANALYZE_DEFAULT_WIDTH = 380;
@@ -38,12 +40,13 @@ const splitAt = (offset: number, size: number) => Math.round(1000 * Math.min(0.7
 export function useGraphWorkbenchLayout(controller: Controller) {
   const { surface } = controller.session;
   const sizeClass = useWindowSizeClass();
-  const narrow = sizeClass === 'compact' || sizeClass === 'medium';
-  const stacked = sizeClass === 'compact';
+  const phone = usePhoneLayout(); const sideways = phone === 'sideways';
+  const sheet = !sideways && (sizeClass === 'compact' || phone === 'upright');
+  const narrow = !sideways && !sheet && sizeClass === 'medium';
+  const stacked = sheet;
   const empty = controller.session.document.items.length === 0;
-  // On a phone an empty graph opens with its expression list showing, ready to type (OFFLINE1 decision 20, B):
-  // before, the graph said "Enter an expression" with nowhere in view to enter one.
-  const [drawerOpen, setDrawerOpen] = useState(() => isPhone() && empty);
+  // On a phone's side an empty graph opens with its list showing, ready to type (OFFLINE1 decision 20, B).
+  const [drawerOpen, setDrawerOpen] = useState(() => sideways && empty);
   const workbenchRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const railWidth = surface.layout?.railWidth ?? GRAPH_RAIL_DEFAULT_WIDTH;
@@ -52,12 +55,13 @@ export function useGraphWorkbenchLayout(controller: Controller) {
   // Where the list lies over the graph, opening Analyze puts it away: together they would leave a sliver of the graph.
   const [analyzeWasOpen, setAnalyzeWasOpen] = useState(surface.analyzeOpen);
   if (analyzeWasOpen !== surface.analyzeOpen) { setAnalyzeWasOpen(surface.analyzeOpen); if (surface.analyzeOpen && !stacked) setDrawerOpen(false); }
-  const railCollapsed = narrow ? !drawerOpen : surface.expressionRailCollapsed;
+  const byItself = narrow || sideways;
+  const railCollapsed = sheet ? false : byItself ? !drawerOpen : surface.expressionRailCollapsed;
   const previewSplit = (prefix: 'both' | 'stack') => (split: number) => {
     for (const [name, value] of Object.entries(splitVariables(prefix, split))) panelRef.current?.style.setProperty(name, value);
   };
 
-  const railResizer = railCollapsed || narrow ? null : <GraphPaneResizer
+  const railResizer = railCollapsed || narrow || sheet || sideways ? null : <GraphPaneResizer
     commit={(width) => controller.updateLayout({ railWidth: width })}
     containerRef={workbenchRef}
     defaultValue={GRAPH_RAIL_DEFAULT_WIDTH}
@@ -68,8 +72,8 @@ export function useGraphWorkbenchLayout(controller: Controller) {
     valueText={`${railWidth} pixels`}
   />;
 
-  const analyzeDocked = !stacked;
-  const analyzeResizer = analyzeDocked && surface.analyzeOpen ? <GraphPaneResizer
+  const analyzeDocked = !sheet;
+  const analyzeResizer = analyzeDocked && !sideways && surface.analyzeOpen ? <GraphPaneResizer
     className="is-analyze"
     commit={(width) => controller.updateAnalyze({ width })}
     containerRef={workbenchRef}
@@ -109,13 +113,18 @@ export function useGraphWorkbenchLayout(controller: Controller) {
     panelClassName: stacked ? ' is-stacked' : '',
     panelStyle: { ...splitVariables('both', bothSplit), ...splitVariables('stack', stackSplit) } as CSSProperties,
     // The empty graph's prompt opens the list on a phone when the list is closed.
-    promptOpensRail: narrow && railCollapsed && empty && isPhone(),
+    promptOpensRail: sideways && railCollapsed && empty,
+    phone,
     railCollapsed,
     railResizer,
+    sheet,
     sizeClass,
-    toggleRail: narrow ? () => setDrawerOpen((open) => !open) : controller.toggleRail,
+    toggleRail: byItself ? () => {
+      setDrawerOpen(!drawerOpen);
+      if (sideways && !drawerOpen && surface.analyzeOpen) controller.updateAnalyze({ open: false });
+    } : controller.toggleRail,
     workbenchClassName: `graph-workbench${railCollapsed ? ' is-rail-collapsed' : ''}${narrow ? ' is-rail-drawer' : ''}${
-      analyzeResizer ? ' is-analyze-docked' : ''}${!narrow && railWidth < 300 ? ' is-rail-narrow' : ''}`,
+      analyzeDocked && surface.analyzeOpen ? ' is-analyze-docked' : ''}${sheet ? ' is-sheets' : ''}${sideways ? ' is-sideways' : ''}${!narrow && railWidth < 300 ? ' is-rail-narrow' : ''}`,
     workbenchRef,
     workbenchStyle: { '--graph-rail-width': `${railWidth}px`, '--graph-analyze-width': `${surface.analyze.width}px` } as CSSProperties,
   };

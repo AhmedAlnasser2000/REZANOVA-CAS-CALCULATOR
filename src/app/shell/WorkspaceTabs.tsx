@@ -4,13 +4,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { Menu, MoreHorizontal, Plus, X } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
+import { usePhoneLayout } from '../../lib/device/phone-layout';
 import { useLanguage } from '../../lib/language/language-context';
+import { watchKeyboardRoom } from '../../lib/virtual-keyboard/keyboard-room';
 import type { SingletonAppPageWorkspaceKind } from '../runtime/app-page-workspaces';
 import type { WorkspaceInstanceId, WorkspaceKind } from '../runtime/workspace-instances';
 import type { WorkspaceSurfaceKind, WorkspaceTabActionPolicy } from '../runtime/workspace-surfaces';
 import { InstallStepsDialog } from './offline/InstallStepsDialog';
 import { isWorkspaceCreateMenuShortcut, OPEN_WORKSPACE_CREATE_MENU_EVENT } from './workspaceCreateMenu';
 import { WorkspaceIcon } from './WorkspaceIcon';
+import { OpenTabsMenu, WorkspacePhoneBar } from './WorkspacePhoneBar';
 import { useRestingTab } from './useRestingTab';
 import { WorkspaceTabCard } from './WorkspaceTabCard';
 import { AppMenu, NewTabMenu, TabMenu, type OpenedAt } from './WorkspaceTabMenus';
@@ -41,9 +44,9 @@ type WorkspaceTabsProps = {
   onStopJobsInTab: (tabId: WorkspaceInstanceId) => void;
 };
 
-/** One thing is open at a time: the "+" list, the app's menu, a tab's menu, or the question before closing. */
+/** One thing is open at a time: the "+" list, the app's menu, a phone's list of tabs, a tab's menu, or the question before closing. */
 type Opened = OpenedAt & (
-  | { what: 'new' | 'app' }
+  | { what: 'new' | 'app' | 'tabs' }
   | { what: 'tab' | 'close' | 'close-others'; tabId: WorkspaceInstanceId }
 );
 
@@ -67,6 +70,8 @@ export function WorkspaceTabs({
   const listRef = useRef<HTMLDivElement | null>(null);
   const addRef = useRef<HTMLButtonElement | null>(null); const appMenuRef = useRef<HTMLButtonElement | null>(null);
   const { leave: hideCard, resting, watch } = useRestingTab();
+  const phone = usePhoneLayout() !== null; const titleRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => (phone ? watchKeyboardRoom() : undefined), [phone]);
   const activeTabId = tabs.find((tab) => tab.isActive)?.id ?? null;
   const close = useCallback(() => setOpened(null), []);
 
@@ -96,7 +101,7 @@ export function WorkspaceTabs({
   /** Opens a strip button's menu, or closes it when it is the open one. A click made with the keyboard has no `detail`. */
   const toggle = (what: 'new' | 'app') => (event: MouseEvent<HTMLButtonElement>) =>
     setOpened(opened?.what === what ? null : { what, button: event.currentTarget, fromKeyboard: event.detail === 0 });
-  const tabElement = (id: WorkspaceInstanceId) => [...(listRef.current?.children ?? [])].find((element): element is HTMLElement => element instanceof HTMLElement && element.dataset.tabId === id);
+  const tabElement = (id: WorkspaceInstanceId) => titleRef.current ?? [...(listRef.current?.children ?? [])].find((element): element is HTMLElement => element instanceof HTMLElement && element.dataset.tabId === id);
   /** Closing asks first when a job would be lost. */
   const requestClose = (tab: WorkspaceTabItem) => {
     const button = tabElement(tab.id);
@@ -114,16 +119,26 @@ export function WorkspaceTabs({
   const restingTab = opened || renaming ? undefined : tabs.find((tab) => tab.id === resting?.id); const formulas = restingTab ? formulasOf?.(restingTab.id) : null;
   const at = opened ? { button: opened.button, fromKeyboard: opened.fromKeyboard, onClose: close } : null;
 
+  const renameForm = renaming ? <form className="workspace-tab-rename" onSubmit={submitRename}>
+      <input aria-label={text.workspaceTabName} autoFocus onChange={(event) => setRenaming({ id: renaming.id, draft: event.target.value })}
+        onFocus={(event) => event.currentTarget.select()} onKeyDown={(event) => { if (event.key === 'Escape') setRenaming(null); }} value={renaming.draft} />
+      <button type="submit">{text.save}</button><button onClick={() => setRenaming(null)} type="button">{text.cancel}</button>
+    </form> : null;
+  const buttons = <>
+    <button aria-expanded={opened?.what === 'new'} aria-haspopup="menu" aria-label={text.newTab} className="workspace-tabs-button workspace-tab-add" data-testid="workspace-tab-add"
+      onClick={toggle('new')} ref={addRef} type="button"><Plus aria-hidden="true" size={18} /></button>
+    {/* Three lines, so it is not mistaken for the open tab's own "…" beside it (OFFLINE1 decision 20, F). */}
+    <button aria-expanded={opened?.what === 'app'} aria-haspopup="menu" aria-label={text.openAppMenu} className="workspace-tabs-button workspace-tab-add-menu" data-testid="workspace-tab-add-menu"
+      onClick={toggle('app')} ref={appMenuRef} type="button"><Menu aria-hidden="true" size={18} /></button>
+  </>;
+
   return <section aria-label={text.workspaceTabs} className="workspace-tabs-shell">
-    <div aria-label={text.openWorkspaces} className="workspace-tabs-list" ref={listRef} role="tablist">
+    {phone ? <WorkspacePhoneBar buttons={buttons} listOpen={opened?.what === 'tabs'} onToggleList={(button, fromKeyboard) => setOpened(opened?.what === 'tabs' ? null : { what: 'tabs', button, fromKeyboard })}
+      renaming={renameForm} tab={tabs.find((tab) => tab.isActive)} titleRef={titleRef} /> : <div aria-label={text.openWorkspaces} className="workspace-tabs-list" ref={listRef} role="tablist">
       {tabs.map((tab) => <div className={`workspace-tab${tab.isActive ? ' is-active' : ''}${renaming?.id === tab.id ? ' is-renaming' : ''}`}
         data-surface-kind={tab.surfaceKind} data-tab-id={tab.id} data-testid="workspace-tab" data-workspace-kind={tab.workspaceKind} key={tab.id}
         {...watch(tab.id)} onContextMenu={(event) => { hideCard(); event.preventDefault(); setOpened({ what: 'tab', tabId: tab.id, button: event.currentTarget }); }}>
-        {renaming?.id === tab.id ? <form className="workspace-tab-rename" onSubmit={submitRename}>
-          <input aria-label={text.workspaceTabName} autoFocus onChange={(event) => setRenaming({ id: tab.id, draft: event.target.value })}
-            onFocus={(event) => event.currentTarget.select()} onKeyDown={(event) => { if (event.key === 'Escape') setRenaming(null); }} value={renaming.draft} />
-          <button type="submit">{text.save}</button><button onClick={() => setRenaming(null)} type="button">{text.cancel}</button>
-        </form> : <>
+        {renaming?.id === tab.id ? renameForm : <>
           <button aria-selected={tab.isActive} className="workspace-tab-main" onClick={() => onFocusTab(tab.id)} role="tab" type="button">
             <WorkspaceIcon kind={tab.workspaceKind} /><TabTitle title={tab.title} />
             {isBusy(tab) ? <span aria-label={text.runningMeta} className="workspace-tab-busy" role="img" /> : null}
@@ -135,15 +150,13 @@ export function WorkspaceTabs({
           <button aria-label={text.closeTab(tab.title)} className="workspace-tab-close" onClick={() => requestClose(tab)} type="button"><X aria-hidden="true" size={14} /></button>
         </>}
       </div>)}
-      <button aria-expanded={opened?.what === 'new'} aria-haspopup="menu" aria-label={text.newTab} className="workspace-tabs-button workspace-tab-add" data-testid="workspace-tab-add"
-        onClick={toggle('new')} ref={addRef} type="button"><Plus aria-hidden="true" size={18} /></button>
-      {/* Three lines, so it is not mistaken for the open tab's own "…" beside it (OFFLINE1 decision 20, F). */}
-      <button aria-expanded={opened?.what === 'app'} aria-haspopup="menu" aria-label={text.openAppMenu} className="workspace-tabs-button workspace-tab-add-menu" data-testid="workspace-tab-add-menu"
-        onClick={toggle('app')} ref={appMenuRef} type="button"><Menu aria-hidden="true" size={18} /></button>
-    </div>
+      {buttons}
+    </div>}
 
     {at && opened?.what === 'new' ? <NewTabMenu {...at} onEquation={onCreateBlankTab} onGraphing={onCreateGraphPageTab} onIntegration={onOpenNewIntegration} onNotebook={onCreateNotebookPageTab} /> : null}
     {at && opened?.what === 'app' ? <AppMenu {...at} onInstallSteps={() => setInstallStepsOpen(true)} onOpenAppPageTab={onOpenAppPageTab} /> : null}
+    {at && opened?.what === 'tabs' ? <OpenTabsMenu {...at} formulasOf={formulasOf} onCloseOthers={requestCloseOthers} onFocusTab={onFocusTab}
+      onCloseTab={(tab) => (isBusy(tab) ? requestClose(tab) : onCloseTab(tab.id))} onRename={(tab) => setRenaming({ id: tab.id, draft: tab.title })} onStop={onStopJobsInTab} tabs={tabs} /> : null}
     {at && opened?.what === 'tab' && openedTab ? <TabMenu {...at} busy={isBusy(openedTab)} key={openedTab.id} onCloseOthers={() => requestCloseOthers(openedTab)} onCloseTab={() => requestClose(openedTab)}
       onRename={() => setRenaming({ id: openedTab.id, draft: openedTab.title })} onStop={() => onStopJobsInTab(openedTab.id)} policy={openedTab.actionPolicy} title={openedTab.title} /> : null}
     {at && openedTab && (opened?.what === 'close' || opened?.what === 'close-others') ? <AnchoredMenu {...at} key={opened.what} label={text.closeWithActiveJobs} role="alertdialog">

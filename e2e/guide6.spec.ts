@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { test, expect, type Page } from '@playwright/test';
-import { openTab } from './helpers';
+import { choose, openTab } from './helpers';
 
 // GUIDE6: the Notebook, History and Settings reference. This spec was written without a browser at hand
 // (the authoring environment blocks browser downloads), so its first owner run also checks the spec itself.
@@ -192,7 +192,7 @@ test('Settings and the Notebook ribbon stay reachable on a touch phone', async (
     await page.goto('http://127.0.0.1:4173/');
     await openTab(page, 'Settings');
     const settings = page.getByTestId('settings-page');
-    await settings.getByTestId('settings-category-notebook').click();
+    const section = page.getByRole('combobox', { name: 'Settings section' }); await choose(section, 'notebook');
     await expect(settings.getByTestId('settings-active-category')).toContainText('Autosave delay');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await attach(page, 'touch-settings-notebook');
@@ -200,7 +200,7 @@ test('Settings and the Notebook ribbon stay reachable on a touch phone', async (
     // Every choice of every category shows its whole label: a row of choices too wide for the phone wraps
     // instead of clipping (found by this spec's first run: "Moderate" ran into "Wide", "Behind" read "Behin").
     for (const category of ['general', 'display', 'math', 'runtime', 'notebook', 'equation', 'graphing', 'privacy', 'language']) {
-      await settings.getByTestId(`settings-category-${category}`).click();
+      await choose(section, category);
       const clipped = await settings.getByTestId('settings-active-category').evaluate((root) => Array.from(
         root.querySelectorAll<HTMLElement>('.settings-page-segmented button'),
         (button) => (button.scrollWidth > button.clientWidth + 1 ? button.textContent?.trim() : null),

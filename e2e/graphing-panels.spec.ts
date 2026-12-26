@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { openTab } from './helpers';
+import { openTab, tapBesideField } from './helpers';
 
 // Nothing on the Graphing page interferes with another thing (GRAPH-TRUTH1 T3, owner's rule of 2026-12-25). An open menu
 // or panel may lie over other things, but it is then wholly on top: nothing is drawn over it or shines through, and every
@@ -35,7 +35,7 @@ async function openGraph(page: Page, latex: string) {
   }, latex);
   await page.waitForTimeout(500);
   // The on-screen keyboard goes away with a tap beside the field: on the page's corner, where no button is near.
-  if (await page.locator('.ML__keyboard.is-visible').count()) await page.locator('.workspace-tab.is-active [role="tab"]').tap();
+  if (await page.locator('.ML__keyboard.is-visible').count()) await tapBesideField(page);
   await expect(page.locator('.ML__keyboard.is-visible')).toHaveCount(0);
 }
 /** In a small window the open list lies over the graph's left side; this puts it away. */
@@ -93,6 +93,11 @@ function interference(page: Page) {
 
 /** Presses a toolbar control, from the "…" menu when it is there. */
 async function press(page: Page, name: string) {
+  const domain = page.getByTestId('graph-domain-menu');
+  if (['Real', 'Complex', 'Both'].includes(name) && await domain.count()) {
+    await domain.click(); await page.waitForTimeout(150); expect((await interference(page)).wrong).toEqual([]);
+    await page.getByRole('menuitemradio', { name, exact: true }).click(); await page.waitForTimeout(250); return;
+  }
   const button = page.locator('.graph-toolbar').getByRole('button', { name, exact: true });
   if (!await button.first().isVisible()) { await page.getByRole('button', { name: 'More graph controls' }).click(); await page.waitForTimeout(150); expect((await interference(page)).wrong).toEqual([]); }
   await button.first().click(); await page.waitForTimeout(250);

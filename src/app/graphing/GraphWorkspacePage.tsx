@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator/workspace-instance-types';
 import {
@@ -15,6 +15,9 @@ import {
   type GraphPiecewiseAuthoringDraftV1,
   type GraphWorkspaceSessionStateV7,
 } from './graph-workspace-session';
+import { PHONE_BAR_TOOLS_ID } from '../shell/phone-bar';
+import { GraphViewNotice } from './GraphViewNotice';
+import { GraphSheetTop, type GraphSheetRest } from './GraphSheetTop';
 import graphBrandIcon from '../../../src-tauri/icons/32x32.png';
 import { GraphViewportHost } from './GraphViewportHost';
 import { GraphToolbar } from './GraphToolbar';
@@ -160,6 +163,9 @@ function graphViewChip(mode: 'real' | 'both', threeD: boolean) {
   return mode === 'real' ? `Real · ${threeD ? 'Three interactive' : 'SVG reference'}` : 'Real + Complex';
 }
 
+/** The title bar's place for tools stays as long as the phone is on its side; it is looked up again when the page draws. */
+const neverChanges = () => () => {};
+
 export default function GraphWorkspacePage({
   gpuRendering = 'auto',
   onOpenGraphTab,
@@ -174,7 +180,7 @@ export default function GraphWorkspacePage({
   const addItemMenuRef = useRef<HTMLDivElement>(null);
   const addItemTriggers = useMemo(() => [addItemButtonRef], []);
   useLightDismiss({ open: addItemOpen, onClose: () => setAddItemOpen(false), layerRef: addItemMenuRef, triggerRefs: addItemTriggers });
-  useRaisedLayer({ asWide: true, findButton: () => addItemButtonRef.current, layerRef: addItemMenuRef, onClose: () => setAddItemOpen(false), open: addItemOpen, prefer: 'above' });
+  useRaisedLayer({ asWide: true, findButton: () => addItemButtonRef.current, layerRef: addItemMenuRef, onClose: () => setAddItemOpen(false), open: addItemOpen, prefer: 'above', sheet: true });
   const [examplesOpen, setExamplesOpen] = useState(false);
   const examplesTriggerRef = useRef<HTMLButtonElement | null>(null);
   const examplesTriggers = useMemo(() => [examplesTriggerRef, addItemButtonRef], []);
@@ -189,9 +195,13 @@ export default function GraphWorkspacePage({
   const [analyzeDock, setAnalyzeDock] = useState<HTMLElement | null>(null);
   const [complexStatusHost, setComplexStatusHost] = useState<HTMLElement | null>(null);
   const {
-    analyzeDocked, analyzeResizer, bothDivider, panelClassName, panelRef, panelStyle, promptOpensRail, railCollapsed, railResizer, sizeClass, toggleRail, workbenchClassName,
+    analyzeResizer, bothDivider, panelClassName, panelRef, panelStyle, phone, promptOpensRail, railCollapsed, railResizer, sheet, sizeClass, toggleRail, workbenchClassName,
     workbenchRef, workbenchStyle,
   } = useGraphWorkbenchLayout(controller);
+  const [listRest, setListRest] = useState<GraphSheetRest>('half'); const [analyzeRest, setAnalyzeRest] = useState<GraphSheetRest>('half');
+  const { analyzeOpen } = controller.session.surface;
+  // On a phone's side the toolbar stands in the app's title bar.
+  const toolbarHost = useSyncExternalStore(neverChanges, () => (phone === 'sideways' ? document.getElementById(PHONE_BAR_TOOLS_ID) : null), () => null);
   const { equalAxes, reportSize: reportPaneSize, setEqualAxes } = useGraphEqualAxes({
     setViewport: controller.setViewport, viewport: controller.session.surface.viewport,
   });
@@ -332,17 +342,32 @@ export default function GraphWorkspacePage({
 
   const { controls } = useGraphThreeControls(); const viewMode = controller.session.surface.viewPolicy.mode;
   const hint = graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen(), controls.bindings);
+  const complexStatus = viewMode !== 'real' ? <span className="graph-complex-status" ref={setComplexStatusHost} /> : null;
+  const statusLine = <>
+    <span className={`graph-status is-${controller.status.kind}`}
+      title={'detail' in controller.status ? controller.status.detail : undefined}>
+      <span className="graph-status-dot" aria-hidden="true" />
+      {controller.status.label}
+    </span>
+    {markerSearchStopped ? <span className="graph-search-note" role="status" title="The search for roots, intersections, turning points and asymptotes has a time limit in this engine. It stopped there, so some may be missing in this view.">
+      Marker search stopped at its time limit: some points may be missing
+    </span> : null}
+    {sheet ? complexStatus : null}
+    {sheet && controller.session.surface.panes.real.dimension === '3d' && viewMode !== 'complex' ? <span className="graph-footer-hint">{hint}</span> : null}
+  </>;
   return (
     <GraphMotionContext.Provider value={motion}>
-    <article className="app-page app-page--graphing graph-page" data-size-class={sizeClass} data-graph-theme={controller.session.surface.appearance.theme}
+    <article className="app-page app-page--graphing graph-page" data-size-class={sizeClass} data-keyboard-room={phone ? '' : undefined} data-graph-theme={controller.session.surface.appearance.theme}
       data-testid="graph-page">
       <main className={workbenchClassName} ref={workbenchRef} style={workbenchStyle}>
         <GraphToolbar controller={controller} equalAxes={equalAxes} gridPanelOpen={gridPanelOpen}
-          onToggleRail={toggleRail} railCollapsed={railCollapsed}
+          host={toolbarHost} onToggleRail={toggleRail} phone={sheet ? 'upright' : phone} railCollapsed={railCollapsed}
           setEqualAxes={setEqualAxes} setGridPanelOpen={setGridPanelOpen} />
         {railResizer}
 
-        <aside className="graph-expression-rail" aria-label="Expressions">
+        <aside className={`graph-expression-rail${sheet ? ' graph-sheet' : ''}`} aria-label="Expressions" data-rest={sheet ? listRest : undefined}
+          hidden={sheet && analyzeOpen}>
+          {sheet ? <GraphSheetTop end={<GraphViewNotice controller={controller} />} label="Expression list" onRest={setListRest} rest={listRest}>{statusLine}</GraphSheetTop> : null}
           <div className="graph-expression-list">
             {railEntries.map((entry) => {
               if (entry.kind === 'piecewise-draft') {
@@ -497,7 +522,7 @@ export default function GraphWorkspacePage({
             statusHost={complexStatusHost} tile={activeComplexTile}
             viewport={controller.session.surface.viewport}
           /> : null}
-          <GraphAnalyzeIntegration dock={analyzeDock} docked={analyzeDocked} onAddAssumption={controller.addAssumption}
+          <GraphAnalyzeIntegration dock={analyzeDock} onAddAssumption={controller.addAssumption}
             onRemoveAssumption={controller.removeAssumption} onSetViewport={controller.setViewport}
             onUpdateAnalyze={controller.updateAnalyze}
             session={controller.session} workspaceContext={workspaceContext} />
@@ -517,22 +542,18 @@ export default function GraphWorkspacePage({
           ) : null}
         </section>
         {analyzeResizer}
-        {analyzeDocked && controller.session.surface.analyzeOpen ? <div className="graph-analyze-dock" ref={setAnalyzeDock} /> : null}
+        {analyzeOpen ? <div className={`graph-analyze-dock${sheet ? ' graph-sheet is-analyze' : ''}`} data-rest={sheet ? analyzeRest : undefined}>
+          {sheet ? <GraphSheetTop label="Analyze" onRest={setAnalyzeRest} rest={analyzeRest} /> : null}
+          <div className="graph-analyze-place" ref={setAnalyzeDock} />
+        </div> : null}
       </main>
 
-      <footer className="app-page-shell-footer graph-page-footer">
-        <span className={`graph-status is-${controller.status.kind}`}
-          title={'detail' in controller.status ? controller.status.detail : undefined}>
-          <span className="graph-status-dot" aria-hidden="true" />
-          {controller.status.label}
-        </span>
-        {markerSearchStopped ? <span className="graph-search-note" role="status" title="The search for roots, intersections, turning points and asymptotes has a time limit in this engine. It stopped there, so some may be missing in this view.">
-          Marker search stopped at its time limit: some points may be missing
-        </span> : null}
+      {sheet ? null : <footer className="app-page-shell-footer graph-page-footer">
+        {statusLine}
         <span className="graph-visible-count">{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
         <span className="graph-footer-hint" title={hint}>{hint}</span>
         {viewMode !== 'complex' ? <span className="graph-view-chip">{graphViewChip(viewMode, controller.session.surface.panes.real.dimension === '3d')}</span> : null}
-        {viewMode !== 'real' ? <span className="graph-complex-status" ref={setComplexStatusHost} /> : null}
+        {complexStatus}
         <span className="graph-footer-brand">
           <span className="graph-brand-mark" aria-hidden="true">
             <img alt="" src={graphBrandIcon} />
@@ -541,7 +562,7 @@ export default function GraphWorkspacePage({
           <span className="graph-brand-divider" aria-hidden="true" />
           <span>Graphing</span>
         </span>
-      </footer>
+      </footer>}
     </article>
     </GraphMotionContext.Provider>
   );

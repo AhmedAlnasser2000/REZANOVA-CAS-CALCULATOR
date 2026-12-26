@@ -26,4 +26,5 @@ Authored in the user's name with Claude as co-author. Branch `claude/app-frame1`
 - The colours of the 2×2 components: `f8aa3817a`. Complex maps computed with the compiled function: `95c277111`.
 - The inverse functions, and Analyze on the compiled function: `b2097675b`.
 - Every zero and pole of a quotient of polynomials, once: `d97b1b41b`.
-- F3b, the 3D spaces: the commit after it.
+- F3b, the 3D spaces: `cd20078c7`.
+- F4, the phone: the commit after it.

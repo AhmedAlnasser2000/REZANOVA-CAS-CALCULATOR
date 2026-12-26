@@ -76,7 +76,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Arrow buttons', 'graph-3d-controls/buttons'], ['button', 'Turn left', 'graph-3d-controls/buttons'],
     ['button', 'Turn right', 'graph-3d-controls/buttons'], ['button', 'Tip up', 'graph-3d-controls/buttons'],
     ['button', 'Tip down', 'graph-3d-controls/buttons'], ['button', 'Zoom in', 'graph-3d-controls/buttons'],
-    ['button', 'Zoom out', 'graph-3d-controls/buttons'], ['button', 'More graph controls', 'graph/gallery'],
+    ['button', 'Zoom out', 'graph-3d-controls/buttons'], ['button', 'More graph controls', 'graph/gallery'], ['button', 'More for this item', 'graph/rows'],
   ]),
   ...on('integration', [
     ...MATH_FIELD,
@@ -141,7 +141,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Copy Result', 'history/ledger'], ['button', 'Delete', 'history/ledger'],
   ]),
   ...on('settings', [
-    ['button', 'General', 'settings/general'], ['button', 'Display', 'settings/display'], ['button', 'Math', 'settings/math'],
+    ['combobox', 'Settings section', 'welcome/phone'], ['button', 'General', 'settings/general'], ['button', 'Display', 'settings/display'], ['button', 'Math', 'settings/math'],
     ['button', 'Runtime', 'settings/runtime'], ['button', 'Notebook', 'notebook-settings/view'],
     ['button', 'Equation', 'equation-help/repair', 'Settings'], ['switch', 'Show', 'equation-help/repair', 'Settings'], ['button', 'Graphing', 'graph-3d-controls/sets'],
     ['button', 'Privacy', 'settings/privacy'], ['button', 'Language', 'settings/language'],

@@ -21,6 +21,8 @@ export function Tips() {
   const [shown, setShown] = useState<Shown | null>(null);
   useEffect(() => {
     let timer = 0; let owner: HTMLElement | null = null; let kept: string | null = null; let ended = -Infinity;
+    // Where the last press was: a control that comes under a mouse that has not moved since says nothing.
+    let pressed: readonly [number, number] | null = null;
     const watch = new MutationObserver(() => { // The control changed its tip while it shows.
       const text = owner?.getAttribute('title'); if (!owner || !text) return;
       kept = text; owner.removeAttribute('title'); setShown({ owner, text });
@@ -42,16 +44,20 @@ export function Tips() {
         watch.observe(next, { attributeFilter: ['title'] });
       }, performance.now() - ended < NEXT_MS ? 0 : wait);
     };
-    const onOver = (event: PointerEvent) => { if (event.pointerType !== 'touch' && event.buttons === 0) start(event.target, REST_MS); };
+    const onOver = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || event.buttons !== 0 || (pressed && pressed[0] === event.clientX && pressed[1] === event.clientY)) return;
+      pressed = null; start(event.target, REST_MS);
+    };
+    const onDown = (event: PointerEvent) => { pressed = [event.clientX, event.clientY]; };
     const onLeave = (event: PointerEvent) => { if (event.relatedTarget === null) end(); };
     const onFocus = (event: FocusEvent) => { if (event.target instanceof Element && event.target.matches(':focus-visible')) start(event.target, REST_MS); };
     const root = document; const listen = { capture: true, passive: true };
-    root.addEventListener('pointerover', onOver, listen); root.addEventListener('pointerout', onLeave, listen); root.addEventListener('focusin', onFocus, listen);
+    root.addEventListener('pointerover', onOver, listen); root.addEventListener('pointerdown', onDown, listen); root.addEventListener('pointerout', onLeave, listen); root.addEventListener('focusin', onFocus, listen);
     for (const name of ['pointerdown', 'keydown', 'wheel', 'focusout'] as const) root.addEventListener(name, end, listen);
     window.addEventListener('blur', end);
     return () => {
       end();
-      root.removeEventListener('pointerover', onOver, listen); root.removeEventListener('pointerout', onLeave, listen); root.removeEventListener('focusin', onFocus, listen);
+      root.removeEventListener('pointerover', onOver, listen); root.removeEventListener('pointerdown', onDown, listen); root.removeEventListener('pointerout', onLeave, listen); root.removeEventListener('focusin', onFocus, listen);
       for (const name of ['pointerdown', 'keydown', 'wheel', 'focusout'] as const) root.removeEventListener(name, end, listen);
       window.removeEventListener('blur', end);
     };

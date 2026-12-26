@@ -119,17 +119,4 @@ test.describe('on a touch screen', () => {
       }
     }
   });
-
-  test('the strip and its menus have finger-sized controls', async ({ page, browserName }) => {
-    test.skip(browserName === 'firefox', 'Firefox has no phone emulation');
-    await page.goto('/'); await openTab(page, 'Graphing');
-    const small = (selector: string, least: number) => page.locator(selector).evaluateAll((all, size) => all.map((one) => { const { width, height } = one.getBoundingClientRect(); return { name: one.getAttribute('aria-label') ?? one.textContent, width, height }; })
-      .filter(({ width, height }) => width > 0 && Math.min(width, height) < size), least);
-    expect(await small('.workspace-tabs-list button', 40)).toEqual([]);
-    for (const id of ['workspace-tab-add', 'workspace-tab-add-menu', 'workspace-tab-menu-button']) {
-      await page.getByTestId(id).tap();
-      expect(await small('.anchored-menu [role="menuitem"]', 48)).toEqual([]);
-      await page.keyboard.press('Escape');
-    }
-  });
 });

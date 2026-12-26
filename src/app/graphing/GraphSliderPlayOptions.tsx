@@ -26,7 +26,7 @@ export function GraphSliderPlayOptions({ onChange, play, symbol }: {
   const menuRef = useRef<HTMLDivElement>(null);
   const triggers = useMemo(() => [buttonRef], []);
   useLightDismiss({ open, onClose: () => setOpen(false), layerRef: menuRef, triggerRefs: triggers });
-  useRaisedLayer({ open, onClose: () => setOpen(false), layerRef: menuRef, findButton: () => buttonRef.current, align: 'end' });
+  useRaisedLayer({ open, onClose: () => setOpen(false), layerRef: menuRef, findButton: () => buttonRef.current, align: 'end', sheet: true });
   const Mode = MODES[play.mode].icon;
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {

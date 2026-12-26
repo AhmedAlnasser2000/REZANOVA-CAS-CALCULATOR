@@ -16,7 +16,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
+import { Dropdown } from '../../components/Dropdown';
 import { MathStatic } from '../../components/MathStatic';
+import { usePhoneLayout } from '../../lib/device/phone-layout';
 import { clampApproxDigits, formatApproxNumber } from '../../lib/display/numeric-output';
 import { normalizeSymbolicDisplayLatex } from '../../lib/display/symbolic-display';
 import { listLanguageMetadata } from '../../lib/language';
@@ -168,6 +170,7 @@ export function SettingsPage({
     { icon: Shield, id: 'privacy', label: 'Privacy' },
     { icon: Languages, id: 'language', label: 'Language' },
   ];
+  const phone = usePhoneLayout() !== null;
   const activeCategory = categories.find((category) => category.id === activeCategoryId)
     ?? categories[0];
 
@@ -459,6 +462,8 @@ export function SettingsPage({
     <section className="app-page app-page--settings" data-testid="settings-page">
       <div className="settings-page-workbench">
         <aside className="settings-page-nav" aria-label="Settings categories">
+          {phone ? <Dropdown aria-label="Settings section" className="settings-page-section-choice" onChange={setActiveCategoryId}
+            options={categories.map(({ id, label }) => ({ value: id, label }))} value={activeCategory.id} /> : <>
           <h1>{settingsText.title}</h1>
           <div className="settings-page-nav-items">
             {categories.map((category) => {
@@ -476,11 +481,11 @@ export function SettingsPage({
                 </button>
               );
             })}
-          </div>
+          </div></>}
         </aside>
 
         <main className="settings-page-main" data-testid="settings-active-category">
-          <h2>{activeCategory.label}</h2>
+          {phone ? null : <h2>{activeCategory.label}</h2>}
           <div>{renderActiveContent()}</div>
         </main>
 

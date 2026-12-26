@@ -156,7 +156,7 @@
   .settings-page-preview { grid-column: 2; border: 0; padding-top: 0; }
 }
 
-@media (max-width: 840px) {
+@media (max-width: 840px), (pointer: coarse) and (max-height: 640px) {
   .settings-page-workbench,
   .settings-page-workbench:has(> .settings-page-preview) { grid-template-columns: minmax(0, 1fr); overflow: visible; }
 

@@ -151,7 +151,6 @@ test('the documented surface controls remain accessible on a touch phone',async(
     await expect(page.getByTestId('graph-three-viewport')).toHaveAttribute('data-camera-orientation','top');
     await page.getByRole('button',{name:'Arrow buttons',exact:true}).tap();
     await expect(page.getByRole('group',{name:'Turn and zoom',exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Expand expression rail'}).click();
     await expect(page.getByRole('slider',{name:'a slider'})).toBeVisible();
     await page.screenshot({path:info.outputPath('touch-controls.png'),fullPage:true});
   } finally {await context.close();}

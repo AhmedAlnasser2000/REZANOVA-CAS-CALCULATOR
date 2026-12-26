@@ -163,3 +163,61 @@
     padding-block: 10px;
   }
 }
+
+/* APP-FRAME1, F4: a phone has one title bar in place of the tab strip (WorkspacePhoneBar.tsx), and the page ends above the
+   maths keyboard (keyboard-room.ts) and clear of the notch and the home bar. */
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
+  :root { --tab-strip-height: calc(46px + env(safe-area-inset-top)); }
+
+  .app-shell { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .app-shell:not([data-page='graphing']) { padding-bottom: env(safe-area-inset-bottom); }
+  .app-shell[data-page='graphing'] { padding-bottom: var(--keyboard-height, 0px); }
+  /* The first-time tip lies on the keys' upper edge: the page ends above it too. */
+  html[data-keyboard='open']:has(.rz-keyboard-tip:not([hidden])) .app-shell[data-page='graphing'] { padding-bottom: calc(var(--keyboard-height, 0px) + 29px); }
+
+  .phone-bar { display: flex; align-items: center; height: 45px; padding: env(safe-area-inset-top) 2px 0 4px; }
+  .phone-bar .workspace-tabs-button { position: static; }
+
+  .phone-bar-title {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 9px;
+    align-items: center;
+    min-width: 0;
+    height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-primary);
+    font: inherit;
+    font-size: 1.04rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .phone-bar-title > span:not([class]) { overflow: hidden; text-overflow: ellipsis; }
+  .phone-bar-title > svg { flex: none; color: var(--ink-secondary); }
+  .phone-bar-tools { display: flex; flex: 1 1 0; min-width: 0; }
+  .phone-bar .workspace-tab-rename { flex: 1 1 auto; padding-inline: 8px; }
+  .phone-bar .workspace-tab-rename input { flex: 1 1 0; min-width: 0; height: 36px; font-size: 1rem; }
+  .phone-bar .workspace-tab-rename button { height: 40px; padding: 0 10px; border: 0; background: none; color: var(--ink-primary); font-size: 0.95rem; }
+
+  .phone-tab { display: flex; border-radius: 8px; }
+  .phone-tab:has([aria-checked='true']) { background: var(--surface-menu-hover); }
+  .phone-tab > button:first-child { flex: 1 1 0; min-width: 0; }
+  .phone-tab > button:last-child { flex: none; width: 48px; justify-content: center; padding: 0; }
+  .phone-tab-formula { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--ink-secondary); text-overflow: ellipsis; }
+
+  /* Settings: the sections are a dropdown. History: the days are in "Date range". Neither has a bottom line. */
+  :is(.app-page--settings, .app-page--history) > .app-page-shell-footer,
+  .history-page-timeline { display: none; }
+  .app-page--settings { grid-template-rows: minmax(0, 1fr); }
+  .settings-page-main { padding-top: 4px; }
+  .settings-page-section-choice { width: 100%; font-size: 1.04rem; font-weight: 600; }
+}
+
+/* On its side, while the keyboard is open, the row and the graph get the title bar's place too. */
+@media (pointer: coarse) and (max-height: 640px) and (min-aspect-ratio: 5/4) {
+  html[data-keyboard='open'] .app-shell[data-page='graphing'] .workspace-tabs-shell { display: none; }
+}

@@ -25,6 +25,8 @@ type ShellLanguageCatalog = {
   workspaceTabs: {
     workspaceTabs: string;
     openWorkspaces: string;
+    openTabs: string;
+    openTabsOf: (title: string) => string;
     /** The "+" button and the list it opens. */
     newTab: string;
     openAppMenu: string;
@@ -40,6 +42,7 @@ type ShellLanguageCatalog = {
     cancel: string;
     close: string;
     rename: string;
+    renameTab: (title: string) => string;
     closeOthers: string;
     stopJobsInThisTab: string;
     cancelJobsAndClose: string;

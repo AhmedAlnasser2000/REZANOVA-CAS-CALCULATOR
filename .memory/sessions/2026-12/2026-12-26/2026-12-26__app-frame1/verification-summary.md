@@ -120,3 +120,17 @@ Open: maps that are not quotients of polynomials keep the search from 57 points:
 Tests that changed: in `graphing-three-controls`, the list of themes is the one of the dimension, and the places it clicks follow the lower first view. In `view-camera.test.ts`, the surfaces that open from another side follow it too. In the feature probes, a test's old name (renamed in F2) is corrected.
 
 Seen in the pictures and there before this step (the surface sampler is unchanged): the edge of a surface that ends, such as a half sphere, is jagged; a surface with a pole, such as z = 10/(xy) or z = tan(x/3), fills the picture with its height; jumps, as in a staircase, are joined by walls. Not supported: F(x, y, z) = 0, curves in space, and surfaces given by two parameters.
+
+## F4: the phone (`ui`)
+
+| Check | Result |
+| --- | --- |
+| `e2e/phone-layout.spec.ts` (new): title bar, tab list, sheets, the graph's share, dragging without a new graph size, typing upright and on its side, Analyze and the exact view back, finger sizes at 390 and 360 px, turning the phone | pass (Chromium; Firefox has no phone emulation) |
+| graphing-panels at all five sizes, app-frame, graphing-frame, phone-keyboard, and the finger tests of graphing-axis-numbers, graphing-three-controls, guide6, guide8 and guide-reference3 | pass |
+| Unit tests (graphing, shell, components, keyboard, guide, language) and interface tests (Graphing, shell, components, app) | pass |
+| Pictures at 390 × 844, 360 × 640 and 844 × 390 of Graphing in all its states and of every page | looked at |
+| Type check, lint, dead code, file sizes, license headers, colour literals, theme tools, graph contracts, compartment boundaries, memory protocol, whitespace | pass |
+
+Found by these checks and fixed here: a tip that stayed over Analyze after its button was pressed; two toolbar buttons of 36 px; a toolbar 15 px too wide on the phone's side; empty room under the row being typed in; Settings and History drawn over themselves on the phone's side.
+
+Tests that changed: those that used the tabs or the settings' list of sections on a phone use the title bar and the dropdown. The Guide has two new sections, "On a phone" and "Graph on a phone".

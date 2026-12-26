@@ -95,7 +95,7 @@ export function GraphStylePopover({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const triggerRefs = useMemo(() => [triggerRef], [triggerRef]);
   useLightDismiss({ open: true, onClose, layerRef: panelRef, triggerRefs });
-  useRaisedLayer({ beside: true, onClose, layerRef: panelRef, findButton: () => triggerRef.current });
+  useRaisedLayer({ beside: true, onClose, layerRef: panelRef, findButton: () => triggerRef.current, sheet: true });
   const value = normalizeGraphItemPresentation(presentation);
   const resolvedColor = resolveGraphPresentationColor(value, colorVisionMode);
   useEffect(() => {

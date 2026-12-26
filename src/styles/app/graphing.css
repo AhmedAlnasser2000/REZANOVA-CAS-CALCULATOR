@@ -1,3 +1,4 @@
+@import './graphing-sheets.css';
 @import './graphing-appearance.css';
 @import './graphing-piecewise.css';
 @import './graphing-examples.css';
@@ -1567,35 +1568,6 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
   .graph-ptx-dots, .graph-ptx-asymptotes, .graph-ptx-stretches, .graph-ptx-mirror, .graph-trace-marker, .graph-trace-callout
 ) {
   visibility: hidden;
-}
-
-/*
- * OFFLINE1 phone pass (docs/architecture/app-shell/offline1-spec.md §6). On a phone-sized window (the compact size class, under 600 px): the toolbar takes two rows, its buttons and then the Real, Complex and
- * Both switch across the width; an open expression list takes the top part and the graph the rest, so the curve being
- * typed stays in view above MathLive's keyboard; the status bar keeps one line.
- */
-@media (max-width: 599px) {
-  .graph-page-footer .graph-footer-brand { gap: 5px; font-size: 0.75rem; }
-  .graph-page-footer .graph-complex-said { display: none; }
-  .graph-workbench { grid-template-rows: auto minmax(0, 1fr); }
-  .graph-toolbar { flex-wrap: wrap; gap: 6px; padding: 6px; }
-  .graph-toolbar-more { order: 9; margin-left: auto; }
-  .graph-toolbar > .graph-dimension-switch { flex: 0 0 104px; }
-  .graph-toolbar > .graph-domain-switch { order: 10; flex: 1 1 calc(100% - 110px); }
-  .graph-toolbar > :is(.graph-dimension-switch, .graph-domain-switch) button { flex: 1 1 0; min-height: 38px; }
-  .graph-workbench.is-rail-drawer:not(.is-rail-collapsed) { grid-template-rows: auto minmax(0, 44%) minmax(0, 1fr); }
-  .graph-workbench.is-rail-drawer:not(.is-rail-collapsed) .graph-expression-rail {
-    position: static;
-    grid-row: 2;
-    grid-column: 1 / -1;
-    width: auto;
-    box-shadow: none;
-  }
-  .graph-workbench.is-rail-drawer:not(.is-rail-collapsed) .graph-viewport-panel { grid-row: 3; }
-  .graph-page-footer { gap: 10px; padding: 0 10px; }
-  .graph-page-footer > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .graph-page-footer > .graph-status { flex: none; }
-  .graph-page-footer > .graph-visible-count { display: none; }
 }
 
 /* Touch screens: the switches are finger-sized. */

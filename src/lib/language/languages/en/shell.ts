@@ -7,6 +7,8 @@ export const englishShell = {
   workspaceTabs: {
     workspaceTabs: 'Workspace tabs',
     openWorkspaces: 'Open workspaces',
+    openTabs: 'Open tabs',
+    openTabsOf: (title) => `${title}. Show the open tabs`,
     newTab: 'New tab',
     openAppMenu: 'Open menu',
     appMenu: 'Menu',
@@ -19,6 +21,7 @@ export const englishShell = {
     cancel: 'Cancel',
     close: 'Close',
     rename: 'Rename',
+    renameTab: (title) => `Rename ${title}`,
     closeOthers: 'Close others',
     stopJobsInThisTab: 'Stop jobs in this tab',
     cancelJobsAndClose: 'Cancel jobs and close',

@@ -24,6 +24,12 @@ describe('the app’s tips', () => {
     fireEvent.keyDown(next, { key: 'a' }); expect(next).toHaveAttribute('title', 'Another');
   });
 
+  it('says nothing about a button that comes under a mouse that has not moved since its press', () => {
+    const next = screen.getByRole('button', { name: 'Next' }); const at = (type: string, clientX: number) => { const event = new MouseEvent(type, { bubbles: true, clientX, clientY: 9 }); Object.assign(event, { pointerType: 'mouse' }); fireEvent(next, event); };
+    at('pointerdown', 50); at('pointerover', 50); wait(900); expect(screen.queryByRole('tooltip')).toBeNull();
+    at('pointerover', 51); wait(900); expect(screen.getByRole('tooltip')).toHaveTextContent('Next one');
+  });
+
   it('shows none for a finger, for a pressed button or for a control whose menu is open', () => {
     over(screen.getByRole('button', { name: 'Solve' }), { pointerType: 'touch' }); wait(900); expect(screen.queryByRole('tooltip')).toBeNull();
     over(screen.getByRole('button', { name: 'Solve' }), { buttons: 1 }); wait(900); expect(screen.queryByRole('tooltip')).toBeNull();

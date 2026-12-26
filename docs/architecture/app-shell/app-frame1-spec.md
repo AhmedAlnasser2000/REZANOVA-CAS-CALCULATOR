@@ -1,6 +1,6 @@
 # APP-FRAME1: the app's frame, tabs, menus and phone layout
 
-Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 to F3b are built; F4 and F5 follow. One branch, one pull request, one commit per step, each on the owner's word.
+Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 to F4 are built; F5 follows. One branch, one pull request, one commit per step, each on the owner's word.
 
 ## 1. Why
 
@@ -41,7 +41,7 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | F2 | One look for everything that opens, own dropdowns and tips, the tab card, the clean look, the key messages | built |
 | F3 | Graphing on a computer: flat inside, Analyze beside the graph, the complex switch in the toolbar | built |
 | F3b | The 3D spaces | built |
-| F4 | The phone | |
+| F4 | The phone | built |
 | F5 | Fresh-eyes test, review, planted faults, speed, final checks | |
 
 ## 4. F1 as built
@@ -90,12 +90,28 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 - **The first view** stands 14.4° above the ground (32° before), so the horizon shows. A surface seen from its edge there, such as z = x, opens from another side; each surface of a graph is judged on its own.
 - **Tests.** `e2e/graphing-spaces.spec.ts`, `renderers/three/space.test.ts` (contrast, the ground's lines), `GraphSpaces.ui.test.tsx`.
 
-## 8. Rules
+## 8. F4 as built
+
+- **What counts as a phone**: a coarse pointer and a shorter side of at most 640 px; on its side when it is also clearly wider than high (5:4). `src/lib/device/phone-layout.ts` and `phone.css` use the same queries. Tablets keep the tabs.
+- **One title bar** (`WorkspacePhoneBar.tsx`) in place of the tabs. A tap on the name lists the open tabs, each with its first formula and a close button; below them are Rename, Stop jobs and Close others. The app's mark is in ☰.
+- **Menus from the bottom.** Upright, every menu, dropdown list and small panel is a sheet at the bottom with rows of 48 px (`asSheet` in `anchored-layer.ts`). The page behind is dimmed and takes no taps; it wakes just after the finger that closed the sheet has left. On its side they open at their button.
+- **Settings and History**: the sections are a dropdown, the days are in Date range, and there is no bottom line.
+- **Graphing upright**: the graph fills the page; the list is a sheet under it (`GraphSheetTop.tsx`, `graphing-sheets.css`) that rests at one row, half open or over the graph. While it is dragged the graph keeps its size. The sheet's top line holds the status. Analyze takes the list's place. The same layout serves any window under 600 px.
+- **Graphing on its side**: its toolbar is in the title bar. The list (300 px) and Analyze (330 px) open beside the graph, one at a time; the list is closed at first, but an empty graph opens with it, ready to type.
+- **Real, Complex and Both** are one list on a phone, with the complex display in it (`GraphDomainMenu.tsx`). A row has its eye and "…", which holds color and line, the options and Delete.
+- **Typing.** The page ends above the maths keyboard (`keyboard-room.ts`, from MathLive's documented events), with the row and part of the graph in view. On its side the title bar gives its place away meanwhile.
+- **Notch and home bar**: `viewport-fit=cover` with the safe-area insets.
+- **Sizes measured** (part of the screen the graph has): 65% at 390 × 844 and 360 × 640 with the sheet half open, 79% with it low, 88% on its side with the list closed.
+- **Tests.** `e2e/phone-layout.spec.ts`, `WorkspacePhoneBar.ui.test.tsx`, `GraphSheetTop.ui.test.tsx`, `keyboard-room.ui.test.ts`, and the phone sizes of `e2e/graphing-panels.spec.ts`.
+
+## 9. Rules
 
 - Nothing is drawn over an opened panel, and at rest no two things share a place (`e2e/graphing-panels.spec.ts`).
 - Other sessions' areas change in look and place only.
 - The Guide changes in the step that changes what a person sees.
 
-## 9. After this milestone
+## 10. After this milestone
+
+- **Better pictures of complex maps** (scaled numbers, averaged dots) are a pull request of their own, after this one. **The complete zero search** for maps that are not quotients of polynomials comes with the Rust kernel (K4, K5); its findings are recorded with that pull request (owner, 2026-12-26).
 
 - **A search box for the app** (owner, 2026-12-25: later, as its own step). It finds open tabs, workspaces, settings and Guide articles. Ctrl+K, which opens the "+" list today, would open it.

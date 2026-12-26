@@ -170,7 +170,7 @@ math-field:focus-visible {
   outline-offset: 2px;
 }
 
-@media (max-width: 840px) {
+@media (max-width: 840px), (pointer: coarse) and (max-height: 640px) {
   /* Settings and History are one long page on a narrow window: their parts stand under each other and the window
      scrolls them. */
   .app-shell:is([data-page='settings'], [data-page='history']) {

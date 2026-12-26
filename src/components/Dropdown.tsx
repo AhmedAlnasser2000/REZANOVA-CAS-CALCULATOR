@@ -71,7 +71,7 @@ function DropdownList({ at, button, chosen, id, label, layerRef, onMove, onTake,
 }) {
   // Before the list gets its place: in the top layer nothing cuts it off, whatever it stands in.
   useLayoutEffect(() => { const list = layerRef.current; if (list && button.current) list.style.minWidth = `${button.current.offsetWidth}px`; raiseLayer(list); }, [button, layerRef]);
-  useAnchoredLayer({ findButton: () => button.current, layerRef });
+  useAnchoredLayer({ findButton: () => button.current, layerRef, sheet: true });
   useLayoutEffect(() => { layerRef.current?.children[at]?.scrollIntoView?.({ block: 'nearest' }); }, [at, layerRef]);
   return <span aria-label={label} className="anchored-layer dropdown-list" id={id} onClick={(event) => event.preventDefault()} onPointerDown={(event) => event.preventDefault()}
     ref={layerRef} role="listbox" style={{ left: 0, top: 0, visibility: 'hidden' }}>

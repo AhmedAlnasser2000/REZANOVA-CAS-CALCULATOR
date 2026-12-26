@@ -6,12 +6,13 @@ import { createPortal } from 'react-dom';
 import { useAnchoredLayer } from './anchored-layer';
 import { useLightDismiss } from './useLightDismiss';
 
-const ITEMS = '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])';
+const ITEMS = '[role^="menuitem"]:not([disabled]):not([aria-disabled="true"])';
 
 /**
  * What opens at a button (APP-FRAME1): a menu, or a small question. A press outside, Tab or Escape closes it, and
  * Escape gives the focus back to the button. A page that takes the focus while it loads does not close it. In a menu
- * the arrow keys, Home and End walk through the entries; opened with the keyboard it starts on the first one.
+ * the arrow keys, Home and End walk through the entries; opened with the keyboard it starts on the first one. On an
+ * upright phone it comes up from the bottom, under its name.
  */
 export function AnchoredMenu({ align, button, children, className, fromKeyboard = false, label, onClose, role = 'menu', testId }: {
   align?: 'start' | 'end';
@@ -27,7 +28,7 @@ export function AnchoredMenu({ align, button, children, className, fromKeyboard 
   const layerRef = useRef<HTMLDivElement | null>(null); const buttonRef = useRef<HTMLElement | null>(button);
   useLayoutEffect(() => { buttonRef.current = button; }, [button]);
   const [triggers] = useState(() => [buttonRef]);
-  useAnchoredLayer({ align, findButton: () => buttonRef.current, layerRef });
+  useAnchoredLayer({ align, findButton: () => buttonRef.current, layerRef, sheet: true });
   useLightDismiss({ open: true, onClose, layerRef, onlyTabLeaves: true, triggerRefs: triggers });
   const startOnFirst = useRef(fromKeyboard || role === 'alertdialog');
   // After a menu this one replaces has stopped listening: it would take the focus moving here for a reason to close.

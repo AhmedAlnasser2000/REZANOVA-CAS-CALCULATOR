@@ -57,6 +57,9 @@
   --shadow-switch-on: inset 0 0 0 1px rgba(236, 255, 215, 0.06);
   --shadow-dialog: 0 22px 58px rgba(0, 0, 0, 0.4);
   --backdrop-scrim: blur(5px);
+  --scrim: rgba(2, 8, 9, 0.5);
+  /* Dims the page behind a sheet at the bottom of a phone's screen. */
+  --shadow-sheet: 0 0 0 100vmax var(--scrim);
   --shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.32);
   /* The tab strip, what opens at a button, and the workspaces' marks (APP-FRAME1) */
   --surface-strip: #142022;

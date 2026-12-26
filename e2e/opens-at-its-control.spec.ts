@@ -23,7 +23,7 @@ async function expectAt(control: Locator, layer: Locator, where: string) {
 /** Opens every dropdown that shows now, and closes it again without changing anything. */
 async function everyDropdown(page: Page, where: string) {
   expect(await page.locator('select').count(), `${where}: a dropdown of the browser`).toBe(0);
-  const all = page.locator('button.dropdown:visible'); const count = await all.count();
+  const all = page.locator('button.dropdown:not([aria-haspopup="menu"]):visible'); const count = await all.count();
   for (let index = 0; index < count; index += 1) {
     const dropdown = all.nth(index); const before = await dropdown.getAttribute('value'); await dropdown.scrollIntoViewIfNeeded(); await dropdown.click();
     await expectAt(dropdown, page.getByRole('listbox'), `${where}: ${await dropdown.getAttribute('aria-label')}`);
@@ -35,7 +35,7 @@ async function everyDropdown(page: Page, where: string) {
 test('every dropdown opens at its button, inside the window and on top', async ({ page }) => {
   await page.goto('/');
   const each = async (name: string, least: number, prepare?: () => Promise<unknown>) => {
-    await page.setViewportSize(WINDOWS[0]!); await prepare?.(); await expect.poll(() => page.locator('button.dropdown:visible').count(), name).toBeGreaterThanOrEqual(least); let most = 0;
+    await page.setViewportSize(WINDOWS[0]!); await prepare?.(); await expect.poll(() => page.locator('button.dropdown:not([aria-haspopup="menu"]):visible').count(), name).toBeGreaterThanOrEqual(least); let most = 0;
     for (const size of WINDOWS) { await page.setViewportSize(size); await page.waitForTimeout(250); most = Math.max(most, await everyDropdown(page, `${name} at ${size.width}`)); }
     expect(most, name).toBeGreaterThanOrEqual(least);
   };

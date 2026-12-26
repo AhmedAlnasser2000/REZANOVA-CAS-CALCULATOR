@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { choose, openTab } from './helpers';
+import { choose, openTab, tapBesideField } from './helpers';
 
 // The numbers of the axes as a person meets them: a real mouse, wheel and fingers (GRAPH-TRUTH1 T3). That every number
 // is exactly the number of its line is checked in src/lib/graphing/axes/axes.test.ts; here the drawn page is measured.
@@ -159,7 +159,7 @@ test.describe('with fingers', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
   test('pinching zooms the numbers, and they settle without meeting', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Fingers are sent through Chromium.'); await openGraph(page, String.raw`y=\sin(x)`);
-    await page.locator('.workspace-tab.is-active [role="tab"]').tap(); await page.waitForTimeout(400); const box = (await graph(page).boundingBox())!; const touch = await page.context().newCDPSession(page); const before = await texts(page);
+    await tapBesideField(page); await page.waitForTimeout(400); const box = (await graph(page).boundingBox())!; const touch = await page.context().newCDPSession(page); const before = await texts(page);
     const fingers = (apart: number) => [-1, 1].map((side) => ({ x: box.x + box.width / 2 + side * apart, y: box.y + box.height / 2, id: side + 2 }));
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(20) });
     for (let apart = 20; apart <= 140; apart += 6) { await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(apart) }); await page.waitForTimeout(16); }

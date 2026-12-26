@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight, Clock, Download, Heart, Pencil, Square, X } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
 import { useLanguage } from '../../lib/language/language-context';
+import brandMark from '../../../src-tauri/icons/32x32.png';
 import { promptInstall } from '../../lib/pwa/offline-app';
 import { useOfflineApp } from '../../lib/pwa/useOfflineApp';
 import { openSupportPage } from '../../lib/support/support-link';
@@ -52,6 +53,8 @@ export function AppMenu({ button, fromKeyboard, onClose, onInstallSteps, onOpenA
   const text = useLanguage().strings.shell.workspaceTabs; const { install } = useOfflineApp(); const [rebuilt, setRebuilt] = useState(false);
   const Arrow = rebuilt ? ChevronDown : ChevronRight;
   return <AnchoredMenu button={button} fromKeyboard={fromKeyboard} label={text.appMenu} onClose={onClose} testId="workspace-tab-app-menu">
+    {/* The app's mark, where a phone's pages have no bottom line to show it. */}
+    <div aria-hidden="true" className="app-menu-brand"><img alt="" src={brandMark} /><strong>REZANOVA</strong></div>
     {APP_PAGES.map((kind) => <button key={kind} onClick={() => { onClose(); onOpenAppPageTab(kind); }} role="menuitem" type="button">
       <WorkspaceIcon kind={kind} /><span>{appPageWorkspaceTitle(kind)}</span>
     </button>)}

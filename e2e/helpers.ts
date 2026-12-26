@@ -62,6 +62,12 @@ export async function openTab(page: Page, name: WorkspaceName) {
   await page.getByTestId(inAppMenu ? 'workspace-tab-app-menu' : 'workspace-tab-create-menu').getByRole('menuitem', { name, exact: true }).click();
 }
 
+/** A tap beside a field, on the open tab or in the free middle of an upright phone's title bar, as on a phone or tablet to put the maths keyboard away. */
+export async function tapBesideField(page: Page) {
+  const tab = page.locator('.workspace-tab.is-active [role="tab"]');
+  if (await tab.count()) await tab.tap(); else await page.getByTestId('phone-bar').tap();
+}
+
 /** Sets the output style on the Settings page, then returns to the tab that was active. */
 export async function applySettingsOnSettingsPage(
   page: Page,

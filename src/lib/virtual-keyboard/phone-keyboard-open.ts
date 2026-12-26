@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { showTypedRow } from './keyboard-room';
 import { isPhone } from '../device/phone';
 import { PHONE_EDIT_BAR_CLASS } from './phone-edit-bar';
 
@@ -108,12 +109,14 @@ function takeRoomBack() {
 /**
  * Scrolls so the field sits above the open keyboard. Each area that can scroll is tried, nearest first (on a phone
  * most pages scroll the document, which MathLive already pads for its keyboard). If the field is still behind the
- * keys, its own scroll area gets room below it for as long as the keyboard is open.
+ * keys, its own scroll area gets room below it for as long as the keyboard is open. A page that ends above the keys by
+ * itself (keyboard-room.ts) only scrolls to the row.
  */
 function bringAboveKeys(field: PhoneKeyboardField) {
   const board = keyboard();
   const height = board?.visible ? board.boundingRect?.height ?? 0 : 0;
   if (!(height > 0) || !field.isConnected) return;
+  if (field.closest('[data-keyboard-room]')) { showTypedRow(field); return; }
   const hidden = () => field.getBoundingClientRect().bottom - (window.innerHeight - height) + GAP_ABOVE_KEYS;
   const scroll = (area: Element) => { if (typeof area.scrollBy === 'function') area.scrollBy({ top: hidden(), behavior: 'instant' }); };
   const areas = scrollAreasOf(field);

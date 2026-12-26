@@ -11,13 +11,12 @@ import { graphFeatureNumber, graphPinnedAnnotation, graphPinOf } from './graph-a
 import type { GraphWorkspaceSessionStateV7 } from './graph-workspace-session';
 import { useGraphAnalysis } from './useGraphAnalysis';
 
-/** The markers of findings on the graph, and the Analyze panel: beside the graph in `dock`, or over it in a compact window. */
+/** The markers of findings on the graph, and the Analyze panel in `dock`: beside the graph, or in a small window's sheet. */
 export function GraphAnalyzeIntegration({
-  dock, docked, onAddAssumption, onRemoveAssumption, onSetViewport, onUpdateAnalyze, session, workspaceContext,
+  dock, onAddAssumption, onRemoveAssumption, onSetViewport, onUpdateAnalyze, session, workspaceContext,
 }: {
-  /** The place beside the graph, once it is there. */
+  /** Its place, once it is there. */
   dock: HTMLElement | null;
-  docked: boolean;
   onAddAssumption: (sourceLatex: string) => boolean;
   onRemoveAssumption: (assumptionId: string) => void;
   onSetViewport: (viewport: GraphViewportV1) => void;
@@ -71,6 +70,6 @@ export function GraphAnalyzeIntegration({
   return <>
     <GraphAnalysisMarkers planes={planes} pinned={session.surface.analyze.pinnedAnnotations} preview={preview}
       viewport={session.surface.viewport} />
-    {!docked ? overlay : dock ? createPortal(overlay, dock) : null}
+    {dock ? createPortal(overlay, dock) : null}
   </>;
 }

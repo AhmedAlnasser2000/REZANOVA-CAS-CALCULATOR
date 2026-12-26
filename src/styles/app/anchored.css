@@ -122,3 +122,38 @@
   .dropdown.dropdown { min-height: 40px; }
   .dropdown-list > [role='option'] { min-height: 48px; font-size: 1rem; }
 }
+
+/* An upright phone: menus, lists and panels come up from the bottom, under their name, and the page behind them is dimmed
+   and takes no taps (anchored-layer.ts). */
+.anchored-layer.is-sheet {
+  inset: auto 0 0;
+  width: auto;
+  max-width: none;
+  max-height: min(78vh, 78dvh);
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  border-width: 1px 0 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: var(--shadow-sheet);
+  pointer-events: auto;
+}
+
+.is-sheet:is([role='menu'], [role='listbox'], [role='group']):not([data-testid='workspace-tab-app-menu'])::before {
+  content: attr(aria-label);
+  display: block;
+  padding: 10px 10px 8px;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.is-sheet.anchored-question { padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); }
+/* In a sheet every line of "More graph controls" starts at the same place. */
+.is-sheet.graph-toolbar-more-menu { gap: 2px; padding-inline: 8px; }
+.is-sheet.graph-toolbar-more-menu > .graph-toolbar-button,
+.is-sheet.graph-toolbar-more-menu .graph-theme-controls > * { min-height: 48px; padding-inline: 10px; font-size: 1rem; }
+.is-sheet.graph-toolbar-more-menu .graph-theme-controls { gap: 2px; }
+.is-sheet.graph-toolbar-more-menu .graph-theme-controls label { justify-content: space-between; color: var(--ink-primary); }
+/* The app's mark heads the app's menu there. */
+.app-menu-brand { display: none; }
+.is-sheet > .app-menu-brand { display: flex; gap: 10px; align-items: center; padding: 10px 10px 8px; font-size: 1.02rem; }
+.app-menu-brand img { width: 20px; height: 20px; border-radius: 4px; }
+html[data-sheet='open'] #root { pointer-events: none; }

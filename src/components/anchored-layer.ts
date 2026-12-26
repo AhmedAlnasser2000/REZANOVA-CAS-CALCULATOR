@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { phoneLayout } from '../lib/device/phone-layout';
 
 // Every menu, list and panel that a button opens stands at that button (APP-FRAME1; Notebook's layers did so first).
 
@@ -49,6 +50,28 @@ export function raiseLayer(element: HTMLElement | null) {
   element.popover = 'manual'; if (!element.matches(':popover-open')) element.showPopover();
 }
 
+/** How many layers are up from the bottom of a phone's screen. */
+let sheets = 0;
+
+/**
+ * On an upright phone a menu comes up from the bottom of the screen, within the thumb's reach, and the page behind it is
+ * dimmed and takes no taps (anchored.css). Returns what takes that back.
+ */
+function asSheet(layer: HTMLElement) {
+  let pressed = false;
+  const down = () => { pressed = true; }; const up = () => { pressed = false; };
+  window.addEventListener('pointerdown', down, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
+  layer.classList.add('is-sheet'); sheets += 1; document.documentElement.dataset.sheet = 'open';
+  return () => {
+    layer.classList.remove('is-sheet'); sheets -= 1;
+    window.removeEventListener('pointerdown', down, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true);
+    const wake = () => { if (sheets === 0) delete document.documentElement.dataset.sheet; };
+    // The tap outside that closed it must press nothing behind it: its click comes just after the finger leaves.
+    if (pressed) for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, () => window.setTimeout(wake, 30), { capture: true, once: true });
+    else wake();
+  };
+}
+
 type AnchorOptions = {
   align?: LayerAlign;
   /** The layer is as wide as its button. */
@@ -63,6 +86,8 @@ type AnchorOptions = {
   /** For a layer whose component stays while the layer comes and goes. */
   open?: boolean;
   prefer?: 'below' | 'above';
+  /** On an upright phone it comes up from the bottom instead (menus, lists and panels; not a tip or a card). */
+  sheet?: boolean;
 };
 
 /**
@@ -75,9 +100,18 @@ export function useAnchoredLayer({ layerRef, open = true, ...options }: AnchorOp
 
   useLayoutEffect(() => {
     if (!open) return undefined;
+    let leaveSheet: (() => void) | null = null;
     const place = () => {
       const layer = layerRef.current; const now = latest.current; const button = now.findButton();
-      if (!layer || !button) return;
+      if (!layer) return;
+      if (now.sheet && phoneLayout() === 'upright') {
+        leaveSheet ??= asSheet(layer);
+        // The stylesheet places it.
+        for (const name of ['left', 'top', 'width', 'max-height', 'min-width']) layer.style.removeProperty(name);
+        layer.style.visibility = 'visible'; return;
+      }
+      leaveSheet?.(); leaveSheet = null;
+      if (!button) return;
       if (now.asWide) layer.style.width = `${button.offsetWidth}px`;
       const { width, height } = layer.getBoundingClientRect();
       const at = placeAtButton({
@@ -92,6 +126,7 @@ export function useAnchoredLayer({ layerRef, open = true, ...options }: AnchorOp
     /** The layer's own list scrolling moves nothing. */
     const onScroll = (event: Event) => {
       if (event.target instanceof Node && layerRef.current?.contains(event.target)) return;
+      if (leaveSheet) return;
       const { findButton, onGone } = latest.current; const button = onGone ? findButton() : null;
       if (onGone && button && event.target instanceof Element && event.target.contains(button)) {
         const [at, list] = [button.getBoundingClientRect(), event.target.getBoundingClientRect()];
@@ -106,7 +141,7 @@ export function useAnchoredLayer({ layerRef, open = true, ...options }: AnchorOp
     window.addEventListener('resize', place); window.addEventListener('scroll', onScroll, true);
     window.visualViewport?.addEventListener('resize', place); window.visualViewport?.addEventListener('scroll', place);
     return () => {
-      watch?.disconnect();
+      leaveSheet?.(); watch?.disconnect();
       window.removeEventListener('resize', place); window.removeEventListener('scroll', onScroll, true);
       window.visualViewport?.removeEventListener('resize', place); window.visualViewport?.removeEventListener('scroll', place);
     };

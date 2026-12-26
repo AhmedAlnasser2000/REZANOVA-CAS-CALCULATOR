@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { GUIDE_ARTICLES } from '../src/lib/guide/content';
 import { GUIDE_CONTROLS, type CensusPage } from '../src/lib/guide/controls';
 import { collectControls, type CensusControl } from './guide7/census';
-import { cosinePolynomial, launchGuideExample, openGuideArticle, openTab, setMathFieldLatex } from './helpers';
+import { choose, cosinePolynomial, launchGuideExample, openGuideArticle, openTab, setMathFieldLatex } from './helpers';
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, actionTimeout: 15_000 });
 test.describe.configure({ mode: 'serial' });
@@ -145,6 +145,14 @@ async function historyAndSettingsStates(page: Page, at: string) {
   await take(page, 'history', `${at} history`);
   await openTab(page, 'Settings');
   const settings = visible(page, 'settings-page');
+  // On a phone the sections are a dropdown.
+  const section = settings.getByRole('combobox', { name: 'Settings section' });
+  await expect(section.or(settings.getByTestId('settings-category-general'))).toBeVisible();
+  if (await section.isVisible()) {
+    await section.click(); const names = await page.getByRole('option').evaluateAll(all => all.map(one => one.getAttribute('data-value')!)); await page.keyboard.press('Escape');
+    for (const name of names) { if (await section.getAttribute('value') !== name) await choose(section, name); await take(page, 'settings', `${at} settings ${name}`); }
+    return;
+  }
   await expect(settings.getByTestId('settings-category-general')).toBeVisible();
   for (const category of await settings.locator('[data-testid^="settings-category-"]').all()) {
     await category.click();
@@ -179,7 +187,8 @@ async function tabStates(page: Page, at: string) {
   // A tab that can be renamed, and whose work can be stopped.
   await openTab(page, 'Graphing');
   await take(page, 'tabs', `${at} tab strip`);
-  for (const id of ['workspace-tab-add', 'workspace-tab-add-menu', 'workspace-tab-menu-button']) {
+  const ofTheTab = await page.getByTestId('phone-bar-title').count() ? 'phone-bar-title' : 'workspace-tab-menu-button';
+  for (const id of ['workspace-tab-add', 'workspace-tab-add-menu', ofTheTab]) {
     await page.getByTestId(id).click();
     await take(page, 'tabs', `${at} ${id}`);
     await page.keyboard.press('Escape');

@@ -153,11 +153,12 @@ test('an empty graph opens ready to type, and Integration brings its answer into
   await expect(key(page, '⌊x⌋').locator('.rz-more')).toHaveText('⌈x⌉');
   await hideKeyboard(page);
   await testInfo.attach('phone-graph-empty', { body: await page.screenshot(), contentType: 'image/png' });
-  // With the list closed, the empty graph's prompt opens it again.
-  await page.getByRole('button', { name: 'Collapse expression rail' }).tap();
+  // A phone turned on its side shows the graph alone: the empty graph's prompt opens the list.
+  await page.setViewportSize({ width: 812, height: 375 });
   await expect(rail).toBeHidden();
   await page.getByTestId('graph-empty-open').tap();
   await expect(rail).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
 
   await menu('Integration');
   await expect(page.locator('.new-integration-page > header')).toBeHidden();

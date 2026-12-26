@@ -63,7 +63,7 @@ function GraphEditorMenu({ children, label, trigger }: {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const triggerRefs = useMemo(() => [triggerRef], []);
   useLightDismiss({ open, onClose: () => setOpen(false), layerRef, triggerRefs });
-  useRaisedLayer({ open, onClose: () => setOpen(false), layerRef, findButton: () => triggerRef.current, align: 'end' });
+  useRaisedLayer({ open, onClose: () => setOpen(false), layerRef, findButton: () => triggerRef.current, align: 'end', sheet: true });
   const close = () => setOpen(false);
   return <div className="graph-piecewise-menu-host">
     <button aria-expanded={open} aria-haspopup="menu" aria-label={label} className="graph-piecewise-menu-button"
