@@ -3,8 +3,12 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import type { GraphCameraStateV1, GraphRendererSceneFrame } from '../../contracts';
+import type { Line2 } from 'three/addons/lines/Line2.js';
+import type { GraphCameraStateV1, GraphRendererSceneFrame, GraphSpaceV1 } from '../../contracts';
+import { GRAPH_SPACES } from '../../spaces';
 import { GraphThreeRenderer } from './renderer';
+import { EDGE_PIXELS } from './space';
+import { spaceColors } from './space-colors.test-support';
 
 // What the renderer decides without a graphics card: where the light comes from, and what lies under a click.
 
@@ -41,9 +45,33 @@ function opened(state: Partial<GraphCameraStateV1> = {}, verticalExaggeration = 
 }
 
 describe('the 3D renderer', () => {
-  it('lights the graph from the sky above it', () => {
-    const { inside } = opened(); const sky = inside.scene.children.find((entry) => entry instanceof THREE.HemisphereLight)!;
-    expect(sky.position.toArray()).toEqual([0, 0, 1]);
+  it('lights the graph from the sky above it, in the colours of its space', () => {
+    const { inside, renderer } = opened(); let sky: THREE.HemisphereLight | null = null; inside.scene.traverse((entry) => { if (entry instanceof THREE.HemisphereLight) sky = entry; });
+    const light = sky! as THREE.HemisphereLight; expect(light.position.toArray()).toEqual([0, 0, 1]);
+    for (const space of ['evening', 'day'] as const) {
+      renderer.setPresentation({ version: 2, contentRevision: 1, theme: 'paper', space, spaceColors: spaceColors(space), colorVisionMode: 'standard', items: [] });
+      expect(`#${light.color.getHexString()}`).toBe(spaceColors(space).skyLight); expect(`#${light.groundColor.getHexString()}`).toBe(spaceColors(space).groundLight);
+    }
+  });
+
+  it('gives curves a dark edge where a space asks for one, under every curve and never under a click', () => {
+    const { inside, renderer, hit } = opened(); const line = () => (inside as unknown as { itemObjects: Map<string, Array<Line2>> }).itemObjects.get('line')!;
+    const show = (space: GraphSpaceV1) => renderer.setPresentation({ version: 2, contentRevision: 1, theme: 'technical', space, spaceColors: spaceColors(space), colorVisionMode: 'standard', items: [] });
+    show('day'); const [edge, curve] = line(); expect(edge!.material.visible).toBe(true); expect(edge!.renderOrder).toBeLessThan(curve!.renderOrder);
+    expect(`#${edge!.material.color.getHexString()}`).toBe(spaceColors('day').edge); expect(edge!.material.linewidth - curve!.material.linewidth).toBe(2 * EDGE_PIXELS);
+    show('dark'); expect(edge!.material.visible).toBe(false); expect(curve!.material.visible).toBe(true); show('day');
+    curve!.visible = false; expect(hit(-6, 5, 0)).toBeNull();
+  });
+
+  it('draws the ground’s lines that Grid & Axes asks for', () => {
+    const { inside, renderer } = opened(); const ground = () => { let found: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null; inside.scene.traverse((entry) => { if (((entry as THREE.Mesh).material as THREE.Material | undefined)?.name === 'graph-ground') found = entry as never; }); return found! as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; };
+    const show = (kind: 'cartesian' | 'none', minor: boolean, major: boolean) => {
+      renderer.setView({ version: 1, viewport: { coordinateSystem: 'cartesian', xMin: -10, xMax: 10, yMin: -6, yMax: 6 }, grid: { version: 3, kind, strokes: [], numbers: [], lines: { minor, major }, mark: '', zoom: '' },
+        policy: { quality: 'settled', reducedMotion: false, maximumVertices: 1, maximumLabels: 1, pixelRatioCap: 1 } });
+      const mesh = ground(); return { shown: mesh.visible, strongest: Math.max(...(mesh.material.uniforms.uStrength!.value as THREE.Vector4).toArray()) };
+    };
+    expect(show('none', true, true).shown).toBe(false); expect(show('cartesian', true, true)).toEqual({ shown: true, strongest: GRAPH_SPACES.dark.major });
+    expect(show('cartesian', true, false).strongest).toBe(GRAPH_SPACES.dark.minor); expect(show('cartesian', false, true).strongest).toBe(GRAPH_SPACES.dark.major); expect(show('cartesian', false, false)).toEqual({ shown: true, strongest: 0 });
   });
 
   it.each([1, 2, 5])('gives the graph’s own height under a click when Height is %ix', (stretch) => {

@@ -100,7 +100,7 @@ test.describe('3D controls @gpu', () => {
       await choose(page.getByRole('combobox', { name: 'Vertical exaggeration' }), height);
       if (await host(page).getAttribute('data-camera-projection') !== lens) await page.getByRole('button', { name: 'Perspective', exact: true }).click();
       await expect(host(page)).toHaveAttribute('data-camera-projection', lens); await view(page);
-      for (const [x, y] of [[0.42, 0.52], [0.55, 0.6]] as const) {
+      for (const [x, y] of [[0.42, 0.52], [0.55, 0.55]] as const) {
         const { place, text } = await readAt(page, x, y); const [px, py, pz] = numbers(text);
         expect(Math.abs(pz - Math.sin(px) * Math.cos(py)), `${text} at ${height}x, ${lens}`).toBeLessThan(1e-6);
         const mark = await dot(page); expect(Math.hypot(mark.x - place.x, mark.y - place.y), `${text} at ${height}x, ${lens}`).toBeLessThan(2);
@@ -122,9 +122,9 @@ test.describe('3D controls @gpu', () => {
     expect(read).toBeGreaterThan(4);
   });
 
-  test('a plane that holds the usual direction opens from another side', async ({ page }) => {
-    // From the usual direction z = x is a line. 30° or more above it, a click in the middle reads a point.
-    const seen = await openSurface(page, 'z=x'); const above = (Math.sin(seen.el) - Math.cos(seen.el) * Math.cos(seen.az)) / Math.SQRT2; expect(Math.asin(Math.abs(above))).toBeGreaterThan(0.5);
+  test('a plane that the usual direction shows as a strip opens from another side', async ({ page }) => {
+    // From the usual direction z = x is a narrow strip. 20° or more above it, a click in the middle reads a point.
+    const seen = await openSurface(page, 'z=x'); const above = (Math.sin(seen.el) - Math.cos(seen.el) * Math.cos(seen.az)) / Math.SQRT2; expect(Math.asin(Math.abs(above))).toBeGreaterThan(0.35);
     const { text } = await readAt(page, 0.5, 0.55); const [x, , z] = numbers(text); expect(z).toBe(x); await page.getByRole('button', { name: 'Back to the first view' }).click(); const again = await view(page); expect(again.az).toBeCloseTo(seen.az, 9);
     const usual = await (async () => { await page.goto('about:blank'); return openSurface(page); })(); expect(usual.orientation).toBe('isometric');
   });
@@ -219,8 +219,9 @@ test.describe('3D controls @gpu', () => {
       return least;
     });
     await openSurface(page); await readAt(page, 0.45, 0.55); await page.getByRole('button', { name: 'Walk', exact: true }).click();
-    const themes = page.getByRole('combobox', { name: 'Graph theme' }); await themes.click(); const names = await page.getByRole('option').evaluateAll((options) => options.map((option) => (option as HTMLElement).dataset.value!)); await page.keyboard.press('Escape'); expect(names).toContain('paper');
+    const themes = page.getByRole('combobox', { name: 'Graph theme' }); const listed = async () => { await themes.click(); const names = await page.getByRole('option').evaluateAll((options) => options.map((option) => (option as HTMLElement).dataset.value!)); await page.keyboard.press('Escape'); return names; };
     const check = async (where: string, parts: number) => {
+      const names = await listed(); expect(names).toContain(where === '3D' ? 'day' : 'paper');
       // The colours fade over from one background to the next; they are measured once they have.
       for (const name of names) { await choose(themes, name); await page.locator('.graph-viewport-panel').evaluate((panel) => Promise.all(panel.getAnimations({ subtree: true }).map((fade) => fade.finished))); const { count, ratio, text } = await weakest(); expect(count, `${where} ${name}`).toBeGreaterThanOrEqual(parts); expect(ratio, `${where} ${name}: ${text}`).toBeGreaterThanOrEqual(4.5); }
     };
@@ -241,7 +242,7 @@ test.describe('3D controls @gpu', () => {
 test.describe('3D controls by touch @gpu', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
   test('one finger turns, two move and zoom, a tap reads, a double tap brings to the middle', async ({ page, context }) => {
-    const first = await openSurface(page); const cdp = await context.newCDPSession(page); const from = await at(page, 0.35, 0.6);
+    const first = await openSurface(page); const cdp = await context.newCDPSession(page); const from = await at(page, 0.35, 0.54);
     const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Array<[number, number]>) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([dx, dy], id) => ({ x: from.x + dx, y: from.y + dy, id })) });
     const strokes = async (path: (share: number) => Array<[number, number]>) => { const before = await view(page); await send('touchStart', path(0)); for (let step = 1; step <= 8; step += 1) await send('touchMove', path(step / 8)); await send('touchEnd', []); return [before, await view(page)] as const; };
     let [before, now] = await strokes((share) => [[share * 80, 0]]); expect(now.az).toBeLessThan(before.az - 0.2);

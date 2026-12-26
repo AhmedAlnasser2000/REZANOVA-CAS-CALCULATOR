@@ -38,7 +38,7 @@ export const EXECUTABLE_FEATURE_PROBES = {
   'history-notation-component': {
     kind: 'component',
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
-    testName: 'exposes full-page History notation controls with rendered-math confirmation',
+    testName: 'chooses how the History page writes mathematics, without asking again',
   },
   // Nothing writes History since OLD-CODE-REMOVAL (2026-12-04) removed the calculator shell, so the setting's probe is
   // its Settings page control until a workspace writes History again.
@@ -71,6 +71,11 @@ export const EXECUTABLE_FEATURE_PROBES = {
     kind: 'component',
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'patches the numbers of each graph axis from the Graphing category',
+  },
+  'graph-space-setting-component': {
+    kind: 'component',
+    testFile: 'src/app/graphing/GraphSpaces.ui.test.tsx',
+    testName: 'opens a new 3D graph in the space chosen last and remembers a new choice',
   },
   'graph-3d-controls-setting-component': {
     kind: 'component',
@@ -165,6 +170,10 @@ export const FEATURE_PROBE_REGISTRY = {
   graphAxes: {
     policyClass: 'shell-accessibility',
     probes: ['graph-axes-setting-component'],
+  },
+  graphSpace: {
+    policyClass: 'shell-accessibility',
+    probes: ['graph-space-setting-component'],
   },
   equationHiddenRules: {
     policyClass: 'shell-accessibility',

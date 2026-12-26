@@ -2,17 +2,20 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef } from 'react';
+import { graphSpaceBackdrop } from './graph-space-context';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import { Dropdown } from '../../components/Dropdown';
 import { useRaisedLayer } from '../../components/anchored-layer';
 import {
   GRAPH_COLOR_TOKENS,
+  GRAPH_SPACE_NAMES,
   graphThemeLabel,
   normalizeGraphItemPresentation,
   resolveGraphPresentationColor,
   type GraphAppearanceThemeV1,
   type GraphItemPresentation,
   type GraphItemPresentationV2,
+  type GraphSpaceV1,
 } from '../../lib/graphing';
 
 const THEMES = (['technical', 'paper', 'aurora', 'luminous'] as const).map((value) => ({ value, label: graphThemeLabel(value) }));
@@ -24,21 +27,26 @@ export function GraphThemeControls({
   colorVisionMode,
   onChange,
   parts = { theme: true, colors: true },
+  space,
   theme,
 }: {
   colorVisionMode: 'standard' | 'color-vision-friendly';
   onChange: (value: {
     theme?: GraphAppearanceThemeV1;
+    space?: GraphSpaceV1;
     colorVisionMode?: 'standard' | 'color-vision-friendly';
   }) => void;
   /** Which of the two controls to show (the toolbar moves each into its overflow menu separately). */
   parts?: { theme: boolean; colors: boolean };
+  /** The space of a graph shown in 3D: the list then holds the spaces in place of the backgrounds. */
+  space: GraphSpaceV1 | null;
   theme: GraphAppearanceThemeV1;
 }) {
   return <div className="graph-theme-controls">
     {parts.theme ? <label>
       <span>Theme</span>
-      <Dropdown aria-label="Graph theme" onChange={(next) => onChange({ theme: next })} options={THEMES} value={theme} />
+      {space ? <Dropdown aria-label="Graph theme" onChange={(next) => onChange({ space: next })} options={GRAPH_SPACE_NAMES} value={space} />
+        : <Dropdown aria-label="Graph theme" onChange={(next) => onChange({ theme: next })} options={THEMES} value={theme} />}
     </label> : null}
     {parts.colors ? <button aria-pressed={colorVisionMode === 'color-vision-friendly'}
       onClick={() => onChange({ colorVisionMode: colorVisionMode === 'standard'
@@ -54,8 +62,8 @@ function luminance(hex: string) {
   return channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722;
 }
 
-function hasLowContrast(color: string, theme: GraphAppearanceThemeV1) {
-  const background = theme === 'paper' ? '#f4f0e6' : theme === 'aurora' ? '#0a1722' : '#081416';
+function hasLowContrast(color: string, theme: GraphAppearanceThemeV1, space: GraphSpaceV1 | null | undefined) {
+  const background = space ? graphSpaceBackdrop(space) : theme === 'paper' ? '#f4f0e6' : theme === 'aurora' ? '#0a1722' : '#081416';
   const foreground = luminance(color);
   const backdrop = luminance(background);
   return (Math.max(foreground, backdrop) + 0.05) / (Math.min(foreground, backdrop) + 0.05) < 2.4;
@@ -67,6 +75,7 @@ export function GraphStylePopover({
   onReset,
   onUpdate,
   presentation,
+  space,
   theme,
   title = 'Curve style',
   triggerRef,
@@ -80,6 +89,7 @@ export function GraphStylePopover({
   triggerRef: RefObject<HTMLButtonElement | null>;
   onUpdate: (presentation: GraphItemPresentationV2) => void;
   presentation: GraphItemPresentation;
+  space?: GraphSpaceV1 | null | undefined;
   theme: GraphAppearanceThemeV1;
 }) {
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -111,7 +121,7 @@ export function GraphStylePopover({
       <input aria-label="Custom curve color" onChange={(event) => patch({
         color: { kind: 'custom', value: event.currentTarget.value },
       })} type="color" value={resolvedColor} /></label>
-    {hasLowContrast(resolvedColor, theme) ? <p className="graph-style-warning" role="status">
+    {hasLowContrast(resolvedColor, theme, space) ? <p className="graph-style-warning" role="status">
       This color may be difficult to see on the current canvas.
     </p> : null}
     <div className="graph-style-grid">

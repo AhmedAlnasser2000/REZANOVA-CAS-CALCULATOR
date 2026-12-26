@@ -138,7 +138,7 @@
   background: var(--paint-graph-view-panel-light);
   color: var(--paint-graph-view-ink-light);
 }
-.graph-page[data-graph-theme='paper'] .graph-trace-callout {
+.graph-page[data-graph-theme='paper'] .graph-trace-callout:not(.graph-three-trace) {
   background: rgba(255, 252, 244, 0.96);
   color: #1b2621;
 }

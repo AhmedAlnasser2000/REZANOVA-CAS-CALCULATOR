@@ -16,6 +16,7 @@ import {
   graphBranchPresentationAt,
   resolveGraphPresentationColor,
   type GraphAppearanceThemeV1,
+  type GraphSpaceV1,
   type GraphItemPresentationV2,
   type GraphItemSpecV1,
   type GraphPiecewiseConditionEvidenceV1,
@@ -40,7 +41,7 @@ import { GRAPH_PIECEWISE_DRAFT_OTHERWISE, type GraphPiecewiseDraftAction } from 
 type PiecewiseItem = Extract<GraphItemSpecV1, { kind: 'piecewise' }>;
 
 export type GraphPiecewiseEditorProps = {
-  appearance: { theme: GraphAppearanceThemeV1; colorVisionMode: 'standard' | 'color-vision-friendly' };
+  appearance: { theme: GraphAppearanceThemeV1; colorVisionMode: 'standard' | 'color-vision-friendly'; space?: GraphSpaceV1 | null | undefined };
   draft: GraphPiecewiseAuthoringDraftV1;
   embedded?: boolean;
   evidence?: GraphPiecewiseConditionEvidenceV1 | null;
@@ -237,7 +238,7 @@ export function GraphPiecewiseEditor({
     {styleKey && styleIndex >= 0 && onBranchStyle ? <GraphStylePopover colorVisionMode={appearance.colorVisionMode}
       onClose={() => setStyleKey(null)} onReset={() => onBranchStyle(styleKey, null)}
       onUpdate={(presentation) => onBranchStyle(styleKey, presentation)} presentation={styleAt(styleKey, styleIndex)}
-      theme={appearance.theme} title={styleKey === GRAPH_PIECEWISE_OTHERWISE_KEY ? 'Otherwise style' : `Branch ${styleIndex + 1} style`}
+      space={appearance.space} theme={appearance.theme} title={styleKey === GRAPH_PIECEWISE_OTHERWISE_KEY ? 'Otherwise style' : `Branch ${styleIndex + 1} style`}
       triggerRef={styleTriggerRef} /> : null}
   </div>;
   if (embedded) return editor;

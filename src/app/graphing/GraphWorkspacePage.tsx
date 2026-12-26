@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator/workspace-instance-types';
 import {
@@ -38,6 +38,7 @@ import { usePtxPointsOfInterest } from './ptx/usePtxPointsOfInterest';
 import { isTouchScreen } from '../../lib/device/phone';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { ViewBindings } from '../../lib/graphing/three-controls/bindings';
+import { GraphSpaceContext, graphSpaceColors } from './graph-space-context';
 import { useGraphThreeControls, viewControlsHint } from './three-controls/controls-context';
 
 type GraphWorkspacePageProps = {
@@ -230,16 +231,23 @@ export default function GraphWorkspacePage({
     };
   }, [controller.sampleResult, controller.suppressedPiecewiseItems]);
   const visibleCount = controller.session.document.items.filter((item) => item.kind !== 'note' && item.visible).length;
+  // A graph first seen in 3D takes the space the person chose last, and keeps it.
+  const { appearance, panes, viewPolicy } = controller.session.surface; const { settleSpace } = controller;
+  const { last: lastSpace } = useContext(GraphSpaceContext); const space = appearance.space ?? lastSpace;
+  const spatial = viewPolicy.mode !== 'complex' && panes.real.dimension === '3d';
+  useEffect(() => { if (spatial) settleSpace(space); }, [settleSpace, space, spatial]);
+  const rowAppearance = useMemo(() => ({ ...appearance, space: spatial ? space : null }), [appearance, space, spatial]);
   const presentation = useMemo(() => ({
     version: 2 as const,
     contentRevision: controller.session.document.contentRevision,
-    theme: controller.session.surface.appearance.theme,
-    colorVisionMode: controller.session.surface.appearance.colorVisionMode,
+    theme: appearance.theme,
+    space, spaceColors: graphSpaceColors(space),
+    colorVisionMode: appearance.colorVisionMode,
     items: graphPresentationFrameItems(controller.session.document.items),
   }), [
     controller.session.document.contentRevision,
     controller.session.document.items,
-    controller.session.surface.appearance,
+    appearance, space,
   ]);
   const piecewiseEvidenceByItem = useMemo(() => new Map((controller.sampleResult?.itemEvidence ?? [])
     .flatMap((evidence) => evidence.piecewiseCondition ? [[evidence.itemId, evidence.piecewiseCondition] as const] : [])),
@@ -340,7 +348,7 @@ export default function GraphWorkspacePage({
               if (entry.kind === 'piecewise-draft') {
                 const { draft } = entry;
                 return <GraphPiecewiseEditor
-                  appearance={controller.session.surface.appearance}
+                  appearance={rowAppearance}
                   draft={draft}
                   key={draft.draftId}
                   onChange={(branchId, field, value) => controller.updatePiecewiseDraft({
@@ -370,7 +378,7 @@ export default function GraphWorkspacePage({
               const { item, itemId } = entry;
               return (
                 <GraphExpressionRowHost
-                  appearance={controller.session.surface.appearance}
+                  appearance={rowAppearance}
                   controllerRef={controllerRef}
                   errorVisible={item ? controller.visibleDraftErrors.has(item.itemId) : false}
                   item={item}

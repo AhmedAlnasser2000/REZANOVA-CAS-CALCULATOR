@@ -7,10 +7,11 @@ import { useRaisedLayer } from '../../components/anchored-layer';
 import { Dropdown } from '../../components/Dropdown';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import { AxisUnitButtons } from './AxisUnitButtons';
+import { GraphSpaceContext } from './graph-space-context';
 import { GraphAxisUnitsContext } from './axis-units-context';
 import { GraphThemeControls } from './GraphAppearanceControls';
 import { graphToolbarLevel, type GraphToolbarWidths } from './graph-toolbar-overflow';
-import type { GraphAppearanceThemeV1, GraphComplexDisplayModeV1 } from '../../lib/graphing';
+import type { GraphAppearanceThemeV1, GraphComplexDisplayModeV1, GraphSpaceV1 } from '../../lib/graphing';
 import type { useGraphWorkspaceController } from './useGraphWorkspaceController';
 
 // The Graph toolbar (GRAPHING-UI1). As it narrows, controls leave the bar in
@@ -45,6 +46,7 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
 }) {
   const { session } = controller; const { units: axisUnits, onChange: onAxisUnitsChange } = useContext(GraphAxisUnitsContext);
   const barRef = useRef<HTMLDivElement>(null);
+  const { last: lastSpace, onChoose: onChooseSpace } = useContext(GraphSpaceContext);
   const measureRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
@@ -99,16 +101,18 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
     ref={inMenu ? undefined : gridButtonRef} type="button">
     <Grid3X3 aria-hidden="true" size={17} /><span>Grid &amp; Axes</span>
   </button>;
+  const { mode } = session.surface.viewPolicy; const dimension = mode === 'complex' ? '2d' : session.surface.panes.real.dimension;
+  const space = dimension === '3d' ? session.surface.appearance.space ?? lastSpace : null;
   const themeControls = (inMenu: boolean) => <GraphThemeControls colorVisionMode={session.surface.appearance.colorVisionMode}
-    onChange={controller.updateAppearance} parts={inMenu
+    onChange={(next) => { controller.updateAppearance(next); if (next.space) onChooseSpace?.(next.space); }} parts={inMenu
       ? { theme: hidden.has('theme'), colors: hidden.has('colors') }
       : { theme: !hidden.has('theme'), colors: !hidden.has('colors') }}
-    theme={session.surface.appearance.theme} />;
+    space={space} theme={session.surface.appearance.theme} />;
   const equalButton = () => <button aria-label="Equal axes" aria-pressed={equalAxes} className="graph-toolbar-button"
     onClick={() => setEqualAxes((current) => !current)}
     title="Equal axes: one unit is the same length on x and y, so circles are round" type="button">
     <span>1:1</span></button>;
-  const { mode } = session.surface.viewPolicy; const { displayMode } = session.surface.complex;
+  const { displayMode } = session.surface.complex;
   const displayChoice = () => <Dropdown aria-label="Complex map display" onChange={(next) => controller.updateComplexView({ displayMode: next })}
     options={DISPLAY_MODES} value={displayMode} />;
   const historyButtons = <>
@@ -122,7 +126,6 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
     </button>
   </>;
   const label = (text: string) => (hidden.has('labels') ? null : <span>{text}</span>);
-  const dimension = mode === 'complex' ? '2d' : session.surface.panes.real.dimension;
   const noticeText = controller.autoViewNotice?.to === 'complex' ? 'Opened Complex for z' : 'Back to Real';
 
   return <>
@@ -191,7 +194,7 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
 
     {/* Every control at its natural width, never shown or reachable: what fits is worked out from these. */}
     <GraphToolbarMeasureRow measureRef={measureRef} display={mode === 'real' ? null : displayMode}
-      noticeText={controller.autoViewNotice ? noticeText : null} theme={session.surface.appearance.theme} />
+      noticeText={controller.autoViewNotice ? noticeText : null} space={space} theme={session.surface.appearance.theme} />
 
     {gridPanelOpen ? (
       <section aria-label="Grid and axes settings" className="anchored-layer graph-grid-panel" ref={gridPanelRef} tabIndex={-1}>
@@ -247,11 +250,12 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
 }
 
 /** The hidden measuring row; memoised so typing in the expression list never re-renders it. */
-const GraphToolbarMeasureRow = memo(function GraphToolbarMeasureRow({ display, measureRef, noticeText, theme }: {
+const GraphToolbarMeasureRow = memo(function GraphToolbarMeasureRow({ display, measureRef, noticeText, space, theme }: {
   /** How a complex map is drawn; null while none is shown. */
   display: GraphComplexDisplayModeV1 | null;
   measureRef: RefObject<HTMLDivElement | null>;
   noticeText: string | null;
+  space: GraphSpaceV1 | null;
   theme: GraphAppearanceThemeV1;
 }) {
   return <div aria-hidden="true" className="graph-toolbar-measure" inert ref={measureRef}>
@@ -266,10 +270,10 @@ const GraphToolbarMeasureRow = memo(function GraphToolbarMeasureRow({ display, m
       <button className="graph-toolbar-button" data-measure="grid" tabIndex={-1} type="button"><Grid3X3 size={17} /><span>Grid &amp; Axes</span></button>
       <div className="graph-toolbar-measure-item" data-measure="theme">
         <GraphThemeControls colorVisionMode="standard" onChange={() => {}} parts={{ theme: true, colors: false }}
-          theme={theme} /></div>
+          space={space} theme={theme} /></div>
       <div className="graph-toolbar-measure-item" data-measure="colors">
         <GraphThemeControls colorVisionMode="standard" onChange={() => {}} parts={{ theme: false, colors: true }}
-          theme={theme} /></div>
+          space={space} theme={theme} /></div>
       <button className="graph-toolbar-button" data-measure="analyze" tabIndex={-1} type="button"><Search size={16} /><span>Analyze</span></button>
       <button className="graph-toolbar-button" data-measure="analyze-icon" tabIndex={-1} type="button"><Search size={16} /></button>
       <div className="graph-dimension-switch" data-measure="fixed">

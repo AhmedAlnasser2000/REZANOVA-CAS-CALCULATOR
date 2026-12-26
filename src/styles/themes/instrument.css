@@ -204,6 +204,54 @@
   --paint-graph-axis-number-light: #2a332e;
   /* The controls on a 3D graph: their panels and text, and the balls of the x, y and z axis (red, green and blue, as in
      engineering drawings). `-light` is for a graph on the light background. */
+  /* The spaces of a 3D graph (APP-FRAME1 F3b): sky, ground, lines, axes, light, and the edge of a curve. The graph page reads them for the graphics card. */
+  --paint-graph-space-studio-zenith: #3f403f;
+  --paint-graph-space-studio-high: #454645;
+  --paint-graph-space-studio-horizon: #525351;
+  --paint-graph-space-studio-ground: #3b3c3b;
+  --paint-graph-space-studio-line: #d5d8d2;
+  --paint-graph-space-studio-axis-x: #ff6b57;
+  --paint-graph-space-studio-axis-y: #8fd14a;
+  --paint-graph-space-studio-axis-z: #5aa0ff;
+  --paint-graph-space-studio-sky-light: #eef1f4;
+  --paint-graph-space-studio-ground-light: #4a4a48;
+  --paint-graph-space-studio-sun: #ffffff;
+  --paint-graph-space-studio-edge: #0b1214;
+  --paint-graph-space-day-zenith: #3f6698;
+  --paint-graph-space-day-high: #7aa5d6;
+  --paint-graph-space-day-horizon: #d6e8f0;
+  --paint-graph-space-day-ground: #6b635c;
+  --paint-graph-space-day-line: #efe9df;
+  --paint-graph-space-day-axis-x: #d8442f;
+  --paint-graph-space-day-axis-y: #4f9a1c;
+  --paint-graph-space-day-axis-z: #1c58c9;
+  --paint-graph-space-day-sky-light: #dcebff;
+  --paint-graph-space-day-ground-light: #7d7066;
+  --paint-graph-space-day-sun: #ffffff;
+  --paint-graph-space-day-edge: #0b1214;
+  --paint-graph-space-evening-zenith: #131b38;
+  --paint-graph-space-evening-high: #3a3f6b;
+  --paint-graph-space-evening-horizon: #e0a27c;
+  --paint-graph-space-evening-ground: #38312f;
+  --paint-graph-space-evening-line: #e8d9c9;
+  --paint-graph-space-evening-axis-x: #ff6b57;
+  --paint-graph-space-evening-axis-y: #8fd14a;
+  --paint-graph-space-evening-axis-z: #5aa0ff;
+  --paint-graph-space-evening-sky-light: #b9b7ea;
+  --paint-graph-space-evening-ground-light: #5a443a;
+  --paint-graph-space-evening-sun: #ffd9b8;
+  --paint-graph-space-evening-edge: #0b1214;
+  --paint-graph-space-dark-zenith: #081416;
+  --paint-graph-space-dark-high: #0a191c;
+  --paint-graph-space-dark-horizon: #122625;
+  --paint-graph-space-dark-ground: #0a181a;
+  --paint-graph-space-dark-line: #7f9a90;
+  --paint-graph-space-dark-axis-x: #ff6b57;
+  --paint-graph-space-dark-axis-y: #8fd14a;
+  --paint-graph-space-dark-axis-z: #5aa0ff;
+  --paint-graph-space-dark-sky-light: #ddeeff;
+  --paint-graph-space-dark-ground-light: #182628;
+  --paint-graph-space-dark-sun: #ffffff;
   --paint-graph-view-panel: rgba(8, 21, 23, 0.88);
   --paint-graph-view-line: rgba(133, 166, 154, 0.25);
   --paint-graph-view-ink: #bfd0c6;
@@ -217,15 +265,6 @@
   --paint-graph-view-line-light: rgba(51, 62, 57, 0.28);
   --paint-graph-view-ink-light: #26332d;
   --paint-graph-view-ink-soft-light: #4a5a52;
-  --paint-graph-view-field-light: #fffcf4;
-  --paint-graph-view-on-ink-light: #14402a;
-  --paint-graph-view-on-line-light: rgba(23, 110, 62, 0.45);
-  --paint-graph-view-on-light: rgba(23, 110, 62, 0.13);
-  --paint-graph-ball-x-light: #b02f20;
-  --paint-graph-ball-y-light: #1a6b2f;
-  --paint-graph-ball-z-light: #2257a8;
-  --paint-graph-ball-letter-light: #fffcf4;
-  --paint-graph-focus-light: #1f5fd0;
 }
 
 /* Aliases of other tokens, declared again on each page so high contrast reaches them. */

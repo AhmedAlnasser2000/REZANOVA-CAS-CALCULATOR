@@ -91,7 +91,7 @@
     },
     "src/styles/app/graphing-three.css": {
       "colours": 12,
-      "paint": 3
+      "paint": 2
     },
     "src/styles/app/graphing.css": {
       "colours": 118,

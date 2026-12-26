@@ -23,6 +23,8 @@ import {
 } from '../../lib/notebook/preferences';
 import { DEFAULT_GRAPH_THREE_CONTROLS, type GraphThreeControlsSetting } from '../../lib/graphing/three-controls/setting';
 import { PLAIN_AXES, type AxisUnits } from '../../lib/graphing/axes/units';
+import type { GraphSpaceV1 } from '../../lib/graphing/contracts/types';
+import { FIRST_GRAPH_SPACE } from '../../lib/graphing/spaces';
 
 export * from './mode-types';
 export * from './execution-types';
@@ -270,6 +272,8 @@ export type Settings = {
   graph3dControls: GraphThreeControlsSetting;
   /** Plain numbers or multiples of π on the x and the y axis of 2D graphs (GRAPH-TRUTH1 T3). */
   graphAxes: AxisUnits;
+  /** The space of a 3D graph the person chose last, which the next new one opens in (APP-FRAME1 F3b). */
+  graphSpace: GraphSpaceV1;
   /** Warning and hint rules of the Equation input language the user hid (W0B-1 WIRING1 part 1b); errors never. */
   equationHiddenRules: string[];
   notebook: NotebookPreferences;
@@ -332,6 +336,7 @@ export const DEFAULT_SETTINGS: Settings = {
   graphGpuRendering: 'auto',
   graph3dControls: DEFAULT_GRAPH_THREE_CONTROLS,
   graphAxes: PLAIN_AXES,
+  graphSpace: FIRST_GRAPH_SPACE,
   equationHiddenRules: [],
   notebook: DEFAULT_NOTEBOOK_PREFERENCES,
 };

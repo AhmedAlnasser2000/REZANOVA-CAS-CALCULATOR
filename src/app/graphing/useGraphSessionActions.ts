@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { useCallback, type RefObject } from 'react';
-import type { GraphDocumentV4, GraphItemPresentationV2 } from '../../lib/graphing';
+import type { GraphDocumentV4, GraphItemPresentationV2, GraphSpaceV1 } from '../../lib/graphing';
 import {
   replaceGraphDocumentPresentation,
   replaceGraphPiecewiseBranchPresentation,
@@ -56,11 +56,17 @@ export function useGraphSessionActions({
   ) => {
     const current = sessionRef.current;
     const appearance = { ...current.surface.appearance, ...values };
-    if (appearance.theme === current.surface.appearance.theme
+    if (appearance.theme === current.surface.appearance.theme && appearance.space === current.surface.appearance.space
       && appearance.colorVisionMode === current.surface.appearance.colorVisionMode) return;
     pushHistory(current.document, null);
     commitSession({ ...current, surface: { ...current.surface, appearance } }, true);
   }, [commitSession, pushHistory, sessionRef]);
+
+  /** A graph first seen in 3D takes its space for good; nothing a person would undo. */
+  const settleSpace = useCallback((space: GraphSpaceV1) => {
+    const current = sessionRef.current; if (current.surface.appearance.space) return;
+    commitSession({ ...current, surface: { ...current.surface, appearance: { ...current.surface.appearance, space } } }, true);
+  }, [commitSession, sessionRef]);
 
   const updatePaneView = useCallback((
     pane: 'real' | 'complex',
@@ -166,6 +172,7 @@ export function useGraphSessionActions({
     toggleRail,
     updateAnalyze,
     updateLayout,
+    settleSpace,
     updateAppearance,
     updateComplexView,
     updateGrid,

@@ -1,6 +1,6 @@
 # APP-FRAME1: the app's frame, tabs, menus and phone layout
 
-Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 to F3 are built; F3b to F5 follow. One branch, one pull request, one commit per step, each on the owner's word.
+Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 to F3b are built; F4 and F5 follow. One branch, one pull request, one commit per step, each on the owner's word.
 
 ## 1. Why
 
@@ -40,7 +40,7 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | F1 | Frame and tabs | built |
 | F2 | One look for everything that opens, own dropdowns and tips, the tab card, the clean look, the key messages | built |
 | F3 | Graphing on a computer: flat inside, Analyze beside the graph, the complex switch in the toolbar | built |
-| F3b | The 3D spaces | |
+| F3b | The 3D spaces | built |
 | F4 | The phone | |
 | F5 | Fresh-eyes test, review, planted faults, speed, final checks | |
 
@@ -80,12 +80,22 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 - **Analyze lists every zero and pole of a quotient of polynomials once** (`sampling/complex-rational.ts`), with how often it counts, and a last card with the totals. The search from 57 starting points repeated a multiple zero and missed others. The formula is written as exact factors that repeat no root and share none (Yun's square-free parts and factor refinement), so the count is a factor's power. A root without a closed form comes from Aberth's method with exact residuals, inside a disc of radius n·|p/p′| that holds no other root. Equations in z use the same factors; (z³ − z − 1)² = 0 gave an error before. Decided by the owner on 2026-12-26: other maps, such as sin(z²) or πz² − 1, keep the search, which can miss some, until a step of their own right after F3b: splitting the view into boxes until each zero that the argument principle counts is found.
 - **Tests.** `e2e/graphing-frame.spec.ts` (the graph's share, Analyze's view and width, the complex switch, the markers' places), and Graphing's panels in `e2e/opens-at-its-control.spec.ts`.
 
-## 7. Rules
+## 7. F3b as built
+
+- **Four spaces**: Studio, Day, Evening and Dark, for 3D only. In 3D the toolbar's Theme list holds them; in 2D it holds the backgrounds. A new graph opens in the space chosen last, Studio at first (`graphSpace` in the settings). A 3D graph saved before this step opens in Dark, with its view unchanged.
+- **Colours** are theme tokens (`--paint-graph-space-…` in `instrument.css`). The page reads them (`graph-space-context.ts`) and hands them to the renderer.
+- **Drawing** (`renderers/three/space.ts`). Two triangles over the whole picture. The sky's colour depends on the direction of sight. The ground is the plane z = 0, met by each line of sight; a line's strength in a pixel is the exact mean of the line pattern over the pixel (box filter), so far lines fade and do not flicker. Lines stand at 1, 5, 10, 50, … and come and go gradually with the zoom. Without perspective there is no horizon, and the background is one plain colour.
+- **Grid switches.** Major grid, Minor grid and the type None work in 3D. The strengths Light, Medium and Strong come with item 16 of `graphing-look.md`.
+- **An edge.** In Studio, Day and Evening, curves and points have a dark edge of 1.25 px, because their colours alone do not reach 3:1 on a bright sky.
+- **The first view** stands 14.4° above the ground (32° before), so the horizon shows. A surface seen from its edge there, such as z = x, opens from another side; each surface of a graph is judged on its own.
+- **Tests.** `e2e/graphing-spaces.spec.ts`, `renderers/three/space.test.ts` (contrast, the ground's lines), `GraphSpaces.ui.test.tsx`.
+
+## 8. Rules
 
 - Nothing is drawn over an opened panel, and at rest no two things share a place (`e2e/graphing-panels.spec.ts`).
 - Other sessions' areas change in look and place only.
 - The Guide changes in the step that changes what a person sees.
 
-## 8. After this milestone
+## 9. After this milestone
 
 - **A search box for the app** (owner, 2026-12-25: later, as its own step). It finds open tabs, workspaces, settings and Guide articles. Ctrl+K, which opens the "+" list today, would open it.

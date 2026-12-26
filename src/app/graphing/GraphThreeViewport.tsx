@@ -200,11 +200,11 @@ export function GraphThreeViewport({
     renderer.setView({
       version: 1,
       viewport,
-      grid: { version: 3, kind: grid.kind, strokes: [], numbers: [], mark: '', zoom: '' },
+      grid: { version: 3, kind: grid.kind, strokes: [], numbers: [], lines: { major: grid.major, minor: grid.minor }, mark: '', zoom: '' },
       policy: { quality: 'settled', reducedMotion: calmly(),
         maximumVertices: renderer.capabilities.maximumVertices, maximumLabels: 250, pixelRatioCap: 2 },
     });
-  }, [grid.kind, ready, size, viewport]);
+  }, [grid.kind, grid.major, grid.minor, ready, size, viewport]);
 
   useLayoutEffect(() => {
     const renderer = rendererRef.current;
@@ -252,7 +252,7 @@ export function GraphThreeViewport({
 
   return <div aria-label="3D graph viewport" aria-hidden={fallback} className={`graph-three-viewport${fallback ? ' is-fallback' : ''}`}
     data-surface-mesh-count={scene?.surfaceMeshes.length ?? 0} data-gpu-surfaces={gpuSurfaces}
-    data-graph-dismiss-swallow="" data-ready={ready ? 'true' : 'false'} data-testid="graph-three-viewport" data-touch={touch ? '' : undefined}
+    data-graph-dismiss-swallow="" data-ready={ready ? 'true' : 'false'} data-space={presentation.version === 2 ? presentation.space : undefined} data-testid="graph-three-viewport" data-touch={touch ? '' : undefined}
     ref={hostRef} tabIndex={fallback ? -1 : 0}>
     <div className="graph-three-renderer-host" ref={rendererHostRef} />
     <span aria-hidden="true" className="graph-turning-point" ref={markRef} />

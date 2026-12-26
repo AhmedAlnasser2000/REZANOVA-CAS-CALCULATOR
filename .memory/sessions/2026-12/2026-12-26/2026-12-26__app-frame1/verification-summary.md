@@ -103,3 +103,20 @@ Found and fixed in the compiled function, which loci used already: a negative po
 Test that changed: in `graphing-ptx2`, the readout of the zero at 1 is "z = 1", exact, where it was "z = 1.00000 + 0.00000i".
 
 Open: maps that are not quotients of polynomials keep the search from 57 points: it finds 21 of the 86 zeros of sin(z²) in the first view, and the proved total says so. Its own step, right after F3b (the owner's decision).
+
+## F3b: the 3D spaces (`ui`)
+
+| Check | Result |
+| --- | --- |
+| Contrast of the ten curve colours against sky, horizon and ground of all four spaces | at least 3:1, with a thin dark edge around curves and points in Studio, Day and Evening (without it many failed on Day and on Evening's horizon) |
+| graphing-spaces (new), graphing-three-controls, graphing-panels, gpu-surfaces, security-policy, guide7-census, guide-reference3, opens-at-its-control (Chromium) | pass |
+| `graphing-minimum-visible` | pass, but for the editor's selection colour, which fails on `main` too |
+| Unit tests (graphing, guide, app state, feature probes) and interface tests (Graphing, shell, Guide) | pass |
+| Turning a scene, 1000 × 600 pixels, against `main` on the same machine, with its graphics card | the same: a surface 2.1 ms a picture (2.4 on `main`), five curves 2.1 ms (1.9), within the spread of the runs |
+| The same without a graphics card | slower: a surface 18 ms (13), five curves 37 ms (18). The curves' edge costs about 12 ms, the endless ground about 6 |
+| Pictures: four spaces on a computer and a phone; from below, far out, from the top and the front, without perspective; 18 different graphs | looked at |
+| Type check, eslint, stylelint, dead code, file sizes, license headers, colour literals, theme tools, graph contracts, compartment boundaries, memory protocol, whitespace | pass |
+
+Tests that changed: in `graphing-three-controls`, the list of themes is the one of the dimension, and the places it clicks follow the lower first view. In `view-camera.test.ts`, the surfaces that open from another side follow it too. In the feature probes, a test's old name (renamed in F2) is corrected.
+
+Seen in the pictures and there before this step (the surface sampler is unchanged): the edge of a surface that ends, such as a half sphere, is jagged; a surface with a pole, such as z = 10/(xy) or z = tan(x/3), fills the picture with its height; jumps, as in a staircase, are joined by walls. Not supported: F(x, y, z) = 0, curves in space, and surfaces given by two parameters.

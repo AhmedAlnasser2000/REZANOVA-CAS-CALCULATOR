@@ -11,6 +11,7 @@ import {
   normalizeGraphItemPresentation,
   resolveGraphPresentationColor,
   type GraphAppearanceThemeV1,
+  type GraphSpaceV1,
   type GraphItemPresentationV2,
   type GraphItemSpecV1,
   type GraphSliderPlayV1,
@@ -57,6 +58,8 @@ export type GraphExpressionRowProps = {
   appearance: {
     theme: GraphAppearanceThemeV1;
     colorVisionMode: 'standard' | 'color-vision-friendly';
+    /** The space of a graph shown in 3D. */
+    space?: GraphSpaceV1 | null | undefined;
   };
   onUpdateParameter?: (values: Partial<Pick<
     Extract<GraphItemSpecV1, { kind: 'parameter' }>['parameter'],
@@ -191,7 +194,7 @@ export function GraphExpressionRow({
       {styleOpen && item && 'presentation' in item && onUpdatePresentation ? <GraphStylePopover
         colorVisionMode={appearance.colorVisionMode} onClose={() => setStyleOpen(false)}
         onUpdate={onUpdatePresentation} presentation={normalizeGraphItemPresentation(item.presentation)}
-        theme={appearance.theme} triggerRef={styleButtonRef} /> : null}
+        space={appearance.space} theme={appearance.theme} triggerRef={styleButtonRef} /> : null}
       {item?.kind === 'parameter' && item.parameter.origin === 'slider-created' ? (
         <strong className="graph-parameter-symbol" aria-label={`Parameter ${item.parameter.symbol}`}>
           {item.parameter.symbol}

@@ -148,6 +148,7 @@ export function createGraphWorkspaceSessionState(
       appearance: {
         theme: 'technical',
         colorVisionMode: 'standard',
+        space: null,
       },
       panes: {
         real: createDefaultGraphPaneViewState(),

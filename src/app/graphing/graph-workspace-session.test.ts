@@ -140,6 +140,16 @@ describe('Graph workspace session V7', () => {
     expect(migrateGraphWorkspaceSessionState(v6)?.surface.analyze.activeTab).toBe('features');
   });
 
+  it('opens a graph saved in 3D before there were spaces in Dark, with its view as it was (APP-FRAME1 F3b)', () => {
+    const current = createGraphWorkspaceSessionState('graph.space', 'Graph'); expect(current.surface.appearance.space).toBeNull();
+    const camera3d = { ...current.surface.panes.real.camera3d, orientation: 'free' as const, position: { x: 3, y: -20, z: 15 } };
+    const saved = (dimension: '2d' | '3d', space?: 'day') => ({ ...current, surface: { ...current.surface, appearance: { theme: 'paper', colorVisionMode: 'standard', ...(space ? { space } : {}) },
+      panes: { ...current.surface.panes, real: { ...current.surface.panes.real, dimension, camera3d } } } });
+    expect(migrateGraphWorkspaceSessionState(saved('3d'))?.surface).toMatchObject({ appearance: { theme: 'paper', space: 'dark' }, panes: { real: { camera3d } } });
+    expect(migrateGraphWorkspaceSessionState(saved('2d'))?.surface.appearance.space).toBeNull(); expect(migrateGraphWorkspaceSessionState(saved('3d', 'day'))?.surface.appearance.space).toBe('day');
+    expect(migrateGraphWorkspaceSessionState({ ...saved('3d'), surface: { ...saved('3d').surface, appearance: { theme: 'paper', colorVisionMode: 'standard', space: 'moon' } } })).toBeNull();
+  });
+
   it('renames content without advancing mathematics', () => {
     const current = createGraphWorkspaceSessionState('graph.1', 'Graph');
     expect(renameGraphWorkspaceSessionState(current, 'Named graph')).toMatchObject({
