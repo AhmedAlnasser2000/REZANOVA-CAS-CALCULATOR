@@ -5575,3 +5575,7 @@
     - Phone typing and the drawing of mathematics are prototyped first, being the hardest parts.
     - Each workspace says early what it needs of the editor.
     - Publishing a format needs a specification, a version promise, examples, a test set, and converters from LaTeX and MathJSON.
+- 2026-12-27 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The 3D graph on a phone, its horizon, and zooming while moving (owner, from mock sheets; GRAPH3D-FIX1, `docs/architecture/graphing/graphing-look.md` §5).
+  - No light strip at the horizon in any space. A thin dim line is a setting for who needs one, off at first (owner: "option b, but make a setting to include option 1 for those who need a line").
+  - In 3D the view stays while a formula is typed; a complex map opens Complex when its row is finished. In 2D the view follows after half a second's rest.
+  - A notch of the wheel is spread over about 0.1 s.

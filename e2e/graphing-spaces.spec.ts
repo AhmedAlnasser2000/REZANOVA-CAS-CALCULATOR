@@ -39,7 +39,7 @@ test.describe('3D spaces @gpu', () => {
     const looks: Record<string, number[][]> = {};
     for (const space of ['studio', 'day', 'evening', 'dark']) { await choose(themes(page), space); await expect(host(page)).toHaveAttribute('data-space', space); looks[space] = (await patches(page, [SKY, GROUND])).map(({ mean }) => mean); }
     const [daySky, dayGround] = looks.day!; expect(daySky![2]).toBeGreaterThan(daySky![0]! + 15); expect(dayGround![0]).toBeGreaterThan(dayGround![2]!); expect(bright(daySky!)).toBeGreaterThan(bright(dayGround!) + 40);
-    expect(looks.evening![0]![0]).toBeGreaterThan(looks.evening![0]![2]!); expect(bright(looks.dark![0]!)).toBeLessThan(45); expect(bright(looks.studio![1]!)).toBeGreaterThan(bright(looks.dark![1]!) + 15);
+    const [red, green, blue] = looks.evening![0]!; expect(blue!).toBeGreaterThan(green! + 15); expect(red!).toBeGreaterThan(green!); expect(bright(looks.evening![0]!)).toBeLessThan(bright(daySky!) - 40); expect(bright(looks.dark![0]!)).toBeLessThan(45); expect(bright(looks.studio![1]!)).toBeGreaterThan(bright(looks.dark![1]!) + 15);
   });
 
   test('the ground has lines to the horizon, the sky has none, and None clears them', async ({ page }) => {
@@ -49,6 +49,15 @@ test.describe('3D spaces @gpu', () => {
     await page.getByRole('button', { name: 'Perspective', exact: true }).click(); [sky, ground] = await patches(page, [SKY, GROUND]); sky!.mean.forEach((value, c) => expect(Math.abs(value - ground!.mean[c]!)).toBeLessThan(2));
     // From below the ground the sky is what lies behind it.
     await page.getByRole('button', { name: 'Perspective', exact: true }).click(); await page.getByRole('button', { name: 'Look from the bottom' }).click(); await page.waitForTimeout(700); const [above] = await patches(page, [[0.4, 0.5]]); expect(above!.mean[2]).toBeGreaterThan(above!.mean[0]! + 40);
+  });
+
+  test('the sky keeps its colour down to the ground, unless a light line is asked for, which every graph and a restart keep', async ({ page }) => {
+    await openIn3D(page, ''); await choose(themes(page), 'day');
+    // The brightness of the sky from its top to the ground, one row of pixels after the other.
+    const sky = async () => { const rows = await patches(page, Array.from({ length: 40 }, (_, at): [number, number] => [0.12, 0.02 + at * 0.008])); const all = rows.map(({ mean }) => bright(mean)); const edge = all.findIndex((value, at) => at > 0 && value < all[at - 1]! - 12); expect(edge).toBeGreaterThan(8); return Math.max(...all.slice(0, edge)) - all[0]!; };
+    const line = page.getByRole('checkbox', { name: 'Horizon line' }); const plain = await sky(); expect(plain).toBeLessThan(25);
+    await page.getByRole('button', { name: 'Grid & Axes' }).click(); await expect(line).not.toBeChecked(); await line.click(); await expect(line).toBeChecked(); await page.keyboard.press('Escape'); expect(await sky()).toBeGreaterThan(plain + 15); await page.waitForTimeout(1200);
+    await page.reload(); await openTab(page, 'Graphing'); await page.getByRole('button', { name: '3D', exact: true }).click(); await page.getByRole('button', { name: 'Grid & Axes' }).click(); await expect(line).toBeChecked();
   });
 
   test('the choice survives a restart, holds for the next graph, and leaves the 2D background alone', async ({ page }) => {

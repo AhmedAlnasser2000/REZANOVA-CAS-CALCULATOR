@@ -39,6 +39,11 @@ describe('settings schema', () => {
     for (const broken of [undefined, null, 7, 'night', {}]) expect(read(broken)).toBe('studio');
   });
 
+  it('draws no line at the horizon unless it was asked for (GRAPH3D-FIX1)', () => {
+    const read = (more: object) => settingsSchema.parse({ outputStyle: 'both', historyEnabled: true, ...more }).graphHorizonLine;
+    expect(read({})).toBe(false); expect(read({ graphHorizonLine: true })).toBe(true);
+  });
+
   it('preserves an explicit full SX1 payload', () => {
     const parsed = settingsSchema.parse({
       languageCode: 'en',

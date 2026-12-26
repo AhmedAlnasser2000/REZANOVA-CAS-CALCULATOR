@@ -57,7 +57,7 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, host = null
 }) {
   const { session } = controller; const { units: axisUnits, onChange: onAxisUnitsChange } = useContext(GraphAxisUnitsContext);
   const barRef = useRef<HTMLDivElement>(null);
-  const { last: lastSpace, onChoose: onChooseSpace } = useContext(GraphSpaceContext);
+  const { horizonLine, last: lastSpace, onChoose: onChooseSpace, onHorizonLine } = useContext(GraphSpaceContext);
   const measureRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
@@ -242,6 +242,8 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, host = null
             />
           </label>
         ))}
+        {space && onHorizonLine ? <label className="graph-grid-toggle"><span>Horizon line</span>
+          <input checked={horizonLine} onChange={(event) => onHorizonLine(event.currentTarget.checked)} type="checkbox" /></label> : null}
         {onAxisUnitsChange ? (['x', 'y'] as const).map((axis) => (
           <div className="graph-grid-toggle graph-grid-units" key={axis}>
             <span>{axis} axis</span>

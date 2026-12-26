@@ -5,8 +5,11 @@ import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import type {
   GraphDrawnSurfaceGridV1,
+  GraphGpuRealProgramV1,
   GraphHitResult,
   GraphItemPresentation,
   GraphRendererCameraFrameV1,
@@ -30,6 +33,7 @@ import {
   resolveGraphPresentationColor,
 } from '../../presentation';
 import { EDGE_PIXELS, GraphSpaceScene, withPointEdge, type PointEdge } from './space';
+import { returnGraphThreeStage, takeGraphThreeStage, type GraphThreeStage } from './stage';
 import { createGraphGpuSurface, graphGpuSurfaceKey, type GraphGpuSurface, type GraphGpuSurfaceRange } from './gpu-surface';
 
 type Size = { width: number; height: number };
@@ -42,8 +46,14 @@ const SURFACE_DETAIL = [1, 2 / 3, 1 / 2, 1 / 3, 1 / 4];
 const SLOW_FRAME_MS = (1000 / 60) * 1.25;
 const FAST_FRAME_MS = (1000 / 60) * 1.1;
 
-function surfaceResolution(maximum: number, level: number) {
-  return Math.max(32, Math.round(maximum * SURFACE_DETAIL[level]!));
+/** Points of a surface lie no closer than this, in CSS pixels: a phone's picture is as fine as a computer's, with fewer of them. */
+const SURFACE_POINT_PIXELS = 2.5;
+const LEAST_SURFACE_POINTS = 96;
+
+/** Points along a side of a surface, in steps of 32 so that a small change of size keeps the grid. */
+export function surfaceResolution(maximum: number, level: number, size: Size) {
+  const seen = Math.ceil(Math.max(size.width, size.height) / SURFACE_POINT_PIXELS / 32) * 32;
+  return Math.max(32, Math.round(Math.min(maximum, Math.max(LEAST_SURFACE_POINTS, seen)) * SURFACE_DETAIL[level]!));
 }
 /** How far the z axis goes to each side, as a share of the floor. */
 const AXIS_SHARE = 0.225;
@@ -72,12 +82,16 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
 
   private camera: Camera | null = null;
   private cameraFrame: GraphRendererCameraFrameV1 | null = null;
+  private stage: GraphThreeStage | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private contextLostListener: ((event: Event) => void) | null = null;
   private contextRestoredListener: (() => void) | null = null;
   private geometryRoot = new THREE.Group();
   private gpuSurfaceRoot = new THREE.Group();
   private gpuSurfaces = new Map<string, GraphGpuSurface>();
+  /** Surfaces whose programs the graphics card is still making; what was drawn before stays until they are ready. */
+  private comingSurfaces = new Map<string, GraphGpuSurface>();
+  private comingFrame = 0;
   private gpuSurfaceMarkers = new Map<string, string>();
   private gpuSurfaceSequence = 0;
   private fieldFrame: GraphRendererFieldFrameV1 | null = null;
@@ -115,15 +129,8 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
 
   mount(target: HTMLElement) {
     this.disposeRenderer();
-    const canvas = target.ownerDocument.createElement('canvas');
-    canvas.className = 'graph-three-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
-    if (!context) throw new Error('WebGL2 is unavailable.');
-    const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, powerPreference: 'high-performance' });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setAnimationLoop(null);
-    renderer.shadowMap.enabled = false;
+    const stage = takeGraphThreeStage(target.ownerDocument);
+    const { canvas, renderer } = stage;
     if (this.colors) renderer.setClearColor(this.colors.ground, 1);
     // A GPU surface whose program fails on this device returns to its CPU mesh.
     renderer.debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
@@ -142,6 +149,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     this.contextRestoredListener = onRestored;
     canvas.dataset.graphContextListeners = 'active';
     target.replaceChildren(canvas);
+    this.stage = stage;
     this.canvas = canvas;
     this.renderer = renderer;
     this.resize(this.size.width, this.size.height, window.devicePixelRatio || 1);
@@ -150,8 +158,12 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
 
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number) {
     this.size = { width: Math.max(1, cssWidth), height: Math.max(1, cssHeight) };
-    this.renderer?.setPixelRatio(Math.min(2, Math.max(1, devicePixelRatio)));
-    this.renderer?.setSize(this.size.width, this.size.height, false);
+    const { canvas, renderer, size: { width, height } } = this; const ratio = Math.min(2, Math.max(1, devicePixelRatio));
+    // A canvas that is given a size, even its own, gets new memory for its picture.
+    if (canvas && renderer && (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio) || renderer.getPixelRatio() !== ratio)) {
+      renderer.setDrawingBufferSize(width, height, ratio);
+    }
+    if (this.gpuSurfaces.size + this.comingSurfaces.size > 0) this.syncGpuSurfaces();
     this.scene.traverse((object) => {
       const material = (object as Line2).material;
       if (material instanceof LineMaterial) material.resolution.set(this.size.width, this.size.height);
@@ -200,16 +212,18 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
         wireframe: this.cameraFrame?.wireframe ?? false,
       }));
       this.registerItem(surface.itemId, mesh);
-      const starts = [...surface.contourOffsets]; starts.push(surface.contourCoordinates.length / 3);
-      for (let segment = 0; segment < starts.length - 1; segment += 1) {
-        const coordinates = Array.from(surface.contourCoordinates.slice(starts[segment]! * 3, starts[segment + 1]! * 3));
-        if (coordinates.length < 6) continue;
-        const contourGeometry = new LineGeometry(); contourGeometry.setPositions(coordinates);
+      // All height lines of a surface are one object: a phone then has one more thing to draw, not dozens.
+      const pieces: number[] = []; const starts = [...surface.contourOffsets, surface.contourCoordinates.length / 3];
+      for (let line = 0; line + 1 < starts.length; line += 1) {
+        for (let at = starts[line]!; at + 1 < starts[line + 1]!; at += 1) pieces.push(...surface.contourCoordinates.subarray(at * 3, at * 3 + 6));
+      }
+      if (pieces.length > 0) {
+        const contourGeometry = new LineSegmentsGeometry(); contourGeometry.setPositions(pieces);
         const contourMaterial = new LineMaterial({ color: 0xffffff, linewidth: 1, transparent: true, opacity: 0.62 });
         contourMaterial.resolution.set(this.size.width, this.size.height);
-        const contour = new Line2(contourGeometry, contourMaterial); contour.computeLineDistances();
-        contour.userData.contour = true;
-        this.registerItem(surface.itemId, contour);
+        const contours = new LineSegments2(contourGeometry, contourMaterial); contours.computeLineDistances();
+        contours.userData.contour = true;
+        this.registerItem(surface.itemId, contours);
       }
     }
     for (const region of planarScene.regions) {
@@ -266,6 +280,8 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
       }
       if (Number.isFinite(minimum) && Number.isFinite(maximum)) this.surfaceRanges.set(surface.itemId, { minimum, maximum });
     }
+    // The new drawing is there before the graphics card's own surface: it takes the place of the old formula's.
+    for (const itemId of this.comingSurfaces.keys()) if (this.surfaceRanges.has(itemId)) this.dropSurface(this.gpuSurfaces, itemId);
     this.syncGpuSurfaces();
     this.applyPresentation();
     this.applyVerticalExaggeration();
@@ -362,6 +378,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     this.renderer?.resetState();
     this.resize(this.size.width, this.size.height, window.devicePixelRatio || 1);
     this.render();
+    if (this.comingSurfaces.size > 0) this.comingFrame ||= requestAnimationFrame(this.lookForReady);
   }
 
   clear() { this.setScene(null); }
@@ -369,8 +386,9 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   dispose() {
     if (this.surfaceFrameProbe) cancelAnimationFrame(this.surfaceFrameProbe);
     this.surfaceFrameProbe = 0;
-    this.gpuSurfaces.forEach((surface) => surface.dispose());
-    this.gpuSurfaces.clear();
+    if (this.comingFrame) cancelAnimationFrame(this.comingFrame);
+    this.comingFrame = 0;
+    for (const surfaces of [this.gpuSurfaces, this.comingSurfaces]) for (const itemId of [...surfaces.keys()]) this.dropSurface(surfaces, itemId);
     this.geometryRoot.children.slice().forEach(disposeObject);
     this.surroundings.dispose();
     this.disposeRenderer();
@@ -388,31 +406,23 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     const items = new Map((this.fieldFrame?.items ?? [])
       .filter((item) => item.route === 'real-surface' && item.program.kind === 'real' && item.surface)
       .map((item) => [item.itemId, item]));
-    for (const [itemId, surface] of this.gpuSurfaces) {
+    const wanted = (itemId: string) => {
       const item = items.get(itemId);
-      if (item?.program.kind === 'real' && item.surface && !this.fieldFailures.has(itemId)
-        && surface.key === graphGpuSurfaceKey(item.program)) continue;
-      surface.dispose();
-      this.gpuSurfaces.delete(itemId);
-    }
+      return item?.program.kind === 'real' && item.surface && !this.fieldFailures.has(itemId) ? graphGpuSurfaceKey(item.program) : null;
+    };
+    for (const [itemId, surface] of this.comingSurfaces) if (surface.key !== wanted(itemId)) this.dropSurface(this.comingSurfaces, itemId);
+    for (const itemId of this.gpuSurfaces.keys()) if (wanted(itemId) === null) this.dropSurface(this.gpuSurfaces, itemId);
     for (const [itemId, item] of items) {
       if (item.program.kind !== 'real' || !item.surface || this.fieldFailures.has(itemId)) continue;
-      let surface = this.gpuSurfaces.get(itemId);
-      if (!surface) {
-        this.gpuSurfaceSequence += 1;
-        const marker = `s${this.gpuSurfaceSequence}`;
-        this.gpuSurfaceMarkers.set(marker, itemId);
-        surface = createGraphGpuSurface({ itemId, marker, program: item.program,
-          resolution: surfaceResolution(item.surface.resolution, this.surfaceDetailLevel) });
-        this.gpuSurfaceRoot.add(surface.mesh);
-        this.gpuSurfaces.set(itemId, surface);
-      }
-      surface.setResolution(surfaceResolution(item.surface.resolution, this.surfaceDetailLevel));
-      const parameters = this.fieldFrame?.parameters ?? {};
-      const range = this.surfaceRanges.get(itemId) ?? null;
-      surface.update({ domain: item.surface.domain, range,
-        parameters: item.program.parameterNames.map((name) => parameters[name] ?? 0) });
-      surface.mesh.visible = range !== null;
+      const resolution = surfaceResolution(item.surface.resolution, this.surfaceDetailLevel, this.size); const { domain } = item.surface;
+      const drawn = this.gpuSurfaces.get(itemId); const known = drawn?.key === graphGpuSurfaceKey(item.program);
+      // The formula drawn now is the wanted one again: nothing is awaited.
+      if (known) this.dropSurface(this.comingSurfaces, itemId);
+      const surface = known ? drawn : this.comingSurfaces.get(itemId) ?? this.beginSurface(itemId, item.program, resolution);
+      surface.setResolution(resolution);
+      const parameters = this.fieldFrame?.parameters ?? {}; const range = this.surfaceRanges.get(itemId) ?? null;
+      surface.update({ domain, range, parameters: item.program.parameterNames.map((name) => parameters[name] ?? 0) });
+      surface.mesh.visible = range !== null && this.gpuSurfaces.get(itemId) === surface;
     }
     if (this.canvas) this.canvas.dataset.gpuSurfaceResolution = [...this.gpuSurfaces.values()].map((surface) => surface.resolution).join(',');
     for (const [itemId, objects] of this.itemObjects) {
@@ -420,6 +430,37 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
       for (const object of objects) object.visible = !gpuDrawn;
     }
   }
+
+  private dropSurface(from: Map<string, GraphGpuSurface>, itemId: string) {
+    const surface = from.get(itemId); if (!surface) return;
+    surface.dispose(); from.delete(itemId); this.gpuSurfaceMarkers.delete(surface.marker);
+  }
+
+  /** A surface of a new formula. Its program is made beside the page's own work, so typing never waits for it. */
+  private beginSurface(itemId: string, program: GraphGpuRealProgramV1, resolution: number) {
+    this.gpuSurfaceSequence += 1; const marker = `s${this.gpuSurfaceSequence}`; this.gpuSurfaceMarkers.set(marker, itemId);
+    const surface = createGraphGpuSurface({ itemId, marker, program, resolution });
+    this.gpuSurfaceRoot.add(surface.mesh);
+    this.renderer?.compile(surface.mesh, this.camera ?? new THREE.PerspectiveCamera(), this.scene);
+    if (this.isReady(surface)) { this.dropSurface(this.gpuSurfaces, itemId); this.gpuSurfaces.set(itemId, surface); return surface; }
+    this.comingSurfaces.set(itemId, surface); this.comingFrame ||= requestAnimationFrame(this.lookForReady);
+    return surface;
+  }
+
+  /** Whether a surface can be drawn without waiting; without the browser's word on it, it always can. */
+  private isReady({ mesh }: GraphGpuSurface) {
+    const made = this.renderer?.properties.get(mesh.material) as { currentProgram?: { isReady(): boolean } } | undefined;
+    return made?.currentProgram?.isReady() ?? true;
+  }
+
+  private readonly lookForReady = () => {
+    this.comingFrame = 0; if (this.renderer?.getContext().isContextLost()) return;
+    const ready = [...this.comingSurfaces].filter(([, surface]) => this.isReady(surface));
+    for (const [itemId, surface] of ready) { this.comingSurfaces.delete(itemId); this.dropSurface(this.gpuSurfaces, itemId); this.gpuSurfaces.set(itemId, surface); }
+    if (this.comingSurfaces.size > 0) this.comingFrame = requestAnimationFrame(this.lookForReady);
+    if (ready.length === 0) return;
+    this.syncGpuSurfaces(); this.applyPresentation(); this.applyVerticalExaggeration(); this.renderFields(); this.callbacks.onFieldsReady?.();
+  };
 
   /** Renders, then returns any surface whose program just failed to its CPU mesh. */
   private renderFields() {
@@ -463,7 +504,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   }
 
   private applyPresentation() {
-    for (const [itemId, surface] of this.gpuSurfaces) {
+    for (const [itemId, surface] of [...this.gpuSurfaces, ...this.comingSurfaces]) {
       const style = normalizeGraphItemPresentation(this.presentation.get(itemId) ?? defaultGraphItemPresentation(0));
       const selected = this.cameraFrame?.selectedItemId === itemId;
       const color = new THREE.Color(resolveGraphPresentationColor(style, this.colorVisionMode));
@@ -570,12 +611,8 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     }
     this.contextLostListener = null;
     this.contextRestoredListener = null;
-    this.renderer?.setAnimationLoop(null);
-    this.renderer?.dispose();
-    // Free the context immediately (browsers cap live WebGL contexts); the
-    // context-lost listener was removed above, so this never triggers fallback.
-    this.renderer?.forceContextLoss();
-    this.canvas?.remove();
+    if (this.stage) { this.stage.renderer.debug.onShaderError = null; returnGraphThreeStage(this.stage); }
+    this.stage = null;
     this.renderer = null;
     this.canvas = null;
   }

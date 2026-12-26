@@ -210,7 +210,8 @@
   /* The spaces of a 3D graph (APP-FRAME1 F3b): sky, ground, lines, axes, light, and the edge of a curve. The graph page reads them for the graphics card. */
   --paint-graph-space-studio-zenith: #3f403f;
   --paint-graph-space-studio-high: #454645;
-  --paint-graph-space-studio-horizon: #525351;
+  --paint-graph-space-studio-horizon: #484948;
+  --paint-graph-space-studio-horizon-line: #4d4e4c;
   --paint-graph-space-studio-ground: #3b3c3b;
   --paint-graph-space-studio-line: #d5d8d2;
   --paint-graph-space-studio-axis-x: #ff6b57;
@@ -222,7 +223,8 @@
   --paint-graph-space-studio-edge: #0b1214;
   --paint-graph-space-day-zenith: #3f6698;
   --paint-graph-space-day-high: #7aa5d6;
-  --paint-graph-space-day-horizon: #d6e8f0;
+  --paint-graph-space-day-horizon: #93b7de;
+  --paint-graph-space-day-horizon-line: #bcd5e8;
   --paint-graph-space-day-ground: #6b635c;
   --paint-graph-space-day-line: #efe9df;
   --paint-graph-space-day-axis-x: #d8442f;
@@ -234,7 +236,8 @@
   --paint-graph-space-day-edge: #0b1214;
   --paint-graph-space-evening-zenith: #131b38;
   --paint-graph-space-evening-high: #3a3f6b;
-  --paint-graph-space-evening-horizon: #e0a27c;
+  --paint-graph-space-evening-horizon: #6f566f;
+  --paint-graph-space-evening-horizon-line: #cb8d6b;
   --paint-graph-space-evening-ground: #38312f;
   --paint-graph-space-evening-line: #e8d9c9;
   --paint-graph-space-evening-axis-x: #ff6b57;
@@ -246,7 +249,8 @@
   --paint-graph-space-evening-edge: #0b1214;
   --paint-graph-space-dark-zenith: #081416;
   --paint-graph-space-dark-high: #0a191c;
-  --paint-graph-space-dark-horizon: #122625;
+  --paint-graph-space-dark-horizon: #0c1c1e;
+  --paint-graph-space-dark-horizon-line: #10221f;
   --paint-graph-space-dark-ground: #0a181a;
   --paint-graph-space-dark-line: #7f9a90;
   --paint-graph-space-dark-axis-x: #ff6b57;

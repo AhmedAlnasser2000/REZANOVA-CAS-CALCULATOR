@@ -49,8 +49,8 @@ describe('the space around a 3D graph', () => {
     const light = (color: string) => { const { r, g, b } = new THREE.Color(color); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const contrast = (one: string, other: string) => { const [high, low] = [light(one), light(other)].sort((a, b) => b - a); return (high! + 0.05) / (low! + 0.05); };
     for (const { value: space } of GRAPH_SPACE_NAMES) for (const mode of ['standard', 'color-vision-friendly'] as const) for (const token of GRAPH_COLOR_TOKENS) {
-      const { edge, zenith, high, horizon, ground } = spaceColors(space); expect(zenith).toMatch(/^#/u); const color = resolveGraphPresentationColor({ ...defaultGraphItemPresentation(0), color: { kind: 'token', token } }, mode);
-      for (const beside of edge ? [edge] : [zenith, high, horizon, ground]) expect(contrast(color, beside), `${space} ${mode} ${token} on ${beside}`).toBeGreaterThanOrEqual(3);
+      const { edge, zenith, high, horizon, ground } = spaceColors(space); const { horizon: line } = spaceColors(space, true); expect(line).toMatch(/^#/u); expect(zenith).toMatch(/^#/u); const color = resolveGraphPresentationColor({ ...defaultGraphItemPresentation(0), color: { kind: 'token', token } }, mode);
+      for (const beside of edge ? [edge] : [zenith, high, horizon, line, ground]) expect(contrast(color, beside), `${space} ${mode} ${token} on ${beside}`).toBeGreaterThanOrEqual(3);
     }
   });
 });

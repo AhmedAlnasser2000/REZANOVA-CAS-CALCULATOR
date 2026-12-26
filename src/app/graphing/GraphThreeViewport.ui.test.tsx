@@ -64,6 +64,26 @@ describe('GraphThreeViewport', () => {
     await waitFor(() => expect(host()).toHaveAttribute('data-camera-orientation', 'free')); expect(host().dataset.cameraPosition!.split(',').map(Number)).toEqual([expect.closeTo(1, 9), expect.closeTo(2, 9), expect.closeTo(30, 9)]);
   });
 
+  it('goes on with what the person does when views it saved come back late, one after the other', async () => {
+    const { props, again } = renderViewport({ scene: surfaceScene, sceneViewport: { coordinateSystem: 'cartesian', xMin: -3, xMax: 3, yMin: -3, yMax: 3 } });
+    await waitFor(() => expect(camera(props)).toBeDefined()); const first = camera(props)!; const look = (side: string) => fireEvent.click(screen.getByRole('button', { name: `Look from the ${side}` }));
+    look('front'); await waitFor(() => expect(camera(props)).toMatchObject({ orientation: 'front' })); const second = camera(props)!; look('top');
+    // Both saved views arrive while the graph turns to the third.
+    again({ view: { ...view, camera3d: first } }); again({ view: { ...view, camera3d: second } }); await waitFor(() => expect(camera(props)).toMatchObject({ orientation: 'top' })); expect(host()).toHaveAttribute('data-camera-orientation', 'top');
+    // A view from elsewhere still counts, also one that was the graph's before.
+    again({ view: { ...view, camera3d: camera(props)! } }); again({ view: { ...view, camera3d: first } }); await waitFor(() => expect(host()).toHaveAttribute('data-camera-orientation', 'isometric'));
+  });
+
+  it('draws nothing from another view before the opening one, and opens again after an undo to the beginning', async () => {
+    // The drawing arrives after the first picture.
+    const { props, again } = renderViewport(); await ready(); again({ scene: surfaceScene, sceneViewport: { coordinateSystem: 'cartesian', xMin: -3, xMax: 3, yMin: -3, yMax: 3 } });
+    const ways = () => renderer.setCamera.mock.calls.map(([frame]) => { const { position, target } = (frame as { camera: typeof view.camera3d }).camera; return ((position.z - target.z) / Math.hypot(position.x - target.x, position.y - target.y)).toFixed(3); });
+    await waitFor(() => expect(camera(props)).toBeDefined()); expect(new Set(ways())).toEqual(new Set(['0.257'])); const first = camera(props)!;
+    const drawing = { scene: surfaceScene, sceneViewport: { coordinateSystem: 'cartesian' as const, xMin: -3, xMax: 3, yMin: -3, yMax: 3 } };
+    again({ ...drawing, view: { ...view, camera3d: first } }); fireEvent.click(screen.getByRole('button', { name: 'Look from the front' })); await waitFor(() => expect(camera(props)).toMatchObject({ orientation: 'front' })); again({ ...drawing, view: { ...view, camera3d: camera(props)! } });
+    renderer.setCamera.mockClear(); again({ ...drawing, view }); await waitFor(() => expect(host()).toHaveAttribute('data-camera-orientation', 'isometric')); expect(new Set(ways())).toEqual(new Set(['0.257']));
+  });
+
   it('shows the floor whole without saving a view for it', async () => {
     const { props } = renderViewport(); await ready(); await new Promise((done) => setTimeout(done, 60)); expect(props.onViewChange).not.toHaveBeenCalled();
   });

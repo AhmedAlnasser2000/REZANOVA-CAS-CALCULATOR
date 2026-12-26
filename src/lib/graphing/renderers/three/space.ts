@@ -6,7 +6,7 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import type { GraphCameraStateV1, GraphSpaceColorsV1, GraphSpaceV1 } from '../../contracts';
-import { GRAPH_SPACES } from '../../spaces';
+import { GRAPH_HORIZON, GRAPH_SPACES } from '../../spaces';
 
 // The space around a 3D graph (APP-FRAME1 F3b). The sky is a colour for every direction of sight, painted under
 // everything, so it can never hide a curve. The ground is the endless plane z = 0: every pixel's line of sight is met
@@ -49,13 +49,13 @@ const VERTEX = /* glsl */`
 
 const SKY = /* glsl */`
   uniform vec3 uZenith, uHigh, uHorizon, uGround;
-  uniform float uBand;
+  uniform float uSkyReach, uGroundReach;
   uniform bool uFlat;
   varying vec3 vSight, vFrom;
   void main() {
     float up = normalize(vSight).z;
-    vec3 sky = mix(mix(uHorizon, uHigh, smoothstep(0.0, uBand, up)), uZenith, smoothstep(uBand * 0.7, 0.85, up));
-    vec3 color = uFlat ? uGround : up > 0.0 ? sky : mix(uHorizon, uGround, smoothstep(0.0, 0.075, -up));
+    vec3 sky = mix(mix(uHigh, uHorizon, exp(-up / uSkyReach)), uZenith, smoothstep(0.05, 0.85, up));
+    vec3 color = uFlat ? uGround : up > 0.0 ? sky : mix(uGround, uHorizon, exp(up / uGroundReach));
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
     // Less than one step of a screen's brightness, so that a slow change of colour shows no bands.
@@ -125,7 +125,7 @@ export class GraphSpaceScene {
   private readonly shared: Uniforms = {
     uAhead: { value: new THREE.Vector3() }, uAcross: { value: new THREE.Vector3() }, uAbove: { value: new THREE.Vector3() }, uFlat: { value: false },
   };
-  private readonly sky: Uniforms = { ...this.shared, uBand: { value: 0.2 },
+  private readonly sky: Uniforms = { ...this.shared, uSkyReach: { value: 1 }, uGroundReach: { value: 1 },
     uZenith: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGround: { value: new THREE.Color() } };
   private readonly ground: Uniforms = { ...this.shared, uProjection: { value: new THREE.Matrix4() }, uForward: { value: new THREE.Vector3() },
     uEye: { value: new THREE.Vector3() }, uSpacing: { value: new THREE.Vector4() }, uStrength: { value: new THREE.Vector4() },
@@ -157,8 +157,8 @@ export class GraphSpaceScene {
   }
 
   setSpace(space: GraphSpaceV1, colors: GraphSpaceColorsV1 | null) {
-    const { around, band, sunlight } = GRAPH_SPACES[space]; this.space = space;
-    this.sky.uBand!.value = band; this.around.intensity = around; this.sun.intensity = sunlight; if (!colors) return;
+    const { around, sunlight } = GRAPH_SPACES[space]; const horizon = GRAPH_HORIZON[colors?.horizonLine ? 'line' : 'plain']; this.space = space;
+    this.sky.uSkyReach!.value = horizon.sky; this.sky.uGroundReach!.value = horizon.ground; this.around.intensity = around; this.sun.intensity = sunlight; if (!colors) return;
     colorOf(this.sky, 'uZenith').set(colors.zenith); colorOf(this.sky, 'uHigh').set(colors.high);
     colorOf(this.sky, 'uHorizon').set(colors.horizon); colorOf(this.sky, 'uGround').set(colors.ground);
     colorOf(this.ground, 'uLine').set(colors.line); colorOf(this.ground, 'uAxisX').set(colors.axes[0]); colorOf(this.ground, 'uAxisY').set(colors.axes[1]);
