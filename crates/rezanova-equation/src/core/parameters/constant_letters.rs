@@ -32,9 +32,10 @@ pub(super) struct General {
     pub back: BTreeMap<String, ExprId>,
 }
 
-/// The problem with its constants as letters, when it is real and holds real constants beside letters.
+/// The problem with its constants as letters, when it is real, has an unknown and holds real constants beside letters.
 pub(super) fn general(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Option<General>> {
     if problem.domain != Domain::Real
+        || problem.targets.is_empty()
         || problem.parameters.is_empty()
         || !problem.formulas.is_empty()
         || !problem.generators.is_empty()

@@ -1,6 +1,6 @@
 # W3a: letters in systems, constants beside letters, and conditions as signs
 
-Date: 2026-12-24. Status: **approved by the owner on 2026-12-24 (decisions 9 to 11 below); being built on `claude/w3a`.** The implementation plan is `plan.md` in `.memory/sessions/2026-12/2026-12-24/2026-12-24__w3a/`.
+Date: 2026-12-24. Status: **approved by the owner on 2026-12-24 (decisions 9 to 11 below); finished on `claude/w3a` on 2026-12-26, before `main` is brought in (decision 38).** The results are in the dossier's `completion-report.md`. The implementation plan is `plan.md` in `.memory/sessions/2026-12/2026-12-24/2026-12-24__w3a/`.
 
 ## Attribution
 - primary_agent: claude

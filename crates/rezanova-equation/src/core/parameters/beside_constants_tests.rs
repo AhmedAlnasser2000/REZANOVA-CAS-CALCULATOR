@@ -343,6 +343,24 @@ fn a_region() {
     assert!(here && text.contains("Pi") && text.split(" | ").count() == 3, "{text}");
 }
 
+/// Without an unknown to solve for there is nothing to decide beside the constants: the refusal of before, and no crash.
+#[test]
+fn a_problem_without_an_unknown_keeps_its_refusal() {
+    for json in [
+        r#"["Equal",["Power","x",2],4]"#,
+        r#"["Equal",["Multiply","Pi","x"],"a"]"#,
+        r#"["Equal",["Sin","x"],0]"#,
+        r#"["And",["Equal",["Add","x","y"],"Pi"],["Equal",["Multiply","x","y"],2]]"#,
+    ] {
+        let d = decided(json, &[]);
+        assert!(
+            matches!(d.outcome, EquationOutcome::IncompleteImplementation(_)),
+            "{json}: {:?}",
+            d.outcome
+        );
+    }
+}
+
 /// ax⁴ + bx³ + cx² + dx + e = 0 with e as Euler's number is past the route's limit: today's refusal, not a stop.
 #[test]
 fn a_problem_past_the_limit_keeps_its_refusal() {
