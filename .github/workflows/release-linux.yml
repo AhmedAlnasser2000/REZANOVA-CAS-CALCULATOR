@@ -6,11 +6,11 @@ on:
       release_tag:
         description: Preview tag to attach to the release.
         required: true
-        default: v0.3.0
+        default: v0.4.0
       release_name:
         description: Human-readable preview release name.
         required: true
-        default: REZANOVA CAS v0.3.0
+        default: REZANOVA CAS v0.4.0
       create_github_release:
         description: Create a draft prerelease on GitHub in addition to workflow artifacts.
         required: true

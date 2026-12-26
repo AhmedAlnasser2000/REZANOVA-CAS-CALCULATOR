@@ -1,6 +1,6 @@
 [package]
 name = "calcwiz_desktop"
-version = "0.3.0"
+version = "0.4.0"
 description = "Computer algebra system: equations, integrals, graphs and notebooks"
 authors = ["Ahmed Faisal Alnasser"]
 license = "Apache-2.0"

@@ -151,6 +151,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Plain numbers', 'graph/grid'], ['button', 'Multiples of π', 'graph/grid'],
     ['slider', 'Turning speed', 'graph-3d-controls/feel'], ['slider', 'Zoom speed', 'graph-3d-controls/feel'],
     ['button', 'Middle of the picture', 'graph-3d-controls/feel'], ['button', 'Point under the pointer', 'graph-3d-controls/feel'],
+    ['switch', 'Light line at the horizon', 'complex/space', 'Horizon line'],
     ['switch', 'Glide', 'graph-3d-controls/feel'], ['switch', 'Turning point', 'graph-3d-controls/feel'],
     ['switch', 'Arrow buttons', 'graph-3d-controls/feel'], ['switch', 'Reverse up and down', 'graph-3d-controls/feel'],
     ['switch', 'Reverse scrolling', 'graph-3d-controls/feel'], ['button', 'Add to <action>', 'graph-3d-controls/change', 'Press Add'],

@@ -53,6 +53,7 @@ Out of scope:
 - **Built-in objects are frozen,** so hostile data cannot plant a property on every object (prototype pollution).
 - **Imported files are checked** before use: Notebook packages (paths, sizes, entry kinds), SVG images and text colours.
 - **Dependencies** are pinned by lock files with integrity hashes and audited weekly, including the registry's signatures on every installed package. Packages younger than seven days are not installed.
+- **Updates of the desktop app are optional and signed.** The app asks rezanova-cas.com for the newest version number, sends nothing about you or your work, and installs a file only after a click and only if it carries the author's signature for that version. The key is not in this repository.
 - **The workflows that build the app** pin every action by commit, and are checked for unsafe patterns on every pull request.
 
 The reviews and their fixes are recorded in `docs/architecture/app-shell/offline1-spec.md` (sections 9 and 11) and `docs/architecture/app-shell/trusted-types1-spec.md`.

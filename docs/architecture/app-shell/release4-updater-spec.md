@@ -35,11 +35,11 @@ A bar in the style of the web app's update notice, never a window that blocks wo
 | Skip this version | Never mentions this version again; the next one is shown |
 | Later | Hides the bar until the next start |
 
-- **After an install:** "REZANOVA 0.5.0 is installed. It opens at the next start." with **Restart now** and **Later**. Tabs and typed text are saved before the restart.
+- **After an install:** "REZANOVA 0.5.0 is installed. It opens at the next start." with **Restart now** and **Later**. Tabs and typed text are saved before the restart, and when the window is closed: the window waits for the page, at most three seconds.
 - **When something fails:** one sentence with the reason and a button to the download page. The installed version keeps working.
 - **No internet at start:** nothing is shown.
 
-**Settings → General → Updates** (desktop app only): the installed version, **Check for updates now** with its result, and the switch **Check for updates when REZANOVA starts**. Under the switch: "A check asks rezanova-cas.com for the newest version number. The server sees your internet address, as with any website. No formulas, files or personal data are sent."
+**Settings → General → Updates** (desktop app only): **Check for updates now** with its result, and the switch **Check for updates when REZANOVA starts**. Under the switch: "A check asks rezanova-cas.com for the newest version number. The server sees your internet address, as with any website. No formulas, files or personal data are sent."
 
 "Check for updates now" also shows a version that was skipped.
 

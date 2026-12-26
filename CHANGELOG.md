@@ -13,7 +13,7 @@ A rebuilt REZANOVA CAS. Equation and Integration run on new engines in Rust that
 ### Not in this version
 
 - **Calculate, Table, Matrix, Vector, Trigonometry, Geometry and Statistics are being rebuilt and are not available.** Integration replaces Calculus and finds indefinite integrals; derivatives, limits, series, definite integrals and differential equations are not available yet. Keep v0.3.0 if you need them.
-- New work is not written to History. Records from v0.3.0 can still be read.
+- History from v0.3.0 is cleared at the first start, because its entries belong to the old engines. New work is not written to History yet.
 
 ### Added
 
@@ -24,6 +24,11 @@ A rebuilt REZANOVA CAS. Equation and Integration run on new engines in Rust that
 - **Guide:** a searchable manual with worked examples that open in the workspaces.
 - **Open tabs come back** after the app was closed, with their formulas and views.
 - **Optional updates in the desktop app:** a bar says when a newer version is available. Nothing is downloaded or installed until you choose Update, and the check at the start can be switched off in Settings. The AppImage updates itself; the deb and rpm packages open the download page. Updates are signed.
+
+### Fixed
+
+- Desktop: the last words typed before the window was closed are saved.
+- Desktop: the History page's notation, the Notebook preferences and the horizon line of 3D graphs are remembered also when calculator memory is off.
 
 ### Changed
 
