@@ -54,9 +54,8 @@ type Drag = {
   at: Point;
   moving: boolean;
   trail: Array<Point & { t: number }>;
-  /** Where a move or a zoom takes hold. */
-  depth: number;
-  anchor: Vec;
+  /** The point a move or a zoom has taken hold of; not known yet for two fingers that have not moved. */
+  anchor: Vec | null;
 };
 
 const TURN_KEYS: Partial<Record<ViewActionId, readonly [number, number]>> = { turnLeft: [-1, 0], turnRight: [1, 0], turnUp: [0, -1], turnDown: [0, 1] };
@@ -69,7 +68,6 @@ const TURN_SHARE = 0.43;
 const MOVE_TO_MS = 250;
 /** The closest the camera comes, as a share of the shorter side of the floor. */
 const NEAREST = 0.002;
-const NOTHING: Vec = [0, 0, 0];
 /** What holds an action down when it is not a key. */
 const BUTTON = 'button';
 /** Parts of the page laid over the graph that take their own clicks. */
@@ -87,7 +85,7 @@ export class ThreeViewController {
   private changed = false;
   private motion: { from: View; to: View; start: number } | null = null;
   private gliding: { id: ViewActionId; vx: number; vy: number; drag: Drag } | null = null;
-  private zooming: { left: number; anchor: Vec } | null = null;
+  private zooming: { left: number; anchor: Vec; pace: number } | null = null;
   private drag: Drag | null = null;
   private readonly gesture = new GraphPointerGesture();
   /** Held keys and buttons, and those that have made a step already. */
@@ -142,8 +140,8 @@ export class ThreeViewController {
       this.gliding = Math.hypot(vx, vy) * fade < 6 ? null : { id, vx: vx * fade, vy: vy * fade, drag };
     }
     if (this.zooming) {
-      const part = this.zooming.left * (1 - Math.exp(-dt / 0.05)); this.zoomBy(Math.exp(part), this.zooming.anchor);
-      this.zooming = Math.abs(this.zooming.left - part) < 5e-4 ? null : { ...this.zooming, left: this.zooming.left - part };
+      const { left, anchor, pace } = this.zooming; const after = left * Math.exp(-dt / pace); const done = Math.abs(after) < 5e-4;
+      this.zooming = done ? null : { left: after, anchor, pace }; this.zoomBy(Math.exp(done ? left : left - after), anchor);
     }
     for (const id of this.held.keys()) this.step(id, dt);
     const busy = Boolean(this.motion || this.gliding || this.zooming || this.held.size);
@@ -188,6 +186,12 @@ export class ThreeViewController {
   private zoomAnchor({ x, y }: Point): Vec {
     const { under, controls } = this.live; return (controls.feel.zoomToward === 'pointer' ? under(this.now, x, y) : null) ?? this.now.target;
   }
+  /** What the wheel goes to. A hand on the graph has chosen it: the point it holds, or the one it turns about. */
+  private wheelAnchor(at: Point): Vec {
+    const { drag } = this; const { zoomToward } = this.live.controls.feel;
+    if (drag?.moving && drag.id === 'move' && drag.anchor && zoomToward === 'pointer') return drag.anchor;
+    return drag?.moving && drag.id === 'turn' && !this.walkingOn ? this.about ?? this.now.target : this.zoomAnchor(at);
+  }
   /**
    * Before a turn, once the graph was moved or is too close to be seen whole: the turning point goes onto the graph in
    * the middle of the picture. A turning point in empty space confuses people. The picture itself does not change.
@@ -205,12 +209,13 @@ export class ThreeViewController {
   private zoomBy(factor: number, anchor: Vec) { this.zoomed = true; this.set(zoom(this.now, factor, anchor, this.limits())); }
 
   /** One movement of the hand, in pixels. */
-  private apply(id: ViewActionId, dx: number, dy: number, drag: Pick<Drag, 'depth' | 'anchor'>) {
+  private apply(id: ViewActionId, dx: number, dy: number, { anchor }: Pick<Drag, 'anchor'>) {
     const { size, controls: { feel } } = this.live; const perPixel = feel.turnSpeed / (TURN_SHARE * size.height);
     if (id === 'turn' && !this.walkingOn) this.set(turn(this.now, this.about ?? this.now.target, -dx * perPixel, dy * perPixel * (feel.tip === 'with' ? 1 : -1)));
     else if (id === 'turn' || id === 'look') { this.moved = true; this.set(look(this.now, -dx * perPixel * 0.6, dy * perPixel * 0.6)); }
-    else if (id === 'move') { this.moved = true; this.set(move(this.now, dx, dy, drag.depth, size.height)); }
-    else if (id === 'zoom') this.zoomBy(Math.exp(dy * 0.006 * feel.zoomSpeed), drag.anchor);
+    // How far away the point in the hand is now, after any zoom since: so it stays under the pointer.
+    else if (id === 'move') { this.moved = true; this.set(move(this.now, dx, dy, anchor ? depthOf(this.now, anchor) : this.now.dist, size.height)); }
+    else if (id === 'zoom') this.zoomBy(Math.exp(dy * 0.006 * feel.zoomSpeed), anchor ?? this.now.target);
   }
   /** One step of a held key or button. */
   private step(id: ViewActionId, dt: number) {
@@ -254,12 +259,12 @@ export class ThreeViewController {
 
   private local(event: { clientX: number; clientY: number }): Point { const box = this.host!.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; }
   private fresh(more: Partial<Drag>): Drag {
-    return { id: null, pointer: -1, finger: false, button: null, start: null, at: { x: 0, y: 0 }, moving: false, trail: [], depth: this.now.dist, anchor: NOTHING, ...more };
+    return { id: null, pointer: -1, finger: false, button: null, start: null, at: { x: 0, y: 0 }, moving: false, trail: [], anchor: null, ...more };
   }
   private begin(drag: Drag, at: Point) {
     this.about = null; drag.moving = true; drag.at = at; if (!drag.id) return;
     if (drag.id === 'turn' && !this.walkingOn) { this.settle(); if (this.live.controls.feel.turnAbout === 'pointer') this.about = this.live.under(this.now, at.x, at.y); }
-    if (drag.id === 'move') drag.depth = depthOf(this.now, this.grip(at.x, at.y));
+    if (drag.id === 'move') drag.anchor = this.grip(at.x, at.y);
     if (drag.id === 'zoom') drag.anchor = this.zoomAnchor(at);
     this.host!.dataset.dragging = drag.id;
   }
@@ -276,7 +281,7 @@ export class ThreeViewController {
     }
     this.gesture.down(event.pointerId, at);
     if (this.gesture.count === 1) this.drag = this.fresh({ id: 'turn', finger, pointer: event.pointerId, start: at, at });
-    else { const held = this.fresh({ id: 'move', finger, moving: true }); held.depth = NaN; this.drag = held; }
+    else this.drag = this.fresh({ id: 'move', finger, moving: true });
   };
 
   private readonly onPointerMove = (event: PointerEvent) => {
@@ -287,8 +292,8 @@ export class ThreeViewController {
       const frame = this.gesture.move(event.pointerId, at); if (!frame) return;
       if (frame.pointers > 1) {
         // The point between the fingers stays between them, and the graph grows with their distance.
-        if (Number.isNaN(drag.depth)) { drag.anchor = this.grip(frame.originX, frame.originY); drag.depth = 0; }
-        this.moved = true; this.set(move(this.now, frame.stepX, frame.stepY, depthOf(this.now, drag.anchor), this.live.size.height)); this.zoomBy(1 / frame.stepScale, drag.anchor); return;
+        drag.anchor ??= this.grip(frame.originX, frame.originY);
+        this.apply('move', frame.stepX, frame.stepY, drag); this.zoomBy(1 / frame.stepScale, drag.anchor); return;
       }
     } else if (drag.pointer !== event.pointerId) return;
     drag.start ??= at;
@@ -308,7 +313,7 @@ export class ThreeViewController {
     const { drag } = this; if (!drag) return; const cancelled = event.type === 'pointercancel';
     if (drag.finger) {
       if (fingers === null) return;
-      if (fingers > 0) { this.drag = this.gesture.count === 1 ? this.fresh({ id: 'turn', finger: true }) : this.fresh({ id: 'move', finger: true, moving: true, depth: NaN }); return; }
+      if (fingers > 0) { this.drag = this.gesture.count === 1 ? this.fresh({ id: 'turn', finger: true }) : this.fresh({ id: 'move', finger: true, moving: true }); return; }
     } else if (drag.pointer !== event.pointerId) return;
     if (drag.button?.button === 2) swallowNextMenu(this.host!); this.drop(); if (cancelled) return;
     if (!drag.moving) { if (!drag.finger || !this.gesture.multiTouch) this.tap(drag, event.timeStamp); return; }
@@ -347,9 +352,11 @@ export class ThreeViewController {
     const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? size.height : 1; let [dx, dy] = [event.deltaX * unit, event.deltaY * unit];
     // With Shift, browsers report an up-and-down wheel as a sideways one.
     if (event.shiftKey && dx && !dy) [dx, dy] = [0, dx];
-    if (id !== 'zoom') { this.about = null; if (id === 'turn') this.settle(); this.apply(id, -dx, -dy, { depth: id === 'move' ? depthOf(this.now, this.grip(at.x, at.y)) : 0, anchor: NOTHING }); return; }
-    const pinch = input.endsWith('pinch'); const amount = dy * (pinch ? 0.01 : 0.0015) * feel.zoomSpeed * (feel.scroll === 'normal' || pinch ? 1 : -1); const anchor = this.zoomAnchor(at);
-    if (feel.glide && !calm) { this.zooming = { left: (this.zooming?.left ?? 0) + amount, anchor }; this.wake(); } else this.zoomBy(Math.exp(amount), anchor);
+    if (id !== 'zoom') { this.about = null; if (id === 'turn') this.settle(); this.apply(id, -dx, -dy, { anchor: id === 'move' ? this.grip(at.x, at.y) : null }); return; }
+    const pinch = input.endsWith('pinch'); const amount = dy * (pinch ? 0.01 : 0.0015) * feel.zoomSpeed * (feel.scroll === 'normal' || pinch ? 1 : -1); const anchor = this.wheelAnchor(at);
+    // A notch of a wheel is a big step, so it is spread over a tenth of a second, or longer where things glide. Fingers on a trackpad make small steps themselves.
+    if (calm || (pinch && !feel.glide)) this.zoomBy(Math.exp(amount), anchor);
+    else { this.own = true; this.zooming = { left: (this.zooming?.left ?? 0) + amount, anchor, pace: feel.glide ? 0.05 : 0.025 }; this.wake(); }
   };
   /** The middle button must not start the browser's own scrolling. */
   private readonly onMouseDown = (event: MouseEvent) => { if (event.button === 1) event.preventDefault(); };

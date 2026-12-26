@@ -19,6 +19,8 @@ export type GraphGpuSurfaceRange = { minimum: number; maximum: number };
 
 export type GraphGpuSurface = {
   readonly itemId: string;
+  /** Names the surface in its shader. */
+  readonly marker: string;
   /** Program identity; a different key needs a new surface. */
   readonly key: string;
   readonly resolution: number;
@@ -173,6 +175,7 @@ export function createGraphGpuSurface(input: {
   mesh.raycast = () => undefined;
   return {
     itemId,
+    marker: input.marker,
     key: graphGpuSurfaceKey(program),
     get resolution() { return resolution; },
     get domain() { return domain; },

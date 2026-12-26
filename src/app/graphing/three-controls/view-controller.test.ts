@@ -78,7 +78,7 @@ describe('the hands on a 3D graph', () => {
 
   it('comes as close as the floor asks for, however tall the surface is, and walks at the floor’s pace', () => {
     const tall = opened(); tall.live.box = [[-10, 10], [-6, 6], [0, 1e6]]; tall.controller.adopt({ ...FIRST, dist: 2e6 });
-    const wheel = (deltaY: number) => { for (let turns = 0; turns < 200; turns += 1) tall.host.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })); return tall.controller.view.dist; };
+    const wheel = (deltaY: number) => { for (let turns = 0; turns < 200; turns += 1) tall.host.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })); run(); return tall.controller.view.dist; };
     expect(wheel(-1000)).toBeCloseTo(0.002 * 12, 9); expect(wheel(1000)).toBeCloseTo(60 * 1e6, 0);
     tall.controller.adopt({ ...FIRST, el: 0 }); tall.controller.setWalking(true); const { target } = tall.controller.view; tall.controller.press('walkForward'); run(10); tall.controller.letGo('walkForward');
     const gone = length(sub(tall.controller.view.target, target)); expect(gone).toBeGreaterThan(0.5); expect(gone).toBeLessThan(0.35 * 20 * 0.2);
@@ -87,7 +87,7 @@ describe('the hands on a 3D graph', () => {
   it('turns and zooms at the person’s speeds, about the pointer or against the wheel for who wants that', () => {
     const with_ = <K extends Parameters<typeof withViewFeel>[1]>(name: K, value: Parameters<typeof withViewFeel<K>>[2]) => opened(withViewFeel(DEFAULT_GRAPH_THREE_CONTROLS, name, value));
     const turned = (test: ReturnType<typeof opened>) => { test.drag(100, 0); return FIRST.az - test.controller.view.az; };
-    const zoomed = (test: ReturnType<typeof opened>) => { test.host.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true })); return Math.log(test.controller.view.dist / FIRST.dist); };
+    const zoomed = (test: ReturnType<typeof opened>) => { test.host.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true })); run(); return Math.log(test.controller.view.dist / FIRST.dist); };
     expect(turned(with_('turnSpeed', 2)) / turned(opened())).toBeCloseTo(2, 9); expect(zoomed(with_('zoomSpeed', 0.5)) / zoomed(opened())).toBeCloseTo(0.5, 9); expect(zoomed(with_('scroll', 'reversed'))).toBeCloseTo(-zoomed(opened()), 9);
     // About the point under the pointer: that point keeps its place.
     const about = with_('turnAbout', 'pointer'); const seen = add(sightAt(FIRST, 400, 300, size).o, mul(sightAt(FIRST, 400, 300, size).d, FIRST.dist - 3)); about.live.under.mockReturnValue(seen); about.drag(100, 0);
@@ -129,7 +129,7 @@ describe('the hands on a 3D graph', () => {
     const { button, controller, drag, host, live, pointer } = opened();
     pointer('pointerdown', 10, 10, {}, button); pointer('pointermove', 90, 10); pointer('pointerup', 90, 10); expect(controller.view).toBe(FIRST); drag(0, 0, { button: 2 }); expect(live.read).not.toHaveBeenCalled();
     // A wheel over them still zooms the graph beneath, but not over an open list.
-    const wheel = (target: Element) => { target.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true })); return controller.view.dist; };
+    const wheel = (target: Element) => { target.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true })); run(); return controller.view.dist; };
     const list = document.createElement('select'); button.append(list); expect(wheel(list)).toBe(FIRST.dist); expect(wheel(button)).toBeLessThan(FIRST.dist);
     // After a click the keys belong to the graph again; a press from the keyboard leaves the focus where it is.
     button.focus(); button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })); expect(document.activeElement).toBe(button); button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); expect(document.activeElement).toBe(host);
@@ -147,13 +147,37 @@ describe('the hands on a 3D graph', () => {
 
   it('keeps the point under the pointer still while it zooms, and goes to the middle over empty space', () => {
     const { controller, host, live } = opened(); const point: Vec = [2, 1, 0.5]; live.under.mockReturnValue(point); const before = off(FIRST, point);
-    const wheel = (init: WheelEventInit) => { const event = new WheelEvent('wheel', { clientX: before[0], clientY: before[1], bubbles: true, cancelable: true, ...init }); host.dispatchEvent(event); return event; };
+    const wheel = (init: WheelEventInit) => { const event = new WheelEvent('wheel', { clientX: before[0], clientY: before[1], bubbles: true, cancelable: true, ...init }); host.dispatchEvent(event); run(); return event; };
     expect(wheel({ deltaY: -200 }).defaultPrevented).toBe(true); expect(controller.view.dist).toBeCloseTo(FIRST.dist * Math.exp(-0.3), 9); const after = off(controller.view, point); expect(after[0]).toBeCloseTo(before[0]!, 6); expect(after[1]).toBeCloseTo(before[1]!, 6);
     live.under.mockReturnValue(null); const { target } = controller.view; wheel({ deltaY: -100 }); expect(controller.view.target).toEqual(target);
     // Lines and pages are longer than pixels; a pinch goes faster.
     const { dist } = controller.view; wheel({ deltaY: 1, deltaMode: 1 }); expect(controller.view.dist).toBeCloseTo(dist * Math.exp(0.048), 9); wheel({ deltaY: -10, ctrlKey: true }); expect(controller.view.dist).toBeCloseTo(dist * Math.exp(0.048 - 0.1), 9);
     // Shift makes an up-and-down wheel a sideways one, which still zooms where Shift and scroll means zoom.
-    const pad = opened({ ...DEFAULT_GRAPH_THREE_CONTROLS, set: 'trackpad' }); pad.host.dispatchEvent(new WheelEvent('wheel', { deltaX: 200, shiftKey: true, bubbles: true, cancelable: true })); expect(pad.controller.view.dist).toBeCloseTo(FIRST.dist * Math.exp(0.3), 9);
+    const pad = opened({ ...DEFAULT_GRAPH_THREE_CONTROLS, set: 'trackpad' }); pad.host.dispatchEvent(new WheelEvent('wheel', { deltaX: 200, shiftKey: true, bubbles: true, cancelable: true })); run(); expect(pad.controller.view.dist).toBeCloseTo(FIRST.dist * Math.exp(0.3), 9);
+  });
+
+  it('spreads a notch of the wheel over a tenth of a second, but not a pinch, and not where the system wants calm', () => {
+    const wheel = (test: ReturnType<typeof opened>, init: WheelEventInit) => { test.host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init })); return () => Math.log(test.controller.view.dist / FIRST.dist); };
+    const zoomed = wheel(opened(), { deltaY: -100 }); expect(zoomed()).toBe(0); const steps = Array.from({ length: 7 }, () => { const before = zoomed(); run(1); return before - zoomed(); });
+    // No frame takes more than half of it, and after 7 frames (0.11 s) no more than a fiftieth is left.
+    expect(Math.max(...steps)).toBeLessThan(0.075); expect(zoomed()).toBeLessThan(-0.147); run(); expect(zoomed()).toBeCloseTo(-0.15, 9);
+    expect(wheel(opened(), { deltaY: -10, ctrlKey: true })()).toBeCloseTo(-0.1, 9); expect(wheel(opened(undefined, { calm: true }), { deltaY: -100 })()).toBeCloseTo(-0.15, 9);
+  });
+
+  it('keeps the point in the hand under the pointer while the graph is moved and zoomed at once', () => {
+    const { controller, host, live, pointer } = opened(); const held: Vec = [2, 1, 0.5]; const [x, y] = off(FIRST, held) as [number, number]; const right = { button: 2, buttons: 2 };
+    live.under.mockReturnValue(held); pointer('pointerdown', x, y, right); pointer('pointermove', x + 20, y, right); live.under.mockReturnValue([-3, -3, 0]);
+    for (let step = 1; step <= 12; step += 1) {
+      const at = [x + 20 + step * 5, y - step * 4] as const; pointer('pointermove', ...at, right);
+      host.dispatchEvent(new WheelEvent('wheel', { deltaY: step % 3 ? -100 : 60, clientX: at[0], clientY: at[1], bubbles: true, cancelable: true })); run(2);
+      expect(off(controller.view, held)).toEqual([expect.closeTo(at[0], 6), expect.closeTo(at[1], 6)]);
+    }
+    expect(controller.view.dist).toBeLessThan(FIRST.dist * 0.5);
+  });
+
+  it('zooms to the turning point while the graph is turned, so the graph does not slide sideways', () => {
+    const { controller, host, live, pointer } = opened(); live.under.mockReturnValue([4, 4, 1]); pointer('pointerdown', 400, 300); pointer('pointermove', 440, 300); const { target } = controller.view;
+    host.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 440, clientY: 300, bubbles: true, cancelable: true })); run(); expect(controller.view.target).toEqual(target); expect(controller.view.dist).toBeLessThan(FIRST.dist);
   });
 
   it('glides only when asked to, never when the hand stopped first or the system wants calm', () => {

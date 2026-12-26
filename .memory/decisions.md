@@ -5581,4 +5581,9 @@
     - The app checks for a new version at start, with a switch in Settings that turns it off.
     - The AppImage updates itself. deb and rpm open the download page.
     - The key that signs updates is made and kept by the owner; no agent sees it. It can also be put in GitHub's secrets and removed again. While it is there, whoever takes over the GitHub account could sign an update.
-    - The design is approved; building waits for the owner's go. Tagging and releasing v0.4.0 wait for their own go, as before.
+    - The design is approved, and the owner gave the go to build the same day, with the README note of 2026-12-21 removed. Tagging and releasing v0.4.0 wait for their own go, as before.
+
+- 2026-12-27 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The 3D graph on a phone, its horizon, and zooming while moving (owner, from mock sheets; GRAPH3D-FIX1, `docs/architecture/graphing/graphing-look.md` §5).
+  - No light strip at the horizon in any space. A thin dim line is a setting for who needs one, off at first (owner: "option b, but make a setting to include option 1 for those who need a line").
+  - In 3D the view stays while a formula is typed; a complex map opens Complex when its row is finished. In 2D the view follows after half a second's rest.
+  - A notch of the wheel is spread over about 0.1 s.

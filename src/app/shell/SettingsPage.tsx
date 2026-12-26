@@ -463,7 +463,9 @@ export function SettingsPage({
           <GraphingSettingsPanel
             axisUnits={settings.graphAxes}
             gpuRendering={settings.graphGpuRendering}
+            horizonLine={settings.graphHorizonLine}
             onAxisUnitsChange={(graphAxes) => onPatch({ graphAxes })}
+            onHorizonLineChange={(graphHorizonLine) => onPatch({ graphHorizonLine })}
             onGpuRenderingChange={(graphGpuRendering) => onPatch({ graphGpuRendering })}
             onThreeControlsChange={(graph3dControls) => onPatch({ graph3dControls })}
             threeControls={settings.graph3dControls}

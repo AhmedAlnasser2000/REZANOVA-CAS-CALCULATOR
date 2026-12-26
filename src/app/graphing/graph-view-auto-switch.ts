@@ -49,29 +49,58 @@ function viewPolicyFor(mode: 'real' | 'complex'): GraphWorkspaceSessionStateV7['
   return mode === 'real' ? { mode: 'real' } : { mode: 'complex', interpretation: 'complex-mapping' };
 }
 
+/** How long typing rests before the view follows a formula that is not finished. */
+const TYPING_REST_MS = 500;
+
 /**
  * Session-local auto-switch state. Whether Complex was opened automatically
  * is not persisted: after a reload the user's mode stands as chosen.
+ *
+ * While a formula is typed the view waits, because half of it can mean something else: `z=sin(x)` passes through `z`
+ * and `z=si`, which are complex. In 3D it waits until the row is finished (Enter, or leaving it); in 2D until typing rests.
  */
-export function useGraphViewAutoSwitch() {
+export function useGraphViewAutoSwitch({ commit, read }: {
+  commit: (session: GraphWorkspaceSessionStateV7) => void;
+  read: () => GraphWorkspaceSessionStateV7;
+}) {
   const autoSwitchedRef = useRef(false);
+  /** The document before the formula that is being typed; null while nothing waits. */
+  const beforeTyping = useRef<GraphDocumentV4 | null>(null);
+  const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [notice, setNotice] = useState<GraphViewAutoSwitch | null>(null);
   useEffect(() => {
     if (!notice) return undefined;
     const timer = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(timer);
   }, [notice]);
-  /** Applies the switch rule to a document change about to be committed. */
+  const stopWaiting = useCallback(() => {
+    if (rest.current) clearTimeout(rest.current);
+    rest.current = null; beforeTyping.current = null;
+  }, []);
+  useEffect(() => stopWaiting, [stopWaiting]);
+  /** Applies the switch rule at once to a document change about to be committed. */
   const applyAutoView = useCallback((current: GraphWorkspaceSessionStateV7, next: GraphWorkspaceSessionStateV7) => {
-    const change = graphViewAutoSwitch({ previous: current.document, next: next.document,
+    const previous = beforeTyping.current ?? current.document; stopWaiting();
+    const change = graphViewAutoSwitch({ previous, next: next.document,
       mode: next.surface.viewPolicy.mode, autoSwitched: autoSwitchedRef.current });
     if (!change) return next;
     autoSwitchedRef.current = change.to === 'complex';
     setNotice(change);
     return { ...next, surface: { ...next.surface, viewPolicy: viewPolicyFor(change.to) } };
-  }, []);
+  }, [stopWaiting]);
+  /** The formula is finished, or typing rests: the view follows it now. */
+  const finishAutoView = useCallback(() => {
+    if (!beforeTyping.current) return;
+    const current = read(); const next = applyAutoView(current, current); if (next !== current) commit(next);
+  }, [applyAutoView, commit, read]);
+  /** A key was typed in a formula of `current`. */
+  const waitWithAutoView = useCallback(({ document, surface }: GraphWorkspaceSessionStateV7) => {
+    beforeTyping.current ??= document;
+    if (rest.current) clearTimeout(rest.current);
+    rest.current = surface.viewPolicy.mode === 'real' && surface.panes.real.dimension === '3d' ? null : setTimeout(finishAutoView, TYPING_REST_MS);
+  }, [finishAutoView]);
   /** An explicit user choice ends automatic switching for the current mappings. */
-  const markManualView = useCallback(() => { autoSwitchedRef.current = false; setNotice(null); }, []);
+  const markManualView = useCallback(() => { autoSwitchedRef.current = false; stopWaiting(); setNotice(null); }, [stopWaiting]);
   const dismissAutoView = useCallback(() => setNotice(null), []);
-  return { applyAutoView, autoViewNotice: notice, dismissAutoView, markManualView };
+  return { applyAutoView, autoViewNotice: notice, dismissAutoView, finishAutoView, markManualView, waitWithAutoView };
 }

@@ -171,6 +171,7 @@ export const settingsSchema = z.object({
   graph3dControls: z.preprocess(sanitizeGraphThreeControls, z.custom<GraphThreeControlsSetting>()),
   graphAxes: z.preprocess(sanitizeAxisUnits, z.custom<AxisUnits>()),
   graphSpace: z.preprocess(sanitizeGraphSpace, z.custom<GraphSpaceV1>()),
+  graphHorizonLine: z.boolean().default(false),
   // Only the warning and hint rules a user may hide, each once (W0B-1 WIRING1 part 1b); anything else is dropped.
   equationHiddenRules: z.preprocess((value) => (Array.isArray(value) ? sanitizeHiddenRules(value) : []), z.array(z.string())),
   notebook: notebookPreferencesSchema,

@@ -377,6 +377,8 @@ export type GraphSpaceColorsV1 = {
   skyLight: string; groundLight: string; sun: string;
   /** The thin edge that keeps a curve apart from a background as bright as the curve; null where every curve colour stands out. */
   edge: string | null;
+  /** The horizon is a narrow light line, for who wants to see where it is. */
+  horizonLine?: boolean;
 };
 
 export type GraphSurfaceStateV2 = Omit<GraphSurfaceStateV1, 'version'> & {
@@ -741,6 +743,8 @@ export interface InteractiveGraph3dRenderer extends InteractiveGraphRenderer {
 export type GraphRendererLifecycleCallbacksV1 = {
   onContextLost: () => void;
   onContextRestored: () => void;
+  /** Surfaces that were still being made for the graphics card are drawn by it now. */
+  onFieldsReady?: () => void;
 };
 
 /** Internal sampler guardrails. These are derived from the live view, never authored by users. */

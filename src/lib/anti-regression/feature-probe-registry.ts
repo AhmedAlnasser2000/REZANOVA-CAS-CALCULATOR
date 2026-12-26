@@ -87,6 +87,11 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'patches the numbers of each graph axis from the Graphing category',
   },
+  'graph-horizon-line-setting-component': {
+    kind: 'component',
+    testFile: 'src/app/graphing/GraphSpaces.ui.test.tsx',
+    testName: 'shows a light line at the horizon of every 3D graph for who asks for it',
+  },
   'graph-space-setting-component': {
     kind: 'component',
     testFile: 'src/app/graphing/GraphSpaces.ui.test.tsx',
@@ -201,6 +206,10 @@ export const FEATURE_PROBE_REGISTRY = {
   graphSpace: {
     policyClass: 'shell-accessibility',
     probes: ['graph-space-setting-component'],
+  },
+  graphHorizonLine: {
+    policyClass: 'shell-accessibility',
+    probes: ['graph-horizon-line-setting-component'],
   },
   equationHiddenRules: {
     policyClass: 'shell-accessibility',

@@ -23,11 +23,11 @@ const TEST_SOURCES = import.meta.glob('/src/**/*.test.{ts,tsx}', {
 }) as Record<string, string>;
 
 describe('feature probe registry', () => {
-  it('matches the live 27-key Settings contract exactly', () => {
+  it('matches the live 28-key Settings contract exactly', () => {
     const settingsKeys = Object.keys(DEFAULT_SETTINGS).sort();
     const registryKeys = Object.keys(FEATURE_PROBE_REGISTRY).sort();
 
-    expect(settingsKeys).toHaveLength(27);
+    expect(settingsKeys).toHaveLength(28);
     expect(registryKeys).toEqual(settingsKeys);
   });
 

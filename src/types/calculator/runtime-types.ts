@@ -278,6 +278,7 @@ export type Settings = {
   graphAxes: AxisUnits;
   /** The space of a 3D graph the person chose last, which the next new one opens in (APP-FRAME1 F3b). */
   graphSpace: GraphSpaceV1;
+  graphHorizonLine: boolean;
   /** Warning and hint rules of the Equation input language the user hid (W0B-1 WIRING1 part 1b); errors never. */
   equationHiddenRules: string[];
   notebook: NotebookPreferences;
@@ -343,6 +344,7 @@ export const DEFAULT_SETTINGS: Settings = {
   graph3dControls: DEFAULT_GRAPH_THREE_CONTROLS,
   graphAxes: PLAIN_AXES,
   graphSpace: FIRST_GRAPH_SPACE,
+  graphHorizonLine: false,
   equationHiddenRules: [],
   notebook: DEFAULT_NOTEBOOK_PREFERENCES,
 };

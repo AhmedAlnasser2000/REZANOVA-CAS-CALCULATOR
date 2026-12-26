@@ -97,6 +97,7 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 - **Grid switches.** Major grid, Minor grid and the type None work in 3D. The strengths Light, Medium and Strong come with item 16 of `graphing-look.md`.
 - **An edge.** In Studio, Day and Evening, curves and points have a dark edge of 1.25 px, because their colours alone do not reach 3:1 on a bright sky.
 - **The first view** stands 14.4° above the ground (32° before), so the horizon shows. A surface seen from its edge there, such as z = x, opens from another side; each surface of a graph is judged on its own.
+- **The horizon** changed on 2026-12-27 (owner, GRAPH3D-FIX1): no light strip, and a thin line as a setting. See `graphing-look.md` §5.
 - **Tests.** `e2e/graphing-spaces.spec.ts`, `renderers/three/space.test.ts` (contrast, the ground's lines), `GraphSpaces.ui.test.tsx`.
 
 ## 8. F4 as built
