@@ -1,6 +1,6 @@
 # APP-FRAME1: the app's frame, tabs, menus and phone layout
 
-Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 and F2 are built; F3 to F5 follow. One branch, one pull request, one commit per step, each on the owner's word.
+Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 to F3 are built; F3b to F5 follow. One branch, one pull request, one commit per step, each on the owner's word.
 
 ## 1. Why
 
@@ -39,7 +39,7 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | F0 | Drawings of every page and phone state | approved 2026-12-26 |
 | F1 | Frame and tabs | built |
 | F2 | One look for everything that opens, own dropdowns and tips, the tab card, the clean look, the key messages | built |
-| F3 | Graphing on a computer: flat inside, Analyze beside the graph, the complex switch in the toolbar | |
+| F3 | Graphing on a computer: flat inside, Analyze beside the graph, the complex switch in the toolbar | built |
 | F3b | The 3D spaces | |
 | F4 | The phone | |
 | F5 | Fresh-eyes test, review, planted faults, speed, final checks | |
@@ -67,12 +67,21 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 - **The page's own "New tab" buttons** in Equation and Integration are gone; "+" does it.
 - **Tests.** `e2e/opens-at-its-control.spec.ts` (dropdowns, tips and the card, in five window sizes), `e2e/guide-symbols.spec.ts` (types every "You type" word in Equation), and a unit test for each new piece.
 
-## 6. Rules
+## 6. F3 as built
+
+- **Flat inside.** Toolbar 44 px, status line 26 px, thin lines instead of cards. The lines between the list, the graph and Analyze are what is dragged; the list's handle stands on its line. At 1440 × 810 the graph has 66.6% of the window (45% before the milestone).
+- **Analyze beside the graph** in every window from 600 px wide up. It is 300 to 560 px wide; the graph keeps at least 320 px where the window allows it. The graph keeps its left and right limits, and closing Analyze gives the same view back. Where the list is a drawer, opening Analyze puts the list away. Upright phones keep the panel over the graph until F4.
+- **Panels at their button.** Grid & Axes, "…", Add item, Curve style, the slider's play options, the piecewise menus and Examples use the shared placing code. Curve style is tall, so where it fits neither below nor above its button it stands beside it. A panel closes when its button is scrolled out of the list. Graphing's own placing code (`useMenuBeside.ts`) is gone.
+- **Complex pictures.** The bar over the picture is gone. "Complex map display" (Domain color, 2×2 components) stands in the toolbar while Complex or Both is on, and in "…" when the window is narrow. What is known about the map, and what draws it, stand in the status line.
+- **Markers of Analyze** stand on the picture that their finding belongs to. Before, in Both, a marker of the Real graph was placed over the whole panel, about 219 px from its true place at 1440 px.
+- **Tests.** `e2e/graphing-frame.spec.ts` (the graph's share, Analyze's view and width, the complex switch, the markers' places), and Graphing's panels in `e2e/opens-at-its-control.spec.ts`.
+
+## 7. Rules
 
 - Nothing is drawn over an opened panel, and at rest no two things share a place (`e2e/graphing-panels.spec.ts`).
 - Other sessions' areas change in look and place only.
 - The Guide changes in the step that changes what a person sees.
 
-## 7. After this milestone
+## 8. After this milestone
 
 - **A search box for the app** (owner, 2026-12-25: later, as its own step). It finds open tabs, workspaces, settings and Guide articles. Ctrl+K, which opens the "+" list today, would open it.

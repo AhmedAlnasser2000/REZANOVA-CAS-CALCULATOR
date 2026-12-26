@@ -7,15 +7,15 @@
 // only on those widths and the bar's width, and cannot flip back and forth.
 //
 // Levels hide, in order: Theme, Accessible colors, 1:1 and Grid & Axes (into
-// the "…" menu), then Auto-Fit and Analyze lose their labels, and last
-// (compact windows) Undo and Redo move into "…".
+// the "…" menu), then Auto-Fit and Analyze lose their labels, then the choice
+// of how a complex map is drawn moves, and last (compact windows) Undo and Redo.
 
-export const GRAPH_TOOLBAR_LEVELS = 6;
+export const GRAPH_TOOLBAR_LEVELS = 7;
 
 export type GraphToolbarWidths = {
-  /** Controls that always stay: the list toggle, a separator, the view switch, an auto-switch notice. */
+  /** Controls that always stay: the list toggle, the 2D/3D and view switches, an auto-switch notice. */
   fixed: number[];
-  /** Undo, Redo and the separator after them. */
+  /** Undo and Redo. */
   history: number[];
   theme: number;
   colors: number;
@@ -25,6 +25,8 @@ export type GraphToolbarWidths = {
   autofitIcon: number;
   analyze: number;
   analyzeIcon: number;
+  /** How a complex map is drawn; 0 while no map is shown. */
+  display: number;
   more: number;
   gap: number;
   padding: number;
@@ -32,13 +34,14 @@ export type GraphToolbarWidths = {
 
 /** The width the bar needs at a level. */
 export function graphToolbarRequiredWidth(widths: GraphToolbarWidths, level: number) {
-  const items = [...widths.fixed, ...(level >= 6 ? [] : widths.history),
+  const items = [...widths.fixed, ...(level >= 7 ? [] : widths.history),
     level >= 5 ? widths.autofitIcon : widths.autofit,
     level >= 5 ? widths.analyzeIcon : widths.analyze];
   if (level < 1) items.push(widths.theme);
   if (level < 2) items.push(widths.colors);
   if (level < 3) items.push(widths.equal);
   if (level < 4) items.push(widths.grid);
+  if (level < 6 && widths.display > 0) items.push(widths.display);
   if (level >= 1) items.push(widths.more);
   return items.reduce((sum, width) => sum + width, 0) + widths.gap * Math.max(0, items.length - 1) + widths.padding;
 }

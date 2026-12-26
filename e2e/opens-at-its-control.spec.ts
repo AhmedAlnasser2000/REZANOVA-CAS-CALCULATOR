@@ -52,6 +52,22 @@ test('a dropdown near the bottom of the window opens upwards, and a long list sc
   await page.keyboard.press('End'); await expect(page.getByRole('option').last()).toBeInViewport({ ratio: 0.95 });
 });
 
+test('the panels of the Graphing page open at their button', async ({ page }) => {
+  await page.goto('/'); await openTab(page, 'Graphing'); await setMathFieldLatex(page, 'y=x^2', (await page.locator('.graph-expression-rail math-field').first().getAttribute('data-testid'))!);
+  for (const size of WINDOWS) {
+    await page.setViewportSize(size); await page.waitForTimeout(300); const more = page.getByRole('button', { name: 'More graph controls' }); const grid = page.locator('.graph-toolbar').getByRole('button', { name: 'Grid & Axes', exact: true });
+    // In a narrow window the button is in the "…" menu; the panel then opens at "…".
+    const inToolbar = await grid.first().isVisible(); if (!inToolbar) { await more.click(); await expectAt(more, page.locator('.graph-toolbar-more-menu'), `the "…" menu at ${size.width}`); }
+    await grid.first().click(); await expectAt(inToolbar ? grid.first() : more, page.locator('.graph-grid-panel'), `Grid & Axes at ${size.width}`); await page.keyboard.press('Escape'); await expect(page.locator('.graph-grid-panel')).toHaveCount(0);
+    const list = page.getByRole('button', { name: 'Expand expression rail' }); if (await list.isVisible()) { await list.click(); await page.waitForTimeout(300); }
+    const style = page.getByRole('button', { name: /^Style /u }).first(); await style.scrollIntoViewIfNeeded(); await style.click(); const popover = page.locator('.graph-style-popover'); await expect(popover).toBeVisible();
+    // Curve style is tall: where it fits neither below nor above its button, it stands beside it.
+    const [a, b] = [(await popover.boundingBox())!, (await style.boundingBox())!]; const across = Math.max(a.x - b.x - b.width, b.x - a.x - a.width, 0); const down = Math.max(a.y - b.y - b.height, b.y - a.y - a.height, 0);
+    expect(Math.max(across, down), `Curve style at ${size.width}`).toBeLessThanOrEqual(8); expect(await standing(style, popover), `Curve style at ${size.width}`).toMatchObject({ inside: true, onTop: true });
+    await page.keyboard.press('Escape'); await expect(popover).toHaveCount(0);
+  }
+});
+
 test('a tip of the app shows at its control, once, and leaves with the mouse', async ({ page }) => {
   await page.goto('/'); await openTab(page, 'Graphing'); await expect(page.getByTestId('graph-page')).toBeVisible(); const tip = page.locator('.tip'); let seen = 0;
   for (const control of (await page.locator('button[title]:visible').all()).slice(0, 8)) {

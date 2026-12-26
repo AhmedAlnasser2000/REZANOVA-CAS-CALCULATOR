@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import { LocateFixed, Pin, PinOff, X } from 'lucide-react';
 import type {
   GraphAnalysisEvidenceV1,
@@ -11,6 +11,7 @@ import type {
   GraphPinnedAnnotationV2,
   GraphViewportV1,
 } from '../../lib/graphing';
+import { MathStatic } from '../../components/MathStatic';
 import { graphFeatureNumber, graphPinOf } from './graph-analysis-overlay-support';
 import { ptxShownComplex, ptxShownEquation, ptxShownFeature } from './ptx/ptx-number-text';
 import { asymptoteLabelNumber } from './ptx/ptx-asymptote-layer';
@@ -44,10 +45,18 @@ function boundaryText(entry: GraphAnalysisEvidenceV1) {
 }
 function label(feature: string) { return feature.split('-').map((word) => word[0]?.toUpperCase() + word.slice(1)).join(' '); }
 
+/** A finding of a complex map: its coordinates are the real and imaginary parts of z. */
+const inComplexPlane = (feature: string) => feature.startsWith('complex-') || feature === 'branch-point';
+
+/**
+ * The marks of pinned findings and of the one under the pointer, in the picture they belong to: a finding of a curve on
+ * the Real graph, one of a complex map on the map. `planes` names the pictures that show flat and whole now.
+ */
 export function GraphAnalysisMarkers({
-  pinned, preview, viewport,
+  pinned, planes, preview, viewport,
 }: {
   pinned: GraphPinnedAnnotationV2[];
+  planes: readonly ('real' | 'complex')[];
   preview: GraphAnalysisEvidenceV1 | null;
   viewport: GraphViewportV1;
 }) {
@@ -55,8 +64,8 @@ export function GraphAnalysisMarkers({
     ...pinned.map((entry) => ({ id: entry.annotationId, feature: entry.feature, coordinates: entry.coordinates, preview: false })),
     ...(preview?.coordinates ? [{ id: preview.evidenceId, feature: preview.feature, coordinates: preview.coordinates, preview: true }] : []),
   ];
-  return <div className="graph-analysis-markers" aria-hidden="true">
-    {entries.map((entry) => {
+  return planes.map((plane) => <div className={`graph-analysis-markers is-${plane}`} aria-hidden="true" key={plane}>
+    {entries.filter((entry) => inComplexPlane(entry.feature) === (plane === 'complex')).map((entry) => {
       const x = graphFeatureNumber(entry.coordinates.x); const y = graphFeatureNumber(entry.coordinates.y);
       if (x === undefined || y === undefined) return null;
       const left = ((x - viewport.xMin) / (viewport.xMax - viewport.xMin)) * 100;
@@ -67,7 +76,7 @@ export function GraphAnalysisMarkers({
         <i /> <b>{label(entry.feature)}</b>
       </span>;
     })}
-  </div>;
+  </div>);
 }
 
 /** An asymptote card reads as its line: x = 1, y = 2, or y = mx + b (slope in the relation value). */
@@ -88,8 +97,8 @@ function asymptoteEquation(entry: GraphAnalysisEvidenceV1) {
 
 export function GraphAnalyzeOverlay({
   activeTab, analysis, assumptions, complexSolve, hasSelection, message, onAddAssumption, onClose, onPin,
-  onPreview, onRecenter, onRemoveAssumption, onTabChange, onWidthChange,
-  pinned, selectedItemLabel, state, width,
+  onPreview, onRecenter, onRemoveAssumption, onTabChange,
+  pinned, selectedLatex, state,
 }: {
   activeTab: GraphAnalyzeTabV1;
   analysis: GraphAnalysisEvidenceV1[];
@@ -105,30 +114,19 @@ export function GraphAnalyzeOverlay({
   onRemoveAssumption: (assumptionId: string) => void;
   onRecenter: (entry: GraphAnalysisEvidenceV1) => void;
   onTabChange: (tab: GraphAnalyzeTabV1) => void;
-  onWidthChange: (width: number) => void;
   pinned: GraphPinnedAnnotationV2[];
-  selectedItemLabel: string;
+  /** The selected item's formula; null when nothing is selected. */
+  selectedLatex: string | null;
   state: 'idle' | 'loading' | 'ready' | 'error';
-  width: number;
 }) {
   const [assumptionDraft, setAssumptionDraft] = useState('');
-  const panelRef = useRef<HTMLElement | null>(null);
   const grouped = useMemo(() => analysis.reduce((map, entry) => {
     const entries = map.get(entry.feature) ?? [];
     entries.push(entry); map.set(entry.feature, entries); return map;
   }, new Map<GraphAnalysisEvidenceV1['feature'], GraphAnalysisEvidenceV1[]>()), [analysis]);
-  const resize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const right = panelRef.current?.getBoundingClientRect().right ?? window.innerWidth - 24;
-    const move = (next: PointerEvent) => onWidthChange(Math.max(300, Math.min(560, right - next.clientX)));
-    const done = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', done); };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', done, { once: true });
-  };
-  return <aside aria-label="Analyze graph" className="graph-analyze-overlay" ref={panelRef}
-    style={{ '--graph-analyze-width': `${width}px` } as CSSProperties}>
-    <div aria-label="Resize Analyze panel" className="graph-analyze-resize" onPointerDown={resize} role="separator" />
+  return <aside aria-label="Analyze graph" className="graph-analyze-overlay">
     <header className="graph-analyze-heading">
-      <div><strong>Analyze</strong><span>{selectedItemLabel}</span></div>
+      <div><strong>Analyze</strong>{selectedLatex === null ? <span>No item selected</span> : <MathStatic className="graph-analyze-formula" latex={selectedLatex} normalizeDisplay={false} />}</div>
       <button aria-label="Close Analyze" onClick={onClose} type="button"><X size={17} /></button>
     </header>
     <div className="graph-analyze-tabs" role="tablist" aria-label="Analyze sections">
@@ -144,7 +142,7 @@ export function GraphAnalyzeOverlay({
           {entries.map((entry) => {
             const mayPin = entry.level === 'exact-proved' || entry.level === 'interval-proved' || entry.level === 'numeric-validated';
             const pinnedNow = graphPinOf(entry, pinned) !== undefined;
-            const complexCoordinate = (entry.feature.startsWith('complex-') || entry.feature === 'branch-point')
+            const complexCoordinate = inComplexPlane(entry.feature)
               && entry.coordinates?.x && entry.coordinates?.y
               ? ptxShownComplex('z', shownCoordinate(entry.coordinates.x, entry.level), shownCoordinate(entry.coordinates.y, entry.level))
               : null;
@@ -179,7 +177,7 @@ export function GraphAnalyzeOverlay({
             <input aria-label="Graph-local complex assumption" maxLength={8192}
               onChange={(event) => setAssumptionDraft(event.currentTarget.value)}
               placeholder="Assumption, e.g. z ≠ 0" value={assumptionDraft} />
-            <button disabled={!assumptionDraft.trim()} type="submit">Add</button>
+            <button className="graph-analyze-add" disabled={!assumptionDraft.trim()} type="submit">Add</button>
           </form>
         </section> : null}
       </> : null}

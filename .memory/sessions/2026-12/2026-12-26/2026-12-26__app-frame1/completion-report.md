@@ -22,4 +22,5 @@ The owner's request of 2026-12-25 ("a critical design issue that has lasted for 
 | F0 | Drawings | approved |
 | F1 | Frame and tabs | built |
 | F2 | The clean look, own dropdowns and tips, the tab card, the key messages, the Guide's Symbols page | built |
-| F3 to F5 | see the specification | to do |
+| F3 | Graphing on a computer: flat inside, Analyze beside the graph, panels at their button, the complex switch in the toolbar | built |
+| F3b to F5 | see the specification | to do |

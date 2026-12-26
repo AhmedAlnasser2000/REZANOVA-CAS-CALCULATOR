@@ -35,7 +35,7 @@ test.describe('Graph GPU complex domain colouring @gpu', () => {
     await page.goto('/'); await openGraph(page);
     await enterExpression(page, String.raw`f(z)=\frac{z^3}{z^2+1}`);
     const complex = page.getByTestId('graph-complex-viewport');
-    const chip = complex.getByTestId('graph-complex-renderer');
+    const chip = page.getByTestId('graph-complex-renderer');
     await expect(chip).toHaveText('GPU');
     await page.screenshot({ path: testInfo.outputPath('gpu-complex-initial.png') });
 

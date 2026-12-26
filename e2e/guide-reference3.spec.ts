@@ -33,8 +33,7 @@ test('new Graphing examples open as independent scenes with visible geometry',as
     }
     if(id==='cuts') {
       await expect(page.getByLabel('Complex mapping visualization')).toHaveAttribute('data-tile-bounds',/./);
-      await page.getByRole('button',{name:'2×2 components',exact:true}).click();
-      await expect(page.getByRole('button',{name:'2×2 components',exact:true})).toHaveAttribute('aria-pressed','true');
+      await choose(page.getByRole('combobox',{name:'Complex map display'}),'components');
     }
     await page.screenshot({path:info.outputPath(id+'.png'),fullPage:true});
     if(id==='complex-roots') {

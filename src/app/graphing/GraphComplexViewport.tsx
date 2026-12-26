@@ -4,6 +4,7 @@
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   loadGraphComplexRootsSolver,
   loadGraphComplexTraceEvaluator,
@@ -139,10 +140,10 @@ function paint(canvas: HTMLCanvasElement, tile: GraphComplexDomainTileRuntimeV1,
     context.restore();
     }
     if (image.label) {
-      const labelY = originY + (index < 2 ? 62 : 8);
-      context.fillStyle = 'rgba(4, 13, 16, .8)'; context.fillRect(originX + 8, labelY, 52, 20);
+      const labelY = originY + 8 * pixelRatio;
+      context.fillStyle = 'rgba(4, 13, 16, .8)'; context.fillRect(originX + 8 * pixelRatio, labelY, 44 * pixelRatio, 20 * pixelRatio);
       context.fillStyle = '#e7f5ef'; context.font = `${12 * pixelRatio}px sans-serif`;
-      context.fillText(image.label, originX + 13, labelY + 14);
+      context.fillText(image.label, originX + 13 * pixelRatio, labelY + 14 * pixelRatio);
     }
   });
   context.setLineDash([7 * pixelRatio, 5 * pixelRatio]); context.strokeStyle = 'rgba(255,255,255,.86)';
@@ -168,14 +169,13 @@ function paint(canvas: HTMLCanvasElement, tile: GraphComplexDomainTileRuntimeV1,
 const pointed = (value: number): PtxShown => ({ value, status: 'exact' });
 const computed = (value: number) => ptxShownAt(value, 'numeric-validated');
 
-export function GraphComplexViewport({ displayMode, document, gpuRendering, onDisplayModeChange,
-  onSelectItem, onSizeChange, onTracedPointChange, onViewportChange, planeItems = [], presentation, ptxDots = NO_DOTS, tile, viewport,
+export function GraphComplexViewport({ displayMode, document, gpuRendering,
+  onSelectItem, onSizeChange, onTracedPointChange, onViewportChange, planeItems = [], presentation, ptxDots = NO_DOTS, statusHost, tile, viewport,
   colorVisionMode }: {
   colorVisionMode: 'standard' | 'color-vision-friendly';
   displayMode: GraphComplexDisplayModeV1;
   document: GraphDocumentV4;
   gpuRendering: 'auto' | 'off';
-  onDisplayModeChange: (mode: GraphComplexDisplayModeV1) => void;
   onSelectItem?: (itemId: string) => void;
   /** The PTX-traced point (for the Real pane's mirror marker in Both). */
   onTracedPointChange?: (point: PtxTracedPoint) => void;
@@ -186,6 +186,8 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   onViewportChange: (viewport: GraphViewportV1) => void;
   planeItems?: readonly GraphComplexPlaneInput[];
   presentation: GraphRendererPresentationFrame;
+  /** Where the page says what the map is and what draws it: its bottom line. */
+  statusHost: HTMLElement | null;
   tile: GraphComplexDomainTileRuntimeV1 | null;
   viewport: GraphViewportV1;
 }) {
@@ -379,9 +381,10 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
         + (exact === roots.length ? ' · all exact' : exact ? ` · ${exact} exact` : ' · numeric');
       return [loci ? `${loci} ${loci === 1 ? 'locus' : 'loci'}` : '', rootText].filter(Boolean).join('; ') || 'Complex plane';
     }
-    if (!tile) return 'Enter f(z), w, or a bare z-expression.';
+    // The map is on its way: the page's own status says so.
+    if (!tile) return document.items.some((entry) => entry.kind === 'relation' && entry.visible && entry.relation.kind === 'complex-mapping') ? '' : 'Enter f(z), w, or a bare z-expression.';
     return complexMapStatus(tile);
-  }, [plane, tile]);
+  }, [document.items, plane, tile]);
   /** A root under the pointer takes the readout; otherwise the z-map trace. */
   const hoverRoot = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -433,16 +436,13 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       magnitude: probe.magnitude, phase: probe.phase, warnings: nearCut ? ['near-branch-cut'] : [] };
   };
   return <section className="graph-complex-viewport" data-testid="graph-complex-viewport" ref={sectionRef}>
-    <div className="graph-complex-toolbar">
-      <div aria-label="Complex map display" role="group"><button aria-pressed={displayMode === 'domain-coloring'}
-        onClick={() => onDisplayModeChange('domain-coloring')} type="button">Domain color</button>
-        <button aria-pressed={displayMode === 'components'} onClick={() => onDisplayModeChange('components')} type="button">2×2 components</button></div>
-      <span>{complexStatusLine(status, tile ? (colorVisionMode === 'color-vision-friendly' ? 'accessible blue-orange phase' : 'standard cyclic phase') : undefined)}</span>
+    {statusHost ? createPortal(<>
+      {status ? <span className="graph-complex-said" title={complexStatusLine(status, tile ? (colorVisionMode === 'color-vision-friendly' ? 'accessible blue-orange phase' : 'standard cyclic phase') : undefined)}>{status}</span> : null}
       {tile ? <span className={`graph-complex-renderer is-${gpuStatus.renderer}`} data-testid="graph-complex-renderer"
         title={gpuStatus.reason ?? 'Colours are drawn on the GPU; trace and Analyze use the precise CPU evaluation.'}>
         {gpuStatus.renderer === 'gpu' ? 'GPU' : gpuStatus.reason === 'deep zoom uses precise CPU rendering' ? 'Precise mode' : 'Standard rendering'}
       </span> : null}
-    </div>
+    </>, statusHost) : null}
     <canvas aria-hidden="true" className="graph-complex-gpu-canvas" ref={gpuCanvasRef} />
     <div aria-hidden="true" className="graph-complex-locus-gpu-slot" ref={locusSlotRef} />
     <canvas aria-label="Complex mapping visualization" className="graph-complex-overlay-canvas" ref={canvasRef}

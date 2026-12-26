@@ -10,7 +10,7 @@ describe('complexMapStatus (GUIDE7 outside review)', () => {
   it('never counts zero cuts when the branch cuts were not determined', () => {
     const status = complexMapStatus({ analyticity: 'unknown', branchCuts: [] });
     expect(status).toBe('The graph could not determine the branch cuts. A cut may still be present.');
-    expect(status).not.toMatch(/0 branch cuts/u);
+    expect(status).not.toMatch(/(?:0|no) branch cuts/u);
   });
 
   it('keeps the cuts it found, as detected, when it could not determine them all', () => {
@@ -19,14 +19,14 @@ describe('complexMapStatus (GUIDE7 outside review)', () => {
   });
 
   it('names the domain when it calls the map holomorphic', () => {
-    expect(complexMapStatus({ analyticity: 'holomorphic', branchCuts: [] })).toBe('holomorphic on its domain; 0 branch cuts in view');
-    expect(complexMapStatus({ analyticity: 'holomorphic', branchCuts: [cut] })).toBe('holomorphic on its domain; 1 branch cut in view');
-    expect(complexMapStatus({ analyticity: 'non-holomorphic', branchCuts: [] })).toBe('non-holomorphic; 0 branch cuts in view');
+    expect(complexMapStatus({ analyticity: 'holomorphic', branchCuts: [] })).toBe('Holomorphic on its domain; no branch cuts in view');
+    expect(complexMapStatus({ analyticity: 'holomorphic', branchCuts: [cut] })).toBe('Holomorphic on its domain; 1 branch cut in view');
+    expect(complexMapStatus({ analyticity: 'non-holomorphic', branchCuts: [] })).toBe('Not holomorphic; no branch cuts in view');
   });
 
   it('joins the status and the phase note into one line with one full stop', () => {
-    expect(complexStatusLine('holomorphic on its domain; 1 branch cut in view', 'standard cyclic phase'))
-      .toBe('holomorphic on its domain; 1 branch cut in view; standard cyclic phase.');
+    expect(complexStatusLine('Holomorphic on its domain; 1 branch cut in view', 'standard cyclic phase'))
+      .toBe('Holomorphic on its domain; 1 branch cut in view; standard cyclic phase.');
     expect(complexStatusLine('The graph could not determine the branch cuts. A cut may still be present.', 'standard cyclic phase'))
       .toBe('The graph could not determine the branch cuts. A cut may still be present. Standard cyclic phase.');
     expect(complexStatusLine('Enter f(z), w, or a bare z-expression.')).toBe('Enter f(z), w, or a bare z-expression.');

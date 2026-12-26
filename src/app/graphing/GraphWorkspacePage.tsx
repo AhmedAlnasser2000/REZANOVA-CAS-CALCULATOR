@@ -19,6 +19,7 @@ import graphBrandIcon from '../../../src-tauri/icons/32x32.png';
 import { GraphViewportHost } from './GraphViewportHost';
 import { GraphToolbar } from './GraphToolbar';
 import { useGraphWorkbenchLayout } from './useGraphWorkbenchLayout';
+import { useRaisedLayer } from '../../components/anchored-layer';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import { useGraphWorkspaceController } from './useGraphWorkspaceController';
 import { GraphAnalyzeIntegration } from './GraphAnalyzeIntegration';
@@ -33,7 +34,6 @@ import { useGraphEqualAxes } from './useGraphEqualAxes';
 import { useGraphComplexPlaneItems } from './useGraphComplexPlaneItems';
 import { graphItemTraceRoutes } from './graph-item-routes';
 import { graphMenuKeyDown } from './graph-menu-keys';
-import { useMenuBeside } from './useMenuBeside';
 import { usePtxPointsOfInterest } from './ptx/usePtxPointsOfInterest';
 import { isTouchScreen } from '../../lib/device/phone';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
@@ -154,10 +154,9 @@ function graphFooterHint(threeD: boolean, touch: boolean, bindings: ViewBindings
   return touch ? 'Tap a curve to trace · drag to pan · pinch to zoom' : 'Click to trace · move to sweep · scroll to zoom · drag to pan';
 }
 
-/** The status bar's view chip: what the graph shows, and what draws it. */
-function graphViewChip(mode: 'real' | 'complex' | 'both', threeD: boolean) {
-  if (mode === 'real') return `Real · ${threeD ? 'Three interactive' : 'SVG reference'}`;
-  return mode === 'complex' ? 'Complex · mapping' : 'Real + Complex';
+/** The status bar's word on the Real graph: what draws it. A complex map says its own there. */
+function graphViewChip(mode: 'real' | 'both', threeD: boolean) {
+  return mode === 'real' ? `Real · ${threeD ? 'Three interactive' : 'SVG reference'}` : 'Real + Complex';
 }
 
 export default function GraphWorkspacePage({
@@ -174,7 +173,7 @@ export default function GraphWorkspacePage({
   const addItemMenuRef = useRef<HTMLDivElement>(null);
   const addItemTriggers = useMemo(() => [addItemButtonRef], []);
   useLightDismiss({ open: addItemOpen, onClose: () => setAddItemOpen(false), layerRef: addItemMenuRef, triggerRefs: addItemTriggers });
-  useMenuBeside({ open: addItemOpen, onClose: () => setAddItemOpen(false), menuRef: addItemMenuRef, buttonRef: addItemButtonRef, side: 'above', asWide: true });
+  useRaisedLayer({ asWide: true, findButton: () => addItemButtonRef.current, layerRef: addItemMenuRef, onClose: () => setAddItemOpen(false), open: addItemOpen, prefer: 'above' });
   const [examplesOpen, setExamplesOpen] = useState(false);
   const examplesTriggerRef = useRef<HTMLButtonElement | null>(null);
   const examplesTriggers = useMemo(() => [examplesTriggerRef, addItemButtonRef], []);
@@ -186,8 +185,10 @@ export default function GraphWorkspacePage({
     onPersistSession: onUpdateSession,
     workspaceContext,
   });
+  const [analyzeDock, setAnalyzeDock] = useState<HTMLElement | null>(null);
+  const [complexStatusHost, setComplexStatusHost] = useState<HTMLElement | null>(null);
   const {
-    bothDivider, panelClassName, panelRef, panelStyle, promptOpensRail, railCollapsed, railResizer, sizeClass, toggleRail, workbenchClassName,
+    analyzeDocked, analyzeResizer, bothDivider, panelClassName, panelRef, panelStyle, promptOpensRail, railCollapsed, railResizer, sizeClass, toggleRail, workbenchClassName,
     workbenchRef, workbenchStyle,
   } = useGraphWorkbenchLayout(controller);
   const { equalAxes, reportSize: reportPaneSize, setEqualAxes } = useGraphEqualAxes({
@@ -321,7 +322,7 @@ export default function GraphWorkspacePage({
     piecewiseFocusItemIdRef.current = null;
   }, [controller.session.authoring?.piecewiseDrafts.length]);
 
-  const { controls } = useGraphThreeControls();
+  const { controls } = useGraphThreeControls(); const viewMode = controller.session.surface.viewPolicy.mode;
   const hint = graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen(), controls.bindings);
   return (
     <GraphMotionContext.Provider value={motion}>
@@ -414,7 +415,7 @@ export default function GraphWorkspacePage({
                   const container = event.currentTarget.parentElement;
                   if (event.detail === 0) requestAnimationFrame(() => container?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
                 }} type="button">+ Add item</button>
-              {addItemOpen ? <div className="graph-add-item-menu" onKeyDown={graphMenuKeyDown(() => setAddItemOpen(false))}
+              {addItemOpen ? <div className="anchored-layer graph-add-item-menu" onKeyDown={graphMenuKeyDown(() => setAddItemOpen(false))}
                 ref={addItemMenuRef} role="menu">
                 <button onClick={() => {
                   const itemId = controller.addNote();
@@ -481,15 +482,14 @@ export default function GraphWorkspacePage({
             colorVisionMode={controller.session.surface.appearance.colorVisionMode}
             displayMode={controller.session.surface.complex.displayMode}
             document={controller.session.document} gpuRendering={gpuRendering}
-            onDisplayModeChange={(displayMode) => controller.updateComplexView({ displayMode })}
             onSizeChange={controller.session.surface.viewPolicy.mode === 'complex' ? reportPaneSize : undefined}
             onViewportChange={controller.setViewport}
             planeItems={complexPlaneItems} presentation={presentation} ptxDots={ptxDots}
             onSelectItem={controller.selectItem} onTracedPointChange={setComplexTraced}
-            tile={activeComplexTile}
+            statusHost={complexStatusHost} tile={activeComplexTile}
             viewport={controller.session.surface.viewport}
           /> : null}
-          <GraphAnalyzeIntegration onAddAssumption={controller.addAssumption}
+          <GraphAnalyzeIntegration dock={analyzeDock} docked={analyzeDocked} onAddAssumption={controller.addAssumption}
             onRemoveAssumption={controller.removeAssumption} onSetViewport={controller.setViewport}
             onUpdateAnalyze={controller.updateAnalyze}
             session={controller.session} workspaceContext={workspaceContext} />
@@ -508,6 +508,8 @@ export default function GraphWorkspacePage({
             </button>
           ) : null}
         </section>
+        {analyzeResizer}
+        {analyzeDocked && controller.session.surface.analyzeOpen ? <div className="graph-analyze-dock" ref={setAnalyzeDock} /> : null}
       </main>
 
       <footer className="app-page-shell-footer graph-page-footer">
@@ -521,8 +523,9 @@ export default function GraphWorkspacePage({
         </span> : null}
         <span className="graph-visible-count">{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
         <span className="graph-footer-hint" title={hint}>{hint}</span>
+        {viewMode !== 'complex' ? <span className="graph-view-chip">{graphViewChip(viewMode, controller.session.surface.panes.real.dimension === '3d')}</span> : null}
+        {viewMode !== 'real' ? <span className="graph-complex-status" ref={setComplexStatusHost} /> : null}
         <span className="graph-footer-brand">
-          <span className="graph-view-chip">{graphViewChip(controller.session.surface.viewPolicy.mode, controller.session.surface.panes.real.dimension === '3d')}</span>
           <span className="graph-brand-mark" aria-hidden="true">
             <img alt="" src={graphBrandIcon} />
           </span>

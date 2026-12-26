@@ -58,21 +58,10 @@
 }
 
 .graph-style-popover {
-  position: fixed;
-  inset: auto;
-  width: min(292px, calc(100vw - 16px));
-  max-height: calc(100dvh - 16px);
-  box-sizing: border-box;
-  margin: 0;
-  overflow-y: auto;
-  color: inherit;
+  width: 292px;
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border-menu);
-  border-radius: 7px;
-  background: var(--surface-menu);
-  box-shadow: var(--shadow-menu);
 }
 
 .graph-style-heading,

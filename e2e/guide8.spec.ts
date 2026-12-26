@@ -39,7 +39,7 @@ async function settledPicture(page: Page, id: string) {
 test('each picture is what Graphing draws', async ({ page }) => {
   test.setTimeout(300_000);
   // The window in which the graph has the pictures' size, 852 by 504.
-  await page.setViewportSize({ width: 1210, height: 653 });
+  await page.setViewportSize({ width: 1184, height: 613 });
   await page.goto('/');
   await standardRendering(page);
   for (const id of GUIDE_PICTURE_IDS) {

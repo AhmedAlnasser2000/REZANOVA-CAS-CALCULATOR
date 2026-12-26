@@ -10,8 +10,9 @@ import { openTab } from './helpers';
 
 /** Everything that stands on the graph. A new thing there belongs in this list. */
 const STANDING = ['.graph-three-controls', '.graph-axis-balls', '.graph-view-corner-buttons', '.graph-view-pad', '.graph-change-controls', '.graph-walk-help',
-  '.graph-trace-callout', '.graph-renderer-fallback', '.graph-real-renderer', '.graph-surface-renderer', '.graph-complex-legend', '.graph-complex-toolbar', '.graph-complex-trace',
-  '.graph-polar-grid-suggestion', '.graph-zoom-limit', '.graph-pending-badge', '.graph-dimension-switch', '.graph-domain-switch', '.graph-toolbar-button'];
+  '.graph-trace-callout', '.graph-renderer-fallback', '.graph-real-renderer', '.graph-surface-renderer', '.graph-complex-legend', '.graph-complex-trace',
+  '.graph-polar-grid-suggestion', '.graph-zoom-limit', '.graph-pending-badge', '.graph-dimension-switch', '.graph-domain-switch', '.graph-toolbar-button',
+  '.graph-toolbar .dropdown', '.graph-view-chip', '.graph-complex-said', '.graph-complex-renderer', '.graph-page-footer .graph-status', '.graph-footer-brand'];
 const PANELS = '.graph-grid-panel, .graph-toolbar-more-menu, .graph-analyze-overlay, .graph-style-popover, .graph-add-item-menu, .graph-examples, .graph-slider-play-menu, .graph-piecewise-menu';
 const SIZES = {
   computer: { viewport: { width: 1280, height: 800 } },
@@ -78,10 +79,9 @@ function interference(page: Page) {
         if (!control.checkVisibility()) continue; control.scrollIntoView({ block: 'nearest' }); const box = control.getBoundingClientRect(); const met = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
         if (!met || !(control.contains(met) || met.contains(control) && panel.contains(met) || open.some((other) => other !== panel && other.contains(met)))) wrong.push(`${title}: ${name(control)} cannot be pressed, ${name(met)} is there`);
       }
-      // No sliver of a covered button is left at the edge of a panel that stays open (a point's label stays with its point,
-      // and the bar of Both ends at a divider that people move).
+      // No sliver of a covered button is left at the edge of a panel that stays open (a point's label stays with its point).
       if (panel.matches('.graph-analyze-overlay')) for (const thing of document.querySelectorAll<HTMLElement>(standing.join(','))) {
-        if (panel.contains(thing) || thing.matches('.graph-trace-callout, .is-both .graph-complex-toolbar') || !thing.checkVisibility() || !thing.closest('.graph-viewport-panel')) continue; const box = thing.getBoundingClientRect(); const now = panel.getBoundingClientRect();
+        if (panel.contains(thing) || thing.matches('.graph-trace-callout') || !thing.checkVisibility() || !thing.closest('.graph-viewport-panel')) continue; const box = thing.getBoundingClientRect(); const now = panel.getBoundingClientRect();
         const wide = Math.min(box.right, now.right) - Math.max(box.left, now.left); const high = Math.min(box.bottom, now.bottom) - Math.max(box.top, now.top);
         const out = Math.max(now.left - box.left, box.right - now.right, now.top - box.top, box.bottom - now.bottom);
         if (wide > 1 && high > 1 && out > 0.5 && out < 12) wrong.push(`${name(thing)} sticks out from under ${title} by ${Math.round(out * 10) / 10} px`);
@@ -114,6 +114,8 @@ async function checkMenus(page: Page, where: string) {
   expect((await interference(page)).wrong, `${where}: Grid & Axes over Analyze`).toEqual([]);
   await page.getByRole('button', { name: 'Close grid settings' }).click(); await page.keyboard.press('Escape');
   await page.locator('.graph-analyze-overlay').getByRole('button', { name: /close/iu }).first().click();
+  // The graph takes its place back, and with it a new view.
+  await page.waitForTimeout(250);
 }
 
 for (const [size, options] of Object.entries(SIZES)) {

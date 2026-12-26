@@ -175,11 +175,11 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(page.getByRole('button', { name: 'Complex', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const complexViewport = page.getByTestId('graph-complex-viewport');
     await expect(complexViewport).toBeVisible();
-    await expect(complexViewport.getByText(/holomorphic/u)).toBeVisible();
-    await expect(complexViewport.getByRole('button', { name: 'Domain color' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.graph-complex-said').getByText(/holomorphic/iu)).toBeVisible();
+    const display = page.getByRole('combobox', { name: 'Complex map display' });
+    await expect(display).toHaveAttribute('value', 'domain-coloring');
     await page.screenshot({ path: testInfo.outputPath('graphing-complex-domain-1440x940.png'), fullPage: true });
-    await complexViewport.getByRole('button', { name: '2×2 components' }).click();
-    await expect(complexViewport.getByRole('button', { name: '2×2 components' })).toHaveAttribute('aria-pressed', 'true');
+    await choose(display, 'components');
     await page.screenshot({ path: testInfo.outputPath('graphing-complex-components-1440x940.png'), fullPage: true });
 
     await page.getByRole('button', { name: 'Analyze' }).click();
@@ -982,7 +982,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('keeps Analyze floating, evidence-honest, persistent, and explicitly navigated', async ({ page }, testInfo) => {
+  test('keeps Analyze beside the graph, evidence-honest, persistent, and explicitly navigated', async ({ page }, testInfo) => {
     const consoleErrors: string[] = [];
     page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('pageerror', (error) => consoleErrors.push(error.message));
@@ -999,7 +999,10 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(overlay).toBeVisible();
     await expect(overlay.getByRole('heading', { name: 'Root' })).toBeVisible();
     const viewportAfter = await graphViewport.boundingBox();
-    expect(viewportAfter).toEqual(viewportBefore);
+    const panel = await overlay.boundingBox();
+    if (!viewportBefore || !viewportAfter || !panel) throw new Error('The graph or Analyze had no layout bounds.');
+    expect(viewportAfter.x).toBe(viewportBefore.x);
+    expect(viewportAfter.x + viewportAfter.width).toBeLessThanOrEqual(panel.x + 1);
 
     const rootCard = overlay.locator('.graph-feature-card').filter({ hasText: 'x = −2' }).first();
     await rootCard.hover();
@@ -1015,7 +1018,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await overlay.locator('.graph-feature-card').filter({ hasText: 'x = −2' }).first().getByRole('button', { name: 'Recenter' }).click();
     await expect.poll(() => page.getByTestId('graph-scene-grid').locator('[data-grid-line="axis"]').first().getAttribute('d')).not.toBe(beforeRecenter);
 
-    const resize = overlay.getByRole('separator', { name: 'Resize Analyze panel' });
+    const resize = page.getByRole('separator', { name: 'Resize Analyze panel' });
     const resizeBox = await resize.boundingBox();
     const overlayWidth = (await overlay.boundingBox())?.width ?? 0;
     if (!resizeBox) throw new Error('Analyze resize handle had no layout bounds.');

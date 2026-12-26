@@ -4,7 +4,7 @@
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import { Dropdown } from '../../components/Dropdown';
-import { useMenuBeside } from './useMenuBeside';
+import { useRaisedLayer } from '../../components/anchored-layer';
 import {
   GRAPH_COLOR_TOKENS,
   graphThemeLabel,
@@ -85,14 +85,14 @@ export function GraphStylePopover({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const triggerRefs = useMemo(() => [triggerRef], [triggerRef]);
   useLightDismiss({ open: true, onClose, layerRef: panelRef, triggerRefs });
-  useMenuBeside({ open: true, onClose, menuRef: panelRef, buttonRef: triggerRef });
+  useRaisedLayer({ beside: true, onClose, layerRef: panelRef, findButton: () => triggerRef.current });
   const value = normalizeGraphItemPresentation(presentation);
   const resolvedColor = resolveGraphPresentationColor(value, colorVisionMode);
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true });
   }, []);
   const patch = (next: Partial<GraphItemPresentationV2>) => onUpdate({ ...value, ...next });
-  return <div aria-label={title} className="graph-style-popover" ref={panelRef} role="dialog" tabIndex={-1}>
+  return <div aria-label={title} className="anchored-layer graph-style-popover" ref={panelRef} role="dialog" tabIndex={-1}>
     <div className="graph-style-heading"><strong>{title}</strong>
       {onReset ? <button onClick={onReset} type="button">Default</button> : null}
       <button aria-label={`Close ${title.toLowerCase()}`} onClick={() => { onClose(); triggerRef.current?.focus(); }} type="button">Close</button></div>

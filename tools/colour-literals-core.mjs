@@ -177,7 +177,7 @@ function properties(text) {
 // Contract-prefixed variables that frozen files read although nothing defines them, so the declaration is dropped
 // (graphing.css's two color-mix() borders never draw). Defining them would change those screens; each entry goes when
 // its file converts, and an entry whose read is gone fails.
-export const KNOWN_UNDEFINED = { 'src/styles/app/graphing.css': ['border-subtle'] };
+export const KNOWN_UNDEFINED = {};
 
 /** Token errors: themes that disagree, and contract-prefixed tokens read but defined nowhere. */
 export function checkTokens(rootDir, known = KNOWN_UNDEFINED) {

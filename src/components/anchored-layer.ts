@@ -10,22 +10,29 @@ const EDGE = 8;
 
 type LayerAlign = 'start' | 'middle' | 'end';
 type Box = { left: number; right: number; top: number; bottom: number };
-type LayerPlace = { left: number; top: number; maxHeight: number; side: 'below' | 'above' };
+type LayerPlace = { left: number; top: number; maxHeight: number; side: 'below' | 'above' | 'beside' };
 
 /**
  * Where a layer opens: right under its button, or above it when the room below is too small and there is more above.
- * It never runs off the window; where the room is short it scrolls inside `maxHeight`.
+ * With `prefer: 'above'` it is the other way round. It never runs off the window; where the room is short it scrolls
+ * inside `maxHeight`. A tall panel that may stand `beside` its button does that instead, when it fits there whole.
  */
-export function placeAtButton({ align = 'start', button, gap, layer, view }: {
+export function placeAtButton({ align = 'start', beside = false, button, gap, layer, prefer = 'below', view }: {
   align?: LayerAlign;
+  beside?: boolean;
   button: Box;
   gap: number;
   layer: { width: number; height: number };
+  prefer?: 'below' | 'above';
   view: { width: number; height: number };
 }): LayerPlace {
   const below = view.height - button.bottom - gap - EDGE;
   const above = button.top - gap - EDGE;
-  const side = below >= layer.height || below >= above ? 'below' : 'above';
+  if (beside && Math.max(below, above) < layer.height && layer.height <= view.height - 2 * EDGE && button.right + gap + layer.width <= view.width - EDGE) {
+    return { side: 'beside', maxHeight: view.height - 2 * EDGE, left: button.right + gap, top: Math.max(EDGE, Math.min(button.top, view.height - layer.height - EDGE)) };
+  }
+  const [first, second] = prefer === 'below' ? [below, above] : [above, below];
+  const side = (first >= layer.height || first >= second) === (prefer === 'below') ? 'below' : 'above';
   const maxHeight = Math.max(80, side === 'below' ? below : above);
   const wanted = align === 'end' ? button.right - layer.width : align === 'middle' ? (button.left + button.right - layer.width) / 2 : button.left;
   return {
@@ -42,28 +49,40 @@ export function raiseLayer(element: HTMLElement | null) {
   element.popover = 'manual'; if (!element.matches(':popover-open')) element.showPopover();
 }
 
+type AnchorOptions = {
+  align?: LayerAlign;
+  /** The layer is as wide as its button. */
+  asWide?: boolean;
+  beside?: boolean;
+  findButton: () => HTMLElement | null;
+  gap?: number;
+  layerRef: RefObject<HTMLElement | null>;
+  /** The button has been scrolled out of the list it stands in. */
+  onGone?: () => void;
+  onPlace?: (layer: HTMLElement, button: HTMLElement, side: LayerPlace['side']) => void;
+  /** For a layer whose component stays while the layer comes and goes. */
+  open?: boolean;
+  prefer?: 'below' | 'above';
+};
+
 /**
  * Keeps an open layer at its button while the window, the page or either of the two changes. The layer is drawn hidden
  * until it has its place, so it never flashes elsewhere.
  */
-export function useAnchoredLayer({ align, findButton, gap = 4, layerRef, onPlace }: {
-  align?: LayerAlign;
-  findButton: () => HTMLElement | null;
-  gap?: number;
-  layerRef: RefObject<HTMLElement | null>;
-  onPlace?: (layer: HTMLElement, button: HTMLElement, side: LayerPlace['side']) => void;
-}) {
-  const latest = useRef({ align, findButton, gap, onPlace });
-  useLayoutEffect(() => { latest.current = { align, findButton, gap, onPlace }; });
+export function useAnchoredLayer({ layerRef, open = true, ...options }: AnchorOptions) {
+  const latest = useRef(options);
+  useLayoutEffect(() => { latest.current = options; });
 
   useLayoutEffect(() => {
+    if (!open) return undefined;
     const place = () => {
       const layer = layerRef.current; const now = latest.current; const button = now.findButton();
       if (!layer || !button) return;
+      if (now.asWide) layer.style.width = `${button.offsetWidth}px`;
       const { width, height } = layer.getBoundingClientRect();
       const at = placeAtButton({
         // The height it needs, also while a smaller window makes it scroll.
-        align: now.align, button: button.getBoundingClientRect(), gap: now.gap, layer: { width, height: Math.max(height, layer.scrollHeight + layer.offsetHeight - layer.clientHeight) },
+        align: now.align, beside: now.beside, prefer: now.prefer, button: button.getBoundingClientRect(), gap: now.gap ?? 4, layer: { width, height: Math.max(height, layer.scrollHeight + layer.offsetHeight - layer.clientHeight) },
         view: { width: document.documentElement.clientWidth || window.innerWidth, height: document.documentElement.clientHeight || window.innerHeight },
       });
       now.onPlace?.(layer, button, at.side);
@@ -71,7 +90,15 @@ export function useAnchoredLayer({ align, findButton, gap = 4, layerRef, onPlace
       layer.style.visibility = 'visible';
     };
     /** The layer's own list scrolling moves nothing. */
-    const onScroll = (event: Event) => { if (!(event.target instanceof Node && layerRef.current?.contains(event.target))) place(); };
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && layerRef.current?.contains(event.target)) return;
+      const { findButton, onGone } = latest.current; const button = onGone ? findButton() : null;
+      if (onGone && button && event.target instanceof Element && event.target.contains(button)) {
+        const [at, list] = [button.getBoundingClientRect(), event.target.getBoundingClientRect()];
+        if (at.bottom <= list.top || at.top >= list.bottom) { onGone(); return; }
+      }
+      place();
+    };
     place();
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
     if (layerRef.current) watch?.observe(layerRef.current);
@@ -83,5 +110,15 @@ export function useAnchoredLayer({ align, findButton, gap = 4, layerRef, onPlace
       window.removeEventListener('resize', place); window.removeEventListener('scroll', onScroll, true);
       window.visualViewport?.removeEventListener('resize', place); window.visualViewport?.removeEventListener('scroll', place);
     };
-  }, [layerRef]);
+  }, [layerRef, open]);
+}
+
+/**
+ * For a menu or panel drawn in place, inside a list or a bar that would cut it off: it opens in the browser's top layer,
+ * at its button, and closes when that button is scrolled out of its list.
+ */
+export function useRaisedLayer({ layerRef, onClose, open = true, ...options }: Omit<AnchorOptions, 'onGone' | 'onPlace'> & { onClose: () => void }) {
+  // Before the layer gets its place: raising it changes what it is measured against.
+  useLayoutEffect(() => { if (open) raiseLayer(layerRef.current); }, [layerRef, open]);
+  useAnchoredLayer({ ...options, layerRef, onGone: onClose, open });
 }

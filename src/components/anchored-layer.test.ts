@@ -25,6 +25,20 @@ describe('placeAtButton (APP-FRAME1)', () => {
     expect(placeAtButton({ button: button(300, 500), gap: 4, layer: { width: 200, height: 150 }, view })).toEqual({ left: 300, top: 346, maxHeight: 488, side: 'above' });
   });
 
+  it('opens above when that is wished, and under the button when only there is room', () => {
+    const layer = { width: 200, height: 150 };
+    expect(placeAtButton({ button: button(300, 300), gap: 4, layer, prefer: 'above', view })).toMatchObject({ side: 'above', top: 146 });
+    expect(placeAtButton({ button: button(300, 100), gap: 4, layer, prefer: 'above', view })).toMatchObject({ side: 'below', top: 134 });
+  });
+
+  it('stands beside the button when it is allowed to and fits only there, and not when there is room under or above it', () => {
+    const tall = { width: 200, height: 400 }; const low = button(20, 280);
+    expect(placeAtButton({ beside: true, button: low, gap: 4, layer: tall, view })).toEqual({ side: 'beside', left: 64, top: 192, maxHeight: 584 });
+    expect(placeAtButton({ button: low, gap: 4, layer: tall, view }).side).toBe('below');
+    expect(placeAtButton({ beside: true, button: button(20, 20), gap: 4, layer: tall, view }).side).toBe('below');
+    expect(placeAtButton({ beside: true, button: button(790, 280), gap: 4, layer: tall, view }).side).toBe('below');
+  });
+
   it('takes the roomier side and scrolls when neither is enough', () => {
     const tall = { width: 200, height: 900 };
     expect(placeAtButton({ button: button(300, 200), gap: 4, layer: tall, view })).toMatchObject({ side: 'below', top: 234, maxHeight: 358 });

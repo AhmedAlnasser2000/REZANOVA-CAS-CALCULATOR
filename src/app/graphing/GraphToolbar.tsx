@@ -1,23 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import { Focus, Grid3X3, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Redo2, Search, Undo2, X } from 'lucide-react';
+import { useRaisedLayer } from '../../components/anchored-layer';
+import { Dropdown } from '../../components/Dropdown';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import { AxisUnitButtons } from './AxisUnitButtons';
 import { GraphAxisUnitsContext } from './axis-units-context';
 import { GraphThemeControls } from './GraphAppearanceControls';
 import { graphToolbarLevel, type GraphToolbarWidths } from './graph-toolbar-overflow';
-import type { GraphAppearanceThemeV1 } from '../../lib/graphing';
+import type { GraphAppearanceThemeV1, GraphComplexDisplayModeV1 } from '../../lib/graphing';
 import type { useGraphWorkspaceController } from './useGraphWorkspaceController';
 
 // The Graph toolbar (GRAPHING-UI1). As it narrows, controls leave the bar in
 // this order: Theme, Accessible colors, 1:1 and Grid & Axes move into a "…"
-// menu, and last Auto-Fit and Analyze show only their icons. Undo/Redo, Auto-Fit, Analyze and the Real/Complex/Both switch
-// always stay. What fits is worked out from a hidden row that always holds
-// every control (graph-toolbar-overflow.ts), never from the bar itself.
+// menu, Auto-Fit and Analyze show only their icons, and last the choice of how
+// a complex map is drawn, Undo and Redo move too. Auto-Fit, Analyze, 2D/3D and
+// the Real/Complex/Both switch always stay. What fits is worked out from a
+// hidden row that always holds every control (graph-toolbar-overflow.ts),
+// never from the bar itself.
 
-const HIDE_ORDER = ['theme', 'colors', 'equal', 'grid', 'labels', 'history'] as const;
+const HIDE_ORDER = ['theme', 'colors', 'equal', 'grid', 'labels', 'display', 'history'] as const;
+const DISPLAY_MODES = [{ value: 'domain-coloring', label: 'Domain color' }, { value: 'components', label: '2×2 components' }] as const;
 type HideKey = typeof HIDE_ORDER[number];
 
 type Controller = ReturnType<typeof useGraphWorkspaceController>;
@@ -63,7 +68,7 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
       const widths: GraphToolbarWidths = {
         fixed: all('fixed').map(outerWidth), history: all('history').map(outerWidth), theme: width('theme'), colors: width('colors'),
         equal: width('equal'), grid: width('grid'), autofit: width('autofit'), autofitIcon: width('autofit-icon'),
-        analyze: width('analyze'), analyzeIcon: width('analyze-icon'), more: width('more'),
+        analyze: width('analyze'), analyzeIcon: width('analyze-icon'), display: width('display'), more: width('more'),
         gap: Number.parseFloat(style.columnGap) || 0,
         padding: (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0),
       };
@@ -83,6 +88,11 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
   const gridTriggers = useMemo(() => [gridButtonRef, moreButtonRef], []);
   useLightDismiss({ open: moreOpen, onClose: () => setMoreOpen(false), layerRef: moreMenuRef, triggerRefs: moreTriggers });
   useLightDismiss({ open: gridPanelOpen, onClose: () => setGridPanelOpen(false), layerRef: gridPanelRef, triggerRefs: gridTriggers });
+  useRaisedLayer({ align: 'end', findButton: () => moreButtonRef.current, layerRef: moreMenuRef, onClose: () => setMoreOpen(false), open: moreOpen });
+  // At the button that opened it, which is "…" while Grid & Axes is in that menu.
+  useRaisedLayer({ findButton: () => gridButtonRef.current ?? moreButtonRef.current, layerRef: gridPanelRef, onClose: () => setGridPanelOpen(false), open: gridPanelOpen });
+  // Opened from the "…" menu, its button has gone with the menu: the keyboard goes on in the panel.
+  useEffect(() => { if (gridPanelOpen && !gridButtonRef.current) gridPanelRef.current?.focus({ preventScroll: true }); }, [gridPanelOpen]);
 
   const gridButton = (inMenu: boolean) => <button aria-expanded={gridPanelOpen} className="graph-toolbar-button"
     onClick={() => setGridPanelOpen((open) => !open)}
@@ -98,7 +108,9 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
     onClick={() => setEqualAxes((current) => !current)}
     title="Equal axes: one unit is the same length on x and y, so circles are round" type="button">
     <span>1:1</span></button>;
-  const moved = HIDE_ORDER.filter((key) => key !== 'labels' && hidden.has(key));
+  const { mode } = session.surface.viewPolicy; const { displayMode } = session.surface.complex;
+  const displayChoice = () => <Dropdown aria-label="Complex map display" onChange={(next) => controller.updateComplexView({ displayMode: next })}
+    options={DISPLAY_MODES} value={displayMode} />;
   const historyButtons = <>
     <button aria-label="Undo graph edit" className="graph-toolbar-button graph-toolbar-button--icon"
       disabled={!controller.canUndo} onClick={controller.undo} type="button">
@@ -110,7 +122,6 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
     </button>
   </>;
   const label = (text: string) => (hidden.has('labels') ? null : <span>{text}</span>);
-  const { mode } = session.surface.viewPolicy;
   const dimension = mode === 'complex' ? '2d' : session.surface.panes.real.dimension;
   const noticeText = controller.autoViewNotice?.to === 'complex' ? 'Opened Complex for z' : 'Back to Real';
 
@@ -124,9 +135,7 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
       >
         {railCollapsed ? <PanelLeftOpen aria-hidden="true" size={18} /> : <PanelLeftClose aria-hidden="true" size={18} />}
       </button>
-      <span className="graph-toolbar-separator" aria-hidden="true" />
       {hidden.has('history') ? null : historyButtons}
-      {hidden.has('history') ? null : <span className="graph-toolbar-separator" aria-hidden="true" />}
       <button aria-label="Auto-Fit" className="graph-toolbar-button" onClick={controller.autoFit} title="Auto-Fit" type="button">
         <Focus aria-hidden="true" size={17} />
         {label('Auto-Fit')}
@@ -154,16 +163,18 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
           {one[0].toUpperCase() + one.slice(1)}
         </button>)}
       </div>
+      {mode === 'real' || hidden.has('display') ? null : displayChoice()}
       {hidden.has('equal') ? null : equalButton()}
-      {moved.length > 0 ? <div className="graph-toolbar-more">
+      {level > 0 ? <div className="graph-toolbar-more">
         <button aria-expanded={moreOpen} aria-haspopup="true" aria-label="More graph controls"
           className="graph-toolbar-button graph-toolbar-button--icon" data-testid="graph-toolbar-more"
           onClick={() => setMoreOpen((open) => !open)} ref={moreButtonRef} type="button">
           <MoreHorizontal aria-hidden="true" size={18} />
         </button>
-        {moreOpen ? <div aria-label="More graph controls" className="graph-toolbar-more-menu" data-testid="graph-toolbar-more-menu"
+        {moreOpen ? <div aria-label="More graph controls" className="anchored-layer graph-toolbar-more-menu" data-testid="graph-toolbar-more-menu"
           ref={moreMenuRef} role="group">
           {hidden.has('history') ? <div className="graph-toolbar-more-row">{historyButtons}</div> : null}
+          {mode !== 'real' && hidden.has('display') ? <label className="graph-toolbar-more-choice"><span>Complex map</span>{displayChoice()}</label> : null}
           {hidden.has('grid') ? gridButton(true) : null}
           {hidden.has('theme') || hidden.has('colors') ? themeControls(true) : null}
           {hidden.has('equal') ? equalButton() : null}
@@ -179,10 +190,11 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
     </div>
 
     {/* Every control at its natural width, never shown or reachable: what fits is worked out from these. */}
-    <GraphToolbarMeasureRow measureRef={measureRef} noticeText={controller.autoViewNotice ? noticeText : null} theme={session.surface.appearance.theme} />
+    <GraphToolbarMeasureRow measureRef={measureRef} display={mode === 'real' ? null : displayMode}
+      noticeText={controller.autoViewNotice ? noticeText : null} theme={session.surface.appearance.theme} />
 
     {gridPanelOpen ? (
-      <section aria-label="Grid and axes settings" className="graph-grid-panel" ref={gridPanelRef}>
+      <section aria-label="Grid and axes settings" className="anchored-layer graph-grid-panel" ref={gridPanelRef} tabIndex={-1}>
         <div className="graph-grid-panel-heading">
           <strong>Grid &amp; Axes</strong>
           <button aria-label="Close grid settings" onClick={() => {
@@ -235,7 +247,9 @@ export function GraphToolbar({ controller, equalAxes, gridPanelOpen, onToggleRai
 }
 
 /** The hidden measuring row; memoised so typing in the expression list never re-renders it. */
-const GraphToolbarMeasureRow = memo(function GraphToolbarMeasureRow({ measureRef, noticeText, theme }: {
+const GraphToolbarMeasureRow = memo(function GraphToolbarMeasureRow({ display, measureRef, noticeText, theme }: {
+  /** How a complex map is drawn; null while none is shown. */
+  display: GraphComplexDisplayModeV1 | null;
   measureRef: RefObject<HTMLDivElement | null>;
   noticeText: string | null;
   theme: GraphAppearanceThemeV1;
@@ -243,12 +257,10 @@ const GraphToolbarMeasureRow = memo(function GraphToolbarMeasureRow({ measureRef
   return <div aria-hidden="true" className="graph-toolbar-measure" inert ref={measureRef}>
       <button className="graph-toolbar-button graph-toolbar-button--icon" data-measure="fixed" tabIndex={-1} type="button">
         <PanelLeftClose size={18} /></button>
-      <span className="graph-toolbar-separator" data-measure="fixed" />
       <button className="graph-toolbar-button graph-toolbar-button--icon" data-measure="history" tabIndex={-1} type="button">
         <Undo2 size={18} /></button>
       <button className="graph-toolbar-button graph-toolbar-button--icon" data-measure="history" tabIndex={-1} type="button">
         <Redo2 size={18} /></button>
-      <span className="graph-toolbar-separator" data-measure="history" />
       <button className="graph-toolbar-button" data-measure="autofit" tabIndex={-1} type="button"><Focus size={17} /><span>Auto-Fit</span></button>
       <button className="graph-toolbar-button" data-measure="autofit-icon" tabIndex={-1} type="button"><Focus size={17} /></button>
       <button className="graph-toolbar-button" data-measure="grid" tabIndex={-1} type="button"><Grid3X3 size={17} /><span>Grid &amp; Axes</span></button>
@@ -264,6 +276,8 @@ const GraphToolbarMeasureRow = memo(function GraphToolbarMeasureRow({ measureRef
         {['2D', '3D'].map((value) => <button key={value} tabIndex={-1} type="button">{value}</button>)}</div>
       <div className="graph-domain-switch" data-measure="fixed">
         {['Real', 'Complex', 'Both'].map((mode) => <button key={mode} tabIndex={-1} type="button">{mode}</button>)}</div>
+      {display ? <div className="graph-toolbar-measure-item" data-measure="display">
+        <Dropdown aria-label="Complex map display" onChange={() => {}} options={DISPLAY_MODES} value={display} /></div> : null}
       <button className="graph-toolbar-button" data-measure="equal" tabIndex={-1} type="button"><span>1:1</span></button>
       <button className="graph-toolbar-button graph-toolbar-button--icon" data-measure="more" tabIndex={-1} type="button">
         <MoreHorizontal size={18} /></button>

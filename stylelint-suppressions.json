@@ -13,9 +13,6 @@
     "no-descending-specificity": {
       "count": 34
     },
-    "no-duplicate-selectors": {
-      "count": 1
-    },
     "property-no-deprecated": {
       "count": 1
     }

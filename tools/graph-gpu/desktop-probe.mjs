@@ -193,7 +193,7 @@ async function runComplexLocusSmoke(session) {
     return true;`));
   const locus = await waitFor('complex locus', () => execute(session, `
     const pressed = document.querySelector('.graph-domain-switch [aria-pressed="true"]')?.textContent ?? '';
-    const status = document.querySelector('.graph-complex-toolbar > span')?.textContent ?? '';
+    const status = document.querySelector('.graph-complex-said')?.textContent ?? '';
     return /locus/u.test(status) ? { mode: pressed, status } : null;`), 30_000);
   await delay(1000);
   // The locus is drawn by the GPU and composited into the Complex pane's canvas: the circle |z-1| = 2 must show

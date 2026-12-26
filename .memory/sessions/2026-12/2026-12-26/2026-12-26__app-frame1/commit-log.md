@@ -21,4 +21,5 @@
 Authored in the user's name with Claude as co-author. Branch `claude/app-frame1`, from `main` `8563254c1`, in the agent's own worktree. One commit per step, each after its pictures are shown and the user approves.
 
 - F1, the frame and the tabs: `78acecb34`.
-- F2, the clean look and one look for everything that opens: the commit that carries this line.
+- F2, the clean look and one look for everything that opens: `bd39e88f0`.
+- F3, Graphing on a computer: the commit that carries this line.

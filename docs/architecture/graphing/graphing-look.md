@@ -76,7 +76,7 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 
 ## 5. The frame and the 3D surface
 
-- **Frame:** no gaps or cards, 1 px dividers; toolbar 44 px, status line 24 px. The graph goes from 47% to 55% of a 1440 × 900 window. The tab strip above belongs to another project and stays.
+- **Frame:** no gaps or cards, 1 px dividers; toolbar 44 px, status line 26 px. Built with [APP-FRAME1](../app-shell/app-frame1-spec.md) (F3), tab strip included: at 1440 × 810 the graph went from 45% to 67% of the window.
 - **Rows:** at least 48 px; the eye and "⋯" on hover, focus or selection, and always on touch.
 - **Surface:** the curve's own colour; satin is roughness 0.38 with reflections at 0.12. The floor stands at the bottom of the view box, with numbers on the nearest edges.
 
@@ -149,10 +149,10 @@ How T3 numbers the axes (owner's choices, 2026-12-25):
 | 14 | Moved to the first group (owner, 2026-12-25) and built (GRAPH-TRUTH1, T2): the 3D controls, and a setting to change their keys and mouse buttons. A plain left drag turns, right drag moves, the wheel zooms to the surface under the pointer; arrows, +, − and Home. The owner tried them on a page before they were built | medium |
 | 15 | 2D: +, − and Home in the corner and on the keys; arrows pan; Fit frames the curves, and a second press changes nothing (today it goes further out each time on sin x) | medium |
 | 16 | The grid of §4, with its setting | small |
-| 17 | The frame of §5 (built by [APP-FRAME1](../app-shell/app-frame1-spec.md), F3) | medium |
+| 17 | The frame of §5. Built ([APP-FRAME1](../app-shell/app-frame1-spec.md), F3) | medium |
 | 18 | The rows of §5, and with them the compact slider row (§7): about 76 px instead of 201, with range, step and speed opening on demand | medium |
 | 19 | Markers shown without a click on the row being edited; a kind is hidden when its markers are closer than 12 px | medium |
-| 20 | Analyze docked beside the graph (300 px), one line per point, no duplicates | medium |
+| 20 | Analyze: one line per point, no duplicates. It stands beside the graph since [APP-FRAME1](../app-shell/app-frame1-spec.md) (F3) | medium |
 | 21 | 3D view box with a height range; "Fit height" shows its factor. A proved cut edge needs the kernel | medium |
 | 22 | 3D axis numbers and letters; the floor at the bottom of the box | medium |
 | 23 | The 3D surface of §5; "Lines: Mesh, Contours, None" in place of Wireframe | medium |

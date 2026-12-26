@@ -93,7 +93,7 @@ test.describe('GRAPHING-UI1 layout', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await openGraph(page);
     await expect(page.getByTestId('graph-toolbar-more')).toHaveCount(0);
-    await page.setViewportSize({ width: 820, height: 760 });
+    await page.setViewportSize({ width: 640, height: 760 });
     await page.getByTestId('graph-toolbar-more').click();
     const menu = page.getByTestId('graph-toolbar-more-menu');
     await expect(menu.getByRole('button', { name: 'Grid & Axes' })).toBeVisible();
@@ -163,7 +163,9 @@ test('the status bar says what the graph shows, beside the name, and gives way i
   await expect(page.locator('.graph-toolbar')).toHaveAttribute('data-hidden-controls', '0');
   await page.getByRole('button', { name: '3D', exact: true }).click(); await expect(chip).toHaveText('Real · Three interactive');
   await page.getByRole('button', { name: 'Both', exact: true }).click(); await expect(chip).toHaveText('Real + Complex');
-  await page.getByRole('button', { name: 'Complex', exact: true }).click(); await expect(chip).toHaveText('Complex · mapping');
+  // Complex alone needs no chip: the map says there what is known about it.
+  await page.getByRole('button', { name: 'Complex', exact: true }).click(); await expect(chip).toHaveCount(0);
+  await page.getByRole('button', { name: 'Real', exact: true }).click(); await expect(chip).toBeVisible();
   await page.setViewportSize({ width: 1000, height: 700 }); await expect(chip).toBeHidden(); await expect(page.locator('.graph-footer-brand')).toBeVisible();
 });
 

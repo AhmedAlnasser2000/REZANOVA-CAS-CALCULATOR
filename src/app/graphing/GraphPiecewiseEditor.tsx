@@ -9,6 +9,7 @@ import { GripVertical, MoreVertical, Trash2 } from 'lucide-react';
 import { MathEditor } from '../../components/MathEditor';
 import { GRAPH_PHONE_EXTRAS } from '../../lib/virtual-keyboard/phone-layout';
 import { useLightDismiss } from '../../components/useLightDismiss';
+import { useRaisedLayer } from '../../components/anchored-layer';
 import {
   defaultGraphItemPresentation,
   GRAPH_PIECEWISE_OTHERWISE_KEY,
@@ -27,7 +28,6 @@ import {
   graphPiecewiseDraftFromItem,
 } from './graph-document';
 import { graphMenuKeyDown } from './graph-menu-keys';
-import { useMenuBeside } from './useMenuBeside';
 import type { GraphPiecewiseAuthoringDraftV1 } from './graph-workspace-session';
 import { GRAPH_PIECEWISE_DRAFT_OTHERWISE, type GraphPiecewiseDraftAction } from './useGraphPiecewiseDrafts';
 
@@ -62,12 +62,12 @@ function GraphEditorMenu({ children, label, trigger }: {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const triggerRefs = useMemo(() => [triggerRef], []);
   useLightDismiss({ open, onClose: () => setOpen(false), layerRef, triggerRefs });
-  useMenuBeside({ open, onClose: () => setOpen(false), menuRef: layerRef, buttonRef: triggerRef, align: 'end' });
+  useRaisedLayer({ open, onClose: () => setOpen(false), layerRef, findButton: () => triggerRef.current, align: 'end' });
   const close = () => setOpen(false);
   return <div className="graph-piecewise-menu-host">
     <button aria-expanded={open} aria-haspopup="menu" aria-label={label} className="graph-piecewise-menu-button"
       onClick={() => setOpen((value) => !value)} ref={triggerRef} type="button">{trigger}</button>
-    {open ? <div className="graph-piecewise-menu" onKeyDown={graphMenuKeyDown(close)} ref={layerRef} role="menu">
+    {open ? <div className="anchored-layer graph-piecewise-menu" onKeyDown={graphMenuKeyDown(close)} ref={layerRef} role="menu">
       {children(close)}
     </div> : null}
   </div>;

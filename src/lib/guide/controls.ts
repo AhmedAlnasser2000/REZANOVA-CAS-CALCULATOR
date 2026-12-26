@@ -60,7 +60,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Browse examples', 'graph/rows'],
     ['button', '#D', 'complex/views', '3D button'], ['button', 'Style graph item', 'graph/style', 'style'],
     ['button', 'Hide graph', 'graph/point-edit', 'hide'], ['button', 'Delete expression', 'graph/point-edit', 'delete'],
-    ['button', 'Domain color', 'complex/views'], ['button', '#×# components', 'complex/views', '2×2 components'],
+    ['combobox', 'Complex map display', 'complex/views'],
     ['slider', '<parameter> slider', 'graph/slider', 'slider'], ['button', 'Play <parameter>', 'graph/controls', 'Play'],
     ['button', '<parameter> play options', 'graph/controls', 'play-options'],
     ['spinbutton', '<parameter> value', 'graph/controls', 'value'], ['spinbutton', '<parameter> min', 'graph/controls', 'min'],
@@ -262,6 +262,9 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
   ...reached('Graphing: Analyze panel', OPENED_BY_A_CONTROL, [
     ['Close Analyze', 'graph-analysis/panel', 'Analyze'], ['Graph-local complex assumption', 'complex/counts', 'assumption'],
     ['Add', 'complex/counts', 'assumption'],
+  ]),
+  ...reached('Graphing: the entries of Complex map display', OPENED_BY_A_CONTROL, [
+    ['Domain color', 'complex/views'], ['#×# components', 'complex/views', '2×2 components'],
   ]),
   ...reached('Graphing: a curve’s style popover (its color button)', OPENED_BY_A_CONTROL, [
     ['Default', 'graph/controls', 'color button'], ['Close', 'graph/controls', 'color button'],

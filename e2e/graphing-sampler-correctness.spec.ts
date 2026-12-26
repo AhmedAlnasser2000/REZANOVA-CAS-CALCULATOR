@@ -35,7 +35,7 @@ test.describe('Graph sampler correctness', () => {
     await page.goto('/'); await openGraph(page);
     await enterExpression(page, String.raw`f(z)=\log(z-1)`);
     const complex = page.getByTestId('graph-complex-viewport');
-    await expect(complex.getByText(/holomorphic on its domain; 1 branch cut in view/u)).toBeVisible();
+    await expect(page.locator('.graph-complex-said').getByText(/holomorphic on its domain; 1 branch cut in view/iu)).toBeVisible();
     const canvas = complex.getByLabel('Complex mapping visualization');
     await expect(canvas).toHaveAttribute('data-tile-bounds', /.+/u);
     await page.waitForTimeout(900);
@@ -50,7 +50,7 @@ test.describe('Graph sampler correctness', () => {
     await page.screenshot({ path: testInfo.outputPath('complex-shifted-log-settled.png') });
 
     await enterExpression(page, String.raw`f(z)=\ln(z^2+1)`);
-    await expect(complex.getByText('The graph could not determine the branch cuts. A cut may still be present.')).toBeVisible();
+    await expect(page.locator('.graph-complex-said').getByText('The graph could not determine the branch cuts. A cut may still be present.')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -103,6 +103,6 @@ test('a failed refinement keeps a current complex map at desktop scale', async (
   const map = page.getByTestId('graph-complex-viewport');
   await expect(page.getByText(/Refinement stopped/)).toHaveAttribute('title', /Refinement interrupted/);
   await expect(map.getByLabel('Complex mapping visualization')).toHaveAttribute('data-tile-bounds', /.+/);
-  await expect(map.getByText(/holomorphic on its domain/)).toBeVisible();
+  await expect(page.locator('.graph-complex-said').getByText(/holomorphic on its domain/i)).toBeVisible();
   await page.screenshot({path:info.outputPath('complex-refinement.png')});
 });

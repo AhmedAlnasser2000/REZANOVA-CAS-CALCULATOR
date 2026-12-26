@@ -47,3 +47,19 @@ Found by the tests and fixed in the app:
 - from an article to Symbols and back, the way back was lost.
 
 Left for F5: Firefox, the fresh-eyes test, planted faults, and speed against `main`.
+
+## F3 (`ui`)
+
+| Check | Result |
+| --- | --- |
+| Unit tests of Graphing, the shared parts and the Guide | pass (344 tests) |
+| Interface tests of Graphing and the shared parts | pass (117 tests) |
+| Browser specs of Graphing, the Guide, the frame and the menus, on the production build, in Chromium, but for the speed specs | pass, but for the editor's selection colour (`graphing-minimum-visible`), which fails on `main` too |
+| The graph's share of the window | 66.6% at 1440 × 810, 53.3% at 900 × 700; with Analyze open 43.8% and 30.0% |
+| A marker of Analyze in Both | within 1.5 px of its true place |
+| The Guide's list of controls against the controls drawn; the Guide's graph pictures | the same |
+| Type check, eslint, stylelint (one allowed finding fewer), dead code, file sizes, license headers, colour literals (lowered), compartment boundaries, theme tools, graph contracts, memory protocol, whitespace | pass |
+
+Tests that changed with the design: the complex switch and its text are looked for in the toolbar and the status line, and Analyze beside the graph instead of over it. The spike test of `graphing-engine1` now also accepts the point's name, "Maximum", which F2's build shows there too.
+
+Left for F5: Firefox, the fresh-eyes test, planted faults, and speed against `main`.

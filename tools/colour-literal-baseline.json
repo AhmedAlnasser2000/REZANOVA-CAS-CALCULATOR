@@ -74,7 +74,7 @@
       "paint": 0
     },
     "src/styles/app/graphing-analyze.css": {
-      "colours": 18,
+      "colours": 16,
       "paint": 1
     },
     "src/styles/app/graphing-appearance.css": {
@@ -94,8 +94,8 @@
       "paint": 3
     },
     "src/styles/app/graphing.css": {
-      "colours": 127,
-      "paint": 6
+      "colours": 118,
+      "paint": 5
     },
     "src/styles/app/notebook-keyboard.css": {
       "colours": 31,
