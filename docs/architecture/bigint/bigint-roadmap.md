@@ -32,7 +32,7 @@ The gates that extend `rezanova-bigint` after W0A-9 BIGINT4. **This file is the 
 
 ### Which sizes of numbers matter (owner, 2026-12-25)
 
-REZANOVA is a workstation for engineering, industry and academia, not a calculator (`.memory/decisions.md`). The open gates are weighed against that. Sizes are decimal digits of the numbers inside a calculation, not of what is shown. The uses are the bigint session's assessment; how often each size occurs was not measured, except that most numbers in Equation's and Integration's problems are small.
+REZANOVA's long-term goal, over years, is a workstation for engineering, industry and academia; it is not one yet (`.memory/decisions.md`). The open gates are weighed against that goal. Sizes are decimal digits of the numbers inside a calculation, not of what is shown. The uses are the bigint session's assessment; how often each size occurs was not measured, except that most numbers in Equation's and Integration's problems are small.
 
 | Size | Real use | Weight |
 |---|---|---|
