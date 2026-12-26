@@ -195,6 +195,24 @@ math-field:focus-visible {
   color: var(--ink-primary);
 }
 
+.app-notice progress {
+  width: 120px;
+  margin-left: 10px;
+  accent-color: var(--accent-border-4);
+  vertical-align: middle;
+}
+
+.app-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-notice button.is-main {
+  border-color: var(--accent-border-4);
+  font-weight: 600;
+}
+
 .app-notice button {
   border: 1px solid var(--border-4);
   border-radius: 10px;

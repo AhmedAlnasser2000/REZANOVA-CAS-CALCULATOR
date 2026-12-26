@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+mod closing;
 #[cfg(test)]
 mod command_threads;
 pub mod notebook_storage;
 pub mod ooe;
+mod updates;
 
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf, sync::Mutex};
@@ -47,6 +49,9 @@ struct Settings {
     history_enabled: bool,
     /// Whether the open tabs are kept for the next start (APP-FRAME1). The web side keeps them.
     remember_tabs: bool,
+    /// Whether the app asks for a newer version when it starts (RELEASE4), and the version the user skipped.
+    check_for_updates: bool,
+    skipped_update: String,
     calculator_memory_enabled: bool,
     calculator_memory_autosave_mode: String,
     calculator_memory_autosave_interval_seconds: i32,
@@ -79,6 +84,8 @@ impl Default for Settings {
             math_notation_display: MathNotationDisplay::Rendered,
             history_enabled: true,
             remember_tabs: true,
+            check_for_updates: true,
+            skipped_update: String::new(),
             calculator_memory_enabled: true,
             calculator_memory_autosave_mode: "settled".into(),
             calculator_memory_autosave_interval_seconds: 20,
@@ -109,6 +116,8 @@ struct SettingsPatch {
     math_notation_display: Option<MathNotationDisplay>,
     history_enabled: Option<bool>,
     remember_tabs: Option<bool>,
+    check_for_updates: Option<bool>,
+    skipped_update: Option<String>,
     calculator_memory_enabled: Option<bool>,
     calculator_memory_autosave_mode: Option<String>,
     calculator_memory_autosave_interval_seconds: Option<i32>,
@@ -605,6 +614,7 @@ mod tests {
         let legacy: Settings =
             serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
         assert!(legacy.remember_tabs && legacy.graph_space.is_empty());
+        assert!(legacy.check_for_updates && legacy.skipped_update.is_empty());
         // The names the web side sends and reads.
         let patch: SettingsPatch = serde_json::from_value(
             serde_json::json!({ "graphSpace": "evening", "rememberTabs": false }),
@@ -1002,6 +1012,12 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
     if let Some(remember_tabs) = patch.remember_tabs {
         snapshot.settings.remember_tabs = remember_tabs;
     }
+    if let Some(check_for_updates) = patch.check_for_updates {
+        snapshot.settings.check_for_updates = check_for_updates;
+    }
+    if let Some(skipped_update) = patch.skipped_update {
+        snapshot.settings.skipped_update = updates::well_formed_version(skipped_update);
+    }
     if let Some(calculator_memory_enabled) = patch.calculator_memory_enabled {
         snapshot.settings.calculator_memory_enabled = calculator_memory_enabled;
     }
@@ -1171,8 +1187,10 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         // SPONSOR1: opens the support pages in the system browser.
-        // capabilities/default.json allows only those two addresses.
+        // capabilities/default.json allows only those two addresses and the releases page.
         .plugin(tauri_plugin_opener::init())
+        // RELEASE4: optional updates. The page has no permission for the plugin's own commands; it uses `updates` only.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_log::Builder::default()
                 .level(log::LevelFilter::Info)
@@ -1197,6 +1215,8 @@ pub fn run() {
                 notebook_storage::NotebookStorage::load(notebook_storage_dir)
                     .map_err(|error| tauri::Error::Io(std::io::Error::other(error)))?,
             );
+            app.manage(updates::Updates::default());
+            app.manage(closing::Closing::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1240,8 +1260,14 @@ pub fn run() {
             ooe::commands::ooe_list_builtin_hosts,
             ooe::commands::ooe_get_builtin_plan,
             ooe::commands::ooe_get_builtin_host,
-            ooe::commands::ooe_validate_plan
+            ooe::commands::ooe_validate_plan,
+            updates::check_for_update,
+            updates::install_update,
+            updates::cancel_update,
+            updates::restart_after_update,
+            closing::saved_before_close
         ])
+        .on_window_event(closing::on_window_event)
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

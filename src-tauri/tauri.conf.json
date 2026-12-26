@@ -35,6 +35,30 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "conflicts": [
+          "rezanova-classwiz-calculator"
+        ],
+        "replaces": [
+          "rezanova-classwiz-calculator"
+        ]
+      },
+      "rpm": {
+        "obsoletes": [
+          "rezanova-classwiz-calculator"
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://rezanova-cas.com/desktop/latest.json"
+      ],
+      "pubkey": "",
+      "requireSignedVersion": true
+    }
   }
 }

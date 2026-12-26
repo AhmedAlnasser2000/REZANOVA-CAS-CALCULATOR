@@ -180,6 +180,9 @@ jobs:
       - name: Validate the offline app's service worker rules
         run: npm run test:offline-app
 
+      - name: Validate the version file the desktop app asks for (RELEASE4)
+        run: npm run test:desktop-version-file
+
       - name: Validate Surface Protocol
         run: npm run test:surface-protocol
 

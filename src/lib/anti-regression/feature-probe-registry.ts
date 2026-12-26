@@ -52,6 +52,16 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'remembers the open tabs, or not, and forgets the closed ones',
   },
+  'check-for-updates-component': {
+    kind: 'component',
+    testFile: 'src/app/shell/offline/DesktopUpdates.ui.test.tsx',
+    testName: 'asks nothing when the switch is off, also when it is turned on later',
+  },
+  'skipped-update-component': {
+    kind: 'component',
+    testFile: 'src/app/shell/offline/DesktopUpdates.ui.test.tsx',
+    testName: 'Skip this version remembers it, Later only hides the bar',
+  },
   'calculator-memory-restore-persistence': {
     kind: 'persistence',
     testFile: 'src/app/runtime/useAppPersistenceRuntime.ui.test.tsx',
@@ -155,6 +165,14 @@ export const FEATURE_PROBE_REGISTRY = {
   rememberTabs: {
     policyClass: 'persistence-privacy',
     probes: ['remember-tabs-component'],
+  },
+  checkForUpdates: {
+    policyClass: 'persistence-privacy',
+    probes: ['check-for-updates-component'],
+  },
+  skippedUpdate: {
+    policyClass: 'persistence-privacy',
+    probes: ['skipped-update-component'],
   },
   calculatorMemoryEnabled: {
     policyClass: 'persistence-privacy',

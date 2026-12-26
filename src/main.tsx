@@ -15,12 +15,16 @@ import './styles/themes/instrument.css'
 import './index.css'
 import App from './App.tsx'
 import { currentTabSession, startTabSession } from './app/runtime/tab-session-window.ts'
+import { saveWhenDesktopCloses } from './app/runtime/desktop-close.ts'
 import { AppCrashBoundary } from './app/shell/AppCrashBoundary.tsx'
 import { configureMathLiveRuntime, warmMathLiveTypesetting } from './mathlive-runtime.ts'
 import { browserOfflineAppHost, isTauriHost, startOfflineApp } from './lib/pwa/offline-app.ts'
 import { keepIosFromZoomingIntoFields } from './lib/device/apple.ts'
 
-if (isTauriHost(window)) document.title = 'REZANOVA CAS'
+if (isTauriHost(window)) {
+  document.title = 'REZANOVA CAS'
+  void saveWhenDesktopCloses()
+}
 
 configureMathLiveRuntime()
 keepIosFromZoomingIntoFields(document, navigator)

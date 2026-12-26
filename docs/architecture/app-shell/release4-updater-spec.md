@@ -1,6 +1,6 @@
 # RELEASE4: optional updates in the desktop app
 
-Date: 2026-12-26. Status: **approved by the owner on 2026-12-26, with the answers in section 8. Building starts only at the owner's go; nothing is built.**
+Date: 2026-12-26. Status: **approved by the owner on 2026-12-26, with the answers in section 8. The owner gave the go the same day, with the README note's removal; being built on `claude/release4`.** The owner's steps are in [update-signing.md](../../release/update-signing.md).
 
 ## Attribution
 - primary_agent: claude
@@ -56,13 +56,13 @@ An AppImage in a folder where the person may not write cannot replace itself. It
 
 ## 4. How it works
 
-1. At start, at most once, the app reads `https://rezanova-cas.com/desktop/latest.json`: the newest version number, the file's address on GitHub and its signature.
+1. At start, once, the app reads `https://rezanova-cas.com/desktop/latest.json`: the newest version number, the file's address on GitHub and its signature.
 2. If the version is newer and was not skipped, the bar appears.
 3. On **Update**, the file is downloaded and its signature is checked against the public key inside the app. Only then is the old file replaced.
 
 **Why the version file is on our site:** GitHub's "latest release" address leaves out prereleases. The file is also the owner's switch: a published release is offered to nobody until the owner merges the small pull request that changes this file.
 
-**Parts:** Tauri's own updater plugin (2.14.1), called only from our Rust code through three commands: check, install, restart. The plugin adds 24 packages to `src-tauri/Cargo.lock` (517 today); 35 more than today are compiled into the Linux app, mostly for the secure connection.
+**Parts:** Tauri's own updater plugin (2.14.1), called only from our Rust code through four commands: check, install, cancel, restart. The plugin adds 24 packages to `src-tauri/Cargo.lock` (517 today); 35 more than today are compiled into the Linux app, mostly for the secure connection.
 
 ## 5. Security
 
@@ -70,7 +70,7 @@ An AppImage in a folder where the person may not write cannot replace itself. It
 |---|---|
 | Someone takes over the website or GitHub and offers their own file | The file must carry a signature by the owner's key. The app refuses all others |
 | Someone offers an old, faulty version as new | The signature also covers the version number (`requireSignedVersion`), and the app never installs a lower version |
-| Harmful content in the page starts an update or picks a file | The page can only call the three commands. It cannot give an address, a file or a key |
+| Harmful content in the page starts an update or picks a file | The page can only call the four commands. It cannot give an address, a file or a key |
 | A fake "What's new" address | The address is fixed in the app and never read from the version file. The permission for opening links gains this one address |
 
 What this does not stop: whoever controls the website can hide a new version. They cannot install anything.
@@ -87,7 +87,7 @@ The owner makes the key and keeps it. No agent sees it, and it is never pasted i
 | Also in GitHub | GitHub signs the draft by itself | Sign their own program and send it to every user |
 
 - The release workflow signs when it finds the key and otherwise leaves the file unsigned for the owner. Both ways are built and tested.
-- In GitHub the key belongs to a protected environment that only the signing step can use, after the owner's click. The build itself, with all its packages, never sees the key. This does not help when the whole account is taken over.
+- In GitHub the key belongs to a protected environment (`update-signing`) that only the signing step can use, after the owner's click. The build itself, with all its packages, never sees the key. This does not help when the whole account is taken over.
 - Removing the key from GitHub ends the risk from that moment. If the account was taken over while the key was there, it counts as stolen and is replaced.
 - **Advice:** begin with the computer only. The key can be added to GitHub later, when signing by hand becomes a burden.
 
@@ -119,7 +119,7 @@ v0.3.0 has no updater, so its users install 0.4.0 by hand once. (Its packages we
 ## 7. Build and tests
 
 1. **Package names:** `Conflicts`, `Replaces`, `Obsoletes`; install over the real v0.3.0 deb and rpm, and check that saved data is kept.
-2. **Updater in Rust:** the three commands, the setting and the skipped version. Tests: newer, same, older and skipped version; no internet; a web page instead of the version file; a changed file, a wrong key, and an old file under a new number are refused.
+2. **Updater in Rust:** the four commands, the setting and the skipped version. Tests: newer, same, older and skipped version; no internet; a web page instead of the version file; a changed file, a wrong key, and an old file under a new number are refused.
 3. **The bar and Settings,** with the Guide's text and its control list, the README and the release documents.
 4. **One real update:** a test AppImage with a test key updates itself from a local server to a newer one, restarts, and keeps its tabs and data. Then the same with a file changed after signing: refused, and the old app still starts.
 5. **Signing both ways:** the release workflow with the key and without it, tried with a test key.
@@ -134,4 +134,4 @@ The first update that real users receive is the version after 0.4.0. It can only
 | 1 | Where the signing key lives | Both are possible: on the owner's computer, and in GitHub's secrets as long as the owner wants it there |
 | 2 | The check at start | On, with the switch in Settings |
 | 3 | deb and rpm | The bar opens the download page |
-| 4 | The design | Approved. Building waits for the owner's go |
+| 4 | The design | Approved. The go to build came the same day |

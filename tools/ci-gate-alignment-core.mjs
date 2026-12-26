@@ -21,6 +21,7 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:security-policy-source',
   // OFFLINE1: the service worker's file rules and template.
   'npm run test:offline-app',
+  'npm run test:desktop-version-file',
   'npm run test:surface-protocol',
   'npm run test:ooe-boundaries',
   'npm run test:compartments-boundaries',

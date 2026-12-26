@@ -138,6 +138,7 @@ export const settingsSchema = z.object({
   historyPageNotationMode: mathNotationDisplaySchema.default('rendered'),
   historyEnabled: z.boolean(),
   rememberTabs: z.boolean().default(true),
+  checkForUpdates: z.boolean().default(true), skippedUpdate: z.string().default(''),
   calculatorMemoryEnabled: z.boolean().default(true),
   calculatorMemoryAutosaveMode: calculatorMemoryAutosaveModeSchema.default('settled'),
   calculatorMemoryAutosaveIntervalSeconds: z.preprocess(

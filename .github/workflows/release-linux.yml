@@ -83,6 +83,9 @@ jobs:
             exit 1
           fi
 
+      - name: Check that the app carries the owner's public key for updates (RELEASE4)
+        run: node tools/desktop-version-file.mjs --release
+
       - name: Run launch dependency preflight
         run: npm run test:launch-preflight
 
@@ -118,6 +121,9 @@ jobs:
 
       - name: Validate the offline app's service worker rules
         run: npm run test:offline-app
+
+      - name: Validate the version file the desktop app asks for (RELEASE4)
+        run: npm run test:desktop-version-file
 
       - name: Validate Surface Protocol
         run: npm run test:surface-protocol
@@ -236,3 +242,51 @@ jobs:
             src-tauri/target/release/bundle/**/*.deb
             src-tauri/target/release/bundle/**/*.rpm
             release-evidence/*
+
+  # RELEASE4: signs the AppImage so that installed copies accept it as an update. It runs only while the owner keeps the
+  # key on GitHub (the repository variable SIGN_UPDATES_ON_GITHUB is `true`), and only after the owner's approval of
+  # the `update-signing` environment, which alone holds the key. Otherwise the owner signs at home
+  # (docs/release/update-signing.md). The build above never sees the key.
+  sign-update:
+    name: sign-update
+    needs: linux-preview
+    if: ${{ vars.SIGN_UPDATES_ON_GITHUB == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: update-signing
+    permissions:
+      contents: read # the checkout
+      actions: read # downloads the files this run built
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install npm dependencies without running their scripts
+        run: npm ci --ignore-scripts
+
+      - name: Download what the build made
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: calcwiz-linux-preview-${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+        run: gh run download "$GITHUB_RUN_ID" --name "$ARTIFACT" --dir built
+
+      - name: Sign the AppImage for its version
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: bash tools/sign-update.sh built signed
+
+      - name: Keep the signature (it is public)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-signature
+          if-no-files-found: error
+          path: signed/*.sig

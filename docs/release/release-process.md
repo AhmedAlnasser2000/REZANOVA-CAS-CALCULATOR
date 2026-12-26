@@ -52,7 +52,9 @@ Then:
 1. Wait for the tag-triggered `Release Linux` workflow.
 2. Confirm it created an unpublished draft prerelease.
 3. Download and smoke-test the AppImage, Debian, and RPM artifacts.
-4. Publish only after the separate manual publication decision.
+4. The owner signs the AppImage for updates ([update-signing.md](update-signing.md)), unless the workflow's `sign-update` job did.
+5. Publish only after the separate manual publication decision.
+6. Offer the version to installed copies with a small pull request that changes `public/desktop/latest.json` ([how](update-signing.md#offer-the-update)). Until it is merged, no installed copy hears of the release.
 
 Manual `workflow_dispatch` with `create_github_release` checked may also create a draft prerelease from the selected commit.
 

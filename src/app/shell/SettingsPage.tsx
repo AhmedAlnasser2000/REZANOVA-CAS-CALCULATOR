@@ -23,6 +23,7 @@ import { clampApproxDigits, formatApproxNumber } from '../../lib/display/numeric
 import { normalizeSymbolicDisplayLatex } from '../../lib/display/symbolic-display';
 import { listLanguageMetadata } from '../../lib/language';
 import { useLanguage } from '../../lib/language/language-context';
+import { isTauriHost } from '../../lib/pwa/offline-app';
 import type {
   MathNotationDisplay,
   OutputStyle,
@@ -30,6 +31,7 @@ import type {
   SettingsPatch,
 } from '../../types/calculator';
 import { EquationSettingsPanel } from './settings/EquationSettingsPanel';
+import { DesktopUpdatesPanel } from './settings/DesktopUpdatesPanel';
 import { OfflineStatusPanel } from './settings/OfflineStatusPanel';
 import { GraphingSettingsPanel } from './settings/GraphingSettingsPanel';
 import { NotebookSettingsPanel } from './settings/NotebookSettingsPanel';
@@ -220,6 +222,7 @@ export function SettingsPage({
         <SettingsSection title={strings.shell.offline.statusTitle}>
           <OfflineStatusPanel />
         </SettingsSection>
+        {isTauriHost(window) ? <DesktopUpdatesPanel settings={settings} onPatch={onPatch} /> : null}
       </>
     );
   }
