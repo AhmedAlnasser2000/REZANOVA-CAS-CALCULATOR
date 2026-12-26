@@ -5587,3 +5587,7 @@
   - No light strip at the horizon in any space. A thin dim line is a setting for who needs one, off at first (owner: "option b, but make a setting to include option 1 for those who need a line").
   - In 3D the view stays while a formula is typed; a complex map opens Complex when its row is finished. In 2D the view follows after half a second's rest.
   - A notch of the wheel is spread over about 0.1 s.
+
+- 2026-12-26 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation's Phase 3 (owner, in a discussion with the Equation session):
+  - **Matrix and vector equations stay in Phase 3.** Owner: "leave both matrixies and vectors to phase 3". What belongs to Equation and what to the Linear Algebra workspace is not decided; the owner is revising it.
+  - **Three kinds join Phase 3** (roadmap ledger E8 to E10): equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit. Owner: "yes include the 3 points you said they aren't in plan at all in phase 3".

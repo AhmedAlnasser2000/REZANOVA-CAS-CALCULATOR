@@ -123,7 +123,7 @@ This roadmap rebuilds Equation and retires the old engine. Certified numerics ke
 | --- | --- |
 | **Phase 1** | This roadmap: stages 1–17, ending with `EQUATION-RECONSTRUCTION-CLOSEOUT1`. |
 | **Phase 2** | The follow-up ledger below; ordinary differential equations (last in Phase 2, with core pFq: user decisions 2026-11-17 and 2026-11-19); recurrences, with the same operator algebra; |z|, Re, Im, arg and conj on unknowns (C1); ⌊x⌋, ⌈x⌉ and mod as kernels (E5: tier T1 and the single-floor rewrite, user decision 2026-11-30); wider ℂ coverage (C2–C7); the certified-numerics expansion above; the quantifier-elimination stack (decided 2026-11-30, below); the benchmark stage (E1); other enhancements. |
-| **Phase 3** | Special functions (S1–S9, [priority list](special-functions-priority.md)); partial differential equations (E3); after them, stochastic, delay, fractional and integral equations (user decision, 2026-11-30); the integer domain and Diophantine equations (E4); floor tiers T2–T4 (E5); matrix equations (E6, user decision 2026-11-30). |
+| **Phase 3** | Special functions (S1–S9, [priority list](special-functions-priority.md)); partial differential equations (E3); after them, stochastic, delay, fractional and integral equations (user decision, 2026-11-30); the integer domain and Diophantine equations (E4); floor tiers T2–T4 (E5); matrix and vector equations (E6, user decision 2026-11-30, kept there 2026-12-26); equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit (E8–E10, user decision 2026-12-26). |
 | **Place to be decided** | Items that need another workspace or a decision on where they live: sums of floors (E5 tier T5, which belongs to a future Number Theory workspace; user decision 2026-11-30), screen-reader support for rows, answers and messages (user decision, 2026-12-01), global History, step-by-step explanations through MCP, the shared-editor MathLive bug. Not scheduled until the place is chosen. |
 
 Rules for the ledger:
@@ -441,6 +441,9 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | E5 | ⌊x⌋, ⌈x⌉ and mod as kernels the user can type | Phase 2: T1 and the single-floor rewrite; Phase 3: T2–T4; place to be decided: T5 (tiers in "Phase 2 decisions", 2026-11-30) |
 | E6 | Matrix equations (AX = B, Sylvester, det(A − λI) = 0, X² = A): Equation's own private linear algebra, Matrix keeping its own (no shared logic, user decision 2026-10-16) | Phase 3 (user decision, 2026-11-30): M1 linear (AX = B, Sylvester, Lyapunov, Stein by exact Kronecker vectorization), M2 quadratic (Riccati, X² = A), M3 matrix functions; matrix input is built then. Numeric methods (Bartels–Stewart) only with certified enclosures |
 | E7 | Native-core speed for scale (large Gröbner bases, decompositions in four or more variables): the Rust core above | Wave 0, before Phase 2 (user decision 2026-12-01); native desktop speed after parity |
+| E8 | Equations whose unknown is a function, such as f(x + y) = f(x) + f(y). No general method exists, and the answer depends on what f may be (continuous, a polynomial, any function), so the row must say it. Only kinds with a complete method are answered; the rest is a typed refusal | Phase 3 (user decision, 2026-12-26) |
+| E9 | Piecewise definitions typed in a row, such as f(x) = {x < 0: −x, x}. The typed form is planned for Graphing ([input language](../input/math-input-language-spec.md) §16.3); solving with it is Equation's | Phase 3 (user decision, 2026-12-26) |
+| E10 | Sums and products with an unknown limit, such as 1 + 2 + … + n = 55. Needs W6's recurrences for closed forms and whole-number unknowns (E4). Sums of floors stay with E5's T5 | Phase 3 (user decision, 2026-12-26) |
 
 ## Attribution
 

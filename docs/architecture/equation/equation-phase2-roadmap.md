@@ -67,11 +67,12 @@ This file is the sequence. The decisions and their reasons stay where they were 
 ## Not in Phase 2
 
 These go to Phase 3:
-- matrix equations (including matrices whose entries have different units);
+- matrix and vector equations (including matrices whose entries have different units; kept in Phase 3 by the owner, 2026-12-26);
 - deflation and topological degree;
 - floor tiers T2–T4;
 - PDEs, and special functions beyond core pFq;
-- stochastic, delay, fractional and integral equations.
+- stochastic, delay, fractional and integral equations;
+- equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit (E8–E10 in the [ledger](equation-reconstruction-roadmap.md); owner, 2026-12-26).
 
 These are place to be decided:
 - the OOE resource design;
