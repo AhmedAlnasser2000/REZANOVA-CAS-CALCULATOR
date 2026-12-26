@@ -56,6 +56,12 @@ describe('Graph scene contracts', () => {
     expect(JSON.stringify(snapshot)).not.toContain('Float64Array');
   });
 
+  it('keeps the hash of a scene with letters outside ASCII', () => {
+    const snapshot = snapshotSampledSceneRuntime(runtimeScene(), { coordinateSystem: 'cartesian', xMin: -2, xMax: 2, yMin: -2, yMax: 2 });
+    const named = (labelId: string) => hashGraphSceneSnapshot({ ...snapshot, labels: snapshot.labels.map((label) => ({ ...label, labelId })) });
+    expect([named('π ≤ 2'), named('plain, then é'), named('𝛼'), named('a'.repeat(300))]).toEqual(['graph64:62901796225a2365', 'graph64:b2fc05dd972941a4', 'graph64:70a02682e0420224', 'graph64:29c3a2089f06d4e5']);
+  });
+
   it('rejects non-finite coordinates, bad indices, and missing region boundaries', () => {
     const nonFinite = runtimeScene();
     nonFinite.paths[0]!.coordinates[1] = Number.NaN;

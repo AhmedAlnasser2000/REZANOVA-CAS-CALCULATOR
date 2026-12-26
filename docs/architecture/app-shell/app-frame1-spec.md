@@ -50,6 +50,7 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | F6 | Formulas with i and roots keep their value (owner, 2026-12-26: before the pull request) | built |
 | F7 | Tabs that come back, and closed tabs that can be brought back (owner, 2026-12-26: before the pull request) | built |
 | F8 | A notebook keeps its last words when the page is left (owner, 2026-12-26: before the pull request) | built |
+| F9 | Graphing keeps up on a computer without a graphics card (owner, 2026-12-26: fix the two tests that failed on `main` too) | built |
 
 ## 4. F1 as built
 
@@ -126,7 +127,7 @@ A tester who had not seen the work and a reviewer went over it. What they found 
 - **Speed.** Moving and zooming run at 60 pictures a second, as on `main`. On a processor slowed four times a picture takes 27 ms instead of 23, because the graph is a third larger; at the same size the two are equal.
 - **Tests** run in Firefox too: `phone-layout`, `app-frame`, `opens-at-its-control`, `graphing-frame`, `graphing-panels`, `graphing-spaces`. Three phone tests are left out there: the test tool cannot turn a phone page, drag with a finger or imitate a notch in Firefox.
 
-## 10. F6, F7 and F8 as built
+## 10. F6 to F9 as built
 
 **F6, formulas with i and roots.** The tester found that w = (z − i)/(z + i) was refused. The cause was wider: Compute Engine's canonical form does not always keep a formula's value.
 
@@ -156,6 +157,14 @@ A tester who had not seen the work and a reviewer went over it. What they found 
 - **The next opening** saves the copy like any other change and removes it. A save that was still on its way counts as the notebook's own.
 - **Another window's newer text is never replaced**: then the copy goes among the notebook's versions, where it can be restored. Of two copies the newer one is shown.
 - A copy that cannot be saved stays for the next time. Deleting a notebook for good deletes its copies.
+
+**F9, a graph that keeps up without a graphics card.** The speed test on a slowed processor failed on `main` too, and by more here, because the graph is 33% larger. Its four limits had four causes.
+
+- **Moving** (limit 24 ms a picture, was 50 to 67). The layer that fills regions runs on the graphics card, and without one the browser imitates it on the processor. Its rule to soften a moving picture went back to full sharpness after every notch of a mouse wheel. Now `src/lib/graphing/renderers/gpu/painter.ts` measures a new picture once at rest. Where it fits into its share of a display frame, nothing changes. Where it does not, the moving picture is softer (down to 0.35), with half the pixels again if it still comes late, until the graph rests. The sharp picture is then drawn out of sight, one strip a frame, and shown when complete.
+- **Work for nothing.** Each picture of a movement wrote the outlines of the regions as text, also of those that the layer draws and the SVG hides. A hidden shape is now written only when it is shown, and each corner once. This helps every computer.
+- **The first picture** (limit 150 ms, was 143 to 207). Half of its waiting was the scene's checksum, which sent every single character through the text encoder. ASCII is now read directly; the checksums are the same.
+- **Typing** (limit 50 ms, was 65 to 69). The app was not slow: the test typed into a row that nobody had clicked, so it also measured moving the focus there. It clicks the row first now (about 38 ms; 35 on `main`). No limit was changed.
+- The pictures of complex maps, and curves in the complex plane at rest, are drawn as before.
 
 ## 11. Rules
 

@@ -15,7 +15,8 @@ import {
 } from '../../lib/graphing';
 import { graphParameterEnvironment } from './graph-controller-support';
 
-type Layer = NonNullable<ReturnType<GraphGpuModule['createGraphGpuFieldLayer']>>;
+type GraphGpuPainter = ReturnType<GraphGpuModule['createGraphGpuPainter']>;
+type GraphGpuPass = Parameters<GraphGpuPainter['paint']>[0]['passes'][number];
 type RealFieldProgram = Extract<ReturnType<GraphGpuModule['buildGraphGpuRealFieldProgram']>, { kind: 'real' }>;
 type LocusFieldProgram = Extract<ReturnType<GraphGpuModule['buildGraphGpuComplexLocusProgram']>, { kind: 'complex' }>;
 /** Real implicit fields and complex loci share the same two passes; only the clause function differs. */
@@ -73,26 +74,27 @@ function cssColorToRgb(color: string): [number, number, number] {
  * that trace, Analyze, export, and "uncertain region" evidence read. Items the
  * GPU cannot draw faithfully stay on the SVG renderer with a stated reason.
  */
-export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation, readLiveValues, scope = 'real', surfaceRanges }: {
+export function useGraphRealFieldGpu({ document, enabled, getSize, getSlot, presentation, readLiveValues, scope = 'real', surfaceRanges }: {
   document: GraphDocumentV4 | null;
   /** Values of sliders that are moving right now (the live lane); they replace the saved ones in the uniforms. */
   readLiveValues?: () => Readonly<Record<string, number>> | null;
   enabled: boolean;
   getSlot: () => HTMLElement | null;
+  /** The canvas's size on the page, where the caller knows it: measuring it makes the browser lay the page out for every picture. */
+  getSize?: () => { width: number; height: number };
   presentation: GraphRendererPresentationFrame;
   scope?: GraphRealFieldGpuScope;
   /** z range of each surface's CPU mesh; a surface is drawn only once its mesh exists. */
   surfaceRanges: ReadonlyMap<string, SurfaceRange>;
 }) {
   const [gpu, setGpu] = useState<GraphGpuModule | null>(null);
-  const [layer, setLayer] = useState<Layer | null>(null);
+  const [painter, setPainter] = useState<GraphGpuPainter | null>(null);
   const [runtimeReason, setRuntimeReason] = useState<string | null>(null);
   const [preciseMode, setPreciseMode] = useState(false);
   // Items whose GPU program failed to compile or draw on this device: they
   // return to the SVG renderer instead of disappearing.
   const [drawFailures, setDrawFailures] = useState<ReadonlyMap<string, string>>(new Map());
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const scaleRef = useRef({ scale: 1 });
   const hasCandidates = Boolean(document?.items.some((item) => item.kind === 'relation' && item.visible
     && gpuCandidate(item.relation, scope)));
 
@@ -116,10 +118,11 @@ export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation,
       onContextLost: () => setRuntimeReason('the graphics context was lost'),
       onContextRestored: () => setRuntimeReason(null),
     }, { preserveDrawingBuffer: true });
+    const paints = created && gpu.createGraphGpuPainter(canvas, created);
     queueMicrotask(() => {
-      if (created) { setLayer(created); setRuntimeReason(null); } else setRuntimeReason('WebGL2 is unavailable');
+      if (paints) { setPainter(paints); setRuntimeReason(null); } else setRuntimeReason('WebGL2 is unavailable');
     });
-    return () => { created?.dispose(); canvas.remove(); canvasRef.current = null; setLayer(null); };
+    return () => { paints?.dispose(); created?.dispose(); canvas.remove(); canvasRef.current = null; setPainter(null); };
   }, [enabled, getSlot, gpu]);
 
   const parameters = useMemo(() => (document ? graphParameterEnvironment(document) : {}), [document]);
@@ -175,7 +178,7 @@ export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation,
     });
   }, [document, gpu, parameters, scope]);
 
-  const active = enabled && Boolean(layer) && !runtimeReason && !preciseMode;
+  const active = enabled && Boolean(painter) && !runtimeReason && !preciseMode;
   const suppressed = useMemo(() => new Set(active
     ? candidates.filter((candidate) => candidate.program && !drawFailures.has(candidate.program.key)
       && (!candidate.surface || surfaceRanges.has(candidate.itemId)))
@@ -186,13 +189,13 @@ export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation,
     const reasons = !enabled ? ['GPU rendering is off in Settings']
       : runtimeReason ? [runtimeReason]
         : preciseMode ? ['deep zoom uses precise CPU rendering']
-          : !layer ? ['starting the GPU renderer']
+          : !painter ? ['starting the GPU renderer']
             : [
               ...candidates.flatMap((candidate) => (candidate.reason ? [candidate.reason] : [])),
               ...[...drawFailures.values()].map((reason) => `GPU draw failed (${reason})`),
             ];
     return { candidates: count, gpuItems: suppressed.size, reasons };
-  }, [candidates, document, drawFailures, enabled, layer, preciseMode, runtimeReason, scope, suppressed]);
+  }, [candidates, document, drawFailures, enabled, painter, preciseMode, runtimeReason, scope, suppressed]);
 
   const styles = useMemo(() => {
     const byItem = new Map(presentation.items.map((entry) => [entry.itemId, entry.presentation]));
@@ -211,29 +214,18 @@ export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation,
     }));
   }, [candidates, presentation]);
 
-  const draw = useCallback((live: GraphViewportV1, interacting: boolean) => {
+  const draw = useCallback((live: GraphViewportV1, moving: boolean) => {
     const canvas = canvasRef.current;
-    if (!canvas || !layer || !gpu) return;
+    if (!canvas || !painter || !gpu) return;
     // The SVG renderer may have remounted its layers; keep the canvas in its slot.
     const slot = getSlot();
     if (slot && canvas.parentElement !== slot) slot.replaceChildren(canvas);
-    const bounds = canvas.getBoundingClientRect();
+    const bounds = getSize?.() ?? canvas.getBoundingClientRect();
     const cssSize = { width: Math.max(1, bounds.width), height: Math.max(1, bounds.height) };
     const safe = gpu.graphGpuViewportIsFloat32Safe(live, cssSize);
     if (safe === preciseMode) setPreciseMode(!safe);
-    // Adapt on GPU time, or on the delay from a draw to the next frame; gaps
-    // between draws would include idle input time.
-    const state = scaleRef.current;
-    state.scale = gpu.nextGraphGpuRenderScale({ scale: state.scale, interacting },
-      gpu.graphGpuFrameCostMs(layer.gpuFrameMs, layer.presentLatencyMs, 12), 12);
-    const pixelRatio = Math.min(2, window.devicePixelRatio || 1) * state.scale;
-    const size = { width: Math.max(1, Math.round(cssSize.width * pixelRatio)), height: Math.max(1, Math.round(cssSize.height * pixelRatio)) };
-    if (canvas.width !== size.width) canvas.width = size.width;
-    if (canvas.height !== size.height) canvas.height = size.height;
-    layer.clear(size);
-    if (!safe || !active) return;
-    layer.beginFrame();
-    const failures = new Map<string, string>();
+    if (!safe || !active) { painter.clear(cssSize); return; }
+    const passes: GraphGpuPass[] = [];
     for (const candidate of candidates) {
       const program = candidate.program;
       const style = styles.get(candidate.itemId);
@@ -241,27 +233,24 @@ export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation,
       const range = candidate.surface ? surfaceRanges.get(candidate.itemId) : undefined;
       if (candidate.surface && !range) continue;
       // A moving slider's value is drawn at once, before the document holds it.
-      const moving = readLiveValues?.() ?? null;
-      const uniforms = { viewport: live, parameters: program.parameterNames.map((name) => moving?.[name] ?? parameters[name] ?? 0) };
+      const sliders = readLiveValues?.() ?? null;
+      const uniforms = { viewport: live, parameters: program.parameterNames.map((name) => sliders?.[name] ?? parameters[name] ?? 0) };
       const target = `field:${candidate.itemId}`;
-      if (!layer.draw(program, gpu.graphGpuRealFieldValueShading(program.clauseCount), uniforms, size, { target })) {
-        failures.set(program.key, layer.lastError ?? 'unknown');
-        continue;
-      }
+      const { key } = program;
+      passes.push({ key, program, shading: gpu.graphGpuRealFieldValueShading(program.clauseCount), target, uniforms: () => uniforms });
       if (candidate.surface && range) {
-        const bounds = candidate.surface.bounds;
-        const heat = layer.draw(program, gpu.GRAPH_GPU_SURFACE_HEAT_SHADING, {
+        const { bounds: domain } = candidate.surface;
+        passes.push({ key, program, shading: gpu.GRAPH_GPU_SURFACE_HEAT_SHADING, inputs: { uField: target }, blend: true, uniforms: (pixelRatio) => ({
           ...uniforms,
           extra: {
             ...gpu.graphGpuSurfaceHeatUniforms(range),
-            uBounds: bounds ? [bounds.xMin, bounds.xMax, bounds.yMin, bounds.yMax] : [-1e30, 1e30, -1e30, 1e30],
+            uBounds: domain ? [domain.xMin, domain.xMax, domain.yMin, domain.yMax] : [-1e30, 1e30, -1e30, 1e30],
             uOpacity: 0.82, uPixelRatio: pixelRatio,
           },
-        }, size, { inputs: { uField: target }, blend: true });
-        if (!heat) failures.set(program.key, layer.lastError ?? 'unknown');
+        }) });
         continue;
       }
-      const composited = layer.draw(program, gpu.GRAPH_GPU_REAL_FIELD_SHADING, {
+      passes.push({ key, program, shading: gpu.GRAPH_GPU_REAL_FIELD_SHADING, inputs: { uField: target }, blend: true, uniforms: (pixelRatio) => ({
         ...uniforms,
         integers: {
           uClauseCount: program.clauseCount, uFillRegion: program.fillsRegion ? 1 : 0,
@@ -272,12 +261,13 @@ export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation,
           uColor: style.color, uStrokeOpacity: style.strokeOpacity, uRegionOpacity: style.regionOpacity,
           uLineWidth: style.lineWidth * pixelRatio, uPixelRatio: pixelRatio,
         },
-      }, size, { inputs: { uField: target }, blend: true });
-      if (!composited) failures.set(program.key, layer.lastError ?? 'unknown');
+      }) });
     }
-    layer.endFrame();
+    const failures = painter.paint({ passes, cssSize, pixelRatio: Math.min(2, window.devicePixelRatio || 1), moving,
+      // The complex plane copies the canvas into its own picture.
+      atOnce: scope === 'complex-plane' });
     if (failures.size > 0) setDrawFailures((current) => new Map([...current, ...failures]));
-  }, [active, candidates, drawFailures, getSlot, gpu, layer, parameters, preciseMode, readLiveValues, styles, surfaceRanges]);
+  }, [active, candidates, drawFailures, getSize, getSlot, gpu, painter, parameters, preciseMode, readLiveValues, scope, styles, surfaceRanges]);
 
   return { draw, status, suppressed };
 }

@@ -234,7 +234,10 @@ export function hashGraphSceneSnapshot(snapshot: SampledSceneSnapshotV2) {
     appendWord(byte | 0x100);
   };
   const append = (text: string) => {
-    let remaining = text;
+    // Almost all of it is ASCII, where a character is its own byte; the encoder takes over at the first other one.
+    let plain = 0;
+    while (plain < text.length && text.charCodeAt(plain) < 0x80) appendByte(text.charCodeAt(plain++));
+    let remaining = plain === 0 ? text : text.slice(plain);
     while (remaining.length > 0) {
       const result = encoder.encodeInto(remaining, encoded);
       for (let index = 0; index < result.written; index += 1) {

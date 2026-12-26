@@ -96,6 +96,9 @@ test.describe('GRAPHING-PRE-THREE-PERFORMANCE-CHECKPOINT1', () => {
     });
     await page.goto('/');
     await openGraph(page);
+    // A person clicks the row before typing; without that, moving the focus there is measured too.
+    await page.locator('math-field').last().click();
+    await expect(page.locator('math-field').last()).toBeFocused();
 
     const editorFeedbackMs = await page.locator('math-field').last().evaluate((element) => {
       const started = performance.now();

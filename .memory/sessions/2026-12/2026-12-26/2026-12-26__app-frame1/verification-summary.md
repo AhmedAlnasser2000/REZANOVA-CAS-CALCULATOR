@@ -184,7 +184,30 @@ Found by the full run and fixed here: the Guide's list of controls lacked the ph
 | --- | --- |
 | All unit tests | pass (1,823) |
 | All interface tests | pass (550, 4 skipped) |
-| All browser tests, in Chromium | 398 of 400 pass. The other two fail on `main` too: the editor's selection colour (`graphing-minimum-visible`, the same colour written another way) and the speed test on a slowed processor (`graphing-performance`) |
+| All browser tests, in Chromium | 398 of 400 pass. The other two fail on `main` too: the editor's selection colour (`graphing-minimum-visible`, the same colour written another way) and the speed test on a slowed processor (`graphing-performance`). Both are repaired in F9 |
 | The desktop app's Rust tests | pass (86) |
 | Lint, type check, every static check of CI that needs no Rust | pass |
 | `bundle-size`, which CI does not run | fails, as on `main`: 757 kB at the start (733 on `main`), limit 732 |
+
+## F9: Graphing keeps up without a graphics card (`ui`, `backend`)
+
+| Check | Result |
+| --- | --- |
+| The speed test on a processor slowed four times, before | `main` and this branch fail, four runs each: 34 to 50 ms and 50 to 67 ms a picture (limit 24), longest work 51 to 65 and 69 to 83 ms (50), typing 58 to 61 and 65 to 69 ms (50), first picture 121 to 165 and 143 to 196 ms (150) |
+| The same test after, eight runs in a row | all pass: 16.8 ms, no long work, 37 to 40 ms, 91 to 128 ms. At most 3 of about 85 pictures late |
+| The cause, shown by switching one thing at a time | with the layer hidden, both builds run at 60 pictures a second; with the old checksum, the first picture takes 186 to 207 ms, with the new one 104 to 122 |
+| A real graphics card (NVIDIA RTX 5070 Ti) | full sharpness all the time, as before |
+| Checksums, old against new code | equal for 484 scenes, with letters of many scripts |
+| 18 planted faults | caught, three of them after a test was added |
+| The two tests changed | the selection's colour is compared as the browser reads it; the speed test clicks the row before it types. No limit was changed |
+
+The full set again, on the code of F9 joined with `main` (#186), before the push:
+
+| Check | Result |
+| --- | --- |
+| All unit tests | pass (1,840) |
+| All interface tests | pass (552, 4 skipped). One failed in a first run beside five other checks, when the camera's flight took longer than the test's second; alone it passes 6 of 6 |
+| All browser tests, in Chromium | 402 of 404 pass, with the speed test and the selection's colour. The other two are below |
+| Notebook PDF preview | the test typed 10 ms after a button that gives the focus back one frame later, so its "3" went into the footer (5 of 30 runs). It now waits for the focus: 60 of 60. The app is unchanged |
+| The phone keyboard's long press | not repaired here: a fault of the maths library, older than this milestone, see the completion report. The test fails when it strikes the "=" key |
+| The desktop app's Rust tests, lint, type check, 30 static checks | pass (86 Rust tests) |

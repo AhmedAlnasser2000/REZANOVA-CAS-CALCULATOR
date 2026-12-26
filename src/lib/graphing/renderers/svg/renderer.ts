@@ -61,14 +61,16 @@ function pathData(path: GraphScenePathRuntimeV2, viewport: GraphViewportV1, size
 
 function regionData(region: GraphSceneRegionRuntimeV2, viewport: GraphViewportV1, size: Size) {
   const parts: string[] = [];
+  // Neighbouring triangles share corners, so each corner is written once.
+  const corners: string[] = [];
+  const corner = (index: number) => {
+    const vertex = region.triangleIndices[index]!;
+    const written = corners[vertex]; if (written !== undefined) return written;
+    const point = project(region.vertices[vertex * 2]!, region.vertices[vertex * 2 + 1]!, viewport, size);
+    return (corners[vertex] = `${point.x.toFixed(2)} ${point.y.toFixed(2)}`);
+  };
   for (let index = 0; index + 2 < region.triangleIndices.length; index += 3) {
-    const points = [0, 1, 2].map((offset) => {
-      const vertex = region.triangleIndices[index + offset]!;
-      return project(region.vertices[vertex * 2]!, region.vertices[vertex * 2 + 1]!, viewport, size);
-    });
-    parts.push(`M${points[0]!.x.toFixed(2)} ${points[0]!.y.toFixed(2)}`,
-      `L${points[1]!.x.toFixed(2)} ${points[1]!.y.toFixed(2)}`,
-      `L${points[2]!.x.toFixed(2)} ${points[2]!.y.toFixed(2)}Z`);
+    parts.push(`M${corner(index)}L${corner(index + 1)}L${corner(index + 2)}Z`);
   }
   return parts.join('');
 }
@@ -153,6 +155,8 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
   private geometrySvg: SVGSVGElement | null = null;
   private gpuSlot: HTMLDivElement | null = null;
   private suppressedItems: ReadonlySet<string> = new Set();
+  /** Shapes not written yet. A hidden one costs nothing: a region that the GPU draws is written only if it is shown. */
+  private unwritten = new WeakMap<SVGElement, () => string>();
   private gesturePaths: SVGGElement | null = null;
   private gestureRegions: SVGGElement | null = null;
   private gesturePoints: SVGGElement | null = null;
@@ -302,8 +306,8 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
     });
     syncKeyed<SVGPathElement>(this.surfaces, surfacePaths, 'path');
     syncKeyed<SVGPathElement>(this.regions, scene.regions.map((region) => ({ id: region.regionId, update: (node) => {
-      node.dataset.regionId = region.regionId; node.setAttribute('d', regionData(region, sourceViewport, this.size));
-      node.dataset.itemId = region.itemId;
+      node.dataset.regionId = region.regionId; node.dataset.itemId = region.itemId;
+      const { size } = this; this.unwritten.set(node, () => regionData(region, sourceViewport, size));
     } })), 'path');
     syncKeyed<SVGPathElement>(this.paths, scene.paths.map((path) => ({ id: path.pathId, update: (node) => {
       node.dataset.pathId = path.pathId; node.setAttribute('d', pathData(path, sourceViewport, this.size));
@@ -389,7 +393,7 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
       replacesPoints: frame.pointBatches !== undefined };
     syncKeyed<SVGPathElement>(this.gestureRegions, (frame.regions ?? []).map((region) => ({ id: region.regionId, update: (node) => {
       node.dataset.regionId = region.regionId; node.dataset.itemId = region.itemId;
-      node.setAttribute('d', regionData(region, frame.sourceViewport, this.size));
+      const { size } = this; this.unwritten.set(node, () => regionData(region, frame.sourceViewport, size));
     } })), 'path');
     syncKeyed<SVGCircleElement>(this.gesturePoints, (frame.pointBatches ?? []).flatMap((batch) => Array.from(
       { length: batch.coordinates.length / 2 }, (_, index) => ({ id: `${batch.pointBatchId}:${index}`, update: (node: SVGCircleElement) => {
@@ -414,6 +418,9 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
       const itemId = node.dataset.itemId ?? '';
       node.style.display = this.suppressedItems.has(itemId)
         || (committed && this.gestureFrame?.itemIds.has(itemId)) ? 'none' : '';
+      if (node.style.display === 'none') return;
+      const shape = this.unwritten.get(node); if (!shape) return;
+      this.unwritten.delete(node); node.setAttribute('d', shape());
     };
     // Surfaces drawn as a GPU heat map hide their SVG bands and contours.
     this.surfaces?.querySelectorAll<SVGPathElement>('[data-item-id]').forEach((node) => suppressed(node, false));

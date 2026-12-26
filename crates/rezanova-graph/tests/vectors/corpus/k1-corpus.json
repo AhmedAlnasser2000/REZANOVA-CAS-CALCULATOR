@@ -7,12 +7,12 @@
   "evaluated": 563,
   "refusals": 130,
   "results": 21641,
-  "testFiles": 90,
+  "testFiles": 92,
   "skipped": {
    "MathJSON literal that is not plain data": 27,
    "MathJSON literal with a capitalised name as a symbol": 4,
    "TypeScript does not compile it (unsupported-operator)": 3,
-   "test string that the classifier does not accept": 173
+   "test string that the classifier does not accept": 175
   }
  },
  "parameters": [

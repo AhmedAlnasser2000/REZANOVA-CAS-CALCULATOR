@@ -93,13 +93,21 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     });
     await expect.poll(() => field.evaluate((element) => {
       const style = getComputedStyle(element);
-      return {
-        selectionBackground: style.getPropertyValue('--selection-background-color').trim(),
-        selectionColor: style.getPropertyValue('--selection-color').trim(),
+      // The build may write a colour in another way (`#5598ff61`), so the browser reads it first.
+      const probe = document.body.appendChild(document.createElement('span'));
+      const asDrawn = (name: string) => {
+        probe.style.color = style.getPropertyValue(name).trim();
+        return getComputedStyle(probe).color;
       };
+      const selection = {
+        selectionBackground: asDrawn('--selection-background-color'),
+        selectionColor: asDrawn('--selection-color'),
+      };
+      probe.remove();
+      return selection;
     })).toEqual({
-      selectionBackground: 'rgba(85, 152, 255, .38)',
-      selectionColor: '#f7fbef',
+      selectionBackground: 'rgba(85, 152, 255, 0.38)',
+      selectionColor: 'rgb(247, 251, 239)',
     });
 
     await page.screenshot({
@@ -778,6 +786,25 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     expect(consoleErrors).toEqual([]);
   });
 
+  test('draws a region with a short outline where the browser has no WebGL', async ({ page }) => {
+    await page.addInitScript(() => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+        return kind === 'webgl2' ? null : getContext.call(this, kind, options);
+      } as typeof getContext;
+    });
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await page.goto('/');
+    await openGraph(page);
+    await enterExpression(page, 'y<x');
+    await expect(page.locator('.graph-status')).toContainText('Ready');
+    const region = page.getByTestId('graph-scene-regions').locator('path');
+    await expect(region).toBeVisible();
+    const outline = await region.getAttribute('d');
+    expect(outline).toMatch(/^M/u);
+    expect(outline!.length).toBeLessThan(20_000);
+  });
+
   test('keeps high-degree and directed routes complete through rapid interaction', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 940 });
     await page.goto('/');
@@ -791,8 +818,8 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(page.locator('.graph-status')).toContainText('Ready');
     await expect(page.getByText(/safe plotting limit/iu)).toHaveCount(0);
 
-    const regionData = await page.getByTestId('graph-scene-regions').locator('path').getAttribute('d');
-    expect(regionData?.length ?? Number.POSITIVE_INFINITY).toBeLessThan(20_000);
+    // The GPU draws the region, so nobody writes its outline.
+    await expect(page.getByTestId('graph-scene-regions').locator('path')).not.toHaveAttribute('d');
 
     const viewport = page.getByTestId('graph-viewport');
     const bounds = await viewport.boundingBox();

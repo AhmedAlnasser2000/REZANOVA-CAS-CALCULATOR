@@ -45,6 +45,10 @@ export type GraphGpuDrawOptions = {
   inputs?: Record<string, string>;
   /** Premultiplied-alpha blending onto what is already drawn. */
   blend?: boolean;
+  /** Draws only these rows of pixels, counted from the bottom. */
+  rows?: { from: number; to: number };
+  /** Render into a cached picture out of sight instead of the canvas (see `showPicture`). */
+  picture?: string;
 };
 
 export type GraphGpuFieldLayer = {
@@ -55,6 +59,13 @@ export type GraphGpuFieldLayer = {
     size: { width: number; height: number }, options?: GraphGpuDrawOptions): boolean;
   /** Clears the visible canvas to transparent. */
   clear(size: { width: number; height: number }): void;
+  /** Makes the picture `key` empty and of this size; `showPicture` puts it on the canvas, which has that size too. */
+  clearPicture(key: string, size: { width: number; height: number }): void;
+  showPicture(key: string, size: { width: number; height: number }): void;
+  /** Waits until everything asked for so far is drawn. */
+  finish(): void;
+  /** Tells, when asked in a later frame, whether everything asked for so far is drawn. Does not wait. */
+  whenDrawn(): () => boolean;
   /**
    * Brackets one frame's draws with a GPU timer query when the driver
    * exposes EXT_disjoint_timer_query_webgl2 (WebKitGTK does not); otherwise
@@ -226,6 +237,30 @@ export function createGraphGpuFieldLayer(
     gl.viewport(0, 0, size.width, size.height);
   };
 
+  /** A cached target of this size: float values for a later pass, or a picture as the canvas holds it. */
+  const targetOf = (key: string, size: { width: number; height: number }, holds: 'values' | 'picture') => {
+    let target = targets.get(key);
+    if (target && target.width === size.width && target.height === size.height) return target;
+    if (target) { gl.deleteTexture(target.texture); gl.deleteFramebuffer(target.framebuffer); targets.delete(key); }
+    const texture = gl.createTexture(); const framebuffer = gl.createFramebuffer();
+    if (!texture || !framebuffer) return null;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    if (holds === 'values') gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, size.width, size.height, 0, gl.RGBA, gl.FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size.width, size.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    // A synchronous round trip: verify float targets once per context, not on every resize.
+    if (holds === 'values' && !floatTargetVerified) {
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return null;
+      floatTargetVerified = true;
+    }
+    target = { texture, framebuffer, width: size.width, height: size.height };
+    targets.set(key, target);
+    return target;
+  };
+
   return {
     gl,
     floatTargets,
@@ -241,28 +276,13 @@ export function createGraphGpuFieldLayer(
       lastError = null;
       if (options.target) {
         if (!floatTargets) { lastError = 'float-render-targets-unavailable'; return false; }
-        let target = targets.get(options.target);
-        if (!target || target.width !== size.width || target.height !== size.height) {
-          if (target) { gl.deleteTexture(target.texture); gl.deleteFramebuffer(target.framebuffer); }
-          const texture = gl.createTexture(); const framebuffer = gl.createFramebuffer();
-          if (!texture || !framebuffer) return false;
-          gl.bindTexture(gl.TEXTURE_2D, texture);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, size.width, size.height, 0, gl.RGBA, gl.FLOAT, null);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-          gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-          // A synchronous round trip: verify float targets once per context, not on every resize.
-          if (!floatTargetVerified) {
-            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { lastError = 'float-target-incomplete'; return false; }
-            floatTargetVerified = true;
-          }
-          target = { texture, framebuffer, width: size.width, height: size.height };
-          targets.set(options.target, target);
-        }
+        const target = targetOf(options.target, size, 'values');
+        if (!target) { lastError = 'float-target-incomplete'; return false; }
         gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
       } else {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        const picture = options.picture ? targetOf(options.picture, size, 'picture') : null;
+        if (options.picture && !picture) { lastError = 'picture-target-unavailable'; return false; }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, picture?.framebuffer ?? null);
       }
       bind(compiled.entry, uniforms, size);
       let unit = 0;
@@ -280,7 +300,12 @@ export function createGraphGpuFieldLayer(
       } else {
         gl.disable(gl.BLEND);
       }
+      if (options.rows) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0, options.rows.from, size.width, Math.max(0, options.rows.to - options.rows.from));
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.SCISSOR_TEST);
       gl.disable(gl.BLEND);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return true;
@@ -291,6 +316,37 @@ export function createGraphGpuFieldLayer(
       gl.viewport(0, 0, size.width, size.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
+    },
+    clearPicture(key, size) {
+      if (unavailable()) return;
+      const target = targetOf(key, size, 'picture'); if (!target) return;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    },
+    showPicture(key, size) {
+      const target = targets.get(key); if (unavailable() || !target) return;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.framebuffer);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, size.width, size.height, 0, 0, size.width, size.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    },
+    finish() {
+      // Reading a pixel back waits for the drawing; `gl.finish` alone does not in every browser.
+      if (unavailable()) return;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    },
+    whenDrawn() {
+      const sync = unavailable() ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!sync) return () => true;
+      gl.flush();
+      return () => {
+        if (!unavailable() && gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+        gl.deleteSync(sync);
+        return true;
+      };
     },
     beginFrame() {
       if (unavailable() || !timer) return;
