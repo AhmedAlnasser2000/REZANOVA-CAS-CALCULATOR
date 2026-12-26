@@ -38,6 +38,8 @@ async function openGraph(page: Page, latex: string) {
   if (await page.locator('.ML__keyboard.is-visible').count()) await tapBesideField(page);
   await expect(page.locator('.ML__keyboard.is-visible')).toHaveCount(0);
 }
+/** A click, or a tap where there are fingers. */
+const touch = (page: Page, finger: boolean, x: number, y: number) => (finger ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
 /** In a small window the open list lies over the graph's left side; this puts it away. */
 async function putListAway(page: Page) {
   const list = page.getByRole('button', { name: 'Collapse expression rail' }); if (await page.locator('.is-rail-drawer').count() && await list.isVisible()) { await list.click(); await page.waitForTimeout(500); }
@@ -127,18 +129,18 @@ for (const [size, options] of Object.entries(SIZES)) {
   test.describe(`${size}`, () => {
     test.use(options);
 
-    test('2D: a curve, a label and the polar suggestion', async ({ page }) => {
+    test('2D: a curve, a label and the polar suggestion', async ({ page, hasTouch }) => {
       await openGraph(page, String.raw`y=x^3-3x`); await checkMenus(page, 'a curve'); await putListAway(page);
       const box = (await page.getByTestId('graph-viewport').boundingBox())!;
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await expect(page.locator('.graph-trace-callout').first()).toBeVisible();
+      await touch(page, hasTouch, box.x + box.width / 2, box.y + box.height / 2); await expect(page.locator('.graph-trace-callout').first()).toBeVisible();
       await checkMenus(page, 'a label');
       await openGraph(page, String.raw`r=1+\cos(\theta)`); await checkMenus(page, 'polar');
     });
 
-    test('3D: a surface, a point, walking and the arrow buttons', async ({ page }) => {
+    test('3D: a surface, a point, walking and the arrow buttons', async ({ page, hasTouch }) => {
       await openGraph(page, WAVE); await press(page, '3D'); const host = page.getByTestId('graph-three-viewport');
       await expect(host).toHaveAttribute('data-surface-mesh-count', '1'); await checkMenus(page, 'a surface'); await putListAway(page);
-      const box = (await host.boundingBox())!; await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.55); await expect(page.locator('.graph-three-trace')).toBeVisible();
+      const box = (await host.boundingBox())!; await touch(page, hasTouch, box.x + box.width / 2, box.y + box.height * 0.55); await expect(page.locator('.graph-three-trace')).toBeVisible();
       await checkMenus(page, 'a point'); await page.keyboard.press('Escape');
       for (const name of ['Walk', 'Arrow buttons']) {
         const button = page.getByRole('button', { name, exact: true }); if (!await button.isVisible()) continue;

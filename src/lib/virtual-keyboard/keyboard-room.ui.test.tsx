@@ -23,6 +23,11 @@ it('tells the page the keyboard’s height, also when MathLive comes after the p
   set(true, 200); expect(root.dataset.keyboard).toBeUndefined();
 });
 
+it('makes no room on a computer or a tablet, where the page is not a phone’s', () => {
+  window.matchMedia = (() => ({ matches: false })) as unknown as typeof window.matchMedia; window.mathVirtualKeyboard = board as never;
+  const stop = watchKeyboardRoom(); set(true, 282); expect(root.dataset.keyboard).toBeUndefined(); expect(root.style.getPropertyValue('--keyboard-height')).toBe('0px'); stop();
+});
+
 it('brings the whole row into view, only in a page that ends above the keys', () => {
   document.body.innerHTML = '<div><div class="graph-expression-row"><input></div></div>'; const row = document.querySelector('.graph-expression-row')!; row.scrollIntoView = vi.fn();
   showTypedRow(document.querySelector('input')); expect(row.scrollIntoView).not.toHaveBeenCalled();

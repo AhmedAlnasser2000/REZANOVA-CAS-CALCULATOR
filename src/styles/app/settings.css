@@ -141,7 +141,7 @@
 .settings-page-symbolic-preview span,
 .settings-page-symbolic-preview p { color: var(--ink-hint); font-size: 0.84rem; }
 .settings-page-symbolic-preview p { grid-column: 1 / -1; margin: 0; }
-.settings-page-symbolic-preview-math { min-width: 0; overflow-x: auto; font-size: 1.15rem; scrollbar-width: thin; }
+.settings-page-symbolic-preview-math { min-width: 0; padding-block: 7px; overflow-x: auto; font-size: 1.15rem; scrollbar-width: thin; }
 
 .settings-page-preview { padding: 30px 24px; border-inline-start: 1px solid var(--line); }
 .settings-page-preview h2 { margin: 0; font-size: 1.06rem; font-weight: 600; }
@@ -178,6 +178,6 @@
 @media (pointer: coarse) {
   .settings-page-nav-items button,
   .settings-page-action,
+  .settings-page-segmented button,
   .settings-page-stepper :is(button, input) { min-height: 40px; }
-  .settings-page-segmented button { min-height: 36px; }
 }

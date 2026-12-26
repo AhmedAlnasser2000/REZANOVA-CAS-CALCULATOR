@@ -17,6 +17,9 @@
   }
 
   /* Small switches and check boxes keep their look and get a finger-sized target around them. */
+  .app-page--guide > .app-page-shell-footer button { position: relative; }
+
+  .app-page--guide > .app-page-shell-footer button::after,
   .settings-switch::after {
     content: '';
     position: absolute;
@@ -148,6 +151,14 @@
     min-height: 40px;
   }
 
+  .notebook-rich-toolbar button,
+  .notebook-ribbon-tabs > button,
+  .notebook-ribbon-tabs button[role='tab'],
+  .notebook-ribbon-tabs > .notebook-file-control > button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
   .graph-toolbar > .graph-domain-switch button,
   .graph-page .graph-dimension-switch button {
     min-height: 40px;
@@ -175,8 +186,7 @@
   /* The first-time tip lies on the keys' upper edge: the page ends above it too. */
   html[data-keyboard='open']:has(.rz-keyboard-tip:not([hidden])) .app-shell[data-page='graphing'] { padding-bottom: calc(var(--keyboard-height, 0px) + 29px); }
 
-  .phone-bar { display: flex; align-items: center; height: 45px; padding: env(safe-area-inset-top) 2px 0 4px; }
-  .phone-bar .workspace-tabs-button { position: static; }
+  .phone-bar { display: flex; align-items: center; height: calc(45px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 2px 0 4px; }
 
   .phone-bar-title {
     display: flex;
@@ -200,6 +210,8 @@
   .phone-bar-title > svg { flex: none; color: var(--ink-secondary); }
   .phone-bar-tools { display: flex; flex: 1 1 0; min-width: 0; }
   .phone-bar .workspace-tab-rename { flex: 1 1 auto; padding-inline: 8px; }
+  /* On its side the page's tools stand here too: they wait while the name is changed. */
+  .phone-bar > .workspace-tab-rename ~ .phone-bar-tools { display: none; }
   .phone-bar .workspace-tab-rename input { flex: 1 1 0; min-width: 0; height: 36px; font-size: 1rem; }
   .phone-bar .workspace-tab-rename button { height: 40px; padding: 0 10px; border: 0; background: none; color: var(--ink-primary); font-size: 0.95rem; }
 
@@ -217,7 +229,34 @@
   .settings-page-section-choice { width: 100%; font-size: 1.04rem; font-weight: 600; }
 }
 
-/* On its side, while the keyboard is open, the row and the graph get the title bar's place too. */
+/* On its side, while the keyboard is open, what is typed in gets the title bar's place too. */
 @media (pointer: coarse) and (max-height: 640px) and (min-aspect-ratio: 5/4) {
-  html[data-keyboard='open'] .app-shell[data-page='graphing'] .workspace-tabs-shell { display: none; }
+  html[data-keyboard='open'] .workspace-tabs-shell { display: none; }
+}
+
+/* On every touch screen what a panel or a row holds is wide enough for a finger. */
+@media (pointer: coarse) {
+  .graph-item-details-segmented button,
+  .graph-item-details .graph-complex-values-toggle { min-width: 48px; min-height: 40px; }
+  .graph-item-details { font-size: 0.92rem; }
+
+  .graph-parameter-play { width: 40px; height: 40px; }
+  .graph-slider-play-state { min-width: 40px; height: 40px; border-radius: 20px; }
+  .graph-slider-play-mode { min-height: 48px; }
+  .graph-slider-play-speed { min-width: 40px; height: 40px; }
+  .graph-parameter-slider-row input[type='range'],
+  .graph-style-range input,
+  .settings-page-main input[type='range'] { height: 40px; }
+  .graph-parameter-fields input { min-height: 40px; }
+
+  .graph-analyze-heading button,
+  .graph-grid-panel-heading button,
+  .graph-style-heading button { min-width: 40px; height: 40px; }
+  .graph-three-controls button,
+  .graph-grid-panel :is(.graph-grid-kind, .graph-grid-unit) button { min-width: 40px; min-height: 40px; }
+  .graph-grid-toggle,
+  .graph-style-field,
+  .graph-style-toggle { min-height: 44px; }
+  .graph-style-swatch,
+  .graph-style-field input[type='color'] { height: 40px; }
 }

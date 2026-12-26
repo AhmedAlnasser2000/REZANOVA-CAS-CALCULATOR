@@ -112,6 +112,8 @@ export function useAnchoredLayer({ layerRef, open = true, ...options }: AnchorOp
       }
       leaveSheet?.(); leaveSheet = null;
       if (!button) return;
+      // Its button left the page, as a list does that closes when the phone is turned.
+      if (now.onGone && typeof button.checkVisibility === 'function' && !button.checkVisibility()) { now.onGone(); return; }
       if (now.asWide) layer.style.width = `${button.offsetWidth}px`;
       const { width, height } = layer.getBoundingClientRect();
       const at = placeAtButton({

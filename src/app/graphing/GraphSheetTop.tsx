@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 /** Where a sheet rests: its top line and one row, half open, or over the whole graph. */
 export type GraphSheetRest = 'low' | 'half' | 'full';
@@ -20,10 +20,13 @@ function holdRoom(sheet: HTMLElement) {
 }
 /** The heights of the three rests now, measured with the sheet put there for a moment. */
 function restHeights(sheet: HTMLElement) {
-  const was = sheet.dataset.rest; sheet.style.height = '';
+  const was = sheet.dataset.rest;
   const found = RESTS.map((one) => { sheet.dataset.rest = one; return sheet.getBoundingClientRect().height; });
   sheet.dataset.rest = was; return found;
 }
+
+/** The sheet has its height from the stylesheet again. */
+function letGo(sheet: HTMLElement) { delete sheet.dataset.dragging; sheet.style.height = ''; }
 
 /**
  * The top line of a sheet at the bottom of the graph's page on a small screen (APP-FRAME1, F4). At rest the sheet
@@ -38,7 +41,9 @@ export function GraphSheetTop({ children, end, label, onRest, rest }: {
   onRest: (rest: GraphSheetRest) => void;
   rest: GraphSheetRest;
 }) {
-  const drag = useRef<{ from: number; height: number; at: number; when: number; speed: number; moved: boolean } | null>(null);
+  const drag = useRef<{ from: number; height: number; at: number; when: number; speed: number; moved: boolean; sheet: HTMLElement } | null>(null);
+  // Turned while a finger drags it, the phone has no sheets any more and the finger's end never comes here.
+  useEffect(() => () => { if (drag.current) letGo(drag.current.sheet); }, []);
   const go = (inside: Element, next: GraphSheetRest) => { const sheet = sheetOf(inside); if (sheet) holdRoom(sheet); onRest(next); };
   const tap = (inside: Element) => go(inside, rest === 'half' ? 'low' : 'half');
 
@@ -49,7 +54,7 @@ export function GraphSheetTop({ children, end, label, onRest, rest }: {
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     const sheet = sheetOf(event.currentTarget); if (!sheet || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    drag.current = { from: event.clientY, height: sheet.getBoundingClientRect().height, at: event.clientY, when: event.timeStamp, speed: 0, moved: false };
+    drag.current = { from: event.clientY, height: sheet.getBoundingClientRect().height, at: event.clientY, when: event.timeStamp, speed: 0, moved: false, sheet };
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const now = drag.current; const sheet = sheetOf(event.currentTarget); if (!now || !sheet) return;
@@ -64,7 +69,7 @@ export function GraphSheetTop({ children, end, label, onRest, rest }: {
     if (!now || !sheet) return;
     if (!now.moved) { if (event.type === 'pointerup') tap(event.currentTarget); return; }
     const ends = sheet.getBoundingClientRect().height + (event.type === 'pointercancel' ? 0 : now.speed * FLICK_MS);
-    delete sheet.dataset.dragging; const found = restHeights(sheet);
+    letGo(sheet); const found = restHeights(sheet);
     onRest(RESTS[found.reduce((best, height, index) => (Math.abs(height - ends) < Math.abs(found[best]! - ends) ? index : best), 0)]!);
   };
 

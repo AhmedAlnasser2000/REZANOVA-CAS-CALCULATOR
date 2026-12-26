@@ -55,26 +55,28 @@ test.describe('GRAPHING-UI1 layout', () => {
         const layout = await page.evaluate(() => {
           const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
           const bar = document.querySelector<HTMLElement>('.graph-toolbar')!;
+          // Under 600 px the list is a sheet at the bottom and holds the status line (APP-FRAME1, F4).
+          const foot = innerWidth < 600 ? '.graph-sheet' : '.graph-page-footer';
           return {
             innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight,
-            footerBottom: rect('.graph-page-footer').bottom, pageRight: rect('[data-testid="graph-page"]').right,
-            footerHidden: getComputedStyle(document.querySelector('.graph-page-footer')!).display === 'none',
+            footerBottom: rect(foot).bottom, pageRight: rect('[data-testid="graph-page"]').right,
+            footerHidden: getComputedStyle(document.querySelector(foot)!).display === 'none',
             panelBottom: rect('.graph-viewport-panel').bottom + scrollY,
             panel: rect('.graph-viewport-panel'), toolbarOverflow: bar.scrollWidth - bar.clientWidth,
             sizeClass: document.querySelector<HTMLElement>('[data-testid="graph-page"]')!.dataset.sizeClass,
             drawer: document.querySelector('.graph-workbench')!.classList.contains('is-rail-drawer'),
           };
         });
-        // Material 3 classes on CSS pixels: the list docks from 840 px up and is a drawer below.
-        expect(layout.drawer).toBe(layout.innerWidth < 840);
+        // Material 3 classes on CSS pixels: the list docks from 840 px up, is a drawer below, and a sheet under 600 px.
+        expect(layout.drawer).toBe(layout.innerWidth >= 600 && layout.innerWidth < 840);
         expect(layout.sizeClass).toBe(layout.innerWidth < 600 ? 'compact' : layout.innerWidth < 840 ? 'medium'
           : layout.innerWidth < 1200 ? 'expanded' : layout.innerWidth < 1600 ? 'large' : 'extra-large');
         if (layout.innerHeight > 520) {
           expect(layout.footerBottom).toBeLessThanOrEqual(layout.innerHeight);
           expect(layout.scrollHeight).toBeLessThanOrEqual(layout.innerHeight);
         } else {
-          // Very short: the status bar makes room; past a 240 px minimum the window scrolls vertically only.
-          expect(layout.footerHidden).toBe(true);
+          // Very short: the status bar makes room, but for a sheet, which holds the list too; past a 240 px minimum the window scrolls vertically only.
+          expect(layout.footerHidden).toBe(layout.innerWidth >= 600);
           expect(layout.panelBottom).toBeLessThanOrEqual(layout.scrollHeight);
         }
         expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth);
@@ -135,8 +137,9 @@ test('toolbar levels follow the width alone: monotonic, settling at every width,
     await page.getByRole('group', { name: 'Graph number domain' }).getByRole('button', { name: mode }).click();
     let previous = -1;
     const coarse: Array<{ width: number; level: number }> = [];
-    for (let width = 2000; width >= 560; width -= 40) {
+    for (let width = 2000; width >= 360; width -= 40) {
       const { level, changes } = await levelAt(width);
+      if (width === 560) previous = -1; // under 600 px Real, Complex and Both are one list, so more fits again
       expect(changes, `${mode} at ${width}px settled`).toBeLessThanOrEqual(1);
       expect(level, `${mode} at ${width}px`).toBeGreaterThanOrEqual(previous);
       coarse.push({ width, level });
@@ -144,11 +147,11 @@ test('toolbar levels follow the width alone: monotonic, settling at every width,
     }
     // Pixel by pixel across every threshold found, both directions.
     for (let index = 1; index < coarse.length; index += 1) {
-      if (coarse[index]!.level === coarse[index - 1]!.level) continue;
-      let last = -1;
+      if (coarse[index]!.level === coarse[index - 1]!.level || coarse[index]!.width === 560) continue;
+      let last = -1; await levelAt(coarse[index - 1]!.width); // a jump over 600 px changes the layout too
       for (let width = coarse[index - 1]!.width; width >= coarse[index]!.width; width -= 1) {
         const { level, changes } = await levelAt(width);
-        expect(changes).toBeLessThanOrEqual(1);
+        expect(changes, `${mode} at ${width}px settled`).toBeLessThanOrEqual(1);
         expect(level).toBeGreaterThanOrEqual(last);
         last = level;
       }
@@ -291,7 +294,7 @@ test.describe('GRAPHING-UI1 resizing', () => {
 test('stacks the Both view in a compact window with its own remembered split', async ({ page }) => {
   await page.setViewportSize({ width: 560, height: 900 });
   await openGraph(page);
-  await page.getByRole('group', { name: 'Graph number domain' }).getByRole('button', { name: 'Both' }).click();
+  await page.getByTestId('graph-domain-menu').click(); await page.getByRole('menuitemradio', { name: 'Both', exact: true }).click();
   const panel = page.locator('.graph-viewport-panel.is-both.is-stacked');
   await expect(panel).toBeVisible();
   const real = page.locator('.graph-viewport-panel.is-both > .graph-viewport-host');

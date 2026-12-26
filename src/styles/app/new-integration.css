@@ -11,6 +11,7 @@
 .ni-panel > summary {color: var(--ink-hint);}
 .ni-editor {min-width: 0;}
 .ni-editor math-field {display: block; width: 100%; min-height: 80px; font-size: 1.5rem; box-sizing: border-box; border: 1px solid var(--border-math); border-radius: 8px; padding: 6px 10px; background: var(--surface-math); box-shadow: var(--shadow-math); color: var(--ink-math);}
+.ni-editor math-field::part(placeholder) {color: color-mix(in srgb, var(--ink-math) 72%, transparent);}
 .ni-actions {display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0;}
 .ni-saved {display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto;}
 .new-integration-page button {padding: 6px 13px; border: 0; border-radius: var(--radius-quiet); cursor: pointer; font: inherit; font-size: .95rem; background: var(--surface-quiet); color: inherit;}

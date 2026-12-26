@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, Info, MoreHorizontal, Palette, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
 import { MathEditor } from '../../components/MathEditor';
@@ -50,6 +50,8 @@ export type GraphExpressionRowProps = {
   onBlur: () => void;
   onChange: (latex: string) => void;
   onDelete?: () => void;
+  /** Something opened inside the row: the list may have room for one row only. */
+  onNeedsRoom?: () => void;
   runtimeWarning?: string;
   onSubmit: () => void;
   onToggle?: () => void;
@@ -106,6 +108,7 @@ export function GraphExpressionRow({
   appearance,
   viewport,
   onUpdateSurfaceBounds,
+  onNeedsRoom,
 }: GraphExpressionRowProps) {
   const [piecewiseCollapsed, setPiecewiseCollapsed] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false); const phone = usePhoneLayout() !== null;
@@ -113,6 +116,13 @@ export function GraphExpressionRow({
   const styleButtonRef = useRef<HTMLButtonElement | null>(null);
   const [surfaceExpanded, setSurfaceExpanded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // On a phone what "⋯" opens in the row is brought into view, in a list that has room for it.
+  const opensInRow = phone && (detailsOpen || surfaceExpanded);
+  useEffect(() => {
+    if (!opensInRow) return undefined;
+    onNeedsRoom?.(); const row = styleButtonRef.current?.closest('.graph-expression-row');
+    const later = window.setTimeout(() => row?.lastElementChild?.scrollIntoView?.({ block: 'nearest' }), 60); return () => window.clearTimeout(later);
+  }, [onNeedsRoom, opensInRow]);
   const [editorOverflowing, setEditorOverflowing] = useState(false);
   const editorScrollRef = useRef<HTMLDivElement | null>(null);
   const measureEditorOverflow = useCallback(() => {

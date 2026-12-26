@@ -198,7 +198,7 @@ export default function GraphWorkspacePage({
     analyzeResizer, bothDivider, panelClassName, panelRef, panelStyle, phone, promptOpensRail, railCollapsed, railResizer, sheet, sizeClass, toggleRail, workbenchClassName,
     workbenchRef, workbenchStyle,
   } = useGraphWorkbenchLayout(controller);
-  const [listRest, setListRest] = useState<GraphSheetRest>('half'); const [analyzeRest, setAnalyzeRest] = useState<GraphSheetRest>('half');
+  const [listRest, setListRest] = useState<GraphSheetRest>('half'); const giveListRoom = useCallback(() => setListRest((rest) => (rest === 'low' ? 'half' : rest)), []); const [analyzeRest, setAnalyzeRest] = useState<GraphSheetRest>('half');
   const { analyzeOpen } = controller.session.surface;
   // On a phone's side the toolbar stands in the app's title bar.
   const toolbarHost = useSyncExternalStore(neverChanges, () => (phone === 'sideways' ? document.getElementById(PHONE_BAR_TOOLS_ID) : null), () => null);
@@ -410,6 +410,7 @@ export default function GraphWorkspacePage({
                   itemId={itemId}
                   key={itemId}
                   onFocusNextRow={focusNextRow}
+                  onNeedsRoom={giveListRoom}
                   onPromote={promoteRow}
                   piecewiseDraft={piecewiseDraftsByItem.get(itemId)}
                   piecewiseEvidence={item?.kind === 'piecewise' ? piecewiseEvidenceByItem.get(itemId) ?? null : null}

@@ -126,6 +126,7 @@ export function useGraphWorkbenchLayout(controller: Controller) {
     workbenchClassName: `graph-workbench${railCollapsed ? ' is-rail-collapsed' : ''}${narrow ? ' is-rail-drawer' : ''}${
       analyzeDocked && surface.analyzeOpen ? ' is-analyze-docked' : ''}${sheet ? ' is-sheets' : ''}${sideways ? ' is-sideways' : ''}${!narrow && railWidth < 300 ? ' is-rail-narrow' : ''}`,
     workbenchRef,
-    workbenchStyle: { '--graph-rail-width': `${railWidth}px`, '--graph-analyze-width': `${surface.analyze.width}px` } as CSSProperties,
+    // A phone on its side has no line to drag: graphing-sheets.css gives the widths there.
+    workbenchStyle: (sideways ? {} : { '--graph-rail-width': `${railWidth}px`, '--graph-analyze-width': `${surface.analyze.width}px` }) as CSSProperties,
   };
 }

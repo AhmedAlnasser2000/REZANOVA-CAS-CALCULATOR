@@ -16,8 +16,8 @@ const tab = (id: string, title: string, isActive = false): WorkspaceTabItem => (
 
 function show() {
   const handlers = { onCloseOtherTabs: vi.fn(), onCloseTab: vi.fn(), onCreateBlankTab: vi.fn(), onCreateGraphPageTab: vi.fn(), onCreateNotebookPageTab: vi.fn(), onFocusTab: vi.fn(), onOpenAppPageTab: vi.fn(), onOpenNewIntegration: vi.fn(), onRenameTab: vi.fn(), onStopJobsInTab: vi.fn() };
-  render(<WorkspaceTabs formulasOf={(id) => (id === 'a' ? ['y=x^2'] : [])} tabs={[tab('a', 'Graphing'), tab('b', 'Graphing 2', true)]} {...handlers} />);
-  return handlers;
+  const bar = (inFront: 'a' | 'b') => <WorkspaceTabs formulasOf={(id) => (id === 'a' ? ['y=x^2'] : [])} tabs={[tab('a', 'Graphing', inFront === 'a'), tab('b', 'Graphing 2', inFront === 'b')]} {...handlers} />;
+  const { rerender } = render(bar('b')); return { ...handlers, open: (id: 'a' | 'b') => rerender(bar(id)) };
 }
 const page = document.documentElement;
 
@@ -37,6 +37,12 @@ describe('a phone’s title bar', () => {
     const { onRenameTab } = show(); fireEvent.click(screen.getByTestId('phone-bar-title')); fireEvent.click(screen.getByRole('menuitem', { name: 'Rename Graphing 2' }));
     const field = within(screen.getByTestId('phone-bar')).getByRole('textbox'); fireEvent.change(field, { target: { value: 'Waves' } }); fireEvent.submit(field.closest('form')!);
     expect(onRenameTab).toHaveBeenCalledWith('b', 'Waves');
+  });
+
+  it('ends the change of a name when another tab comes to the front', () => {
+    const { onRenameTab, open } = show(); fireEvent.click(screen.getByTestId('phone-bar-title')); fireEvent.click(screen.getByRole('menuitem', { name: 'Rename Graphing 2' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Waves' } }); open('a');
+    expect(screen.queryByRole('textbox')).toBeNull(); expect(screen.getByTestId('phone-bar-title')).toHaveTextContent('Graphing'); open('b'); expect(screen.queryByRole('textbox')).toBeNull(); expect(onRenameTab).not.toHaveBeenCalled();
   });
 
   it('comes up from the bottom, and the tap that closes it reaches nothing behind it', () => {

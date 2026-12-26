@@ -20,6 +20,13 @@ it('folds names a person wrote into one placeholder, so the control is counted o
   expect(censusName('tabs', 'button', 'Close Equation')).toBe('Close <tab>');
   expect(censusName('tabs', 'menuitem', 'Close others')).toBe('Close others');
   expect(censusName('tabs', 'button', 'New tab')).toBe('New tab');
+  expect(censusName('tabs', 'button', 'Graphing 2. Show the open tabs')).toBe('<tab>. Show the open tabs');
+  expect(censusName('tabs', 'menuitem', 'Close Graphing 2')).toBe('Close <tab>');
+  expect(censusName('tabs', 'menuitem', 'Rename Homework')).toBe('Rename <tab>');
+  expect(censusName('tabs', 'menuitem', 'Rename')).toBe('Rename');
+  expect(censusName('tabs', 'menuitem', 'Graphing 2')).toBe('<tab>');
+  expect(censusName('graphing', 'button', 'Expression list, half open')).toBe('Expression list');
+  expect(censusName('graphing', 'button', 'Graph number domain, complex')).toBe('Graph number domain');
   expect(censusName('graphing', 'slider', 'a slider')).toBe('<parameter> slider');
   expect(censusName('graphing', 'button', 'Play a')).toBe('Play <parameter>');
   expect(censusName('graphing', 'spinbutton', 'a step')).toBe('<parameter> step');

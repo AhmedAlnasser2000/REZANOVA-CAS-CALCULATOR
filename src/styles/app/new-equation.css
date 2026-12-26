@@ -19,6 +19,7 @@
 .ne-row-field {min-width: 0; position: relative;}
 /* The LCD. */
 .ne-row-field math-field {display: block; width: 100%; min-height: 52px; font-size: 1.35rem; box-sizing: border-box; border: 1px solid var(--border-math); border-radius: 8px; padding: 6px 10px; background: var(--ne-surface); box-shadow: var(--ne-shadow); color: var(--ink-math);}
+.ne-row-field math-field::part(placeholder) {color: color-mix(in srgb, var(--ink-math) 72%, transparent);}
 .ne-row[data-row-kind='assumption'] math-field {border-style: dashed; border-color: var(--ink-math);}
 /* The mark sits on the field the error names (PAGE-FIX): the main field or the where field; the meaning slot marks itself. */
 .ne-row[data-error-field='main'] .ne-row-main math-field,

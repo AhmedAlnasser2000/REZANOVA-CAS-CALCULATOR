@@ -38,6 +38,7 @@
 
 /* The open tab runs into the page under it: it covers the strip's line. */
 .workspace-tab.is-active {
+  min-width: 142px;
   height: 34px;
   border-color: var(--border-2);
   background: var(--surface-tab-open);
@@ -109,15 +110,26 @@
   color: var(--ink-primary);
 }
 
-/* "+" and the app's menu stay in view at the strip's right end while the tabs scroll beneath them. */
-.workspace-tabs-button {
+/* "+" and the app's menu stay in view at the strip's right end while the tabs scroll beneath them, and nothing of a tab
+   shows between them or beside them. */
+.workspace-tabs-end {
   position: sticky;
-  right: 0;
+  right: -8px;
   z-index: 2;
+  display: flex;
+  flex: none;
+  gap: 3px;
+  align-self: stretch;
+  align-items: center;
+  margin-inline-end: -8px;
+  padding-inline: 3px 8px;
+  background: var(--surface-strip);
+}
+
+.workspace-tabs-button {
   display: grid;
   flex: none;
   place-items: center;
-  align-self: center;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -126,7 +138,6 @@
   color: var(--ink-secondary);
 }
 
-.workspace-tab-add { right: 35px; }
 .workspace-tabs-button:is(:hover, [aria-expanded='true']) { background: var(--surface-strip-hover); color: var(--ink-primary); }
 
 .workspace-tab.is-renaming { flex: 0 0 auto; padding-inline: 6px; }
@@ -161,10 +172,9 @@
 @media (pointer: coarse) {
   :root { --tab-strip-height: 47px; }
   .workspace-tab { height: 41px; }
-  .workspace-tab.is-active { height: 43px; }
+  .workspace-tab.is-active { min-width: 184px; height: 43px; }
   .workspace-tab-menu-button, .workspace-tab-close { width: 40px; height: 40px; }
   .workspace-tabs-button { width: 44px; height: 44px; }
-  .workspace-tab-add { right: 47px; }
 }
 
 /* On a narrow screen a closed tab is its icon and its whole name; the strip scrolls sideways. */

@@ -74,7 +74,7 @@ test('a tip of the app shows at its control, once, and leaves with the mouse', a
     const text = await control.getAttribute('title'); if (!text) continue;
     const held = await control.elementHandle(); await control.hover(); await expect(tip).toHaveText(text); await expect(tip).toHaveCount(1); seen += 1;
     // While the app's tip shows, the browser has none to show.
-    expect(await held!.evaluate((element) => element.hasAttribute('title')), text).toBe(false);
+    expect(await held!.evaluate((element) => element.getAttribute('title')), text).toBe('');
     const at = await tip.evaluate((element, button) => { const [a, b] = [element.getBoundingClientRect(), (button as Element).getBoundingClientRect()]; return { away: Math.round(Math.max(a.top - b.bottom, b.top - a.bottom)), inside: a.left >= 0 && a.top >= 0 && a.right <= innerWidth && a.bottom <= innerHeight }; }, held);
     expect(at.inside, text).toBe(true); expect(at.away, text).toBeGreaterThanOrEqual(0); expect(at.away, text).toBeLessThanOrEqual(8);
     await page.mouse.move(700, 500); await expect(tip).toHaveCount(0); expect(await held!.evaluate((element) => element.getAttribute('title'))).toBe(text);

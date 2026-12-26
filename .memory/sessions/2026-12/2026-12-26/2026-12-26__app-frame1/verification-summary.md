@@ -134,3 +134,25 @@ Seen in the pictures and there before this step (the surface sampler is unchange
 Found by these checks and fixed here: a tip that stayed over Analyze after its button was pressed; two toolbar buttons of 36 px; a toolbar 15 px too wide on the phone's side; empty room under the row being typed in; Settings and History drawn over themselves on the phone's side.
 
 Tests that changed: those that used the tabs or the settings' list of sections on a phone use the title bar and the dropdown. The Guide has two new sections, "On a phone" and "Graph on a phone".
+
+## F5: the final checks (`ui`)
+
+| Check | Result |
+| --- | --- |
+| A tester with fresh eyes, on all pages, a computer and a phone | 15 findings. Those of the frame are fixed, each with a test; the older ones are in the completion report |
+| A reviewer, over the whole branch | no lost work, crash or wrong mathematics; five defects, fixed, each with a test |
+| 22 planted faults in placing, naming, the sheets and the keyboard code | each caught, after two tests were added |
+| The new browser tests on F4's build | all fail there, as they should |
+| Firefox: phone-layout, app-frame, opens-at-its-control, graphing-frame, graphing-panels, graphing-spaces | pass, but for three phone tests that the test tool cannot run there (it cannot turn a phone page, drag with a finger or imitate a notch). F4's note that Firefox has no phone emulation was wrong |
+| Contrast of every text on all pages, normal and high contrast, on a computer and a phone | at least 4.5:1, after the placeholders of Equation and Integration were darkened (1.3:1 before) |
+| Moving and zooming a graph, dragging the sheet, against `main` on the same machine | 60 pictures a second in both; at most one of 596 late |
+| Opening the "+" list, a tab's "…", Analyze, against `main` (median) | 7.3 ms (6.7), 6.3 ms (2.8), 15.6 ms (11.9): all inside one picture of 16.7 ms |
+| Code loaded at the start, against `main` | 752 kB (733), compressed. The limit of 732 kB is passed on `main` already |
+| The speed test on a processor slowed four times (`graphing-performance`), four runs on each build | fails, as on `main`: 26.7 ms a picture (22.6), first picture 167 ms (138). With a window that makes the graph as large as on `main`: 22.7 ms and 141 ms. So the difference is the graph's 33% larger area |
+| All unit tests, once on the final code | pass (1,753) |
+| All interface tests | pass (542, 4 skipped) |
+| All browser tests, once, in Chromium | pass, but for two that fail on `main` too: the editor's selection colour (`graphing-minimum-visible`) and the speed test above. Four in `graphing-ui1` and `guide7-census` failed first, because they expected the frame from before F4; corrected and run again |
+| Every static check of CI that needs no Rust, lint, type check, whitespace | pass |
+| The kernel's formula list (`k1-corpus.json`) and its two pins | follow the 19 formulas that this branch's tests added and the one they dropped; no answer to any other formula changed; both Rust tests pass |
+
+Found by the full run and fixed here: the Guide's list of controls lacked the phone's title bar, its list of tabs, the sheet's handle and the list of Real, Complex and Both; CI's list of browser tests lacked `guide-symbols`. Not run here, as nothing they cover changed: the other Rust checks, the website, the fuzz replays and the proofs. CI runs them.

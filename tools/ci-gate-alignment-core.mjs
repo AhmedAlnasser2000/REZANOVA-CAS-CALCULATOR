@@ -61,6 +61,7 @@ export const GUIDE_BROWSER_SPECS = [
   'e2e/guide7-routes.spec.ts',
   'e2e/guide7-census.spec.ts',
   'e2e/guide8.spec.ts',
+  'e2e/guide-symbols.spec.ts',
 ];
 /** Every browser spec of the Equation page, in the same step (EQUATION-TIDY2, owner 2026-12-24). */
 export const EQUATION_BROWSER_SPECS = [

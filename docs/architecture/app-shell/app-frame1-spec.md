@@ -1,6 +1,6 @@
 # APP-FRAME1: the app's frame, tabs, menus and phone layout
 
-Date: 2026-12-26. Status: **being built** (decided by the owner on 2026-12-25 and 2026-12-26). F0 (drawings) is done; F1 to F4 are built; F5 follows. One branch, one pull request, one commit per step, each on the owner's word.
+Date: 2026-12-26. Status: **built**, F0 to F5 (decided by the owner on 2026-12-25 and 2026-12-26). One branch, one pull request, one commit per step, each on the owner's word.
 
 ## 1. Why
 
@@ -42,7 +42,7 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | F3 | Graphing on a computer: flat inside, Analyze beside the graph, the complex switch in the toolbar | built |
 | F3b | The 3D spaces | built |
 | F4 | The phone | built |
-| F5 | Fresh-eyes test, review, planted faults, speed, final checks | |
+| F5 | Fresh-eyes test, review, planted faults, speed, final checks | built |
 
 ## 4. F1 as built
 
@@ -102,16 +102,30 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 - **Typing.** The page ends above the maths keyboard (`keyboard-room.ts`, from MathLive's documented events), with the row and part of the graph in view. On its side the title bar gives its place away meanwhile.
 - **Notch and home bar**: `viewport-fit=cover` with the safe-area insets.
 - **Sizes measured** (part of the screen the graph has): 65% at 390 × 844 and 360 × 640 with the sheet half open, 79% with it low, 88% on its side with the list closed.
-- **Tests.** `e2e/phone-layout.spec.ts`, `WorkspacePhoneBar.ui.test.tsx`, `GraphSheetTop.ui.test.tsx`, `keyboard-room.ui.test.ts`, and the phone sizes of `e2e/graphing-panels.spec.ts`.
+- **Tests.** `e2e/phone-layout.spec.ts`, `WorkspacePhoneBar.ui.test.tsx`, `GraphSheetTop.ui.test.tsx`, `keyboard-room.ui.test.tsx`, and the phone sizes of `e2e/graphing-panels.spec.ts`.
 
-## 9. Rules
+## 9. F5 as built
+
+A tester who had not seen the work and a reviewer went over it. What they found in the frame is fixed, each with a test; what is older than this milestone is listed in the dossier.
+
+- **The tab strip.** The open tab stays in view, with a readable name, when the window gets narrower or many tabs are open. The arrow keys, Home and End walk along the tabs. After a name is changed, the focus is back on its tab.
+- **What opens.** Tab leaves a menu beside its button; in a small question it goes round its buttons. A layer closes when its button leaves the page, as when the phone is turned. Long names end in "…" and keep the buttons beside them.
+- **Typing on a phone.** The row stands above the first-time tip too, on every page, and on its side every page gives the title bar's place away. The tap that opens the keyboard presses nothing else: the browser sends that tap's click to whatever stands under the finger once the page has moved.
+- **The sheets.** Turning the phone while a sheet is dragged leaves it whole. What "…" opens in a row is brought into view, and a list at its lowest rest opens half. On its side the list is 300 px wide and Analyze 330, as §8 says.
+- **Finger sizes** (40 px, menu rows 48) in every panel of Graphing, Notebook's toolbar, Settings and the Guide.
+- **The notch.** The title bar's height includes the room above it.
+- **Contrast.** The placeholders in the fields of Equation and Integration have at least 4.5:1 (1.3:1 before).
+- **Analyze's rings** stand on their points; they stood 5 px too low, before this milestone too.
+- **Speed.** Moving and zooming run at 60 pictures a second, as on `main`. On a processor slowed four times a picture takes 27 ms instead of 23, because the graph is a third larger; at the same size the two are equal.
+- **Tests** run in Firefox too: `phone-layout`, `app-frame`, `opens-at-its-control`, `graphing-frame`, `graphing-panels`, `graphing-spaces`. Three phone tests are left out there: the test tool cannot turn a phone page, drag with a finger or imitate a notch in Firefox.
+
+## 10. Rules
 
 - Nothing is drawn over an opened panel, and at rest no two things share a place (`e2e/graphing-panels.spec.ts`).
 - Other sessions' areas change in look and place only.
 - The Guide changes in the step that changes what a person sees.
 
-## 10. After this milestone
+## 11. After this milestone
 
 - **Better pictures of complex maps** (scaled numbers, averaged dots) are a pull request of their own, after this one. **The complete zero search** for maps that are not quotients of polynomials comes with the Rust kernel (K4, K5); its findings are recorded with that pull request (owner, 2026-12-26).
-
 - **A search box for the app** (owner, 2026-12-25: later, as its own step). It finds open tabs, workspaces, settings and Guide articles. Ctrl+K, which opens the "+" list today, would open it.

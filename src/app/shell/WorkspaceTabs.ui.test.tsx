@@ -149,6 +149,21 @@ describe('WorkspaceTabs', () => {
     expect(screen.queryByTestId('workspace-tab-app-menu')).toBeNull(); field.remove();
   });
 
+  it('goes on beside the button when Tab leaves a menu, and keeps Tab inside a question', () => {
+    renderTabs([tab({ id: 'a', isActive: true, activeJobCount: 1 })]); const add = screen.getByTestId('workspace-tab-add'); fireEvent.click(add);
+    fireEvent.keyDown(screen.getByTestId('workspace-tab-create-menu'), { key: 'Tab' }); expect(screen.queryByTestId('workspace-tab-create-menu')).toBeNull(); expect(add).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Sketch' })); const choices = within(screen.getByRole('alertdialog')).getAllByRole('button'); expect(choices[0]).toHaveFocus();
+    fireEvent.keyDown(choices[0]!, { key: 'Tab', shiftKey: true }); expect(choices.at(-1)).toHaveFocus(); fireEvent.keyDown(choices.at(-1)!, { key: 'Tab' }); expect(choices[0]).toHaveFocus();
+  });
+
+  it('walks the tabs with the arrows, Home and End, and gives the focus back to a renamed tab', () => {
+    const { onFocusTab } = renderTabs([tab({ id: 'a', title: 'One', isActive: true }), tab({ id: 'b', title: 'Two' }), tab({ id: 'c', title: 'Three' })]); const tabs = screen.getAllByRole('tab');
+    tabs[0]!.focus(); for (const [key, at] of [['ArrowRight', 1], ['End', 2], ['ArrowRight', 0], ['ArrowLeft', 2], ['Home', 0]] as const) { fireEvent.keyDown(document.activeElement!, { key }); expect(tabs[at]).toHaveFocus(); }
+    expect(onFocusTab).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('workspace-tab-menu-button')); fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' })); const field = screen.getByRole('textbox'); fireEvent.keyDown(field, { key: 'ArrowRight' }); expect(field).toHaveFocus();
+    fireEvent.keyDown(field, { key: 'Escape' }); expect(screen.getAllByRole('tab')[0]).toHaveFocus();
+  });
+
   it('opens the Patreon page in a separate tab from Support REZANOVA and closes the menu', async () => {
     renderTabs([tab({ id: 'workspace.graphing.1', isActive: true })]);
     const open = vi.spyOn(window, 'open').mockReturnValue(null);

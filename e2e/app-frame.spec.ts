@@ -82,6 +82,14 @@ test('tabs carry the workspace name, numbered from the second on, and a short ta
   await page.screenshot({ path: testInfo.outputPath('many-tabs.png') });
 });
 
+test('with many tabs the open one keeps its name and stays in view, and no tab shows beside the buttons', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 }); await page.goto('/'); for (let more = 0; more < 13; more += 1) await openTab(page, more % 2 ? 'Integration' : 'Graphing');
+  const at = () => page.evaluate(() => { const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect(); const [tab, end] = [box('.workspace-tab.is-active'), box('.workspace-tabs-end')];
+    return { hidden: Math.max(0, Math.round(tab.right - end.left)) + Math.max(0, Math.round(-tab.left)), name: Math.round(box('.workspace-tab.is-active .workspace-tab-title > :first-child').width) >= 18, end: Math.round(innerWidth - end.right) }; });
+  for (const width of [1024, 700, 1280]) { await page.setViewportSize({ width, height: 600 }); await expect.poll(at, `${width}`).toEqual({ hidden: 0, name: true, end: 0 }); }
+  await page.locator('.workspace-tab').first().getByRole('tab').click(); await expect.poll(at).toEqual({ hidden: 0, name: true, end: 0 });
+});
+
 test('Ctrl+K opens the plus list from inside a formula, and the arrows and Enter open a workspace', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('new-equation-row-1').click();

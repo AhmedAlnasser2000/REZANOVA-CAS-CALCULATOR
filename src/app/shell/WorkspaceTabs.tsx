@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from 'react';
 import { Menu, MoreHorizontal, Plus, X } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
 import { usePhoneLayout } from '../../lib/device/phone-layout';
@@ -78,13 +78,26 @@ export function WorkspaceTabs({
   // The open tab is never hidden (OFFLINE1 phone pass): when it changes, the strip scrolls it into view, clear of the
   // "+" and menu buttons pinned at its right end. Only the strip scrolls, never the page.
   useEffect(() => {
-    const list = listRef.current; const tab = list?.querySelector<HTMLElement>('.workspace-tab.is-active');
-    if (!list || !tab) return;
-    const pinned = [...list.querySelectorAll<HTMLElement>('.workspace-tabs-button')].reduce((sum, button) => sum + button.offsetWidth + 6, 0);
-    const left = tab.offsetLeft; const right = left + tab.offsetWidth;
-    if (left < list.scrollLeft) list.scrollLeft = Math.max(0, left - 4);
-    else if (right > list.scrollLeft + list.clientWidth - pinned) list.scrollLeft = right - list.clientWidth + pinned + 4;
-  }, [activeTabId, tabs.length]);
+    const list = listRef.current; if (!list) return undefined;
+    const show = () => {
+      const tab = list.querySelector<HTMLElement>('.workspace-tab.is-active'); if (!tab) return;
+      const pinned = list.querySelector<HTMLElement>('.workspace-tabs-end')?.offsetWidth ?? 0;
+      const left = tab.offsetLeft; const right = left + tab.offsetWidth;
+      if (left < list.scrollLeft) list.scrollLeft = Math.max(0, left - 4);
+      else if (right > list.scrollLeft + list.clientWidth - pinned) list.scrollLeft = right - list.clientWidth + pinned + 4;
+    };
+    show(); // and again when the window gets narrower
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(show); watch?.observe(list);
+    return () => watch?.disconnect();
+  }, [activeTabId, phone, tabs.length]);
+
+  /** The arrow keys, Home and End walk along the tabs; Enter opens the one they stand on. */
+  const walkTabs = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')]; const at = all.indexOf(event.target as HTMLElement); if (at < 0) return;
+    const next = event.key === 'ArrowRight' ? (at + 1) % all.length : event.key === 'ArrowLeft' ? (at + all.length - 1) % all.length : event.key === 'Home' ? 0 : event.key === 'End' ? all.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault(); all[next]!.focus();
+  };
 
   // Ctrl+K (Cmd+K on macOS) opens the "+" list from anywhere; the capture phase lets it win inside a focused math field.
   // Other surfaces ask for it with requestWorkspaceCreateMenu() (G1 STRIP1, 2026-12-04).
@@ -102,6 +115,10 @@ export function WorkspaceTabs({
   const toggle = (what: 'new' | 'app') => (event: MouseEvent<HTMLButtonElement>) =>
     setOpened(opened?.what === what ? null : { what, button: event.currentTarget, fromKeyboard: event.detail === 0 });
   const tabElement = (id: WorkspaceInstanceId) => titleRef.current ?? [...(listRef.current?.children ?? [])].find((element): element is HTMLElement => element instanceof HTMLElement && element.dataset.tabId === id);
+  // The field of a name gives the focus back to the tab it named.
+  const named = useRef<WorkspaceInstanceId | null>(null);
+  useEffect(() => { if (renaming || named.current === null) return; const tab = tabElement(named.current); named.current = null; (tab?.querySelector<HTMLElement>('[role="tab"]') ?? tab)?.focus(); });
+  const endRename = () => { named.current = renaming?.id ?? null; setRenaming(null); };
   /** Closing asks first when a job would be lost. */
   const requestClose = (tab: WorkspaceTabItem) => {
     const button = tabElement(tab.id);
@@ -112,7 +129,9 @@ export function WorkspaceTabs({
     const button = tabElement(tab.id);
     if (busyOthers(tab) > 0 && button) setOpened({ what: 'close-others', tabId: tab.id, button }); else onCloseOtherTabs(tab.id);
   };
-  const submitRename = (event: FormEvent) => { event.preventDefault(); if (renaming) onRenameTab(renaming.id, renaming.draft); setRenaming(null); };
+  // A phone's bar names the tab in front only: another tab that comes to the front ends the change of a name.
+  const front = tabs.find((tab) => tab.isActive); if (phone && renaming && renaming.id !== front?.id) setRenaming(null);
+  const submitRename = (event: FormEvent) => { event.preventDefault(); if (renaming) onRenameTab(renaming.id, renaming.draft); endRename(); };
   const closeInstallSteps = useCallback(() => { setInstallStepsOpen(false); appMenuRef.current?.focus(); }, []);
 
   const openedTab = opened && 'tabId' in opened ? tabs.find((tab) => tab.id === opened.tabId) : undefined;
@@ -121,8 +140,8 @@ export function WorkspaceTabs({
 
   const renameForm = renaming ? <form className="workspace-tab-rename" onSubmit={submitRename}>
       <input aria-label={text.workspaceTabName} autoFocus onChange={(event) => setRenaming({ id: renaming.id, draft: event.target.value })}
-        onFocus={(event) => event.currentTarget.select()} onKeyDown={(event) => { if (event.key === 'Escape') setRenaming(null); }} value={renaming.draft} />
-      <button type="submit">{text.save}</button><button onClick={() => setRenaming(null)} type="button">{text.cancel}</button>
+        onFocus={(event) => event.currentTarget.select()} onKeyDown={(event) => { if (event.key === 'Escape') endRename(); }} value={renaming.draft} />
+      <button type="submit">{text.save}</button><button onClick={endRename} type="button">{text.cancel}</button>
     </form> : null;
   const buttons = <>
     <button aria-expanded={opened?.what === 'new'} aria-haspopup="menu" aria-label={text.newTab} className="workspace-tabs-button workspace-tab-add" data-testid="workspace-tab-add"
@@ -134,7 +153,7 @@ export function WorkspaceTabs({
 
   return <section aria-label={text.workspaceTabs} className="workspace-tabs-shell">
     {phone ? <WorkspacePhoneBar buttons={buttons} listOpen={opened?.what === 'tabs'} onToggleList={(button, fromKeyboard) => setOpened(opened?.what === 'tabs' ? null : { what: 'tabs', button, fromKeyboard })}
-      renaming={renameForm} tab={tabs.find((tab) => tab.isActive)} titleRef={titleRef} /> : <div aria-label={text.openWorkspaces} className="workspace-tabs-list" ref={listRef} role="tablist">
+      renaming={renameForm} tab={front} titleRef={titleRef} /> : <div aria-label={text.openWorkspaces} className="workspace-tabs-list" onKeyDown={walkTabs} ref={listRef} role="tablist">
       {tabs.map((tab) => <div className={`workspace-tab${tab.isActive ? ' is-active' : ''}${renaming?.id === tab.id ? ' is-renaming' : ''}`}
         data-surface-kind={tab.surfaceKind} data-tab-id={tab.id} data-testid="workspace-tab" data-workspace-kind={tab.workspaceKind} key={tab.id}
         {...watch(tab.id)} onContextMenu={(event) => { hideCard(); event.preventDefault(); setOpened({ what: 'tab', tabId: tab.id, button: event.currentTarget }); }}>
@@ -150,7 +169,7 @@ export function WorkspaceTabs({
           <button aria-label={text.closeTab(tab.title)} className="workspace-tab-close" onClick={() => requestClose(tab)} type="button"><X aria-hidden="true" size={14} /></button>
         </>}
       </div>)}
-      {buttons}
+      <div className="workspace-tabs-end">{buttons}</div>
     </div>}
 
     {at && opened?.what === 'new' ? <NewTabMenu {...at} onEquation={onCreateBlankTab} onGraphing={onCreateGraphPageTab} onIntegration={onOpenNewIntegration} onNotebook={onCreateNotebookPageTab} /> : null}

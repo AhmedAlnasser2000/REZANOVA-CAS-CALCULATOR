@@ -18,7 +18,8 @@ test.describe.configure({ mode: 'serial' });
 
 const drawn = new Map<string, CensusControl & { states: Set<string> }>();
 const key = ({ page, role, name }: CensusControl) => `${page}|${role}|${name}`;
-const TAB_STRIP = 'tablist "Open workspaces"';
+/** The tabs, or a phone's title bar: the 'tabs' state collects them. */
+const TAB_STRIP = 'region "Workspace tabs"';
 
 /** One stored History record per tone, in the current format (as tools/theme-screenshots/scenes.mjs seeds it). */
 async function seedHistory(page: Page) {
@@ -83,6 +84,11 @@ async function graphingStates(page: Page, at: string) {
   await openTab(page, 'Graphing');
   await expect(visible(page, 'graph-page')).toBeVisible();
   await take(page, 'graphing', `${at} graphing 2D`);
+  const closeList = page.getByRole('button', { name: 'Collapse expression rail' });
+  if (await closeList.isVisible()) { // a phone held upright has the list as a sheet instead
+    await closeList.click(); await take(page, 'graphing', `${at} graphing list closed`);
+    await page.getByRole('button', { name: 'Expand expression rail' }).click();
+  }
   for (const [query, title, id] of [['Zeros and poles', 'See a complex function', 'complex-map'],
     ['A wave in two directions', 'Explore a surface in 3D', 'wave']] as const) {
     await openGuideArticle(page, query, title);

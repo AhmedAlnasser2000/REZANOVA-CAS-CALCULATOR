@@ -53,11 +53,18 @@ export function censusName(page: CensusPage, role: CensusRole, rawName: string):
   if (page === 'tabs' && role === 'button') { // a menu's Close and Close others keep their names
     const tabAction = /^(Open actions for|Close) (?!Notebook )(.+)$/u.exec(name);
     if (tabAction) return `${tabAction[1]} <tab>`;
+    if (name.endsWith('. Show the open tabs')) return '<tab>. Show the open tabs'; // a phone's title bar
+  }
+  if (page === 'tabs' && role === 'menuitem') { // a phone's list of open tabs
+    const tabAction = /^(Close|Rename) (?!others$)(.+)$/u.exec(name);
+    if (tabAction) return `${tabAction[1]} <tab>`;
+    if (name.endsWith(' #')) return '<tab>';
   }
   if (page === 'graphing' || page === 'guide') { // the Guide's live example shows Graph rows (GUIDE8)
     const parameter = /^(.+) (slider|value|min|max|step|play options)$/u.exec(name);
     if (parameter && !/ /u.test(parameter[1])) return `<parameter> ${parameter[2]}`;
     if (/^Play [^ ]+$/u.test(name)) return 'Play <parameter>';
+    if (/^(Graph number domain|Expression list), /u.test(name)) return name.slice(0, name.indexOf(',')); // says its state after it
     if (name.startsWith('Point (')) return 'Point <coordinates>'; // the label of a point read on a surface
   }
   if (page === 'equation' && name.startsWith('Stop solving for ')) return 'Stop solving for <name>';

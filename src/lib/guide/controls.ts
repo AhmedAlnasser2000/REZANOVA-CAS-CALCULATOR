@@ -61,6 +61,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', '#D', 'complex/views', '3D button'], ['button', 'Style graph item', 'graph/style', 'style'],
     ['button', 'Hide graph', 'graph/point-edit', 'hide'], ['button', 'Delete expression', 'graph/point-edit', 'delete'],
     ['combobox', 'Complex map display', 'complex/views'],
+    ['button', 'Graph number domain', 'graph/phone', 'one list in the toolbar'], ['button', 'Expression list', 'graph/phone'],
     ['slider', '<parameter> slider', 'graph/slider', 'slider'], ['button', 'Play <parameter>', 'graph/controls', 'Play'],
     ['button', '<parameter> play options', 'graph/controls', 'play-options'],
     ['spinbutton', '<parameter> value', 'graph/controls', 'value'], ['spinbutton', '<parameter> min', 'graph/controls', 'min'],
@@ -224,7 +225,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     // GUIDE8: the parabola tried in place shows a Graph tab's own rows, slider and graph.
     ['button', 'Try it here', 'graph/slider'], ['button', 'Reset', 'graph/slider'], ['button', 'Close', 'graph/slider'],
     MATH_FIELD[0], ['button', 'Style graph item', 'graph/style', 'style'], ['button', 'Hide graph', 'graph/point-edit', 'hide'],
-    ['button', 'Show item options', 'graph/style'],
+    ['button', 'Show item options', 'graph/style'], ['button', 'More for this item', 'graph/rows'],
     ['slider', '<parameter> slider', 'graph/slider', 'slider'], ['button', 'Play <parameter>', 'graph/controls', 'Play'],
     ['button', '<parameter> play options', 'graph/controls', 'play-options'],
     ['spinbutton', '<parameter> value', 'graph/controls', 'value'], ['spinbutton', '<parameter> min', 'graph/controls', 'min'],
@@ -240,6 +241,9 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['menuitem', 'Close', 'welcome/tabs', 'close it'], ['menuitem', 'Close others', 'welcome/tabs', 'close others'],
     ['menuitem', 'Stop jobs in this tab', 'welcome/tabs', 'active work'],
     ['menuitem', 'Support REZANOVA', 'welcome/tabs'],
+    // A phone's title bar and its list of open tabs.
+    ['button', '<tab>. Show the open tabs', 'welcome/phone', 'touch the name in it'], ['menuitem', '<tab>', 'welcome/phone', 'list of open tabs'],
+    ['menuitem', 'Close <tab>', 'welcome/phone', '× closes it'], ['menuitem', 'Rename <tab>', 'welcome/phone', 'rename the open tab'],
   ]),
 ];
 

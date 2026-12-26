@@ -71,7 +71,9 @@ test('a marker of Analyze stands at its own place, in Real and in Both', async (
   for (const mode of ['Real', 'Both']) {
     await page.getByRole('button', { name: mode, exact: true }).click(); await page.waitForTimeout(400); await page.locator('.graph-feature-card', { hasText: 'x = 2' }).first().hover();
     const mark = page.locator('.graph-analysis-marker.is-preview i'); await expect(mark).toHaveCount(1);
-    const { x, width } = (await mark.boundingBox())!; const map = (await page.getByTestId('graph-viewport').boundingBox())!; const [left, right] = await limits(page);
-    expect(Math.abs(x + width / 2 - (map.x + (2 - left!) / (right! - left!) * map.width)), mode).toBeLessThanOrEqual(1.5); await page.mouse.move(700, 5);
+    const { x, y, width, height } = (await mark.boundingBox())!; const map = (await page.getByTestId('graph-viewport').boundingBox())!; const [left, right] = await limits(page);
+    expect(Math.abs(x + width / 2 - (map.x + (2 - left!) / (right! - left!) * map.width)), mode).toBeLessThanOrEqual(1.5);
+    // The root is on the axis, which is the middle of a new graph.
+    expect(Math.abs(y + height / 2 - (map.y + map.height / 2)), `${mode}, up and down`).toBeLessThanOrEqual(1.5); await page.mouse.move(700, 5);
   }
 });

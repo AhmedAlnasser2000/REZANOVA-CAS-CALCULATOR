@@ -47,7 +47,7 @@
 
 .graph-sheet.is-analyze { --sheet-half: 41dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--sheet-half); overflow: hidden; }
 .graph-workbench > .graph-sheet.is-analyze:not([hidden]) { display: grid; }
-.graph-sheet.is-analyze[data-rest='low'] { height: 68px; }
+.graph-sheet.is-analyze[data-rest='low'] { height: 80px; }
 .graph-sheet .graph-analyze-overlay { background: var(--surface-menu); }
 
 /* While the maths keyboard is open the sheet shows its line and the row being typed in, right above the keys. */
@@ -81,7 +81,8 @@ html[data-keyboard='open'] .graph-workbench > .graph-sheet:not([data-rest='full'
   touch-action: none;
 }
 
-.is-analyze .graph-sheet-handle { height: 22px; }
+.is-analyze .graph-sheet-handle { height: 32px; }
+.is-analyze .graph-analyze-heading { min-height: 40px; padding-top: 0; }
 .graph-sheet-handle > i { position: absolute; top: 7px; left: 50vw; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: var(--ink-muted); }
 .graph-sheet-handle > span { display: flex; gap: 12px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .graph-sheet-handle .graph-status { display: inline-flex; flex: none; gap: 7px; align-items: center; }
@@ -128,4 +129,9 @@ html[data-keyboard='open'] .graph-workbench.is-sideways { --graph-rail-width: 36
   :is(.is-sheets, .is-sideways) :is(.graph-icon-button, .graph-toolbar-button--icon) { width: 40px; height: 40px; }
 
   :is(.is-sheets, .is-sideways, .phone-bar) .graph-toolbar-button { min-width: 40px; justify-content: center; }
+  :is(.is-sheets, .is-sideways) :is(.graph-parameter-discovery, .graph-analyze-overlay) button { min-height: 40px; }
+
+  /* The colour's square stays small; a finger may land around it. */
+  :is(.is-sheets, .is-sideways) .graph-expression-color { position: relative; }
+  :is(.is-sheets, .is-sideways) .graph-expression-color::after { content: ''; position: absolute; inset: -13px -11px -13px -16px; }
 }

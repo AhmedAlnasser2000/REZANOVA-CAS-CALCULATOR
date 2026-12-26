@@ -24,12 +24,13 @@ export function Tips() {
     // Where the last press was: a control that comes under a mouse that has not moved since says nothing.
     let pressed: readonly [number, number] | null = null;
     const watch = new MutationObserver(() => { // The control changed its tip while it shows.
-      const text = owner?.getAttribute('title'); if (!owner || !text) return;
-      kept = text; owner.removeAttribute('title'); setShown({ owner, text });
+      if (!owner) return; const text = owner.getAttribute('title'); if (text === '') return;
+      kept = text; if (text === null) { setShown(null); return; }
+      owner.title = ''; setShown({ owner, text });
     });
     const end = () => {
       window.clearTimeout(timer); watch.disconnect();
-      if (owner && kept !== null) { if (!owner.hasAttribute('title')) owner.setAttribute('title', kept); ended = performance.now(); setShown(null); }
+      if (owner && kept !== null) { if (owner.getAttribute('title') === '') owner.title = kept; ended = performance.now(); setShown(null); }
       owner = null; kept = null;
     };
     const start = (target: EventTarget | null, wait: number) => {
@@ -40,7 +41,8 @@ export function Tips() {
       timer = window.setTimeout(() => {
         const text = next.getAttribute('title');
         if (!text || !next.isConnected || next.getAttribute('aria-expanded') === 'true') { owner = null; return; }
-        kept = text; next.removeAttribute('title'); setShown({ owner: next, text });
+        // Empty, not removed: so it is seen when the control itself takes its tip away.
+        kept = text; next.title = ''; setShown({ owner: next, text });
         watch.observe(next, { attributeFilter: ['title'] });
       }, performance.now() - ended < NEXT_MS ? 0 : wait);
     };

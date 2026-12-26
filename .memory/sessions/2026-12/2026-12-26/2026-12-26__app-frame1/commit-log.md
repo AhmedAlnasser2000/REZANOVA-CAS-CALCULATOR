@@ -27,4 +27,5 @@ Authored in the user's name with Claude as co-author. Branch `claude/app-frame1`
 - The inverse functions, and Analyze on the compiled function: `b2097675b`.
 - Every zero and pole of a quotient of polynomials, once: `d97b1b41b`.
 - F3b, the 3D spaces: `cd20078c7`.
-- F4, the phone: the commit after it.
+- F4, the phone: `3132c4872`.
+- F5, the final checks and what they found: the commit after it.

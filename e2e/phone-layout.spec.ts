@@ -6,7 +6,6 @@ import { openTab } from './helpers';
 
 // APP-FRAME1, F4 (docs/architecture/app-shell/app-frame1-spec.md): a phone has one title bar, its menus come up from the
 // bottom, and Graphing gives the screen to the graph, with the list and Analyze as sheets under it.
-test.skip(({ browserName }) => browserName === 'firefox', 'Firefox has no phone emulation');
 
 const UPRIGHT = { width: 390, height: 844 }; const SIDEWAYS = { width: 844, height: 390 };
 const phone = (viewport: { width: number; height: number }) => ({ viewport, isMobile: true, hasTouch: true });
@@ -84,7 +83,8 @@ test.describe('upright', () => {
     await page.keyboard.press('ArrowDown'); await expect(sheet(page)).toHaveAttribute('data-rest', 'half');
   });
 
-  test('the graph keeps its size while the list is dragged, and the list rests where it is let go', async ({ page }) => {
+  test('the graph keeps its size while the list is dragged, and the list rests where it is let go', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Playwright sends no pointer events for its mouse to a phone page in Firefox');
     await graphs(page, ['y=x^2-4', 'y=2\\sin(x)']);
     const before = await boxOf(viewport(page)); const from = await boxOf(handle(page)); const x = from.x + 60; const y = from.y + 14;
     await page.mouse.move(x, y); await page.mouse.down(); const seen: number[] = [];
@@ -96,6 +96,19 @@ test.describe('upright', () => {
     const top = await boxOf(handle(page)); await page.mouse.move(x, top.y + 14); await page.mouse.down();
     for (let step = 1; step <= 12; step++) await page.mouse.move(x, top.y + 14 + step * 60);
     await page.mouse.up(); await expect(sheet(page)).toHaveAttribute('data-rest', 'low');
+    // Turned in the middle of a drag, the list has its own height on both sides.
+    const low = (await boxOf(sheet(page))).height; const line = await boxOf(handle(page)); await page.mouse.move(x, line.y + 14); await page.mouse.down(); await page.mouse.move(x, line.y - 90, { steps: 4 });
+    await page.setViewportSize(SIDEWAYS); await expect(page.locator('.graph-sheet')).toHaveCount(0); await page.mouse.up(); await expect(page.locator('.graph-expression-rail')).not.toHaveAttribute('style', /height/u);
+    await page.setViewportSize(UPRIGHT); await expect.poll(async () => Math.round((await boxOf(sheet(page))).height)).toBe(Math.round(low));
+  });
+
+  test('the title bar stands under a notch, and the page under the bar', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can be told of a notch');
+    await page.goto('/'); const notch = await page.context().newCDPSession(page); await notch.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } });
+    for (const name of ['Equation', 'Graphing', 'Settings'] as const) {
+      if (name !== 'Equation') await openTab(page, name); const title = await boxOf(page.getByTestId('phone-bar-title')); const add = await boxOf(page.getByTestId('workspace-tab-add')); const under = await boxOf(page.getByTestId('active-surface-page'));
+      for (const one of [title, add]) { expect(one.y, name).toBeGreaterThanOrEqual(47); expect(one.y + one.height, name).toBeLessThanOrEqual(under.y + 0.5); }
+    }
   });
 
   test('the row being typed in and the graph are both above the keys', async ({ page }) => {
@@ -124,7 +137,27 @@ test.describe('upright', () => {
     }
   });
 
-  test('turning the phone with a menu, the sheet or the keyboard open leaves everything in its place', async ({ page }) => {
+  test('everything in the panels of Graphing is finger-sized too', async ({ page }) => {
+    await graphs(page, ['y=ax^2']); await page.getByRole('button', { name: /Create slider/u }).tap(); const more = () => page.getByTestId('graph-expression-row').first().getByRole('button', { name: /more/iu }).tap();
+    const check = async (where: string, holder: string) => { await page.waitForTimeout(250); expect(await small(page, `${holder} :is(button, [role="menuitemradio"], input:not([type="checkbox"])):visible`, 40), where).toEqual([]); };
+    await check('a slider', '.graph-parameter-controls'); await page.getByRole('button', { name: 'a play options' }).tap(); await check('play options', '.graph-slider-play-menu'); await page.keyboard.press('Escape');
+    await more(); await page.getByRole('menuitem', { name: 'Color and line' }).tap(); await check('colour and line', '.graph-style-popover'); await page.keyboard.press('Escape');
+    await page.getByTestId('graph-toolbar-more').tap(); await page.getByRole('button', { name: 'Grid & Axes', exact: true }).tap(); await check('Grid & Axes', '.graph-grid-panel'); await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Analyze', exact: true }).tap(); await expect(page.getByRole('button', { name: 'Recenter' }).first()).toBeVisible(); await check('Analyze', '.graph-analyze-overlay > :not(.graph-sheet-top)');
+    await page.locator('.graph-analyze-overlay').getByRole('button', { name: /close/iu }).first().tap();
+    // With one row in view, what opens inside the row gets room.
+    await handle(page).tap(); await expect(sheet(page)).toHaveAttribute('data-rest', 'low'); await more(); await page.getByRole('menuitem', { name: 'Item options' }).tap();
+    await expect(sheet(page)).toHaveAttribute('data-rest', 'half'); await expect(page.locator('.graph-item-details')).toBeInViewport({ ratio: 0.95 }); await check('item options', '.graph-item-details');
+  });
+
+  test('a long name keeps the closing buttons of the list of tabs in view', async ({ page }) => {
+    await page.goto('/'); await openTab(page, 'Graphing'); await page.getByTestId('phone-bar-title').tap(); await page.getByRole('menuitem', { name: 'Rename Graphing' }).tap();
+    await page.getByTestId('phone-bar').getByRole('textbox').fill('Homework seven, question twelve, algebra course part two'); await page.keyboard.press('Enter'); await expect(page.getByTestId('phone-bar-title')).toBeFocused(); await page.getByTestId('phone-bar-title').tap();
+    for (const close of await page.getByTestId('phone-tab-list').getByRole('menuitem').all()) { const box = await boxOf(close); expect(box.x + box.width).toBeLessThanOrEqual(UPRIGHT.width); }
+  });
+
+  test('turning the phone with a menu, the sheet or the keyboard open leaves everything in its place', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Playwright never comes back from turning a phone page in Firefox, though the page has turned');
     await graphs(page, ['y=x^2-4', 'y=2\\sin(x)']);
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await page.getByTestId('workspace-tab-add').tap(); await page.setViewportSize(SIDEWAYS);
@@ -154,11 +187,31 @@ test.describe('on its side', () => {
     await page.getByRole('button', { name: 'Expand expression rail' }).tap(); await expect(page.locator('.graph-analyze-overlay')).toHaveCount(0);
   });
 
+  test('the list is 300 px wide and Analyze 330; the tools wait while a name is changed', async ({ page }) => {
+    await graphs(page, ['y=x^2-4']); const width = async (one: Locator) => Math.round((await boxOf(one)).width);
+    expect(await width(page.locator('.graph-expression-rail'))).toBe(300);
+    await page.getByRole('button', { name: 'Analyze', exact: true }).tap(); expect(await width(page.locator('.graph-analyze-overlay'))).toBe(329); // and the line beside it
+    await page.locator('.graph-analyze-overlay').getByRole('button', { name: /close/iu }).first().tap();
+    await page.getByTestId('phone-bar-title').tap(); await page.getByRole('menuitem', { name: 'Rename Graphing' }).tap(); const field = page.getByTestId('phone-bar').getByRole('textbox'); await expect(field).toBeFocused();
+    await expect(page.locator('.graph-toolbar')).toBeHidden(); await field.fill('Waves'); await field.press('Enter');
+    await expect(page.getByTestId('phone-bar-title')).toHaveText('Waves'); const more = await boxOf(page.getByTestId('graph-toolbar-more')); const add = await boxOf(page.getByTestId('workspace-tab-add')); expect(more.x + more.width).toBeLessThanOrEqual(add.x + 1);
+  });
+
   test('the row being typed in and part of the graph are above the keys', async ({ page }) => {
     await graphs(page, ['y=x^2-4', 'y=2\\sin(x)', 'x^2+y^2=9']); const row = page.locator('.graph-expression-list math-field').last();
     await row.tap(); await expect(page.locator('html')).toHaveAttribute('data-keyboard', 'open');
     await expect.poll(async () => inside(await boxOf(row), 0, await keysTop(page))).toBe(true);
     const graph = await boxOf(viewport(page)); expect(graph.height).toBeGreaterThan(90); expect(graph.y + graph.height).toBeLessThanOrEqual(await keysTop(page) + 1);
+  });
+
+  test('the tap that opens the keyboard presses nothing else', async ({ page }) => {
+    await page.goto('/'); await openTab(page, 'Graphing'); await page.locator('.graph-expression-list math-field').first().tap(); await expect(page.locator('html')).toHaveAttribute('data-keyboard', 'open');
+    await page.waitForTimeout(400); await expect(page.locator('.graph-add-item-menu')).toHaveCount(0); await expect(page.locator('.graph-expression-list math-field').first()).toBeFocused();
+  });
+
+  test('a row’s menu goes when the list with the row does', async ({ page }) => {
+    await graphs(page, ['y=x^2-4']); await page.getByTestId('graph-expression-row').first().getByRole('button', { name: /more/iu }).tap(); await expect(page.locator('.anchored-menu')).toBeVisible();
+    await page.evaluate(() => document.querySelector<HTMLElement>('.graph-expression-rail')!.style.setProperty('display', 'none')); await expect(page.locator('.anchored-menu')).toHaveCount(0);
   });
 
   test('menus open at their button and stay inside the window; the title bar stays while a long page scrolls', async ({ page }) => {
@@ -169,5 +222,25 @@ test.describe('on its side', () => {
       await page.keyboard.press('Escape'); await expect(page.locator('.anchored-menu')).toHaveCount(0);
     }
     await page.mouse.move(400, 250); await page.mouse.wheel(0, 500); await expect.poll(async () => Math.round((await boxOf(page.getByTestId('phone-bar'))).y)).toBe(0);
+  });
+});
+
+test.describe('a small phone upright', () => {
+  test.use(phone({ width: 360, height: 640 }));
+
+  test('a row in Equation is whole above the keys and the tip on them', async ({ page }) => {
+    await page.goto('/'); for (let more = 0; more < 2; more += 1) await page.getByRole('button', { name: /add row/iu }).first().tap();
+    await page.getByTestId('new-equation-row-3').tap(); await expect(page.getByTestId('phone-keyboard-tip')).toBeVisible();
+    await expect.poll(async () => { const field = await boxOf(page.getByTestId('new-equation-row-3')); return field.y + field.height - (await boxOf(page.getByTestId('phone-keyboard-tip'))).y; }).toBeLessThanOrEqual(0);
+  });
+});
+
+for (const size of [SIDEWAYS, { width: 640, height: 360 }]) test.describe(`${size.width} px on its side`, () => {
+  test.use(phone(size));
+
+  test('an integral is whole above the keys', async ({ page }) => {
+    await page.goto('/'); await openTab(page, 'Integration'); const field = page.locator('.ni-editor math-field').first();
+    await field.evaluate((element) => { (element as HTMLElement & { setValue(value: string): void }).setValue(String.raw`\int\frac{x^2+1}{x^3+3x}dx`); }); await field.tap(); await expect(page.locator('html')).toHaveAttribute('data-keyboard', 'open');
+    await expect.poll(async () => { const box = await boxOf(field); const tip = await boxOf(page.getByTestId('phone-keyboard-tip')); return box.y >= -2 && box.y + box.height <= tip.y; }).toBe(true);
   });
 });

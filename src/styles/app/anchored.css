@@ -16,7 +16,7 @@
 
 .anchored-layer:focus { outline: none; }
 
-.anchored-menu { display: grid; align-content: start; min-width: 200px; padding: 4px; }
+.anchored-menu { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 200px; max-width: calc(100vw - 16px); padding: 4px; }
 
 .anchored-menu button {
   display: flex;
@@ -86,6 +86,7 @@
 .dropdown.dropdown:is(:hover, [aria-expanded='true']) { background: var(--surface-quiet-hover); }
 .dropdown.dropdown:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .dropdown > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.anchored-menu button > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .dropdown > svg { flex: none; color: var(--ink-secondary); }
 
 .dropdown-list { display: grid; align-content: start; padding: 4px; font-size: 0.9rem; font-weight: 400; }
@@ -146,6 +147,8 @@
 }
 
 .is-sheet.anchored-question { padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); }
+/* A panel's lines are as high as a finger: they need no gaps between them. */
+.is-sheet:is(.graph-grid-panel, .graph-style-popover) { gap: 4px; padding-inline: 16px; }
 /* In a sheet every line of "More graph controls" starts at the same place. */
 .is-sheet.graph-toolbar-more-menu { gap: 2px; padding-inline: 8px; }
 .is-sheet.graph-toolbar-more-menu > .graph-toolbar-button,
