@@ -1,9 +1,4 @@
 {
-  "src/app/graphing/useGraphGestureSampling.ts": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
   "src/app/graphing/useGraphWorkbenchLayout.tsx": {
     "react-hooks/refs": {
       "count": 2
@@ -20,16 +15,10 @@
   "src/app/runtime/useNewEquationRuntime.ts": {
     "react-hooks/refs": {
       "count": 2
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
     }
   },
   "src/app/runtime/useNewIntegrationRuntime.ts": {
     "react-hooks/refs": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },

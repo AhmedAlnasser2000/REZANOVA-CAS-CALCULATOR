@@ -1,0 +1,188 @@
+/* History (APP-FRAME1, the clean look): the days at the left, the records in the middle, the chosen one at the right,
+   parted by thin lines. */
+.app-page--history { grid-template-rows: auto auto minmax(0, 1fr) 28px; }
+
+.history-page-hero { display: flex; justify-content: space-between; gap: 18px; align-items: center; padding: 16px 28px 8px; }
+.history-page-hero h1 { margin: 0; font-size: 1.4rem; font-weight: 600; }
+
+.history-page :is(input, button) { font: inherit; font-size: 0.94rem; }
+
+.history-page-delete-selected,
+.history-page-inspector-action,
+.history-page-row--pending button {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
+  color: var(--ink-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.94rem;
+}
+
+.history-page-delete-selected,
+.history-page-inspector-action.is-danger { background: none; color: var(--status-danger-fg); }
+.history-page-delete-selected { margin-inline-end: -12px; }
+.history-page-delete-selected:disabled { opacity: 0.45; cursor: default; }
+
+:is(.history-page-delete-selected, .history-page-inspector-action, .history-page-row--pending button):not(:disabled):hover { background: var(--surface-quiet-hover); }
+
+.history-page-toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 4px 28px 14px; border-bottom: 1px solid var(--line); }
+
+.history-page-search {
+  display: flex;
+  flex: 0 1 460px;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  padding-inline-start: 11px;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
+}
+
+.history-page-search:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.history-page-search svg { flex: none; color: var(--ink-hint); }
+
+.history-page-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 11px 0 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.94rem;
+}
+
+.history-page-search input::placeholder { color: var(--ink-hint); opacity: 1; }
+
+.history-page-filter-chips { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+
+.history-page-filter-chips button {
+  min-height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: none;
+  color: var(--ink-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+
+.history-page-date-select { width: 190px; min-height: 34px; margin-inline-start: auto; }
+
+.history-page-layout { display: grid; grid-template-columns: 216px minmax(0, 1fr) 320px; min-height: 0; overflow: hidden; }
+
+.history-page-timeline,
+.history-page-inspector { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+
+.history-page-timeline { display: grid; gap: 2px; align-content: start; padding: 12px 10px 12px 18px; border-inline-end: 1px solid var(--line); }
+
+.history-page-timeline button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: none;
+  color: var(--ink-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.94rem;
+  text-align: start;
+}
+.history-page-filter-chips button:hover { background: var(--surface-quiet); }
+.history-page-filter-chips button.is-active { background: var(--surface-segment-on); color: var(--ink-bright); }
+
+.history-page-timeline button:is(:hover, .is-active) { background: var(--surface-quiet); }
+.history-page-timeline small { color: var(--ink-hint); font-size: 0.84rem; }
+
+.history-page-ledger-panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; }
+
+.history-page-table-header,
+.history-page-row {
+  display: grid;
+  grid-template-columns: 22px 104px minmax(0, 1.25fr) minmax(0, 1fr) 76px 70px;
+  gap: 14px;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-page-table-header { min-height: 36px; color: var(--ink-hint); font-size: 0.84rem; }
+.history-page-ledger { min-height: 0; overflow: auto; scrollbar-width: thin; }
+.history-page-ledger-spacer { position: relative; }
+.history-page-ledger-window { position: absolute; inset: 0 0 auto; }
+.history-page-row { cursor: default; font-size: 0.94rem; }
+.history-page-row--pending { grid-template-columns: 22px 104px minmax(0, 1.25fr) minmax(0, 1fr) 76px auto auto; }
+.history-page-row:hover { background: var(--surface-menu-hover); }
+.history-page-row.is-selected { background: var(--surface-quiet); }
+.history-page-row > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.history-page-check { position: relative; display: grid; place-items: center; width: 22px; height: 22px; overflow: visible; }
+.history-page-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.history-page-check:has(:focus-visible) { border-radius: 4px; outline: 2px solid var(--focus-ring); }
+.history-page-check svg { color: var(--ink-hint); }
+.history-page-check :checked + svg { color: var(--accent); }
+
+.history-page-row-preview { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-page-row-math { max-width: 100%; vertical-align: middle; font-size: 1.05rem; }
+.history-page-muted { color: var(--ink-hint); }
+.history-page-ledger-footer { padding: 9px 18px; color: var(--ink-hint); font-size: 0.84rem; }
+
+.history-page-inspector { display: grid; gap: 16px; align-content: start; padding: 16px 24px; border-inline-start: 1px solid var(--line); }
+.history-page-inspector h2 { margin: 0; font-size: 1.06rem; font-weight: 600; }
+.history-page-inspector-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: -10px; color: var(--ink-hint); font-size: 0.84rem; }
+.history-page-inspector-meta > span { display: inline-flex; gap: 6px; align-items: center; }
+.history-page-inspector section { display: grid; gap: 6px; min-width: 0; }
+.history-page-inspector section > span,
+.history-page-inspector footer { color: var(--ink-hint); font-size: 0.84rem; }
+.history-page-inspector p { margin: 0; }
+.history-page-inspector-math { min-width: 0; overflow-x: auto; font-size: 1.2rem; scrollbar-width: thin; }
+.history-page-facts { display: grid; gap: 7px; margin: 0; padding-inline-start: 18px; color: var(--ink-secondary); }
+.history-page-inspector-actions { display: grid; gap: 6px; }
+.history-page-inspector footer { display: flex; gap: 8px; align-items: center; }
+.history-page-empty { padding: 18px; color: var(--ink-hint); }
+
+@media (max-width: 1100px) {
+  .history-page-layout { grid-template-columns: 180px minmax(0, 1fr) 270px; }
+  .history-page-table-header,
+  .history-page-row { grid-template-columns: 22px minmax(0, 1.25fr) minmax(0, 1fr) 70px; }
+  .history-page-row--pending { grid-template-columns: 22px minmax(0, 1fr) auto auto; }
+  :is(.history-page-table-header, .history-page-row) > :is(:nth-child(2), :nth-child(6)),
+  .history-page-row--pending > :is(:nth-child(4), :nth-child(5)) { display: none; }
+  .history-page-row--pending > :nth-child(6) { display: block; }
+}
+
+@media (max-width: 840px), (pointer: coarse) and (max-height: 640px) {
+  .history-page-hero { padding: 12px 16px 6px; }
+  .history-page-toolbar { padding: 4px 16px 12px; }
+  .history-page-search { flex: 1 1 100%; }
+  .history-page-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(320px, 56vh) auto; overflow: visible; }
+  .history-page-timeline,
+  .history-page-inspector { overflow: visible; border: 0; }
+  .history-page-timeline { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  .history-page-inspector { padding: 16px; border-top: 1px solid var(--line); }
+}
+
+@media (pointer: coarse) {
+  .history-page-search input,
+  .history-page-timeline button,
+  .history-page-delete-selected,
+  .history-page-inspector-action,
+  .history-page-row--pending button { min-height: 40px; }
+  /* The small box keeps its look and gets a finger-sized target. */
+  .history-page-check input { inset: -10px; width: 42px; height: 42px; }
+}

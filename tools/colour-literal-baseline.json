@@ -74,48 +74,48 @@
       "paint": 0
     },
     "src/styles/app/graphing-analyze.css": {
-      "colours": 31,
-      "paint": 2
-    },
-    "src/styles/app/graphing-appearance.css": {
-      "colours": 32,
-      "paint": 5
-    },
-    "src/styles/app/graphing-examples.css": {
-      "colours": 21,
+      "colours": 16,
       "paint": 1
     },
+    "src/styles/app/graphing-appearance.css": {
+      "colours": 24,
+      "paint": 4
+    },
+    "src/styles/app/graphing-examples.css": {
+      "colours": 19,
+      "paint": 0
+    },
     "src/styles/app/graphing-piecewise.css": {
-      "colours": 38,
-      "paint": 5
+      "colours": 36,
+      "paint": 4
     },
     "src/styles/app/graphing-three.css": {
       "colours": 12,
-      "paint": 3
-    },
-    "src/styles/app/graphing.css": {
-      "colours": 158,
-      "paint": 8
-    },
-    "src/styles/app/notebook-keyboard.css": {
-      "colours": 34,
-      "paint": 3
-    },
-    "src/styles/app/notebook-library.css": {
-      "colours": 19,
       "paint": 2
     },
-    "src/styles/app/notebook-publication.css": {
-      "colours": 60,
+    "src/styles/app/graphing.css": {
+      "colours": 118,
       "paint": 5
     },
+    "src/styles/app/notebook-keyboard.css": {
+      "colours": 31,
+      "paint": 2
+    },
+    "src/styles/app/notebook-library.css": {
+      "colours": 13,
+      "paint": 0
+    },
+    "src/styles/app/notebook-publication.css": {
+      "colours": 57,
+      "paint": 4
+    },
     "src/styles/app/notebook-rich-canvas.css": {
-      "colours": 112,
-      "paint": 24
+      "colours": 88,
+      "paint": 14
     },
     "src/styles/app/notebook.css": {
-      "colours": 87,
-      "paint": 13
+      "colours": 40,
+      "paint": 3
     }
   }
 }

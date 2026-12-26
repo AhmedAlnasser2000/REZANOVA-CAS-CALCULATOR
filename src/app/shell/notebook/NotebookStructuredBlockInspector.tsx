@@ -4,6 +4,7 @@
 import type { Editor } from '@tiptap/core';
 import { Palette, RotateCcw } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import { Dropdown } from '../../../components/Dropdown';
 
 import {
   normalizeNotebookAccentColor,
@@ -19,6 +20,8 @@ import {
   updateSelectedNotebookSemantic,
   type NotebookEditorSelection,
 } from './canvas';
+
+const SEMANTIC_OPTIONS = NOTEBOOK_SEMANTIC_DEFINITIONS.map((definition) => ({ value: definition.kind, label: definition.label }));
 
 type NotebookStructuredBlockInspectorProps = {
   editor: Editor;
@@ -70,18 +73,13 @@ export function NotebookStructuredBlockInspector({
         {isSemantic ? (
           <>
             <label htmlFor="notebook-semantic-kind">Container type</label>
-            <select
+            <Dropdown
               id="notebook-semantic-kind"
               aria-label="Academic container type"
               value={semanticKind}
-              onChange={(event) => updateSelectedNotebookSemantic(editor, {
-                variant: event.target.value as NotebookSemanticKind,
-              }, selection)}
-            >
-              {NOTEBOOK_SEMANTIC_DEFINITIONS.map((definition) => (
-                <option key={definition.kind} value={definition.kind}>{definition.label}</option>
-              ))}
-            </select>
+              onChange={(variant) => updateSelectedNotebookSemantic(editor, { variant }, selection)}
+              options={SEMANTIC_OPTIONS}
+            />
             <div className="notebook-semantic-fields">
               <label>
                 <span>Number</span>

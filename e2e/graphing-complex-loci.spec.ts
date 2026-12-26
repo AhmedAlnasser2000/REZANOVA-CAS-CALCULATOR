@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 
 async function openGraph(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -40,7 +40,7 @@ test.describe('Graph complex loci and roots', () => {
     await expect(page.locator('.graph-domain-switch [aria-pressed="true"]')).toHaveText('Complex');
     await enterExpression(page, String.raw`\arg(z)=\frac{\pi}{4}`);
     await enterExpression(page, 'z^3=1');
-    const status = page.locator('.graph-complex-toolbar > span').first();
+    const status = page.locator('.graph-complex-said');
     await expect(status).toContainText('2 loci');
     await expect(status).toContainText('3 root points · all exact');
     // Hovering the root z = −1/2 + (√3/2)i reads its exact form.
@@ -60,7 +60,7 @@ test.describe('Graph complex loci and roots', () => {
     await openGraph(page);
     await enterExpression(page, String.raw`\overline{z}=z^2`);
     await expect(page.locator('.graph-domain-switch [aria-pressed="true"]')).toHaveText('Complex');
-    await expect(page.locator('.graph-complex-toolbar > span').first()).toContainText('4 root points');
+    await expect(page.locator('.graph-complex-said')).toContainText('4 root points');
     await expect.poll(async () => {
       const point = await complexPoint(page, -0.5, Math.sqrt(3) / 2);
       await page.mouse.move(point.x, point.y);

@@ -35,6 +35,43 @@ const request = (items: GraphAnalysisRequestV1['items'], features: GraphAnalysis
 });
 
 describe('Graph analysis authority', () => {
+  it('lists every zero and pole of a quotient of polynomials once, with how often it counts', async () => {
+    const analyzed = async (mathJson: GraphExpressionIR['mathJson'], parameterEnvironment = {}) => {
+      const result = await runGraphAnalysisRequest({ ...request([complexMapping('map', mathJson)], ['complex-zero', 'complex-pole']), parameterEnvironment }, undefined, { now: () => 0 });
+      expect(validateGraphAnalysisResult(structuredClone(result)).ok).toBe(true);
+      return result.evidence;
+    };
+    const at = (x: number, y: number) => ({ x: expect.objectContaining({ value: expect.objectContaining({ mathJson: x }) }), y: expect.objectContaining({ value: expect.objectContaining({ mathJson: y }) }) });
+    // (z − 1)³(z + 2)²/(z − 1): one of the three cancels.
+    const written = ['Divide', ['Multiply', ['Power', ['Add', 'z', -1], 3], ['Power', ['Add', 'z', 2], 2]], ['Multiply', ['Add', 'z', -1], ['Power', 'z', 3]]] as unknown as GraphExpressionIR['mathJson'];
+    const found = await analyzed(written);
+    expect(found).toHaveLength(4);
+    expect(found).toEqual(expect.arrayContaining([
+      expect.objectContaining({ feature: 'complex-zero', level: 'exact-proved', coordinates: at(1, 0), detail: { multiplicity: 2 } }),
+      expect.objectContaining({ feature: 'complex-zero', level: 'exact-proved', coordinates: at(-2, 0), detail: { multiplicity: 2 } }),
+      expect.objectContaining({ feature: 'complex-pole', level: 'exact-proved', coordinates: at(0, 0), detail: { multiplicity: 3 } }),
+      expect.objectContaining({ level: 'interval-proved', detail: { counted: { zeros: 4, poles: 3 } } }),
+    ]));
+    const twenty = (await analyzed(['Add', ['Power', 'z', 20], ['Negate', 'a']], { a: 1 })).filter((entry) => entry.coordinates);
+    expect(twenty).toHaveLength(20);
+    expect(twenty.every((entry) => entry.level === 'exact-proved' || entry.level === 'interval-proved')).toBe(true);
+  });
+
+  it('finds the zeros and poles of a complex map with decimals and with inverse functions', async () => {
+    const found = async (mathJson: GraphExpressionIR['mathJson'], feature: 'complex-zero' | 'complex-pole') => {
+      const result = await runGraphAnalysisRequest(request([complexMapping('map', mathJson)], [feature]), undefined, { now: () => 0 });
+      return result.evidence.filter((entry) => entry.feature === feature && entry.coordinates)
+        .map(({ coordinates }) => [coordinates!.x, coordinates!.y].map((value) => (value?.kind === 'approximate' ? Number(value.value.toFixed(9)) : value?.value.canonicalLatex)));
+    };
+    // 0.5z² + 2 is 0 at ±2i; z² − 0.25 is 0 at ±0.5; arcsin z = 0.5 at sin 0.5.
+    const halfSquare: GraphExpressionIR['mathJson'] = ['Add', ['Multiply', 0.5, ['Power', 'z', 2]], 2];
+    expect((await found(halfSquare, 'complex-zero')).sort()).toEqual([['0', '-2'], ['0', '2']]);
+    expect((await found(['Divide', 'z', ['Add', ['Power', 'z', 2], -0.25]], 'complex-pole')).sort()).toEqual([['-\\frac{1}{2}', '0'], ['\\frac{1}{2}', '0']]);
+    // Not a quotient of polynomials, so the search finds them: e^{0.5z} = 1.5 at 2 ln 1.5.
+    expect(await found(['Add', ['Exp', ['Multiply', 0.5, 'z']], -1.5], 'complex-zero')).toEqual([[Number((2 * Math.log(1.5)).toFixed(9)), expect.closeTo(0, 9)]]);
+    expect(await found(['Add', ['Arcsin', 'z'], -0.5], 'complex-zero')).toEqual([[Number(Math.sin(0.5).toFixed(9)), expect.closeTo(0, 9)]]);
+  });
+
   it('proves polynomial roots, intercepts, and extrema with producer-owned MathJSON', async () => {
     const result = await runGraphAnalysisRequest(request([
       item('quadratic', ['Add', ['Power', 'x', 2], -4]),
@@ -140,8 +177,8 @@ describe('Graph analysis authority', () => {
       complexSearchRegion: { reMin: -2, reMax: 2, imMin: -2, imMax: 2 },
     }, undefined, { now: () => 0 });
     expect(result.evidence).toEqual(expect.arrayContaining([
-      // PTX-ENGINE1: z² + 1 is meromorphic, so each zero is proved and the argument principle counts them all.
-      expect.objectContaining({ itemIds: ['quadratic-complex'], feature: 'complex-zero', level: 'interval-proved', coordinates: expect.anything() }),
+      // z² + 1 is a polynomial: its zeros are exact, and they are all of them.
+      expect.objectContaining({ itemIds: ['quadratic-complex'], feature: 'complex-zero', level: 'exact-proved', coordinates: expect.anything() }),
       expect.objectContaining({ itemIds: ['quadratic-complex'], feature: 'complex-zero', level: 'interval-proved',
         basis: expect.objectContaining({ validator: expect.stringContaining('exactly 2 zeros and 0 poles') }) }),
       // ln z is not meromorphic: completeness stays unproved.

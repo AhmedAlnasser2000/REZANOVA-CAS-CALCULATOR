@@ -139,14 +139,48 @@ vec2 cSin(vec2 a) { return vec2(sin(a.x) * cosh(a.y), cos(a.x) * sinh(a.y)); }
 vec2 cCos(vec2 a) { return vec2(cos(a.x) * cosh(a.y), -sin(a.x) * sinh(a.y)); }
 vec2 cSinh(vec2 a) { return vec2(sinh(a.x) * cos(a.y), cosh(a.x) * sin(a.y)); }
 vec2 cCosh(vec2 a) { return vec2(cosh(a.x) * cos(a.y), sinh(a.x) * sin(a.y)); }
-vec2 cAsin(vec2 a, inout bool ok) {
-  vec2 root = cSqrt(vec2(1.0, 0.0) - cMul(a, a));
-  return cMul(vec2(0.0, -1.0), cLog(cMul(vec2(0.0, 1.0), a) + root, ok));
+// The inverse functions by Kahan's formulas, as in evaluator/complex-inverse.ts: the textbook logarithms subtract nearly
+// equal numbers and show bands from |z| of about 1000 in single precision. cSide is the side a branch cut belongs to.
+float cSide(vec2 a) { return a.y != 0.0 ? sign(a.y) : a.x > 0.0 ? -1.0 : 1.0; }
+float rLog1p(float t) {
+  if (t >= 0.5) return log(1.0 + t);
+  float s = t / (2.0 + t); float q = s * s;
+  return 2.0 * s * (1.0 + q * (1.0 / 3.0 + q * (0.2 + q / 7.0)));
 }
-vec2 cAtan(vec2 a, inout bool ok) {
-  vec2 iz = cMul(vec2(0.0, 1.0), a);
-  return cMul(vec2(0.0, 0.5), cLog(vec2(1.0, 0.0) - iz, ok) - cLog(vec2(1.0, 0.0) + iz, ok));
+float rAsinh(float x) {
+  float a = abs(x);
+  float r = a > 1e9 ? log(a) + 0.6931472 : rLog1p(a + a * a / (1.0 + sqrt(1.0 + a * a)));
+  return x < 0.0 ? -r : r;
 }
+vec2 cHalf(vec2 a, float side) {
+  float h = sqrt((length(a) + abs(a.x)) * 0.5);
+  if (h == 0.0) return vec2(0.0);
+  float other = abs(a.y) / (2.0 * h);
+  return a.x >= 0.0 ? vec2(h, side * other) : vec2(other, side * h);
+}
+vec2 cAsin(vec2 a) {
+  float side = cSide(a); vec2 m = cHalf(vec2(1.0 - a.x, a.y), -side); vec2 p = cHalf(vec2(1.0 + a.x, a.y), side);
+  return vec2(atan(a.x, m.x * p.x - m.y * p.y), rAsinh(m.x * p.y - m.y * p.x));
+}
+vec2 cAcos(vec2 a) {
+  float side = cSide(a); vec2 m = cHalf(vec2(1.0 - a.x, a.y), -side); vec2 p = cHalf(vec2(1.0 + a.x, a.y), side);
+  return vec2(2.0 * atan(m.x, p.x), rAsinh(p.x * m.y - p.y * m.x));
+}
+vec2 cAcosh(vec2 a) {
+  float side = a.y < 0.0 ? -1.0 : 1.0; vec2 m = cHalf(vec2(a.x - 1.0, a.y), side); vec2 p = cHalf(vec2(a.x + 1.0, a.y), side);
+  return vec2(rAsinh(m.x * p.x + m.y * p.y), 2.0 * atan(m.y, p.x));
+}
+vec2 cAtanh(vec2 a, inout bool ok) {
+  float x = abs(a.x); float y = abs(a.y); float side = cSide(a);
+  if (max(x, y) > 1e9) { float m = length(a); return vec2(a.x / m / m, side * 1.5707963); }
+  float d = (1.0 - x) * (1.0 - x) + y * y;
+  ok = ok && d > 0.0;
+  if (d == 0.0) return vec2(0.0);
+  float r = 0.25 * rLog1p(4.0 * x / d);
+  return vec2(a.x < 0.0 ? -r : r, side * 0.5 * atan(2.0 * y, (1.0 - x) * (1.0 + x) - y * y));
+}
+vec2 cAsinh(vec2 a) { vec2 r = cAsin(vec2(-a.y, a.x)); return vec2(r.y, -r.x); }
+vec2 cAtan(vec2 a, inout bool ok) { vec2 r = cAtanh(vec2(-a.y, a.x), ok); return vec2(r.y, -r.x); }
 vec2 cRoot(vec2 a, float n) {
   vec2 s = cSnap(a);
   if (s.x == 0.0 && s.y == 0.0) return vec2(0.0);
@@ -212,15 +246,15 @@ function emitComplexGlsl(ops: GraphGpuComplexOp[], functionName: string): string
       case 'Sin': assign(`cSin(${a})`); break;
       case 'Cos': assign(`cCos(${a})`); break;
       case 'Tan': assign(`cDiv(cSin(${a}), cCos(${a}), ok)`); break;
-      case 'Arcsin': assign(`cAsin(${a}, ok)`); break;
-      case 'Arccos': assign(`vec2(1.5707963, 0.0) - cAsin(${a}, ok)`); break;
+      case 'Arcsin': assign(`cAsin(${a})`); break;
+      case 'Arccos': assign(`cAcos(${a})`); break;
       case 'Arctan': assign(`cAtan(${a}, ok)`); break;
       case 'Sinh': assign(`cSinh(${a})`); break;
       case 'Cosh': assign(`cCosh(${a})`); break;
       case 'Tanh': assign(`cDiv(cSinh(${a}), cCosh(${a}), ok)`); break;
-      case 'Arsinh': assign(`cLog(${a} + cSqrt(cMul(${a}, ${a}) + vec2(1.0, 0.0)), ok)`); break;
-      case 'Arcosh': assign(`cLog(${a} + cMul(cSqrt(${a} + vec2(1.0, 0.0)), cSqrt(${a} - vec2(1.0, 0.0))), ok)`); break;
-      case 'Artanh': assign(`0.5 * (cLog(vec2(1.0, 0.0) + ${a}, ok) - cLog(vec2(1.0, 0.0) - ${a}, ok))`); break;
+      case 'Arsinh': assign(`cAsinh(${a})`); break;
+      case 'Arcosh': assign(`cAcosh(${a})`); break;
+      case 'Artanh': assign(`cAtanh(${a}, ok)`); break;
       case 'Conjugate': assign(`vec2(${a}.x, -${a}.y)`); break;
       case 'Real': assign(`vec2(${a}.x, 0.0)`); break;
       case 'ImaginaryPart': assign(`vec2(${a}.y, 0.0)`); break;
@@ -269,8 +303,48 @@ export function interpretGraphComplexProgramF32(
   const sinh = (a: Complex) => ({ re: f(Math.sinh(a.re) * Math.cos(a.im)), im: f(Math.cosh(a.re) * Math.sin(a.im)) });
   const cosh = (a: Complex) => ({ re: f(Math.cosh(a.re) * Math.cos(a.im)), im: f(Math.sinh(a.re) * Math.sin(a.im)) });
   const one = { re: 1, im: 0 };
-  const i = { re: 0, im: 1 };
-  const asin = (a: Complex) => mul({ re: 0, im: -1 }, log(add(mul(i, a), sqrt(sub(one, mul(a, a))))));
+  // The shader's inverse functions, every step rounded to single precision.
+  const side = (a: Complex) => (a.im !== 0 ? Math.sign(a.im) : a.re > 0 ? -1 : 1);
+  const log1p = (t: number) => {
+    if (t >= 0.5) return f(Math.log(f(1 + t)));
+    const s = f(t / f(2 + t)); const q = f(s * s);
+    return f(f(2 * s) * f(1 + f(q * f(1 / 3 + f(q * f(0.2 + f(q / 7)))))));
+  };
+  const asinhReal = (x: number) => {
+    const a = Math.abs(x);
+    const r = a > 1e9 ? f(Math.log(a) + 0.6931472) : log1p(f(a + f(f(a * a) / f(1 + f(Math.sqrt(f(1 + f(a * a))))))));
+    return x < 0 ? -r : r;
+  };
+  const half = (re: number, im: number, sign: number): Complex => {
+    const h = f(Math.sqrt(f((f(Math.hypot(re, im)) + Math.abs(re)) * 0.5)));
+    if (h === 0) return { re: 0, im: 0 };
+    const other = f(Math.abs(im) / (2 * h));
+    return re >= 0 ? { re: h, im: sign * other } : { re: other, im: sign * h };
+  };
+  /** Re and Im as differences of products, each product rounded. */
+  const cross = (a: number, b: number, c: number, d: number) => f(f(a * b) + f(c * d));
+  const asin = (a: Complex): Complex => {
+    const s = side(a); const m = half(f(1 - a.re), a.im, -s); const p = half(f(1 + a.re), a.im, s);
+    return { re: f(Math.atan2(a.re, cross(m.re, p.re, -m.im, p.im))), im: asinhReal(cross(m.re, p.im, -m.im, p.re)) };
+  };
+  const acos = (a: Complex): Complex => {
+    const s = side(a); const m = half(f(1 - a.re), a.im, -s); const p = half(f(1 + a.re), a.im, s);
+    return { re: f(2 * Math.atan2(m.re, p.re)), im: asinhReal(cross(p.re, m.im, -p.im, m.re)) };
+  };
+  const acosh = (a: Complex): Complex => {
+    const s = a.im < 0 ? -1 : 1; const m = half(f(a.re - 1), a.im, s); const p = half(f(a.re + 1), a.im, s);
+    return { re: asinhReal(cross(m.re, p.re, m.im, p.im)), im: f(2 * Math.atan2(m.im, p.re)) };
+  };
+  const atanh = (a: Complex): Complex => {
+    const x = Math.abs(a.re); const y = Math.abs(a.im); const s = side(a);
+    if (Math.max(x, y) > 1e9) { const m = f(Math.hypot(x, y)); return { re: f(f(a.re / m) / m), im: f(s * Math.PI / 2) }; }
+    const d = cross(f(1 - x), f(1 - x), y, y);
+    if (d === 0) { ok = false; return { re: 0, im: 0 }; }
+    const r = f(0.25 * log1p(f(f(4 * x) / d)));
+    return { re: a.re < 0 ? -r : r, im: f(s * 0.5 * Math.atan2(f(2 * y), cross(f(1 - x), f(1 + x), -y, y))) };
+  };
+  const turned = (a: Complex): Complex => ({ re: -a.im, im: a.re });
+  const back = (r: Complex): Complex => ({ re: r.im, im: -r.re });
   const stack: Complex[] = [];
   for (const op of program.ops) {
     let value: Complex;
@@ -313,14 +387,14 @@ export function interpretGraphComplexProgramF32(
         case 'Cos': value = cos(a); break;
         case 'Tan': value = div(sin(a), cos(a)); break;
         case 'Arcsin': value = asin(a); break;
-        case 'Arccos': value = sub({ re: f(Math.PI / 2), im: 0 }, asin(a)); break;
-        case 'Arctan': { const iz = mul(i, a); value = mul({ re: 0, im: 0.5 }, sub(log(sub(one, iz)), log(add(one, iz)))); break; }
+        case 'Arccos': value = acos(a); break;
+        case 'Arctan': value = back(atanh(turned(a))); break;
         case 'Sinh': value = sinh(a); break;
         case 'Cosh': value = cosh(a); break;
         case 'Tanh': value = div(sinh(a), cosh(a)); break;
-        case 'Arsinh': value = log(add(a, sqrt(add(mul(a, a), one)))); break;
-        case 'Arcosh': value = log(add(a, mul(sqrt(add(a, one)), sqrt(sub(a, one))))); break;
-        case 'Artanh': { const d = sub(log(add(one, a)), log(sub(one, a))); value = { re: f(0.5 * d.re), im: f(0.5 * d.im) }; break; }
+        case 'Arsinh': value = back(asin(turned(a))); break;
+        case 'Arcosh': value = acosh(a); break;
+        case 'Artanh': value = atanh(a); break;
         case 'Conjugate': value = { re: a.re, im: -a.im }; break;
         case 'Real': value = { re: a.re, im: 0 }; break;
         case 'ImaginaryPart': value = { re: a.im, im: 0 }; break;

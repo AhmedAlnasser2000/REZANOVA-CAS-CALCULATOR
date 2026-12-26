@@ -1,19 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
 import { MathStatic } from '../../components/MathStatic';
 import { getGuideArticle } from '../../lib/guide/content';
 import { SUBJECT_CHAPTERS, WORKSPACE_CHAPTERS } from '../../lib/guide/domains';
+import { isPhone } from '../../lib/device/phone';
 import { exampleRows } from '../../lib/guide/examples';
 import { GUIDE_PICTURE_ALT, isGuidePictureId, loadGuidePicture } from '../../lib/guide/pictures';
 import type { GuidePictureData } from '../../lib/guide/pictures/types';
 import type { GuideListEntry } from '../../lib/guide/navigation';
+import { REBUILT_SYMBOLS } from '../../lib/guide/symbol-list';
 import type { GuideArticle, GuideExample, GuideRoute, GuideRouteMeta } from '../../types/calculator';
 import type { GraphWorkspaceSessionStateV7 } from '../graphing/graph-workspace-session';
 import type { useGuideRuntime } from '../runtime/useGuideRuntime';
 import { GuideDiagram } from './GuideDiagram';
 import { GuidePicture } from './guide/GuidePicture';
+import { GuideSymbols } from './guide/GuideSymbols';
+import { guideSymbolGroupsOf, showSymbolGroup } from './guide/symbol-groups';
 import { isGuideLiveExample } from './guide/live-graph-store';
 
 export type GuideWorkspaceProps = {
@@ -23,7 +28,6 @@ export type GuideWorkspaceProps = {
   currentSelectionIndex: number;
   searchQuery: string;
   article: GuideArticle | null;
-  selectedGuideListEntry?: GuideListEntry;
   onOpenGuideRoute: (route: GuideRoute) => void;
   onSetCurrentSelectionIndex: (index: number) => void;
   onSetGuideQuery: (query: string) => void;
@@ -63,7 +67,7 @@ function WorkedExample({ example, guide }: { example: GuideExample; guide: Guide
     if (isGuidePictureId(example.id)) void loadGuidePicture(example.id).then((data) => { if (current) setPicture(data); });
     return () => { current = false; };
   }, [example.id]);
-  const workspace = target.kind === 'equation' ? 'Equation' : target.kind === 'integration' ? 'New Integration' : 'Graphing';
+  const workspace = target.kind === 'equation' ? 'Equation' : target.kind === 'integration' ? 'Integration' : 'Graphing';
   return <section className="guide-section guide-example" data-section={example.id} tabIndex={-1}>
     <span className="guide-breadcrumb">Worked example · {workspace}</span>
     <h3>{example.title}</h3>
@@ -106,25 +110,26 @@ export function GuideWorkspace(guide: GuideWorkspaceProps) {
       className="guide-entry" onClick={() => open(entry.route)}
       onFocus={() => guide.onSetCurrentSelectionIndex(start+i)}>
       <span className="guide-entry-text"><strong>{entry.title}</strong><small>{entry.description}</small></span>
-      {'resultKind' in entry && <span className="guide-result-kind">{entry.resultKind}</span>}
+      {'place' in entry && <span className="guide-entry-place">{entry.place}</span>}
     </button>)}
   </div>;
+  const finder = route.screen === 'search' || route.screen === 'symbolLookup'; const symbols = route.screen === 'symbolLookup';
+  const count = (kind: string, one: string) => { const n = listEntries.filter((entry) => 'resultKind' in entry && entry.resultKind === kind).length; return n ? [`${n} ${one}${n === 1 ? '' : 's'}`] : []; };
+  const counts = [...count('article', 'article'), ...count('domain', 'subject'), ...count('symbol', 'symbol')];
   const marked = article && reader?.bookmarks.includes(article.id);
   return <section data-guide-screen={route.screen}
     className={'guide-page-content ' + (article ? 'guide-page-content--article' : 'guide-page-content--menu')}>
     {routeMeta && <header className="guide-panel-header">
-      <div className="guide-related-links">
-        {!home && reader && <button className="guide-chip" onClick={reader.back}>← Back</button>}
+      {finder && reader?.visit.fromArticle && <div className="guide-related-links"><button className="guide-chip" onClick={reader.back}>← Back</button></div>}
+      {!home && !finder && <div className="guide-related-links">
+        {reader && <button className="guide-chip" onClick={reader.back}>← Back</button>}
         <span className="guide-breadcrumb">{routeMeta.breadcrumb.slice(0, article ? -1 : undefined).join(' / ')}</span>
         {article && reader && <button className="guide-chip" aria-pressed={!!marked}
           onClick={() => reader.toggleBookmark(article.id)}>{marked ? 'Remove bookmark' : 'Bookmark'}</button>}
-      </div>
+      </div>}
       <h2>{routeMeta.title}</h2>
-      <p>{routeMeta.description}</p>
-      {home && <nav className="guide-related-links guide-jump" aria-label="Reading paths">
-        <button className="guide-chip is-active" onClick={() => document.getElementById('guide-tasks')?.focus()}>Use REZANOVA</button>
-        <button className="guide-chip" onClick={() => document.getElementById('guide-subjects')?.focus()}>Explore Mathematics</button>
-      </nav>}
+      {/* A phone has no keys to type a word on, so its page names only where a key is. */}
+      <p>{symbols && isPhone() ? 'What each symbol means and where its key is.' : routeMeta.description}</p>
     </header>}
     {home && <>
       {reader && reader.bookmarks.length > 0 && <section><h3>Bookmarks</h3>
@@ -132,13 +137,17 @@ export function GuideWorkspace(guide: GuideWorkspaceProps) {
       <section><h3 id="guide-tasks" tabIndex={-1}>Use REZANOVA</h3>{entries(0, WORKSPACE_CHAPTERS.length)}</section>
       <section><h3 id="guide-subjects" tabIndex={-1}>Explore Mathematics</h3>{entries(WORKSPACE_CHAPTERS.length,SUBJECT_CHAPTERS.length)}</section>
     </>}
-    {(route.screen === 'search' || route.screen === 'symbolLookup') && <label className="guide-search-row">
-      <span>{route.screen === 'search' ? 'Search Guide' : 'Filter symbols'}</span>
-      <input type="search" className="guide-search-input" value={guide.searchQuery} onChange={e => guide.onSetGuideQuery(e.target.value)}
-        placeholder={route.screen === 'search' ? 'Try parameters, a message or a formula' : 'Try sigma, ∫ or a command'} />
+    {finder && <label className="guide-search-row">
+      <Search aria-hidden="true" size={17} />
+      <input type="search" aria-label={symbols ? 'Find a symbol' : 'Search Guide'} className="guide-search-input" value={guide.searchQuery} onChange={e => guide.onSetGuideQuery(e.target.value)}
+        placeholder={symbols ? 'Find a symbol: sigma, integral, <=' : 'Try parameters, a message or a formula'} />
     </label>}
-    {!home && !article && (listEntries.length ? entries(0,listEntries.length) :
-      <p role="status">{guide.searchQuery ? 'No match. Try a shorter phrase or a symbol.' : 'Search by topic, symbol, input or message.'}</p>)}
+    {symbols && !guide.searchQuery && <nav aria-label="Groups of symbols" className="guide-symbol-jump">{guideSymbolGroupsOf(listEntries).filter(({ id }) => id !== REBUILT_SYMBOLS).map(({ id, title }) =>
+      <button key={id} onClick={() => showSymbolGroup(id)} type="button">{title}</button>)}</nav>}
+    {!home && !article && !listEntries.length && <p role="status" className="guide-count">{guide.searchQuery ? 'No match. Try a shorter phrase or a symbol.' : 'Search by topic, symbol, input or message.'}</p>}
+    {route.screen === 'search' && counts.length > 0 && <p role="status" className="guide-count">{counts.join(', ')}</p>}
+    {symbols ? listEntries.length > 0 && <GuideSymbols entries={listEntries} filtered={guide.searchQuery.trim() !== ''} onOpen={(row) => open(row.route)} />
+      : !home && !article && listEntries.length > 0 && entries(0, listEntries.length)}
     {article && <article className="guide-article">
       <nav aria-label="On this page" className="guide-related-links">
         {[...article.sections,...article.examples].map(part => <button className="guide-chip" key={part.id}

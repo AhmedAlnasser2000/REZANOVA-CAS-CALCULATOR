@@ -98,7 +98,7 @@ export const inputHelp = [
     },
   },
   { id: 'differentials', title: 'Derivatives and differentials',
-    advice: 'Check what is being differentiated and with respect to which variable. Match the total derivative order to the denominator orders. Avoid giving d a second meaning. Keep a differential with each term of a differential form. For an indefinite integral include the differential and open New Integration. A recognized derivative does not enable an ODE solver.',
+    advice: 'Check what is being differentiated and with respect to which variable. Match the total derivative order to the denominator orders. Avoid giving d a second meaning. Keep a differential with each term of a differential form. For an indefinite integral include the differential and open Integration. A recognized derivative does not enable an ODE solver.',
     rules: {
       'derivative': "Derivatives read from primes and dots",
       'leibniz': "dy/dx read as a derivative",

@@ -1,0 +1,168 @@
+/* What a button opens (src/components/AnchoredMenu.tsx). */
+.anchored-layer {
+  position: fixed;
+  z-index: 60;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  border: 1px solid var(--border-menu);
+  border-radius: 7px;
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-menu);
+  color: var(--ink-primary);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.anchored-layer:focus { outline: none; }
+
+.anchored-menu { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 200px; max-width: calc(100vw - 16px); padding: 4px; }
+
+.anchored-menu button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.anchored-menu button > i { flex: none; width: 15px; }
+.anchored-menu hr { width: 100%; height: 1px; margin: 4px 0; border: 0; background: var(--border-2); }
+.anchored-menu-arrow { margin-inline-start: auto; }
+
+.anchored-question { width: 330px; padding: 14px 16px; font-size: 0.92rem; }
+.anchored-question p { margin: 6px 0 14px; color: var(--ink-secondary); line-height: 1.4; }
+.anchored-question > div { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.anchored-question button {
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--border-3);
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.anchored-menu [role='group'] button { padding-inline-start: 36px; }
+.anchored-menu .closed-tabs button { padding-inline-start: 10px; }
+.anchored-menu button:disabled { color: var(--ink-muted); cursor: default; }
+.anchored-menu button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.anchored-question button:hover,
+.anchored-menu button:is(:hover, :focus-visible):not(:disabled) { background: var(--surface-menu-hover); }
+
+/* The dropdown (src/components/Dropdown.tsx): its button, and the list. Pages set only its width. */
+.dropdown.dropdown {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 7px 0 10px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
+  box-shadow: none;
+  color: var(--ink-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.dropdown.dropdown:is(:hover, [aria-expanded='true']) { background: var(--surface-quiet-hover); }
+.dropdown.dropdown:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.dropdown > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.anchored-menu button > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dropdown > svg { flex: none; color: var(--ink-secondary); }
+
+.dropdown-list { display: grid; align-content: start; padding: 4px; font-size: 0.9rem; font-weight: 400; }
+
+.dropdown-list > [role='option'] {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 14px 0 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dropdown-list > .is-at { background: var(--surface-menu-hover); }
+.dropdown-list svg { flex: none; color: var(--accent); }
+.anchored-menu button > svg { flex: none; color: var(--ink-muted); }
+.dropdown-list > [aria-selected='false'] svg { visibility: hidden; }
+
+/* A control's tip (src/components/Tips.tsx) and a tab's card. */
+.tip,
+.workspace-tab-card { pointer-events: none; }
+.tip { max-width: min(320px, calc(100vw - 16px)); padding: 5px 9px; border-radius: 5px; font-size: 0.84rem; line-height: 1.35; }
+
+.workspace-tab-card { display: grid; gap: 7px; min-width: 150px; max-width: 320px; padding: 10px 13px; font-size: 0.92rem; }
+.workspace-tab-card > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.workspace-tab-card small { color: var(--ink-secondary); font-size: 0.84rem; }
+
+/* The tabs closed last, in the "+" list: each with its first formula at the end of its line. */
+.closed-tabs { display: grid; grid-template-columns: minmax(0, 1fr); }
+.closed-tabs > p { margin: 6px 10px 2px; color: var(--ink-secondary); font-size: 0.84rem; }
+.closed-tab-formula { flex: 0 1 auto; min-width: 0; max-width: 190px; margin-inline-start: auto; padding-inline-start: 18px; overflow: hidden; color: var(--ink-secondary); text-overflow: ellipsis; }
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .anchored-menu button { min-height: 48px; font-size: 1rem; }
+  .anchored-question button { height: 44px; }
+  .dropdown.dropdown { min-height: 40px; }
+  .dropdown-list > [role='option'] { min-height: 48px; font-size: 1rem; }
+}
+
+/* An upright phone: menus, lists and panels come up from the bottom, under their name, and the page behind them is dimmed
+   and takes no taps (anchored-layer.ts). */
+.anchored-layer.is-sheet {
+  inset: auto 0 0;
+  width: auto;
+  max-width: none;
+  max-height: min(78vh, 78dvh);
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  border-width: 1px 0 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: var(--shadow-sheet);
+  pointer-events: auto;
+}
+
+.is-sheet:is([role='menu'], [role='listbox'], [role='group']):not([data-testid='workspace-tab-app-menu'])::before {
+  content: attr(aria-label);
+  display: block;
+  padding: 10px 10px 8px;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.is-sheet.anchored-question { padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); }
+/* A panel's lines are as high as a finger: they need no gaps between them. */
+.is-sheet:is(.graph-grid-panel, .graph-style-popover) { gap: 4px; padding-inline: 16px; }
+/* In a sheet every line of "More graph controls" starts at the same place. */
+.is-sheet.graph-toolbar-more-menu { gap: 2px; padding-inline: 8px; }
+.is-sheet.graph-toolbar-more-menu > .graph-toolbar-button,
+.is-sheet.graph-toolbar-more-menu .graph-theme-controls > * { min-height: 48px; padding-inline: 10px; font-size: 1rem; }
+.is-sheet.graph-toolbar-more-menu .graph-theme-controls { gap: 2px; }
+.is-sheet.graph-toolbar-more-menu .graph-theme-controls label { justify-content: space-between; color: var(--ink-primary); }
+/* The app's mark heads the app's menu there. */
+.app-menu-brand { display: none; }
+.is-sheet > .app-menu-brand { display: flex; gap: 10px; align-items: center; padding: 10px 10px 8px; font-size: 1.02rem; }
+.app-menu-brand img { width: 20px; height: 20px; border-radius: 4px; }
+html[data-sheet='open'] #root { pointer-events: none; }

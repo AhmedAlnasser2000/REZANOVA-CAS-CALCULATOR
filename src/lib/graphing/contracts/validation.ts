@@ -475,6 +475,7 @@ const surfaceV2Schema = z.strictObject({
   appearance: z.strictObject({
     theme: z.enum(['technical', 'paper', 'aurora', 'luminous']),
     colorVisionMode: z.enum(['standard', 'color-vision-friendly']),
+    space: z.enum(['studio', 'day', 'evening', 'dark']).nullable().optional(),
   }),
 }) satisfies z.ZodType<GraphSurfaceStateV2>;
 

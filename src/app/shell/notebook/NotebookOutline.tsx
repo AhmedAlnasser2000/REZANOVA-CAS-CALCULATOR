@@ -3,7 +3,6 @@
 
 import type { Editor } from '@tiptap/core';
 import {
-  BookOpen,
   ChevronRight,
   FileCheck2,
   Folder,
@@ -25,7 +24,6 @@ import { useMemo, useState, type CSSProperties } from 'react';
 
 import {
   buildNotebookOutline,
-  countNotebookBlocks,
   notebookSemanticDefinition,
   type NotebookOutlineEntry,
   type NotebookRichDocument,
@@ -210,16 +208,7 @@ export function NotebookOutline({
 
   return (
     <aside data-notebook-transient-layer="notebook-outline-drawer" className={`notebook-outline${className ? ` ${className}` : ''}`} aria-label="Notebook outline">
-      <div className="notebook-title">
-        <div className="notebook-title-row">
-          <span>Notebook</span>
-          <button type="button" className="notebook-drawer-close" aria-label="Close Notebook outline" title="Close outline" onClick={onClose}>
-            <X aria-hidden="true" size={17} />
-          </button>
-        </div>
-        <h1>{document.title}</h1>
-        <p>Author explanations around live, verifiable math.</p>
-      </div>
+      <div className="notebook-rail-head">
       <div className="notebook-rail-switch" role="tablist" aria-label="Notebook rail view">
         <button
           type="button"
@@ -240,31 +229,26 @@ export function NotebookOutline({
           <Layers aria-hidden="true" size={14} /> Objects
         </button>
       </div>
+        <button type="button" className="notebook-drawer-close" aria-label="Close Notebook outline" title="Close outline" onClick={onClose}>
+          <X aria-hidden="true" size={17} />
+        </button>
+      </div>
       <div className="notebook-rail-main">
         {railMode === 'outline' ? (
           <>
-            <div className="notebook-outline-heading">
-              <span><ListTree aria-hidden="true" size={15} /> Outline</span>
-              <button type="button" aria-label="Add top-level section" title="Add section" onClick={() => {
-                if (editor) insertNotebookSection(editor);
-              }}>
-                <FolderPlus aria-hidden="true" size={15} />
-              </button>
-              <small title={`${countNotebookBlocks(document.content)} total blocks`}>{outline.length} anchors</small>
-            </div>
             <label className="notebook-outline-search">
               <Search aria-hidden="true" size={14} />
               <span className="sr-only">Find in document</span>
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find in document" />
             </label>
-            <nav className="notebook-outline-breadcrumbs" aria-label="Selected block path" title={selectedEntry?.path.join(' / ') ?? document.title}>
-              {(selectedEntry?.path ?? [document.title]).map((part, index, path) => (
+            {selectedEntry && selectedEntry.path.length > 1 ? <nav className="notebook-outline-breadcrumbs" aria-label="Selected block path" title={selectedEntry.path.join(' / ')}>
+              {selectedEntry.path.map((part, index, path) => (
                 <span key={`${part}-${index}`}>
                   <span>{part}</span>
                   {index < path.length - 1 ? <ChevronRight aria-hidden="true" size={12} /> : null}
                 </span>
               ))}
-            </nav>
+            </nav> : null}
             <div className="notebook-outline-list">
               {visibleEntries.length > 0 ? visibleEntries.map((entry) => {
                 const kindLabel = entryKindLabel(entry);
@@ -401,10 +385,9 @@ export function NotebookOutline({
           if (editor) insertNotebookDisplayMath(editor);
         }}><Sigma size={15} /> Math</button>
         <button type="button" title="Add evidence placeholder" onClick={addEvidence}><FileCheck2 size={15} /> Evidence</button>
-      </div>
-      <div className="notebook-brand">
-        <BookOpen aria-hidden="true" size={18} />
-        <div><strong>REZANOVA</strong><span>NOTEBOOK</span></div>
+        <button type="button" aria-label="Add top-level section" title="Add section" onClick={() => {
+          if (editor) insertNotebookSection(editor);
+        }}><FolderPlus size={15} /> Section</button>
       </div>
     </aside>
   );

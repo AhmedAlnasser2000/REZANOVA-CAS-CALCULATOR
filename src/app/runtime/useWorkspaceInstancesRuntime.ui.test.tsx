@@ -111,7 +111,7 @@ describe('useWorkspaceInstancesRuntime', () => {
 
     // Closing the last tab leaves a blank Equation tab, the starting workspace.
     expect(hook.result.current.activeInstance).toMatchObject({
-      id: 'new-equation.1',
+      id: 'new-equation.3',
       workspaceKind: 'new-equation',
       title: 'Equation',
     });

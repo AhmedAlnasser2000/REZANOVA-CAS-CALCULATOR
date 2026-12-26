@@ -2,15 +2,14 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { emulateUiScale } from './helpers';
+import { emulateUiScale, openTab } from './helpers';
 
 async function openBlankNotebook(page: Page) {
   await page.addInitScript(() => {
     window.print = () => document.body.setAttribute('data-notebook-print-invoked', 'true');
   });
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Notebook' }).click();
+  await openTab(page, 'Notebook');
   await expect(page.getByLabel('Notebook rich document')).toBeVisible();
 }
 
@@ -72,6 +71,8 @@ test('Notebook PDF publication previews exact pages and stays readable across la
   await runningEditor.fill('Rezanova');
   await toolbar.getByRole('button', { name: 'right region' }).click();
   await toolbar.getByRole('button', { name: 'Insert page number at caret' }).click();
+  // The button gives the focus back to the footer one frame later; what is typed before that lands there.
+  await expect(page.getByLabel('Running matter editor')).toBeFocused();
   await toolbar.getByLabel('Starting page number').fill('3');
   await toolbar.getByRole('button', { name: 'Close Header and Footer' }).click();
   await tabs.getByRole('tab', { name: 'Layout' }).click();

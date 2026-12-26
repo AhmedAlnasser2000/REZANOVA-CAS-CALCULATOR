@@ -3,7 +3,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from './helpers';
+import { openTab, setMathFieldLatex } from './helpers';
 
 // OFFLINE1 (docs/architecture/app-shell/offline1-spec.md): the built app works without a network after one visit, and
 // a new version waits for the Reload button. Service workers are blocked for every other spec (playwright.config.ts).
@@ -80,14 +80,14 @@ test('after one visit the app solves, integrates, plots and opens every workspac
   await page.screenshot({ path: testInfo.outputPath('offline-equation.png'), fullPage: true });
 
   // Integration: its engine's WebAssembly comes from the cache too.
-  await openWorkspaceFromMenu(page, 'New Integration');
+  await openTab(page, 'Integration');
   const integration = page.getByTestId('new-integration-page');
   await setMathFieldLatex(page, '\\int \\frac{1}{x^2+1}\\,dx', 'new-integration-editor');
   await integration.getByRole('button', { name: 'Integrate', exact: true }).click();
   await expect(integration.getByRole('heading', { name: 'Verified antiderivative' })).toBeVisible({ timeout: 30_000 });
 
   // Graphing: a curve is sampled and drawn.
-  await openPageFromTabMenu(page, 'New Graph');
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
   const field = page.locator('.graph-expression-rail math-field').last();
   await field.evaluate((element) => {
@@ -101,12 +101,12 @@ test('after one visit the app solves, integrates, plots and opens every workspac
 
   // The pages: Guide, Notebook, History and Settings, whose Offline section says this version is saved.
   for (const [item, testId] of [
-    ['Open Guide Page', 'guide-page'],
-    ['New Notebook', 'notebook-page'],
-    ['Open History Page', 'history-page'],
-    ['Open Settings Page', 'settings-page'],
+    ['Guide', 'guide-page'],
+    ['Notebook', 'notebook-page'],
+    ['History', 'history-page'],
+    ['Settings', 'settings-page'],
   ] as const) {
-    await openPageFromTabMenu(page, item);
+    await openTab(page, item);
     await expect(page.getByTestId(testId)).toBeVisible();
   }
   await expect(page.getByTestId('offline-status-ready')).toContainText('Ready offline');

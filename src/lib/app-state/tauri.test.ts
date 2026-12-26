@@ -16,6 +16,7 @@ import {
   loadHistoryEntriesWithCleanup,
   persistCalculatorMemorySnapshot,
   persistSettings,
+  settingsOfOtherWindows,
 } from './tauri';
 import { fixtureMath, historyResultDocument } from '../../test-utils/history-result-document';
 import { HISTORY_RETIREMENT_WIPE_KEY } from './history-retirement-wipe';
@@ -172,6 +173,13 @@ describe('web-preview app-state persistence', () => {
     vi.stubGlobal('window', {
       localStorage: storage,
     });
+  });
+
+  it('gives the settings another window saved, and nothing for any other change', async () => {
+    await persistSettings({ approxDigits: 7, rememberTabs: false }); const key = 'rezanova-cas:app-state:v1';
+    expect(settingsOfOtherWindows(key)).toMatchObject({ approxDigits: 7, rememberTabs: false });
+    expect(settingsOfOtherWindows('other')).toBeNull(); expect(settingsOfOtherWindows(null)).toBeNull();
+    window.localStorage.setItem(key, '{'); expect(settingsOfOtherWindows(key)).toBeNull(); window.localStorage.removeItem(key); expect(settingsOfOtherWindows(key)).toBeNull();
   });
 
   it('clears all stored History once when Equation is upgraded, then loads normally', async () => {

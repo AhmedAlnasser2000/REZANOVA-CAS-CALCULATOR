@@ -28,10 +28,10 @@ const MATH_FIELD: readonly Row[] = [
 
 export const GUIDE_CONTROLS: readonly GuideControl[] = [
   ...on('equation', [
-    ['button', 'New tab', 'welcome/tabs'],
     ['combobox', 'Row # kind', 'algebra-new-equation/edit', 'row menu'], ...MATH_FIELD,
     ['button', 'Remove row #', 'algebra-new-equation/edit', '× at the end of a row'],
     ['button', '+ Add row', 'algebra-new-equation/rows'], ['button', 'Solve', 'algebra-new-equation/rows'],
+    ['button', '+ Declaration ▾', 'declarations/commands', '+ Declaration'], ['button', 'Example ▾', 'algebra-new-equation/rows', 'Example'],
     ['button', 'Stop', 'answer/status'], ['button', 'Real', 'algebra-new-equation/domain'],
     ['button', 'Complex', 'algebra-new-equation/domain'],
     ['menuitem', 'var', 'declarations/commands'], ['menuitem', 'param', 'declarations/commands'],
@@ -60,7 +60,8 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Browse examples', 'graph/rows'],
     ['button', '#D', 'complex/views', '3D button'], ['button', 'Style graph item', 'graph/style', 'style'],
     ['button', 'Hide graph', 'graph/point-edit', 'hide'], ['button', 'Delete expression', 'graph/point-edit', 'delete'],
-    ['button', 'Domain color', 'complex/views'], ['button', '#×# components', 'complex/views', '2×2 components'],
+    ['combobox', 'Complex map display', 'complex/views'],
+    ['button', 'Graph number domain', 'graph/phone', 'one list in the toolbar'], ['button', 'Expression list', 'graph/phone'],
     ['slider', '<parameter> slider', 'graph/slider', 'slider'], ['button', 'Play <parameter>', 'graph/controls', 'Play'],
     ['button', '<parameter> play options', 'graph/controls', 'play-options'],
     ['spinbutton', '<parameter> value', 'graph/controls', 'value'], ['spinbutton', '<parameter> min', 'graph/controls', 'min'],
@@ -76,10 +77,10 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Arrow buttons', 'graph-3d-controls/buttons'], ['button', 'Turn left', 'graph-3d-controls/buttons'],
     ['button', 'Turn right', 'graph-3d-controls/buttons'], ['button', 'Tip up', 'graph-3d-controls/buttons'],
     ['button', 'Tip down', 'graph-3d-controls/buttons'], ['button', 'Zoom in', 'graph-3d-controls/buttons'],
-    ['button', 'Zoom out', 'graph-3d-controls/buttons'], ['button', 'More graph controls', 'graph/gallery'],
+    ['button', 'Zoom out', 'graph-3d-controls/buttons'], ['button', 'More graph controls', 'graph/gallery'], ['button', 'More for this item', 'graph/rows'],
   ]),
   ...on('integration', [
-    ['button', 'New tab', 'welcome/tabs'], ...MATH_FIELD,
+    ...MATH_FIELD,
     ['button', 'Insert Integral', 'integrate/input'], ['button', 'Example', 'integrate/input'],
     ['button', 'Integrate', 'integrate/run'], ['button', 'Stop', 'integration-help/stopped'],
     ['button', 'Open saved problem', 'derivation/verify'], ['button', 'Verify against current problem', 'derivation/verify'],
@@ -101,6 +102,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Decrease indent', 'format/lists'], ['button', 'Increase indent', 'format/lists'],
     ['button', 'Align left', 'format/paragraph'], ['button', 'Align center', 'format/paragraph'],
     ['button', 'Align right', 'format/paragraph'], ['button', 'Justify', 'format/paragraph'],
+    ['button', 'Line and paragraph spacing', 'format/paragraph'],
     ['button', 'Undo', 'format/edit'], ['button', 'Redo', 'format/edit'],
     ['textbox', 'Notebook rich document', 'write/structure', 'document'], ['button', 'Start from template', 'library/manage'],
     ['button', 'Choose image', 'pages/pictures'], ['button', 'Restore block inspector', 'write/inspector', 'inspector'],
@@ -140,9 +142,9 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Copy Result', 'history/ledger'], ['button', 'Delete', 'history/ledger'],
   ]),
   ...on('settings', [
-    ['button', 'General', 'settings/general'], ['button', 'Display', 'settings/display'], ['button', 'Math', 'settings/math'],
+    ['combobox', 'Settings section', 'welcome/phone'], ['button', 'General', 'settings/general'], ['button', 'Display', 'settings/display'], ['button', 'Math', 'settings/math'],
     ['button', 'Runtime', 'settings/runtime'], ['button', 'Notebook', 'notebook-settings/view'],
-    ['button', 'Equation', 'equation-help/repair', 'Settings'], ['button', 'Graphing', 'graph-3d-controls/sets'],
+    ['button', 'Equation', 'equation-help/repair', 'Settings'], ['switch', 'Show', 'equation-help/repair', 'Settings'], ['button', 'Graphing', 'graph-3d-controls/sets'],
     ['button', 'Privacy', 'settings/privacy'], ['button', 'Language', 'settings/language'],
     ['radio', 'Suggested', 'graph-3d-controls/sets'], ['radio', 'Trackpad', 'graph-3d-controls/sets'],
     ['radio', 'Like Blender', 'graph-3d-controls/sets'], ['radio', 'Like Unity', 'graph-3d-controls/sets'],
@@ -165,6 +167,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', '×#^n', 'settings/math', '×10^n'], ['button', 'e', 'settings/math', 'or e'],
     ['button', 'Prefer Roots', 'settings/roots'], ['button', 'Prefer Powers', 'settings/roots'],
     ['switch', 'Flatten Nested Roots When Safe', 'settings/roots'],
+    ['switch', 'Remember my open tabs', 'settings/privacy'], ['button', 'Forget closed tabs', 'settings/privacy'],
     ['switch', 'Save Calculator Memory', 'settings/memory'], ['button', 'After Settled Changes', 'settings/memory'],
     ['button', 'Every N Seconds', 'settings/memory'], ['button', 'Reset Calculator Memory', 'settings/memory'],
     ['button', 'Decrease Autosave Interval', 'settings/memory', 'Autosave Interval'],
@@ -211,7 +214,7 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', 'Increase Default image width', 'notebook-settings/pending', 'Default image width'],
     ['spinbutton', 'Default image width', 'notebook-settings/pending'],
     ['button', 'Off', 'graph-help/graphics'], ['button', 'Run check again', 'graph-help/graphics'],
-    ['button', 'Rendered Math', 'settings/privacy'], ['button', 'Reset History', 'settings/privacy'],
+    ['button', 'Reset History', 'settings/privacy'],
     ['button', 'English', 'settings/language'],
   ]),
   ...on('guide', [
@@ -219,10 +222,11 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['button', '← Back', 'welcome/guide', 'Back'], ['button', 'Bookmark', 'welcome/guide'],
     ['button', 'Copy Input', 'welcome/guide'], ['button', 'Open in New Tab', 'welcome/guide'],
     ['button', 'Clear reading data', 'welcome/guide'], ['textbox', 'Search Guide', 'welcome/guide', 'Search'],
+    ['textbox', 'Find a symbol', 'welcome/guide'],
     // GUIDE8: the parabola tried in place shows a Graph tab's own rows, slider and graph.
     ['button', 'Try it here', 'graph/slider'], ['button', 'Reset', 'graph/slider'], ['button', 'Close', 'graph/slider'],
     MATH_FIELD[0], ['button', 'Style graph item', 'graph/style', 'style'], ['button', 'Hide graph', 'graph/point-edit', 'hide'],
-    ['button', 'Show item options', 'graph/style'],
+    ['button', 'Show item options', 'graph/style'], ['button', 'More for this item', 'graph/rows'],
     ['slider', '<parameter> slider', 'graph/slider', 'slider'], ['button', 'Play <parameter>', 'graph/controls', 'Play'],
     ['button', '<parameter> play options', 'graph/controls', 'play-options'],
     ['spinbutton', '<parameter> value', 'graph/controls', 'value'], ['spinbutton', '<parameter> min', 'graph/controls', 'min'],
@@ -230,13 +234,18 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
   ]),
   ...on('tabs', [
     ['tab', '<tab>', 'welcome/tabs', 'tab'], ['button', 'Open actions for <tab>', 'welcome/tabs', 'tab actions'],
-    ['button', 'Close <tab>', 'welcome/tabs', 'close it'], ['button', 'New Equation tab', 'welcome/tabs'],
-    ['button', 'Open tab menu', 'welcome/tabs', 'menu'], ['menuitem', 'New Equation tab', 'welcome/tabs'],
-    ['menuitem', 'New Graph', 'welcome/tabs'], ['menuitem', 'New Notebook', 'welcome/tabs'],
-    ['menuitem', 'New Integration', 'welcome/tabs'], ['menuitem', 'Open Guide Page', 'welcome/guide'],
-    ['menuitem', 'Open Settings Page', 'keyboard/desktop', 'Open Settings'],
-    ['menuitem', 'Open History Page', 'history/ledger'],
+    ['button', 'Close <tab>', 'welcome/tabs', 'close it'], ['button', 'New tab', 'welcome/tabs', 'new tab'],
+    ['button', 'Open menu', 'welcome/tabs', 'three lines'], ['menuitem', 'Equation', 'welcome/tabs'], ['menuitem', 'Graphing', 'welcome/tabs'],
+    ['menuitem', 'Integration', 'welcome/tabs'], ['menuitem', 'Notebook', 'welcome/tabs'], ['menuitem', 'Guide', 'welcome/guide'],
+    ['menuitem', 'Settings', 'keyboard/desktop', 'Open Settings'], ['menuitem', 'History', 'history/ledger'],
+    ['menuitem', 'Being rebuilt', 'welcome/availability', 'being rebuilt'], ['menuitem', 'Rename', 'welcome/tabs', 'rename'],
+    ['menuitem', 'Close', 'welcome/tabs', 'close it'], ['menuitem', 'Close others', 'welcome/tabs', 'close others'],
+    ['menuitem', 'Stop jobs in this tab', 'welcome/tabs', 'active work'],
     ['menuitem', 'Support REZANOVA', 'welcome/tabs'],
+    ['button', 'Undo', 'welcome/return'], ['menuitem', 'Undo', 'welcome/return'], ['button', 'Hide this note', 'welcome/return', '× puts the note away'],
+    // A phone's title bar and its list of open tabs.
+    ['button', '<tab>. Show the open tabs', 'welcome/phone', 'touch the name in it'], ['menuitem', '<tab>', 'welcome/phone', 'list of open tabs'],
+    ['menuitem', 'Close <tab>', 'welcome/phone', '× closes it'], ['menuitem', 'Rename <tab>', 'welcome/phone', 'rename the open tab'],
   ]),
 ];
 
@@ -260,6 +269,9 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
     ['Close Analyze', 'graph-analysis/panel', 'Analyze'], ['Graph-local complex assumption', 'complex/counts', 'assumption'],
     ['Add', 'complex/counts', 'assumption'],
   ]),
+  ...reached('Graphing: the entries of Complex map display', OPENED_BY_A_CONTROL, [
+    ['Domain color', 'complex/views'], ['#×# components', 'complex/views', '2×2 components'],
+  ]),
   ...reached('Graphing: a curve’s style popover (its color button)', OPENED_BY_A_CONTROL, [
     ['Default', 'graph/controls', 'color button'], ['Close', 'graph/controls', 'color button'],
     ['Custom curve color', 'graph/controls', 'color button'], ['Curve width', 'graph/controls', 'width'],
@@ -279,10 +291,11 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
     ['Default colour', 'graph-types/edit-pieces', 'colour'], ['+ Branch', 'graph-types/edit-pieces'], ['Apply', 'graph-types/edit-pieces'],
   ]),
   ...reached('Graphing: a 3D surface’s view and bounds', NEEDS_DATA, [
-    ['Use current view', 'surfaces/domain'], ['#x', 'graph-3d-controls/bar', '2x'],
+    ['Use current view', 'surfaces/domain'],
   ]),
   ...reached('Settings → Graphing: a control the person has changed or is changing', OPENED_BY_A_CONTROL, [
     ['Undo my changes', 'graph-3d-controls/change'], ['Leave it', 'graph-3d-controls/change'],
+    ['Show that row', 'graph-3d-controls/change'],
   ]),
   ...reached('Graphing: grid settings, notes, sliders and the + Add item menu', OPENED_BY_A_CONTROL, [
     ['Close grid settings', 'graph/grid', 'grid'], ['Graph note', 'graph/rows', 'Note'], ['Delete note', 'graph/rows', 'Note'],
@@ -303,7 +316,7 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
   ]),
   ...reached('Notebook: the outline and Block inspector panels', NEEDS_DATA, [
     ['Block inspector', 'write/inspector'], ['Close block inspector', 'write/inspector', 'Block inspector'],
-    ['Restore inspector', 'write/inspector'],
+    ['Restore inspector', 'write/inspector'], ['Workspace', 'write/inspector'],
     ['Restore Notebook outline', 'write/structure', 'Restore outline'], ['Restore outline', 'write/structure'],
     ['Close outline', 'write/structure'], ['Close Notebook drawer', 'write/structure', 'outside a drawer'],
     ['Move Into Section', 'write/reorder'], ['Move Out of Section', 'write/reorder'],
@@ -335,7 +348,7 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
   ]),
   ...reached('Notebook: Layout, Home and section controls that appear with a selection', NEEDS_DATA, [
     ['Custom…', 'pages/setup', 'Custom'], ['Custom margins', 'pages/setup'], ['Move separate equation', 'write/reorder', 'grip'],
-    ['Line and paragraph spacing', 'format/paragraph', 'spacing'], ['Default spacing', 'format/paragraph', 'spacing'],
+    ['Default spacing', 'format/paragraph', 'spacing'],
     ['Starting page number', 'pages/running', 'page number'], ['Header & Footer', 'pages/running', 'header'],
     ['Paragraph style', 'format/styles', 'style'], ['Paragraph styles', 'format/styles', 'style'],
     ['Academic containers', 'write/objects', 'theorem'], ['Drag section', 'write/reorder', 'grip'],
@@ -359,9 +372,6 @@ export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
   ]),
   ...reached('The app’s notices and a crashed math field', ON_FAILURE, [
     ['Dismiss', 'history/notices'], ['Restart Editor', 'settings/runtime'],
-  ]),
-  ...reached('The Guide’s Home', 'The Guide’s two reading paths; the census reads them as the Guide’s own entries.', [
-    ['Use REZANOVA', 'welcome/guide'], ['Explore Mathematics', 'welcome/guide'],
   ]),
 ];
 

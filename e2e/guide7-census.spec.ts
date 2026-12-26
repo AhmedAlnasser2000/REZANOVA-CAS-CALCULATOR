@@ -11,14 +11,15 @@ import { writeFileSync } from 'node:fs';
 import { GUIDE_ARTICLES } from '../src/lib/guide/content';
 import { GUIDE_CONTROLS, type CensusPage } from '../src/lib/guide/controls';
 import { collectControls, type CensusControl } from './guide7/census';
-import { cosinePolynomial, launchGuideExample, openGuideArticle, openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from './helpers';
+import { choose, cosinePolynomial, launchGuideExample, openGuideArticle, openTab, setMathFieldLatex } from './helpers';
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, actionTimeout: 15_000 });
 test.describe.configure({ mode: 'serial' });
 
 const drawn = new Map<string, CensusControl & { states: Set<string> }>();
 const key = ({ page, role, name }: CensusControl) => `${page}|${role}|${name}`;
-const TAB_STRIP = 'tablist "Open workspaces"';
+/** The tabs, or a phone's title bar: the 'tabs' state collects them. */
+const TAB_STRIP = 'region "Workspace tabs"';
 
 /** One stored History record per tone, in the current format (as tools/theme-screenshots/scenes.mjs seeds it). */
 async function seedHistory(page: Page) {
@@ -37,7 +38,11 @@ async function seedHistory(page: Page) {
 
 async function take(page: Page, censusPage: CensusPage, state: string) {
   const scope = censusPage === 'tabs' ? page.getByRole('region', { name: 'Workspace tabs' }) : page.locator('body');
-  for (const control of await collectControls(scope, censusPage, censusPage === 'tabs' ? [] : [TAB_STRIP])) {
+  // The strip's menus open over the page, outside the strip.
+  const opened = censusPage === 'tabs' ? page.locator('.anchored-layer') : null;
+  const found = await collectControls(scope, censusPage, censusPage === 'tabs' ? [] : [TAB_STRIP]);
+  if (opened && await opened.count()) found.push(...await collectControls(opened.first(), censusPage, []));
+  for (const control of found) {
     const entry = drawn.get(key(control)) ?? { ...control, states: new Set<string>() };
     entry.states.add(state);
     drawn.set(key(control), entry);
@@ -53,13 +58,13 @@ async function equationStates(page: Page, at: string) {
   await setMathFieldLatex(page, 'x^2=4', 'new-equation-row-1');
   await workspace.getByText('+ Declaration ▾').click();
   await take(page, 'equation', `${at} equation declaration menu`);
-  await workspace.getByRole('menuitem', { name: 'param' }).click();
+  await page.getByRole('menuitem', { name: 'param' }).click();
   await setMathFieldLatex(page, 'k', 'new-equation-row-3');
   await expect(workspace.getByTestId('new-equation-problems')).toContainText('declared but not used');
   await take(page, 'equation', `${at} equation problems and names`);
   await workspace.getByText('Example ▾').click();
   await take(page, 'equation', `${at} equation examples menu`);
-  await workspace.getByRole('menuitem', { name: 'Quadratic' }).click();
+  await page.getByRole('menuitem', { name: 'Quadratic' }).click();
   await workspace.getByRole('button', { name: 'Solve', exact: true }).click();
   await expect(workspace.getByTestId('new-equation-answer')).toHaveAttribute('data-checked', 'yes', { timeout: 60_000 });
   await take(page, 'equation', `${at} equation solved`);
@@ -76,9 +81,14 @@ async function equationStates(page: Page, at: string) {
 }
 
 async function graphingStates(page: Page, at: string) {
-  await openPageFromTabMenu(page, 'New Graph');
+  await openTab(page, 'Graphing');
   await expect(visible(page, 'graph-page')).toBeVisible();
   await take(page, 'graphing', `${at} graphing 2D`);
+  const closeList = page.getByRole('button', { name: 'Collapse expression rail' });
+  if (await closeList.isVisible()) { // a phone held upright has the list as a sheet instead
+    await closeList.click(); await take(page, 'graphing', `${at} graphing list closed`);
+    await page.getByRole('button', { name: 'Expand expression rail' }).click();
+  }
   for (const [query, title, id] of [['Zeros and poles', 'See a complex function', 'complex-map'],
     ['A wave in two directions', 'Explore a surface in 3D', 'wave']] as const) {
     await openGuideArticle(page, query, title);
@@ -97,7 +107,7 @@ async function graphingStates(page: Page, at: string) {
 }
 
 async function integrationStates(page: Page, at: string) {
-  await openWorkspaceFromMenu(page, 'New Integration');
+  await openTab(page, 'Integration');
   const workspace = visible(page, 'new-integration-page');
   await expect(workspace).toBeVisible();
   await take(page, 'integration', `${at} integration empty`);
@@ -108,7 +118,7 @@ async function integrationStates(page: Page, at: string) {
 }
 
 async function notebookStates(page: Page, at: string) {
-  await openPageFromTabMenu(page, 'New Notebook');
+  await openTab(page, 'Notebook');
   const notebook = visible(page, 'notebook-page');
   await expect(notebook.getByLabel('Notebook title')).toBeVisible();
   await take(page, 'notebook', `${at} notebook`);
@@ -136,11 +146,19 @@ async function notebookStates(page: Page, at: string) {
 }
 
 async function historyAndSettingsStates(page: Page, at: string) {
-  await openPageFromTabMenu(page, 'Open History Page');
+  await openTab(page, 'History');
   await expect(visible(page, 'history-page').locator('.history-page-hero')).toBeVisible();
   await take(page, 'history', `${at} history`);
-  await openPageFromTabMenu(page, 'Open Settings Page');
+  await openTab(page, 'Settings');
   const settings = visible(page, 'settings-page');
+  // On a phone the sections are a dropdown.
+  const section = settings.getByRole('combobox', { name: 'Settings section' });
+  await expect(section.or(settings.getByTestId('settings-category-general'))).toBeVisible();
+  if (await section.isVisible()) {
+    await section.click(); const names = await page.getByRole('option').evaluateAll(all => all.map(one => one.getAttribute('data-value')!)); await page.keyboard.press('Escape');
+    for (const name of names) { if (await section.getAttribute('value') !== name) await choose(section, name); await take(page, 'settings', `${at} settings ${name}`); }
+    return;
+  }
   await expect(settings.getByTestId('settings-category-general')).toBeVisible();
   for (const category of await settings.locator('[data-testid^="settings-category-"]').all()) {
     await category.click();
@@ -149,12 +167,14 @@ async function historyAndSettingsStates(page: Page, at: string) {
 }
 
 async function guideStates(page: Page, at: string) {
-  await openPageFromTabMenu(page, 'Open Guide Page');
+  await openTab(page, 'Guide');
   await expect(visible(page, 'guide-page')).toBeVisible();
   await take(page, 'guide', `${at} guide home`);
   await page.getByTestId('guide-route-search').click();
   await page.locator('.guide-search-input').fill('root');
   await take(page, 'guide', `${at} guide search`);
+  await page.getByTestId('guide-route-symbols').click();
+  await take(page, 'guide', `${at} guide symbols`);
   const article = GUIDE_ARTICLES.find(a => a.examples.some(e => e.id === 'quadratic'))!;
   await openGuideArticle(page, 'Two ways to make a product zero', article.title);
   await take(page, 'guide', `${at} guide article`);
@@ -170,10 +190,21 @@ async function guideStates(page: Page, at: string) {
 }
 
 async function tabStates(page: Page, at: string) {
+  // A tab that can be renamed, and whose work can be stopped.
+  await openTab(page, 'Graphing');
   await take(page, 'tabs', `${at} tab strip`);
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await take(page, 'tabs', `${at} tab menu`);
-  await page.keyboard.press('Escape');
+  const ofTheTab = await page.getByTestId('phone-bar-title').count() ? 'phone-bar-title' : 'workspace-tab-menu-button';
+  for (const id of ['workspace-tab-add', 'workspace-tab-add-menu', ofTheTab]) {
+    await page.getByTestId(id).click();
+    await take(page, 'tabs', `${at} ${id}`);
+    await page.keyboard.press('Escape');
+  }
+  // A tab closed with work in it: its note offers Undo.
+  await openTab(page, 'Equation'); await setMathFieldLatex(page, 'x=1', 'new-equation-row-1');
+  const phone = ofTheTab === 'phone-bar-title'; if (phone) await page.getByTestId(ofTheTab).click();
+  await page.getByRole(phone ? 'menuitem' : 'button', { name: /^Close Equation/u }).last().click();
+  await expect(page.getByTestId('closed-tab-note')).toBeVisible();
+  await take(page, 'tabs', `${at} closed tab`);
 }
 
 async function censusAt(browser: Browser, at: string, options: Parameters<Browser['newContext']>[0]) {

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, Info, Trash2 } from 'lucide-react';
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, Info, MoreHorizontal, Palette, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { AnchoredMenu } from '../../components/AnchoredMenu';
 import { MathEditor } from '../../components/MathEditor';
+import { usePhoneLayout } from '../../lib/device/phone-layout';
 import { GRAPH_PHONE_EXTRAS } from '../../lib/virtual-keyboard/phone-layout';
 import {
   graphPiecewiseBranchKeys,
@@ -11,6 +13,7 @@ import {
   normalizeGraphItemPresentation,
   resolveGraphPresentationColor,
   type GraphAppearanceThemeV1,
+  type GraphSpaceV1,
   type GraphItemPresentationV2,
   type GraphItemSpecV1,
   type GraphSliderPlayV1,
@@ -47,6 +50,8 @@ export type GraphExpressionRowProps = {
   onBlur: () => void;
   onChange: (latex: string) => void;
   onDelete?: () => void;
+  /** Something opened inside the row: the list may have room for one row only. */
+  onNeedsRoom?: () => void;
   runtimeWarning?: string;
   onSubmit: () => void;
   onToggle?: () => void;
@@ -57,6 +62,8 @@ export type GraphExpressionRowProps = {
   appearance: {
     theme: GraphAppearanceThemeV1;
     colorVisionMode: 'standard' | 'color-vision-friendly';
+    /** The space of a graph shown in 3D. */
+    space?: GraphSpaceV1 | null | undefined;
   };
   onUpdateParameter?: (values: Partial<Pick<
     Extract<GraphItemSpecV1, { kind: 'parameter' }>['parameter'],
@@ -101,12 +108,21 @@ export function GraphExpressionRow({
   appearance,
   viewport,
   onUpdateSurfaceBounds,
+  onNeedsRoom,
 }: GraphExpressionRowProps) {
   const [piecewiseCollapsed, setPiecewiseCollapsed] = useState(false);
-  const [styleOpen, setStyleOpen] = useState(false);
+  const [styleOpen, setStyleOpen] = useState(false); const phone = usePhoneLayout() !== null;
+  const [moreAt, setMoreAt] = useState<{ button: HTMLElement; fromKeyboard: boolean } | null>(null); const closeMore = useCallback(() => setMoreAt(null), []);
   const styleButtonRef = useRef<HTMLButtonElement | null>(null);
   const [surfaceExpanded, setSurfaceExpanded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // On a phone what "⋯" opens in the row is brought into view, in a list that has room for it.
+  const opensInRow = phone && (detailsOpen || surfaceExpanded);
+  useEffect(() => {
+    if (!opensInRow) return undefined;
+    onNeedsRoom?.(); const row = styleButtonRef.current?.closest('.graph-expression-row');
+    const later = window.setTimeout(() => row?.lastElementChild?.scrollIntoView?.({ block: 'nearest' }), 60); return () => window.clearTimeout(later);
+  }, [onNeedsRoom, opensInRow]);
   const [editorOverflowing, setEditorOverflowing] = useState(false);
   const editorScrollRef = useRef<HTMLDivElement | null>(null);
   const measureEditorOverflow = useCallback(() => {
@@ -172,6 +188,14 @@ export function GraphExpressionRow({
       .querySelector<HTMLElement>(`[data-graph-item-id="${itemId}"] [data-testid="graph-piecewise-otherwise"] math-field`)?.focus()));
   };
 
+  const rowChoices = [
+    ...(item && 'presentation' in item && onUpdatePresentation ? [{ name: 'Color and line', icon: Palette, act: () => setStyleOpen(true) }] : []),
+    ...(details ? [{ name: detailsOpen ? 'Hide item options' : 'Item options', icon: SlidersHorizontal, act: () => setDetailsOpen(!detailsOpen) }] : []),
+    ...(item?.kind === 'relation' && item.relation.kind === 'real-surface' && onUpdateSurfaceBounds
+      ? [{ name: surfaceExpanded ? 'Hide surface bounds' : 'Surface bounds', icon: SlidersHorizontal, act: () => setSurfaceExpanded(!surfaceExpanded) }] : []),
+    ...(onDelete ? [{ name: 'Delete', icon: Trash2, act: onDelete }] : []),
+  ];
+
   return (
     <div
       className={`graph-expression-row${item ? '' : ' is-blank'}${hidden ? ' is-hidden' : ''}${branchEditable ? ' is-piecewise' : ''}`}
@@ -191,7 +215,7 @@ export function GraphExpressionRow({
       {styleOpen && item && 'presentation' in item && onUpdatePresentation ? <GraphStylePopover
         colorVisionMode={appearance.colorVisionMode} onClose={() => setStyleOpen(false)}
         onUpdate={onUpdatePresentation} presentation={normalizeGraphItemPresentation(item.presentation)}
-        theme={appearance.theme} triggerRef={styleButtonRef} /> : null}
+        space={appearance.space} theme={appearance.theme} triggerRef={styleButtonRef} /> : null}
       {item?.kind === 'parameter' && item.parameter.origin === 'slider-created' ? (
         <strong className="graph-parameter-symbol" aria-label={`Parameter ${item.parameter.symbol}`}>
           {item.parameter.symbol}
@@ -239,13 +263,13 @@ export function GraphExpressionRow({
               {piecewiseEditorOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             </button>
           ) : null}
-          {item.kind === 'relation' && item.relation.kind === 'real-surface' && onUpdateSurfaceBounds ? <button
+          {item.kind === 'relation' && item.relation.kind === 'real-surface' && onUpdateSurfaceBounds && !phone ? <button
             aria-expanded={surfaceExpanded} aria-label={surfaceExpanded ? 'Collapse surface bounds' : 'Expand surface bounds'}
             className="graph-icon-button" onClick={() => setSurfaceExpanded((open) => !open)} type="button">
             {surfaceExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
           </button> : null}
           {/* Display choices (asymptotes, ℂ) live behind this expander; piecewise and surface rows use theirs. */}
-          {details ? <button aria-expanded={detailsOpen}
+          {details && !phone ? <button aria-expanded={detailsOpen}
             aria-label={detailsOpen ? 'Hide item options' : 'Show item options'} className="graph-icon-button"
             onClick={() => setDetailsOpen((open) => !open)} type="button">
             {detailsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -258,7 +282,15 @@ export function GraphExpressionRow({
           >
             {hidden ? <EyeOff aria-hidden="true" size={17} /> : <Eye aria-hidden="true" size={17} />}
           </button>
-          {onDelete ? <button
+          {/* On a phone the rest of what a row offers is in one menu, so the formula keeps its room. */}
+          {phone && rowChoices.length > 0 ? <button aria-expanded={moreAt !== null} aria-haspopup="menu" aria-label="More for this item" className="graph-icon-button"
+            data-testid="graph-row-more" onClick={(event) => setMoreAt(moreAt ? null : { button: event.currentTarget, fromKeyboard: event.detail === 0 })} type="button">
+            <MoreHorizontal aria-hidden="true" size={18} />
+          </button> : null}
+          {moreAt ? <AnchoredMenu {...moreAt} align="end" label="This item" onClose={closeMore}>
+            {rowChoices.map(({ act, icon: Icon, name }) => <button key={name} onClick={() => { closeMore(); act(); }} role="menuitem" type="button"><Icon aria-hidden="true" size={17} /><span>{name}</span></button>)}
+          </AnchoredMenu> : null}
+          {onDelete && !phone ? <button
             aria-label="Delete expression"
             className="graph-icon-button"
             onClick={onDelete}

@@ -2,8 +2,6 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import {
-  useCallback,
-  useLayoutEffect,
   useRef,
   type CSSProperties,
   type HTMLAttributes,
@@ -11,8 +9,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-const VIEWPORT_GUTTER = 8;
-const TRIGGER_GAP = 8;
+import { useAnchoredLayer } from '../../../../components/anchored-layer';
+
 const INHERITED_COLOR_PROPERTIES = [
   '--notebook-accent-soft',
   '--notebook-border',
@@ -53,58 +51,16 @@ export function NotebookFloatingLayer({
 } & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'style'> & { style?: CSSProperties }) {
   const layerRef = useRef<HTMLDivElement | null>(null);
 
-  const place = useCallback(() => {
-    const layer = layerRef.current;
-    const trigger = triggerForLayer(layerId);
-    if (!layer || !trigger) return;
-
-    const triggerBounds = trigger.getBoundingClientRect();
-    const layerBounds = layer.getBoundingClientRect();
-    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
-    const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
-    const belowSpace = viewportHeight - triggerBounds.bottom - TRIGGER_GAP - VIEWPORT_GUTTER;
-    const aboveSpace = triggerBounds.top - TRIGGER_GAP - VIEWPORT_GUTTER;
-    const placement = belowSpace >= layerBounds.height || belowSpace >= aboveSpace ? 'below' : 'above';
-    const availableHeight = Math.max(80, placement === 'below' ? belowSpace : aboveSpace);
-    const measuredHeight = Math.min(layerBounds.height, availableHeight);
-    const desiredLeft = align === 'end'
-      ? triggerBounds.right - layerBounds.width
-      : triggerBounds.left;
-    const maximumLeft = Math.max(VIEWPORT_GUTTER, viewportWidth - layerBounds.width - VIEWPORT_GUTTER);
-    const left = Math.max(VIEWPORT_GUTTER, Math.min(desiredLeft, maximumLeft));
-    const top = placement === 'below'
-      ? triggerBounds.bottom + TRIGGER_GAP
-      : Math.max(VIEWPORT_GUTTER, triggerBounds.top - TRIGGER_GAP - measuredHeight);
-
-    copyInheritedColors(layer, trigger);
-    layer.dataset.notebookFloatingPlacement = placement;
-    layer.style.left = `${left}px`;
-    layer.style.maxHeight = `${availableHeight}px`;
-    layer.style.top = `${top}px`;
-    layer.style.visibility = 'visible';
-  }, [align, layerId]);
-
-  useLayoutEffect(() => {
-    place();
-    const layer = layerRef.current;
-    const trigger = triggerForLayer(layerId);
-    const observer = typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(place);
-    if (layer) observer?.observe(layer);
-    if (trigger) observer?.observe(trigger);
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    window.visualViewport?.addEventListener('resize', place);
-    window.visualViewport?.addEventListener('scroll', place);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-      window.visualViewport?.removeEventListener('resize', place);
-      window.visualViewport?.removeEventListener('scroll', place);
-    };
-  }, [layerId, place]);
+  useAnchoredLayer({
+    align,
+    findButton: () => triggerForLayer(layerId),
+    gap: 8,
+    layerRef,
+    onPlace: (layer, trigger, side) => {
+      copyInheritedColors(layer, trigger);
+      layer.dataset.notebookFloatingPlacement = side;
+    },
+  });
 
   if (typeof document === 'undefined') return null;
   return createPortal(

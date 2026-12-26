@@ -215,6 +215,8 @@ export function GraphSvgViewport({
   const pendingRef = useRef(pending); const viewportRef = useRef(viewport);
   const liveViewportRef = useRef(viewport); const gridRef = useRef(grid);
   const sizeRef = useRef<Size>({ width: 960, height: 600 });
+  /** The size on the page as it is: 1 × 1 while the graph is hidden, where `sizeRef` keeps a usable one. */
+  const shownSizeRef = useRef<Size>({ width: 1, height: 1 }); const getShownSize = useCallback(() => shownSizeRef.current, []);
   const axisUnitsRef = useRef(axisUnits); const axisScaleRef = useRef<AxisScale | null>(null);
   const zoomLimitRef = useRef<HTMLDivElement | null>(null); const coveredRef = useRef<readonly AxisCover[]>([]);
   // One press of the pointers on the view (OFFLINE1 phone pass): one finger or the mouse pans, two fingers pan and
@@ -240,7 +242,7 @@ export function GraphSvgViewport({
   }).filter(([, range]) => Number.isFinite(range.minimum))), [spatialScene]);
   const motion = useGraphMotion();
   const { draw: gpuDraw, status: gpuStatus, suppressed: gpuSuppressed } = useGraphRealFieldGpu({
-    document, enabled: gpuRendering === 'auto', getSlot: getGpuSlot, presentation, readLiveValues: motion?.values, surfaceRanges,
+    document, enabled: gpuRendering === 'auto', getSize: getShownSize, getSlot: getGpuSlot, presentation, readLiveValues: motion?.values, surfaceRanges,
   });
   const gpuDrawRef = useRef(gpuDraw);
 
@@ -316,7 +318,7 @@ export function GraphSvgViewport({
     const offValues = motion.subscribe(() => {
       if (hostRef.current) hostRef.current.dataset.live = motion.isSymbolLive() ? 'true' : 'false';
       // The view has not moved: of everything drawn per view, only the GPU fields depend on the values.
-      gpuDrawRef.current(liveViewportRef.current, hostRef.current?.dataset.interacting === 'true');
+      gpuDrawRef.current(liveViewportRef.current, hostRef.current?.dataset.interacting === 'true' || motion.isSymbolLive());
     });
     const offPicture = motion.subscribePicture((picture) => rendererRef.current?.setGestureScene(picture));
     return () => { offValues(); offPicture(); };
@@ -546,6 +548,7 @@ export function GraphSvgViewport({
   useEffect(() => {
     const host = hostRef.current; if (!host) return;
     const commitSize = (width: number, height: number) => {
+      shownSizeRef.current = { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) };
       const next = { width: Math.max(1, Math.round(width || 960)), height: Math.max(1, Math.round(height || 600)) };
       sizeRef.current = next; setSize(next); onSizeChange(next);
     };

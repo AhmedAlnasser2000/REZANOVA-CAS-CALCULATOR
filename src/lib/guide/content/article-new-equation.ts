@@ -10,7 +10,7 @@ export const equationArticles: GuideArticle[] = [
     summary: 'Type a relation in a row, check the names and press Solve. Use a new row for each additional condition.',
     sections: [
       section('rows', 'Your first solution',
-        'Menu (Ctrl+K) → New Equation tab. Use Cmd+K on a Mac. Type the left side, a relation (=, ≠, <, ≤, > or ≥) and the right side. Press Enter or choose Solve. To add a condition use Shift+Enter or + Add row.',
+        'Press + beside the tabs, or Ctrl+K (Cmd+K on a Mac), and choose Equation. Type the left side, a relation (=, ≠, <, ≤, > or ≥) and the right side. Press Enter or choose Solve. To add a condition use Shift+Enter or + Add row.',
         'All rows must hold together. A second equation makes a system. An inequality restricts the search and ≠ excludes a value. For alternatives within a row use ∨. Select Example to load a sample in the current tab. Start a fresh tab first if you need to keep the rows.'),
       section('domain', 'Real or Complex?',
         'Choose Real for points on the number line and ordered inequalities. Choose Complex to allow a real and imaginary part. For instance, a negative real number cannot be the square of a real number. The choice changes the question, even when the symbols look identical.',
@@ -87,7 +87,7 @@ export const equationArticles: GuideArticle[] = [
         'The function row declares a signature such as f(t). A sequence row names an indexed object such as u(n). An index row names the index n. Equation currently refuses function, sequence and index rows for solving. Differential equations and recurrences remain unsupported.',
         'If the page flags an unsupported declaration, write the expression explicitly in a Math row where possible. Remove unused empty declaration rows.'),
       section('commands', 'Create and edit a declaration',
-        'In an empty Math row type /param and press Space, Enter or Tab. A unique prefix such as /pa also works. Escape cancels the command. Backspace in an empty declaration without a where condition returns to Math.',
+        'Press + Declaration under the rows and choose a kind. Or type /param in an empty Math row and press Space, Enter or Tab. A unique prefix such as /pa also works. Escape cancels the command. Backspace in an empty declaration without a where condition returns to Math.',
         'For var or param, choose + where or type where followed by a space after the names. Remove that field with its own ×. Changing kind can discard fields the new kind lacks. The + unit control inserts a reserved slot. Remove the annotation before solving.'),
       section('sets', 'Can I restrict a name to integers?',
         'A declaration with a set guard currently supports real names (ℝ). Integer, rational, natural and complex set guards are refused. A quantifier can range over ℝ only. Use the domain control for a complex equation. A real solution rounded to an integer need not solve the original problem.'),

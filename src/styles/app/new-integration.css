@@ -1,30 +1,35 @@
-/* OFFLINE1 decision 20 (E): the Instrument look of the Equation page (equation-page-look.md §2), on theme tokens only:
-   panels, the maths on pale LCD fields, recessed controls, and Integrate as the one bright control. */
-.new-integration-page {width: min(100%, 1120px); margin: 0 auto; padding: 24px; box-sizing: border-box; overflow: auto; color: var(--ink-primary);}
-.new-integration-page header {display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px;}
-.new-integration-page h1 {margin: 0 0 8px; font-size: 1.65rem;}
-.new-integration-page h2 {font-size: 1.2rem;}
-.new-integration-page p {line-height: 1.6; opacity: .85;}
-.ni-panel, .ni-editor {padding: 20px; border: 1px solid var(--border-2); border-radius: var(--radius-panel); margin-bottom: 20px; min-width: 0; background: var(--surface-panel); box-shadow: var(--shadow-panel);}
+/* The look of the Equation page (new-equation.css), on theme tokens only: one flat page, thin lines, the maths typed on a
+   pale plate, the answer on none, and Integrate as the one bright control. */
+.new-integration-page {flex: 1 0 auto; width: 100%; padding: 20px 28px 40px; box-sizing: border-box; overflow: auto; background: var(--surface-flat); color: var(--ink-primary);}
+.new-integration-page > * {max-width: 1100px;}
+.new-integration-page header {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-bottom: 14px;}
+.new-integration-page h1 {margin: 0; font-size: 1.4rem; font-weight: 600;}
+.new-integration-page h2 {margin: 0 0 2px; font-size: 1.06rem; font-weight: 600;}
+.new-integration-page p {margin: 8px 0; color: var(--ink-hint); font-size: .9rem; line-height: 1.55;}
+.new-integration-page header p {margin: 0;}
+.ni-panel {min-width: 0; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line);}
+.ni-panel > summary {color: var(--ink-hint);}
+.ni-editor {min-width: 0;}
 .ni-editor math-field {display: block; width: 100%; min-height: 80px; font-size: 1.5rem; box-sizing: border-box; border: 1px solid var(--border-math); border-radius: 8px; padding: 6px 10px; background: var(--surface-math); box-shadow: var(--shadow-math); color: var(--ink-math);}
-.ni-actions {display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0;}
-.new-integration-page button {padding: 8px 14px; border: 1px solid var(--btn-control-border); border-radius: var(--radius-control); cursor: pointer; font: inherit; background: var(--btn-control-bg); box-shadow: var(--btn-control-highlight); color: inherit;}
+.ni-editor math-field::part(placeholder) {color: color-mix(in srgb, var(--ink-math) 72%, transparent);}
+.ni-actions {display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0;}
+.ni-saved {display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto;}
+.new-integration-page button {padding: 6px 13px; border: 0; border-radius: var(--radius-quiet); cursor: pointer; font: inherit; font-size: .95rem; background: var(--surface-quiet); color: inherit;}
 .new-integration-page button:disabled {opacity: .45; cursor: default;}
-.new-integration-page .ni-primary {border-color: transparent; background: var(--btn-primary-bg); box-shadow: var(--btn-primary-shadow); color: var(--btn-primary-fg); font-weight: 600;}
+.new-integration-page button:not(:disabled):hover {background: var(--surface-quiet-hover);}
+.new-integration-page .ni-primary, .new-integration-page .ni-primary:not(:disabled):hover {padding-inline: 20px; background: var(--btn-primary-bg); color: var(--btn-primary-fg); font-weight: 600;}
 .ni-limits {display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;}
-.ni-limits label {display: flex; flex-direction: column; gap: 8px;}
-.ni-limits input {min-width: 0; padding: 8px;}
+.ni-limits label {display: flex; flex-direction: column; gap: 6px;}
+.ni-limits input {min-width: 0; padding: 7px 10px; border: 0; border-radius: var(--radius-quiet); background: var(--surface-quiet); color: inherit; font: inherit;}
 .ni-result {scroll-margin-top: 8px;}
-.ni-result[data-checked='failed'] [role='alert'] {color: var(--diag-error); opacity: 1; overflow-wrap: anywhere;}
-.ni-result details {border-top: 1px solid var(--border-2); padding: 14px 0;}
-.ni-result summary, .ni-panel summary {cursor: pointer; font-weight: 600;}
+.ni-result[data-checked='failed'] [role='alert'] {color: var(--diag-error); overflow-wrap: anywhere;}
+.ni-result details {padding: 7px 0 0;}
+.ni-result summary, .ni-panel summary {cursor: pointer; font-size: .95rem;}
 .ni-formal-answer, .ni-term, .ni-condition {min-width: 0;}
-/* The answer on a larger LCD. */
-.ni-formal-answer {padding: 6px 16px; border: 1px solid var(--border-math); border-radius: 8px; background: var(--surface-math-answer); box-shadow: var(--shadow-math); color: var(--ink-math);}
-.new-integration-page .ni-formal-answer button {border-color: var(--border-math); background: transparent; box-shadow: none;}
-.ni-term {margin: 20px 0; border-top: 1px solid var(--border-math); padding-top: 16px;}
+.ni-term {margin: 16px 0; border-top: 1px solid var(--line); padding-top: 12px;}
 .ni-result .ni-math {max-width: 100%; overflow-x: auto; padding: 8px 0;}
-@media (max-width: 640px) {.new-integration-page {padding: 12px;} .ni-panel, .ni-editor {padding: 12px;} .new-integration-page header {align-items: flex-start;}}
+.ni-formal-answer > .ni-math {font-size: 1.3rem;}
+@media (max-width: 640px) {.new-integration-page {padding: 12px;} .ni-saved {margin-inline-start: 0;}}
 .new-integration-page .ni-unchecked-badge {
   display: inline-block;
   margin-inline-start: 0.75rem;

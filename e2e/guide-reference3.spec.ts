@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { test, expect } from '@playwright/test';
-import { launchGuideExample, openGuideArticle, setMathFieldLatex } from './helpers';
+import { choose, launchGuideExample, openGuideArticle, setMathFieldLatex } from './helpers';
 
 test.use({launchOptions:{args:['--enable-unsafe-swiftshader']}});
 
@@ -33,8 +33,7 @@ test('new Graphing examples open as independent scenes with visible geometry',as
     }
     if(id==='cuts') {
       await expect(page.getByLabel('Complex mapping visualization')).toHaveAttribute('data-tile-bounds',/./);
-      await page.getByRole('button',{name:'2×2 components',exact:true}).click();
-      await expect(page.getByRole('button',{name:'2×2 components',exact:true})).toHaveAttribute('aria-pressed','true');
+      await choose(page.getByRole('combobox',{name:'Complex map display'}),'components');
     }
     await page.screenshot({path:info.outputPath(id+'.png'),fullPage:true});
     if(id==='complex-roots') {
@@ -116,7 +115,7 @@ test('complex maps leave the 3D button waiting and the real surface controls wor
   await expect(surface).toHaveAttribute('data-camera-orientation','front');
   await controls.getByRole('button',{name:'Perspective',exact:true}).click();
   await expect(surface).toHaveAttribute('data-camera-projection','orthographic');
-  await controls.getByLabel('Vertical exaggeration').selectOption('2');
+  await choose(controls.getByLabel('Vertical exaggeration'), '2');
   await controls.getByRole('button',{name:'Wireframe',exact:true}).click();
   await expect(controls.getByRole('button',{name:'Wireframe',exact:true})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'Expand surface bounds'}).click();
@@ -152,7 +151,6 @@ test('the documented surface controls remain accessible on a touch phone',async(
     await expect(page.getByTestId('graph-three-viewport')).toHaveAttribute('data-camera-orientation','top');
     await page.getByRole('button',{name:'Arrow buttons',exact:true}).tap();
     await expect(page.getByRole('group',{name:'Turn and zoom',exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Expand expression rail'}).click();
     await expect(page.getByRole('slider',{name:'a slider'})).toBeVisible();
     await page.screenshot({path:info.outputPath('touch-controls.png'),fullPage:true});
   } finally {await context.close();}

@@ -35,16 +35,25 @@ describe('the camera of a 3D graph', () => {
 
   it('first sees a surface from the usual direction, unless that is along the surface', () => {
     const cloud = (f: (x: number, y: number) => number) => { const points: number[] = []; for (let x = -10; x <= 10; x += 0.5) for (let y = -6; y <= 6; y += 0.5) points.push(x, y, f(x, y)); return [new Float64Array(points)]; };
-    for (const f of [() => 0, (x: number, y: number) => Math.sin(x) * Math.cos(y), (x: number, y: number) => x * x + y * y, (x: number, y: number) => x * x - y * y, (x: number, y: number) => x * y, (x: number, y: number) => 100 * x * x + y, (x: number, y: number) => x + y, (_x: number, y: number) => y, (x: number) => Math.exp(x), (x: number, y: number) => Math.sqrt(Math.max(0, 9 - x * x - y * y)), (x: number) => 1 / x, () => NaN]) {
+    for (const f of [() => 0, (x: number, y: number) => Math.sin(x) * Math.cos(y), (x: number, y: number) => x * x + y * y, (x: number, y: number) => x * x - y * y, (x: number, y: number) => x * y, (x: number, y: number) => 100 * x * x + y, (x: number, y: number) => x - y, (_x: number, y: number) => y, (x: number) => Math.exp(x), (x: number, y: number) => Math.sqrt(Math.max(0, 9 - x * x - y * y)), (x: number) => 1 / x, () => NaN]) {
       expect(openingDirection(cloud(f), 1), String(f)).toBe(FIRST_DIRECTION);
     }
     expect(openingDirection([], 1)).toBe(FIRST_DIRECTION);
     // Each of these holds the usual direction: a plane, steps along one, a plane that Height tilts into it.
     const slope = (a: number, b: number, [az, el]: readonly [number, number]) => { const { b: back } = basis({ az, el }); return Math.asin(Math.abs(dot(back, [-a, -b, 1])) / Math.hypot(a, b, 1)); };
-    expect(slope(1, 0, FIRST_DIRECTION)).toBeLessThan(1e-9);
-    for (const [f, stretch, a, b] of [[(x: number) => x, 1, 1, 0], [(x: number) => Math.floor(x), 1, 1, 0], [(x: number) => x / 5, 5, 1, 0], [(x: number, y: number) => -x - 1.6 * y, 1, -1, -1.6]] as const) {
-      const from = openingDirection(cloud(f), stretch); expect(from[1]).toBe(FIRST_DIRECTION[1]); expect(slope(a, b, from), String(f)).toBeGreaterThan(0.4);
+    const edge = Math.tan(FIRST_DIRECTION[1]) / Math.cos(FIRST_DIRECTION[0]); expect(slope(edge, 0, FIRST_DIRECTION)).toBeLessThan(1e-9);
+    for (const [f, stretch, a, b] of [[(x: number) => edge * x, 1, edge, 0], [(x: number) => edge * Math.floor(x), 1, edge, 0], [(x: number) => edge * x / 5, 5, edge, 0], [(x: number, y: number) => x + y, 1, 1, 1], [(x: number) => x, 1, 1, 0]] as const) {
+      const from = openingDirection(cloud(f), stretch); expect(from[1]).toBe(FIRST_DIRECTION[1]); expect(slope(a, b, from), String(f)).toBeGreaterThan(0.35);
+      // Its upper side, which the light falls on.
+      expect(dot(basis({ az: from[0], el: from[1] }).b, [-a, -b, 1]), String(f)).toBeGreaterThan(0);
     }
+    // Beside a surface that looks well from everywhere, a plane is not left on its edge; two planes are both shown.
+    const cone = (x: number, y: number) => Math.hypot(x, y);
+    for (const [others, planes] of [[[cone], [[0.5, 0]]], [[], [[1, 0], [0, -1]]]] as const) {
+      const from = openingDirection([...others.flatMap(cloud), ...planes.flatMap(([a, b]) => cloud((x, y) => a * x + b * y + 4))], 1);
+      for (const [a, b] of planes) { expect(slope(a, b, from), `${a}x + ${b}y`).toBeGreaterThan(0.25); }
+    }
+    expect(slope(0.5, 0, FIRST_DIRECTION)).toBeLessThan(0.1); expect(openingDirection([...cloud(cone), ...cloud((x, y) => 9 - cone(x, y))], 1)).toBe(FIRST_DIRECTION);
   });
 
   it('measures the floor without the height', () => {
@@ -78,13 +87,15 @@ describe('the saved camera', () => {
     up: { x: 0, y: 0, z: 1 }, perspectiveFovDegrees: 45, orthographicScale: 12 };
 
   it('opens an old saved view as it was', () => {
-    const v = viewOfCamera(saved); near(eye(v), [8, -10, 8], 9); expect([v.az, v.el]).toEqual([expect.closeTo(FIRST_DIRECTION[0], 12), expect.closeTo(FIRST_DIRECTION[1], 12)]);
-    expect(cameraOfView(v)).toMatchObject({ projection: 'perspective', orientation: 'isometric', perspectiveFovDegrees: 45 });
+    const v = viewOfCamera(saved); near(eye(v), [8, -10, 8], 9); const steep = Math.asin(8 / Math.hypot(8, 10, 8)); expect([v.az, v.el]).toEqual([expect.closeTo(FIRST_DIRECTION[0], 12), expect.closeTo(steep, 12)]);
+    // It stands higher than a new graph's first view does, so it is a view of its own.
+    expect(cameraOfView(v)).toMatchObject({ projection: 'perspective', orientation: 'free', perspectiveFovDegrees: 45, position: { x: expect.closeTo(8, 9), y: expect.closeTo(-10, 9), z: expect.closeTo(8, 9) } });
+    expect(cameraOfView({ ...v, el: FIRST_DIRECTION[1] }).orientation).toBe('isometric');
     // An old view from the top says only by its up which way the picture is turned.
     const top = viewOfCamera({ ...saved, orientation: 'top', position: { x: 1, y: 2, z: 9 }, target: { x: 1, y: 2, z: 0 }, up: { x: 0, y: 1, z: 0 } });
     expect(isFrom(top, 'top')).toBe(true); expect(cameraOfView(top).orientation).toBe('top');
     // Without perspective the saved size counts, not how far the camera stood.
-    const flat = viewOfCamera({ ...saved, projection: 'orthographic' }); expect(at(flat, [0, 0, 6 / Math.cos(FIRST_DIRECTION[1])]).y).toBeCloseTo(0, 6);
+    const flat = viewOfCamera({ ...saved, projection: 'orthographic' }); expect(at(flat, [0, 0, 6 / Math.cos(steep)]).y).toBeCloseTo(0, 6);
   });
 
   it.each([[view], [{ ...view, flat: true }], [{ ...view, el: Math.PI / 2 }], [{ ...view, el: -Math.PI / 2, az: 2 }], [{ ...view, dist: 1e-4 }]])('comes back as the same view', (v) => {

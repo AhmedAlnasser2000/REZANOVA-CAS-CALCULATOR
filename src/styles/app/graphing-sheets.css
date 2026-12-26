@@ -1,0 +1,137 @@
+/* Graphing on a phone and in any compact window (APP-FRAME1, F4): the graph fills the page, and the list and Analyze are
+   sheets under it (GraphSheetTop.tsx). On a phone's side they stand beside the graph and the toolbar is in the title bar. */
+.graph-page:has(> .is-sheets) { grid-template-rows: minmax(0, 1fr); }
+
+.graph-workbench.is-sheets,
+.graph-workbench.is-sheets.is-analyze-docked {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 46px minmax(0, 1fr) auto;
+}
+
+.graph-workbench.is-sheets > .graph-viewport-panel { grid-row: 2; grid-column: 1; }
+
+/* While a sheet moves or lies over the graph, the graph keeps its size. */
+.graph-workbench.is-sheets:has(> .graph-sheet:is([data-dragging], [data-rest='full'])) {
+  grid-template-rows: 46px minmax(0, 1fr) var(--graph-sheet-room, 30%);
+}
+
+.graph-workbench > .graph-sheet {
+  /* A third of the window is the most the bars and the open sheet take, so the graph keeps the rest. */
+  --sheet-half: max(88px, calc(35dvh - 94px));
+  position: relative;
+  z-index: 9;
+  display: block;
+  grid-row: 3;
+  grid-column: 1;
+  max-height: var(--sheet-half);
+  border: 0;
+  border-top: 1px solid var(--border-menu);
+  border-radius: 14px 14px 0 0;
+  background: var(--surface-menu);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 40px;
+  scrollbar-width: none;
+}
+
+.graph-workbench > .graph-sheet[hidden] { display: none; }
+.graph-sheet[data-rest='low'] { height: 88px; overflow: hidden; }
+
+.graph-workbench > .graph-sheet:is([data-dragging], [data-rest='full']) {
+  position: absolute;
+  inset: auto 0 0;
+  grid-row: 2 / 4;
+  height: 100%;
+  max-height: 100%;
+}
+
+.graph-sheet.is-analyze { --sheet-half: 41dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--sheet-half); overflow: hidden; }
+.graph-workbench > .graph-sheet.is-analyze:not([hidden]) { display: grid; }
+.graph-sheet.is-analyze[data-rest='low'] { height: 80px; }
+.graph-sheet .graph-analyze-overlay { background: var(--surface-menu); }
+
+/* While the maths keyboard is open the sheet shows its line and the row being typed in, right above the keys. */
+html[data-keyboard='open'] .graph-workbench > .graph-sheet:not([data-rest='full'], [data-dragging]) { height: auto; max-height: 112px; overflow: hidden auto; }
+
+/* The top line: drag it, tap it, or use the arrow keys. */
+.graph-sheet-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  background: var(--surface-menu);
+}
+
+.graph-sheet-handle {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  min-width: 0;
+  height: 37px;
+  padding: 0 16px 5px;
+  border: 0;
+  background: none;
+  color: var(--ink-secondary);
+  cursor: grab;
+  font: inherit;
+  font-size: 0.84rem;
+  text-align: start;
+  touch-action: none;
+}
+
+.is-analyze .graph-sheet-handle { height: 32px; }
+.is-analyze .graph-analyze-heading { min-height: 40px; padding-top: 0; }
+.graph-sheet-handle > i { position: absolute; top: 7px; left: 50vw; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: var(--ink-muted); }
+.graph-sheet-handle > span { display: flex; gap: 12px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.graph-sheet-handle .graph-status { display: inline-flex; flex: none; gap: 7px; align-items: center; }
+.graph-sheet-handle .graph-footer-hint { color: var(--ink-hint); }
+.graph-sheet-handle :is(.graph-footer-hint, .graph-search-note) { overflow: hidden; text-overflow: ellipsis; }
+.graph-sheet-handle .graph-complex-said { display: none; }
+.graph-sheet-top > .graph-view-notice { align-self: center; margin: 4px 10px 0 0; }
+
+.graph-domain-menu-button > span { text-transform: capitalize; }
+
+/* The rows scroll with the sheet. */
+.graph-sheet .graph-expression-list { overflow: visible; }
+.graph-sheet .graph-expression-row { min-height: 50px; padding-block: 4px; }
+.graph-sheet .graph-expression-actions { gap: 0; }
+.graph-sheet .graph-rail-note { padding: 7px 14px 9px; }
+.graph-sheet .graph-rail-note > span { display: none; }
+
+/* One row of tools. */
+.phone-bar .graph-toolbar { flex: 1 1 auto; gap: 2px; padding: 0; border: 0; background: none; }
+.graph-workbench.is-sheets > .graph-toolbar { gap: 2px; padding: 0 6px; }
+.phone-bar .graph-toolbar > .graph-dimension-switch,
+.graph-workbench.is-sheets > .graph-toolbar > .graph-dimension-switch { margin-inline-start: auto; }
+.anchored-menu.is-choice svg { visibility: hidden; color: var(--accent); }
+.anchored-menu.is-choice svg.is-on { visibility: visible; }
+.anchored-menu.is-choice p { margin: 8px 10px 4px; color: var(--ink-secondary); font-size: 0.9rem; }
+
+/* A phone on its side. */
+.graph-page:has(> .is-sideways) { grid-template-rows: minmax(0, 1fr); }
+.graph-page:has(> .is-sideways) > .graph-page-footer { display: none; }
+.graph-workbench.is-sideways { grid-template-rows: 0 minmax(0, 1fr); --graph-rail-width: 300px; }
+.graph-workbench.is-sideways.is-analyze-docked { --graph-analyze-width: 330px; }
+
+/* There the whole list scrolls, so the row being typed in has all of the short height. */
+.graph-workbench.is-sideways > .graph-expression-rail { display: block; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.graph-workbench.is-sideways.is-rail-collapsed > .graph-expression-rail { display: none; }
+.is-sideways .graph-expression-list { overflow: visible; }
+.is-sideways .graph-rail-note > span { display: none; }
+html[data-keyboard='open'] .graph-workbench.is-sideways { --graph-rail-width: 360px; }
+
+.graph-workbench.is-sideways .graph-expression-row { min-height: 54px; padding-block: 5px; }
+
+@media (pointer: coarse) {
+  .phone-bar .graph-toolbar-button--icon,
+  :is(.is-sheets, .is-sideways) :is(.graph-icon-button, .graph-toolbar-button--icon) { width: 40px; height: 40px; }
+
+  :is(.is-sheets, .is-sideways, .phone-bar) .graph-toolbar-button { min-width: 40px; justify-content: center; }
+  :is(.is-sheets, .is-sideways) :is(.graph-parameter-discovery, .graph-analyze-overlay) button { min-height: 40px; }
+
+  /* The colour's square stays small; a finger may land around it. */
+  :is(.is-sheets, .is-sideways) .graph-expression-color { position: relative; }
+  :is(.is-sheets, .is-sideways) .graph-expression-color::after { content: ''; position: absolute; inset: -13px -11px -13px -16px; }
+}

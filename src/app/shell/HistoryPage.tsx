@@ -2,14 +2,9 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import {
-  CalendarDays,
   Check,
-  ChevronDown,
   Clock3,
   Copy,
-  Database,
-  History as HistoryIcon,
-  PanelRight,
   Play,
   Plus,
   Search,
@@ -27,6 +22,7 @@ import {
   type MouseEvent,
   type UIEvent,
 } from 'react';
+import { Dropdown } from '../../components/Dropdown';
 import { MathNotationProvider } from '../../components/MathNotationContext';
 import { MathStatic } from '../../components/MathStatic';
 import type { SymbolicDisplayPrefs } from '../../lib/display/symbolic-display';
@@ -65,7 +61,7 @@ type HistoryPageProps = {
   symbolicDisplayPrefs?: SymbolicDisplayPrefs;
 };
 
-const HISTORY_PAGE_ROW_HEIGHT = 66;
+const HISTORY_PAGE_ROW_HEIGHT = 54;
 const HISTORY_PAGE_DEFAULT_VIEWPORT_HEIGHT = 560;
 
 type EntryHistoryLedgerRow = Extract<HistoryLedgerRow, { kind: 'entry' }>;
@@ -116,26 +112,6 @@ function rowResultKind(row: HistoryLedgerRow) {
 
 function entryCopyText(row: EntryHistoryLedgerRow) {
   return row.result.primaryLatex || row.result.approxText || row.entry.inputLatex;
-}
-
-function modeTone(mode: ModeId) {
-  if (mode === 'equation') {
-    return 'blue';
-  }
-  if (mode === 'matrix' || mode === 'vector') {
-    return 'violet';
-  }
-  return 'green';
-}
-
-function ModeChip({
-  label,
-  mode,
-}: {
-  label: string;
-  mode: ModeId;
-}) {
-  return <span className={`history-page-mode-chip is-${modeTone(mode)}`}>{label}</span>;
 }
 
 function HistoryRowPreview({
@@ -202,7 +178,7 @@ const HistoryPendingLedgerRow = memo(function HistoryPendingLedgerRow({
       onClick={() => onSelect(row.id)}
     >
       <span />
-      <ModeChip label={modeLabel} mode={row.mode} />
+      <span>{modeLabel}</span>
       <div className="history-page-row-expression">
         <HistoryRowPreview
           displayPrefs={symbolicDisplayPrefs}
@@ -212,8 +188,8 @@ const HistoryPendingLedgerRow = memo(function HistoryPendingLedgerRow({
         />
       </div>
       <span className="history-page-muted">Pending</span>
-      <span>{rowTimestamp(row)}</span>
-      <span className="history-page-chip is-status">{rowElapsed(row, elapsedNowMs)}</span>
+      <span className="history-page-muted">{rowTimestamp(row)}</span>
+      <span>{rowElapsed(row, elapsedNowMs)}</span>
       <button
         type="button"
         disabled={row.ticket.status === 'stopping'}
@@ -264,7 +240,7 @@ const HistoryEntryLedgerRow = memo(function HistoryEntryLedgerRow({
       onClick={(event) => onFocus(event, row)}
       onDoubleClick={() => onReplay(row.entry)}
     >
-      <label onClick={(event) => event.stopPropagation()}>
+      <label className="history-page-check" onClick={(event) => event.stopPropagation()}>
         <input
           type="checkbox"
           aria-label={selectEntryLabel}
@@ -275,7 +251,7 @@ const HistoryEntryLedgerRow = memo(function HistoryEntryLedgerRow({
           ? <Check aria-hidden="true" size={14} />
           : <Square aria-hidden="true" size={14} />}
       </label>
-      <ModeChip label={modeLabel} mode={row.mode} />
+      <span>{modeLabel}</span>
       <div className="history-page-row-expression">
         <HistoryRowPreview
           displayPrefs={symbolicDisplayPrefs}
@@ -292,8 +268,8 @@ const HistoryEntryLedgerRow = memo(function HistoryEntryLedgerRow({
           text={row.resultPreviewText ?? staleAnswer}
         />
       </div>
-      <span>{rowTimestamp(row)}</span>
-      <span className="history-page-chip is-status">{rowResultKind(row)}</span>
+      <span className="history-page-muted">{rowTimestamp(row)}</span>
+      <span>{rowResultKind(row)}</span>
     </article>
   );
 });
@@ -343,9 +319,7 @@ function HistoryDetailInspector({
   if (!row) {
     return (
       <aside className="history-page-inspector" data-testid="history-page-inspector">
-        <header className="history-page-inspector-header">
-          <strong>{historyText.labels.details}</strong>
-        </header>
+        <h2>{historyText.labels.details}</h2>
         <p>{historyText.empty}</p>
       </aside>
     );
@@ -354,17 +328,15 @@ function HistoryDetailInspector({
   if (row.kind === 'pending') {
     return (
       <aside className="history-page-inspector" data-testid="history-page-inspector">
-        <header className="history-page-inspector-header">
-          <span>Selected result</span>
-          <strong>{modeLabels[row.ticket.mode]}</strong>
-        </header>
+        <h2>{modeLabels[row.ticket.mode]}</h2>
         <div className="history-page-inspector-meta">
-          <ModeChip label={modeLabels[row.ticket.mode]} mode={row.ticket.mode} />
           <span><Clock3 aria-hidden="true" size={14} /> {rowElapsed(row, pendingElapsedNowMs)}</span>
         </div>
         <section>
           <span>{historyText.labels.input}</span>
-          <MathStatic latex={row.ticket.inputLatex} />
+          <div className="history-page-inspector-math">
+            <MathStatic latex={row.ticket.inputLatex} />
+          </div>
         </section>
         {row.ticket.workspaceInstanceLabel ? (
           <section>
@@ -391,15 +363,11 @@ function HistoryDetailInspector({
   const result = row.result;
   return (
     <aside className="history-page-inspector" data-testid="history-page-inspector">
-      <header className="history-page-inspector-header">
-        <span>Selected result</span>
-        <strong>{modeLabels[entry.mode]}</strong>
-      </header>
+      <h2>{modeLabels[entry.mode]}</h2>
       <div className="history-page-inspector-meta">
-        <ModeChip label={modeLabels[entry.mode]} mode={entry.mode} />
         <span>{rowDateTime(row)}</span>
         <span><Clock3 aria-hidden="true" size={14} /> {rowElapsed(row, pendingElapsedNowMs)}</span>
-        <span className="history-page-chip is-status">{rowResultKind(row)}</span>
+        <span>{rowResultKind(row)}</span>
       </div>
       <section>
         <span>{historyText.labels.input}</span>
@@ -443,23 +411,20 @@ function HistoryDetailInspector({
           </ul>
         </section>
       ) : null}
-      <section>
-        <span>Actions</span>
-        <div className="history-page-inspector-actions">
-          <InspectorButton icon={Play} tone="primary" onClick={() => onReplay(entry)}>
-            {historyText.actions.replayCurrentTab}
-          </InspectorButton>
-          <InspectorButton icon={Plus} onClick={() => onReplayInNewTab(entry)}>
-            {historyText.actions.openInNewTab}
-          </InspectorButton>
-          <InspectorButton icon={Copy} onClick={() => onCopyResult(entryCopyText(row))}>
-            {historyText.actions.copyResult}
-          </InspectorButton>
-          <InspectorButton icon={Trash2} tone="danger" onClick={() => onDelete(entry.id)}>
-            {historyText.actions.deleteEntry}
-          </InspectorButton>
-        </div>
-      </section>
+      <div className="history-page-inspector-actions">
+        <InspectorButton icon={Play} tone="primary" onClick={() => onReplay(entry)}>
+          {historyText.actions.replayCurrentTab}
+        </InspectorButton>
+        <InspectorButton icon={Plus} onClick={() => onReplayInNewTab(entry)}>
+          {historyText.actions.openInNewTab}
+        </InspectorButton>
+        <InspectorButton icon={Copy} onClick={() => onCopyResult(entryCopyText(row))}>
+          {historyText.actions.copyResult}
+        </InspectorButton>
+        <InspectorButton icon={Trash2} tone="danger" onClick={() => onDelete(entry.id)}>
+          {historyText.actions.deleteEntry}
+        </InspectorButton>
+      </div>
       <footer>
         <Shield aria-hidden="true" size={15} />
         <span>History is stored locally on this device.</span>
@@ -596,6 +561,9 @@ export function HistoryPage({
       .map((row) => row.entry.id),
   [rows, selectedEntryIds]);
 
+  const allVisibleSelected = visibleRows.some((row) => row.kind === 'entry')
+    && visibleRows.every((row) => row.kind !== 'entry' || selectedEntryIds.has(row.entry.id));
+
   function deleteSelectedEntries() {
     if (deletableEntryIds.length === 0) {
       return;
@@ -616,35 +584,24 @@ export function HistoryPage({
 
   return (
     <section className="app-page app-page--history" data-testid="history-page">
-      <div className="app-page-shell-header">
-        <span>REZANOVA CAS</span>
-      </div>
       <header className="history-page-hero">
-        <div>
-          <HistoryIcon aria-hidden="true" size={28} />
-          <div>
-            <h1>{historyText.title}</h1>
-            <p>Review and manage your past calculations</p>
-          </div>
-        </div>
-        <div>
-          <button
-            type="button"
-            className="history-page-delete-selected"
-            disabled={deletableEntryIds.length === 0}
-            onClick={deleteSelectedEntries}
-          >
-            <Trash2 aria-hidden="true" size={16} />
-            <span>{historyText.actions.deleteSelected}</span>
-          </button>
-        </div>
+        <h1>{historyText.title}</h1>
+        <button
+          type="button"
+          className="history-page-delete-selected"
+          disabled={deletableEntryIds.length === 0}
+          onClick={deleteSelectedEntries}
+        >
+          <Trash2 aria-hidden="true" size={16} />
+          <span>{historyText.actions.deleteSelected}</span>
+        </button>
       </header>
 
       <div className="history-page-toolbar">
         <label className="history-page-search">
-          <span>{historyText.filters.search}</span>
           <Search aria-hidden="true" size={17} />
           <input
+            aria-label={historyText.filters.search}
             value={query}
             placeholder="Search history..."
             onChange={(event) => {
@@ -683,32 +640,24 @@ export function HistoryPage({
             </button>
           ))}
         </div>
-        <label className="history-page-date-select">
-          <span>Date range</span>
-          <CalendarDays aria-hidden="true" size={16} />
-          <select value={dateFilter} onChange={(event) => updateDateFilter(event.currentTarget.value)}>
-            <option value="all">All time</option>
-            {dateGroups.map((group) => (
-              <option key={group.key} value={group.key}>{group.label}</option>
-            ))}
-          </select>
-          <ChevronDown className="history-page-select-chevron" aria-hidden="true" size={16} />
-        </label>
+        <Dropdown
+          aria-label="Date range"
+          className="history-page-date-select"
+          onChange={updateDateFilter}
+          options={[{ value: 'all', label: 'All time' }, ...dateGroups.map((group) => ({ value: group.key, label: group.label }))]}
+          value={dateFilter}
+        />
       </div>
 
       <div className="history-page-layout">
         <aside className="history-page-timeline" aria-label="History timeline">
-          <header>
-            <strong>Timeline</strong>
-            <PanelRight aria-hidden="true" size={16} />
-          </header>
           <button
             type="button"
             className={dateFilter === 'all' ? 'is-active' : ''}
             onClick={() => updateDateFilter('all')}
           >
             <span>{historyText.filters.allDates}</span>
-            <strong>{historyText.timeline.entries(allRows.length)}</strong>
+            <small>{historyText.timeline.entries(allRows.length)}</small>
           </button>
           {dateGroups.map((group) => (
             <button
@@ -718,25 +667,18 @@ export function HistoryPage({
               onClick={() => updateDateFilter(group.key)}
             >
               <span>{group.label}</span>
-              <strong>{historyText.timeline.entries(group.count)}</strong>
+              <small>{historyText.timeline.entries(group.count)}</small>
             </button>
           ))}
-          <footer>
-            <Database aria-hidden="true" size={15} />
-            <span>Local history</span>
-            <strong>{historyText.timeline.entries(allRows.length)}</strong>
-          </footer>
         </aside>
 
         <main className="history-page-ledger-panel">
-          <header className="history-page-ledger-title">
-            <label>
+          <div className="history-page-table-header" data-testid="history-page-table-header">
+            <label className="history-page-check">
               <input
                 aria-label="Select visible entries"
                 type="checkbox"
-                checked={visibleRows
-                  .filter((row) => row.kind === 'entry')
-                  .every((row) => selectedEntryIds.has(row.entry.id)) && visibleRows.some((row) => row.kind === 'entry')}
+                checked={allVisibleSelected}
                 onChange={(event) => {
                   const visibleEntryIds = visibleRows
                     .filter((row): row is Extract<HistoryLedgerRow, { kind: 'entry' }> => row.kind === 'entry')
@@ -748,11 +690,8 @@ export function HistoryPage({
                   }
                 }}
               />
-              <span>Results ({rows.length})</span>
+              {allVisibleSelected ? <Check aria-hidden="true" size={14} /> : <Square aria-hidden="true" size={14} />}
             </label>
-          </header>
-          <div className="history-page-table-header" data-testid="history-page-table-header">
-            <span />
             <span>Workspace</span>
             <span>Expression / Input</span>
             <span>Result preview</span>
@@ -814,7 +753,6 @@ export function HistoryPage({
           </div>
           <footer className="history-page-ledger-footer">
             <span>Showing {shownStart}-{visibleRange.endIndex} of {rows.length} results</span>
-            <span>Virtualized ledger</span>
           </footer>
         </main>
 

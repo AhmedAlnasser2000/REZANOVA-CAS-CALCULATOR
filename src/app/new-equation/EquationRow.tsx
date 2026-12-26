@@ -9,6 +9,7 @@
 // - Each field stores the editor's own LaTeX (`rawValue`), the text the binder reads and its positions refer to.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { MathfieldElement, VirtualKeyboardLayout } from 'mathlive';
+import { Dropdown } from '../../components/Dropdown';
 import { MathEditor } from '../../components/MathEditor';
 import type { MeaningEntry, RowInput } from '../../lib/input-language/contract';
 import { MeaningSlot } from './MeaningSlot';
@@ -18,6 +19,8 @@ import type { RowProblem } from './row-problems';
 import {
   hasWhere, KEYWORDS, KIND_LABELS, keywordTyped, kindOf, MAIN_PLACEHOLDERS, mainOf, slashKeyword, whereTyped, withKind, withUnitSlot, type RowKind,
 } from './row-kinds';
+
+const KIND_OPTIONS = (['math', ...KEYWORDS] as const).map((value) => ({ value, label: KIND_LABELS[value] }));
 
 interface EquationRowProps {
   readonly index: number;
@@ -98,9 +101,7 @@ export function EquationRow(p: EquationRowProps) {
   const errorField = error ? p.problem.errorField ?? 'main' : undefined;
   return <li className="ne-row" data-row-kind={error ? 'error' : p.problem.kind} data-error-field={errorField} data-kind={kind} onKeyDownCapture={keys}>
     <span className="ne-row-number" aria-hidden="true">{i + 1}</span>
-    <select className="ne-kind" aria-label={`Row ${i + 1} kind`} value={kind} onChange={e => setKind(e.target.value as RowKind)}>
-      {(['math', ...KEYWORDS] as const).map(k => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
-    </select>
+    <Dropdown className="ne-kind" aria-label={`Row ${i + 1} kind`} value={kind} onChange={setKind} options={KIND_OPTIONS} />
     <div className="ne-row-field">
       <div className="ne-row-line">
         <div className="ne-row-main" data-field="main" onPointerMove={p.onPointerMove} onPointerLeave={p.onPointerLeave}>

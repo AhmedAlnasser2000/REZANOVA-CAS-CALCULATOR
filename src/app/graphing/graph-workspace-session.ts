@@ -105,10 +105,6 @@ export function createDefaultGraphPaneViewState(): GraphPaneViewStateV1 {
   };
 }
 
-export function graphWorkspaceDefaultTitle(sequence: number) {
-  return sequence <= 1 ? 'Untitled Graph' : `Untitled Graph ${sequence}`;
-}
-
 export function createGraphWorkspaceSessionState(
   workspaceInstanceId: string,
   title: string,
@@ -152,6 +148,7 @@ export function createGraphWorkspaceSessionState(
       appearance: {
         theme: 'technical',
         colorVisionMode: 'standard',
+        space: null,
       },
       panes: {
         real: createDefaultGraphPaneViewState(),

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { test, expect } from '@playwright/test';
-import { installClipboardCapture, openWorkspaceFromMenu, setMathFieldLatex, getMathFieldLatex } from './helpers';
+import { installClipboardCapture, openTab, setMathFieldLatex, getMathFieldLatex } from './helpers';
 import type { Page } from '@playwright/test';
 
 /** Holds the engine worker's checked answers while `window.holdIntegrationAnswers` is set (Integration PORT4 G1: Rust
@@ -30,7 +30,7 @@ async function installAnswerHold(page: Page) {
 
 test('New Integration: exact answers, editable expressions, isolated tabs and saved derivations', async ({page}, testInfo) => {
   await installClipboardCapture(page); await installAnswerHold(page);
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page'); await expect(workspace).toBeVisible();
   await page.screenshot({path: testInfo.outputPath('empty-editor.png'), fullPage: true});
   const edit = async (s: string) => setMathFieldLatex(page, s, 'new-integration-editor');
@@ -65,7 +65,7 @@ test('New Integration: exact answers, editable expressions, isolated tabs and sa
   await workspace.getByRole('button', {name: 'Stop', exact: true}).click();
   await expect(workspace.getByRole('button', {name: 'Stop', exact: true})).toBeDisabled();
   await page.evaluate(() => {(window as unknown as {holdIntegrationAnswers: boolean}).holdIntegrationAnswers = false;});
-  await workspace.getByRole('button', {name: 'New tab', exact: true}).click();
+  await openTab(page, 'Integration');
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toBe('');
   await edit('\\int \\frac{0}{x-1}\\,dx');
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
@@ -82,7 +82,7 @@ test('New Integration: exact answers, editable expressions, isolated tabs and sa
   await page.getByTestId('integration-artifact-file').setInputFiles(path);
   await expect(workspace.getByText('Computing and verifying the complete answer…')).toBeHidden({timeout: 30000});
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('x');
-  await page.reload(); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.reload();
   await expect(workspace).toBeVisible();
   await expect(workspace.getByTestId('integration-result')).toHaveCount(0);
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('\\int');
@@ -92,12 +92,12 @@ test('New Integration: exact answers, editable expressions, isolated tabs and sa
 });
 
 test('New Integration: background completion, limits, close cancellation and quintic readability', async ({page}, testInfo) => {
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page');
   const tabs = page.locator('[data-testid="workspace-tab"][data-workspace-kind="new-integration"]');
   await setMathFieldLatex(page, '\\int \\frac{1}{x^5-x-1}\\,dx', 'new-integration-editor');
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
-  await workspace.getByRole('button', {name: 'New tab', exact: true}).click();
+  await openTab(page, 'Integration');
   await expect(tabs).toHaveCount(2);
   await expect(workspace.getByTestId('integration-result')).toHaveCount(0);
   await tabs.nth(0).getByRole('tab').click();
@@ -133,7 +133,7 @@ test('New Integration: background completion, limits, close cancellation and qui
 
 test('New Integration fails clearly when workers are unavailable', async ({page}, testInfo) => {
   await page.addInitScript(() => {Object.defineProperty(window, 'Worker', {value: undefined, configurable: true});});
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page');
   await workspace.getByRole('button', {name: 'Example', exact: true}).click();
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
@@ -146,7 +146,7 @@ test('New Integration opens without secure-context UUID or clipboard APIs', asyn
     Object.defineProperty(crypto, 'randomUUID', {value: undefined, configurable: true});
     Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true});
   });
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page'); await expect(workspace).toBeVisible();
   await workspace.getByRole('button', {name: 'Example', exact: true}).click();
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
@@ -156,12 +156,12 @@ test('New Integration opens without secure-context UUID or clipboard APIs', asyn
 });
 
 test('New Integration restores full-view preference without restoring a result', async ({page}, testInfo) => {
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page');
   await workspace.getByRole('button', {name: 'Example', exact: true}).click();
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
   await workspace.getByRole('button', {name: 'Show full formula', exact: true}).click();
-  await page.reload(); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.reload(); await expect(workspace).toBeVisible();
   await expect(workspace.getByTestId('integration-result')).toHaveCount(0);
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
   await expect(workspace.getByRole('button', {name: 'Show compact formula', exact: true})).toBeVisible();
@@ -169,7 +169,7 @@ test('New Integration restores full-view preference without restoring a result',
 });
 
 test('New Integration emphasizes continuation plus signs in a multi-term answer', async ({page}, testInfo) => {
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page');
   await setMathFieldLatex(page, String.raw`\int \frac{1}{y^5+\frac{y}{1+y^4}}-\frac{2y}{3}\,dy`, 'new-integration-editor');
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();

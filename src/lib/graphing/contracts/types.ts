@@ -367,12 +367,25 @@ export type GraphSurfaceStateV1 = {
 };
 
 export type GraphAppearanceThemeV1 = 'technical' | 'paper' | 'aurora' | 'luminous';
+/** The space a 3D graph stands in: its sky, its ground and its light. */
+export type GraphSpaceV1 = 'studio' | 'day' | 'evening' | 'dark';
+export type GraphSpaceColorsV1 = {
+  /** The sky straight up, higher up and at the horizon, and the ground with its lines. */
+  zenith: string; high: string; horizon: string; ground: string; line: string;
+  axes: readonly [x: string, y: string, z: string];
+  /** The light from the sky, from the ground and from the sun. */
+  skyLight: string; groundLight: string; sun: string;
+  /** The thin edge that keeps a curve apart from a background as bright as the curve; null where every curve colour stands out. */
+  edge: string | null;
+};
 
 export type GraphSurfaceStateV2 = Omit<GraphSurfaceStateV1, 'version'> & {
   version: 2;
   appearance: {
     theme: GraphAppearanceThemeV1;
     colorVisionMode: 'standard' | 'color-vision-friendly';
+    /** Null until the graph is first seen in 3D; absent in graphs saved before there were spaces. */
+    space?: GraphSpaceV1 | null | undefined;
   };
 };
 
@@ -507,6 +520,8 @@ export type GraphGridSceneV3 = {
   kind: 'cartesian' | 'polar' | 'none';
   strokes: GraphGridStrokeV3[];
   numbers: GraphAxisNumberV3[];
+  /** The kinds of lines on the ground of a 3D graph; both when absent. */
+  lines?: { minor: boolean; major: boolean };
   /** Changes when other lines carry the numbers, never while the view only moves. */
   mark: string;
   /** Changes with the zoom, never while the view only moves. */
@@ -670,6 +685,10 @@ export type GraphRendererPresentationFrameV2 = {
   version: 2;
   contentRevision: number;
   theme: GraphAppearanceThemeV1;
+  /** Read by the 3D renderer in place of the theme; Dark when absent. */
+  space?: GraphSpaceV1;
+  /** The colours of the space, from the app's theme. */
+  spaceColors?: GraphSpaceColorsV1;
   colorVisionMode: 'standard' | 'color-vision-friendly';
   /** `branches` holds each piecewise branch's resolved style, keyed by branch ID. */
   items: Array<{ itemId: string; presentation: GraphItemPresentation; branches?: Record<string, GraphItemPresentation> }>;
@@ -904,6 +923,10 @@ export type GraphAnalysisEvidenceV1 = {
     kind?: 'highest' | 'lowest' | 'leftmost' | 'rightmost' | 'start' | 'end' | 'maximum' | 'minimum';
     included?: boolean;
     parameter?: { symbol: string; value: number };
+    /** How often a zero or pole of a complex map counts, when more than once. */
+    multiplicity?: number;
+    /** A proved count instead of a point: how many zeros and poles the region has, each as often as it counts. */
+    counted?: { zeros: number; poles: number };
     /**
      * A stretch rather than a point: a root found on a whole interval (the
      * curve lies on the x-axis there) or an intersection where two curves lie

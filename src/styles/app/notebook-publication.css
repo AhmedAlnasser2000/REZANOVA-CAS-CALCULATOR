@@ -26,10 +26,10 @@
   overflow: auto;
   padding: 22px;
   color: var(--text-primary, #e8efe5);
-  background: #10211f;
-  border: 1px solid rgba(184, 212, 156, 0.32);
-  border-radius: 12px;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  background: var(--surface-menu);
+  border: 1px solid var(--border-menu);
+  border-radius: 10px;
+  box-shadow: var(--shadow-popover);
 }
 
 :is(.notebook-docx-dialog, .notebook-web-dialog) > header,

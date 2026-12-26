@@ -20,7 +20,7 @@ const NO_VIEW: GraphViewportV1 = { coordinateSystem: 'cartesian', xMin: -1, xMax
  * Its actions reach the controller through a ref, so they are always the newest without being props.
  */
 export const GraphExpressionRowHost = memo(function GraphExpressionRowHost({
-  appearance, controllerRef, errorVisible, item, itemId, onFocusNextRow, onPromote, piecewiseDraft, piecewiseEvidence,
+  appearance, controllerRef, errorVisible, item, itemId, onFocusNextRow, onNeedsRoom, onPromote, piecewiseDraft, piecewiseEvidence,
   runtimeWarning, surfaceViewport,
 }: {
   appearance: GraphExpressionRowProps['appearance'];
@@ -30,6 +30,8 @@ export const GraphExpressionRowHost = memo(function GraphExpressionRowHost({
   itemId: string;
   /** Moves the focus to the row below (Enter). The same function for every row and every render. */
   onFocusNextRow: (itemId: string) => void;
+  /** Something opened inside the row. The same function for every row and render. */
+  onNeedsRoom: () => void;
   /** The empty last row got its first character and becomes an item. The same function for every row and render. */
   onPromote: (itemId: string) => void;
   piecewiseDraft: GraphPiecewiseAuthoringDraftV1 | undefined;
@@ -46,6 +48,7 @@ export const GraphExpressionRowHost = memo(function GraphExpressionRowHost({
       errorVisible={errorVisible}
       item={item}
       itemId={itemId}
+      onNeedsRoom={onNeedsRoom}
       onBlur={() => {
         if (item) controller().blurItem(itemId);
         controller().flushSampling();

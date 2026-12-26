@@ -9,11 +9,11 @@ import { deeper, section } from './builders';
 export const notebookArticles: GuideArticle[] = [
   {
     id: 'write', domainId: 'notebook', title: 'Build a mathematical notebook',
-    summary: 'Open New Notebook to put the question, the reasoning and the result in one document.',
+    summary: 'Open a Notebook tab to put the question, the reasoning and the result in one document.',
     sections: [
       section('structure', 'Start with an outline',
         'Start blank or choose Lecture Notes, Worked Example, Theorem Sheet or Exercise Set. Give the document a title and make a section for each question. Use headings and the outline to return to a section. Keep definitions beside the first expression that uses them.',
-        'At the foot of the outline, Text adds a paragraph and Evidence adds an evidence placeholder at the end of the document, and Math inserts a display math block at the cursor. Close outline folds the outline away, and Restore outline at the left edge brings it back. In a narrow window the outline and Block inspector open as drawers from the Outline and Block inspector buttons above the page. Tap outside a drawer to close it.',
+        'At the foot of the outline, Text adds a paragraph and Evidence adds an evidence placeholder at the end of the document, Math inserts a display math block at the cursor, and Section adds a section to put the next blocks in. Close outline folds the outline away, and Restore outline at the left edge brings it back. In a narrow window the outline and Block inspector open as drawers from the Outline and Block inspector buttons above the page. Tap outside a drawer to close it.',
         'Type text for the argument and insert a math block for a displayed formula. Use the math field for fractions and powers. Record units, assumptions and the status of any result copied from a solver. Written mathematics alone does not verify a claim.'),
       section('objects', 'Organize an argument',
         'Insert a theorem, definition, lemma or corollary. Follow it with a proof or example. For practice use an exercise with a hint, solution or answer. Use a note for context and a warning for an easy mistake. Insert divider adds a horizontal line between parts of an argument. Use Objects to find items and Outline to navigate headings.'),
@@ -85,7 +85,7 @@ export const notebookArticles: GuideArticle[] = [
       section('floating', 'Float an object on the page',
         'A separate equation, an evidence block, a divider, an academic container or a section can float. In Print view drag it into empty page space until Float here appears. It then keeps its position on the page, and text wraps around it as a square. A floating container or section taller than the usable page returns to the text flow with a message.',
         'A picture has more targets. Drag it by its Move image grip over the text. The left third offers Wrap left, the right third Wrap right and the middle Normal flow. In Print view, dragging it onto the page outside the text column offers Float here. A wrapped picture that leaves too little room for text falls back to the normal flow. To nudge a floating picture, focus its Move image grip and use the arrow keys, 1 point at a time or 10 with Shift.',
-        'Open Objects in the left rail to see Objects & Layers. Front, Forward, Backward and Back change the stacking order of the selected floating object. No control places an object in front of or behind the text, and no control returns a floating block to the flow. The floating preferences in Settings are saved but not applied.'),
+        'Open Objects in the left rail to see the floating objects. Front, Forward, Backward and Back change the stacking order of the selected floating object. No control places an object in front of or behind the text, and no control returns a floating block to the flow. The floating preferences in Settings are saved but not applied.'),
     ], examples: [], relatedArticleIds: ['write', 'format', 'share', 'notebook-settings'],
   },
   {
@@ -93,7 +93,7 @@ export const notebookArticles: GuideArticle[] = [
     summary: 'Notebooks save to a local library on this device. In the desktop app, keep a separate .cwiznb copy for transfer or backup.',
     sections: [
       section('save', 'Before you close a document',
-        'Check the save status beside the document. It reads Saving…, Saved locally, Unsaved changes or Save failed. Notebook saves by itself shortly after you stop typing, and Ctrl+S or Cmd+S saves at once. Autosave cannot be turned off. Settings → Notebook sets its delay.',
+        'Check the save status beside the document. It reads Saving…, Saved locally, Unsaved changes or Save failed. Notebook saves by itself shortly after you stop typing, and Ctrl+S or Cmd+S saves at once. Autosave cannot be turned off. Settings → Notebook sets its delay. If you reload or close the page before that, your last words are kept and are there when you open the notebook again.',
         'A browser profile and a desktop installation have different libraries. In the desktop app, save a portable .cwiznb package before a large rewrite or a device change. In a browser the package buttons are disabled, so export a PDF, Word or Web copy for safekeeping. Those copies cannot be imported back as a notebook.'),
       section('recover', 'If a page is missing',
         'Check the open document and the library first. Open File and choose Version History to look for an earlier snapshot. Look in Trash for a deleted notebook and restore it. Delete forever cannot be undone.',

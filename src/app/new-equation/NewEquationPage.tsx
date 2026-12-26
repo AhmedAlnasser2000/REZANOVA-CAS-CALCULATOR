@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
-import { useLightDismiss } from '../../components/useLightDismiss';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { AnchoredMenu } from '../../components/AnchoredMenu';
 import type { MathfieldElement } from 'mathlive';
 import type { RowInput } from '../../lib/input-language/contract';
 import { checkRows, isEmptyDeclaration, pickOrder } from '../../lib/new-equation/rows';
@@ -42,37 +42,16 @@ const EXAMPLES: readonly { label: string; rows: RowInput[] }[] = [
 ];
 const LIMIT_LABELS: Readonly<Record<keyof EquationLimits, string>> = { work: 'Work', allocation: 'Memory (allocation units)' };
 
-// Fixed placement keeps a picker out of the page's scrollable area. On short
-// screens, split a long list into columns before resorting to internal scrolling.
-function positionPicker(panel: HTMLDivElement, anchor: HTMLElement) {
-  const rect = anchor.getBoundingClientRect();
-  const above = rect.top - 14, below = window.innerHeight - rect.bottom - 14;
-  const width = document.documentElement.clientWidth - 16;
-  const style = panel.style;
-  style.gridTemplateColumns = '1fr';
-  style.maxHeight = 'none';
-  if (panel.offsetHeight > Math.max(above, below) && width >= 400) {
-    style.gridTemplateColumns = 'repeat(2, minmax(190px, 1fr))';
-  }
-  const flip = panel.offsetHeight > below && above > below;
-  style.maxHeight = Math.max(0, flip ? above : below) + 'px';
-  style.left = Math.max(8, Math.min(rect.left, width + 8 - panel.offsetWidth)) + 'px';
-  style.top = (flip ? rect.top - 6 - panel.offsetHeight : rect.bottom + 6) + 'px';
-}
-
-function usePickerPlacement(open: boolean, trigger: RefObject<HTMLElement | null>, menu: RefObject<HTMLDivElement | null>) {
-  useLayoutEffect(() => {
-    const panel = menu.current, anchor = trigger.current;
-    if (!open || !panel || !anchor) return;
-    const place = () => positionPicker(panel, anchor);
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, [open, trigger, menu]);
+/** A button and the list that opens at it: "+ Declaration", "Example". */
+function Picker({ choices, label, name }: { choices: readonly { readonly label: string; readonly take: () => void }[]; label: string; name: string }) {
+  const [at, setAt] = useState<{ button: HTMLElement; fromKeyboard: boolean } | null>(null);
+  const close = useCallback(() => setAt(null), []);
+  return <>
+    <button aria-expanded={at !== null} aria-haspopup="menu" onClick={e => setAt(at ? null : { button: e.currentTarget, fromKeyboard: e.detail === 0 })}>{label}</button>
+    {at && <AnchoredMenu {...at} label={name} onClose={close}>
+      {choices.map(c => <button role="menuitem" key={c.label} onClick={() => { close(); c.take(); }}>{c.label}</button>)}
+    </AnchoredMenu>}
+  </>;
 }
 
 export default function NewEquationPage({ instance, runtime, hiddenRules = [], onHiddenRulesChange = () => {} }: {
@@ -87,19 +66,6 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
   // The where fields and meaning boxes by row, and the Problems heading, for the side panel (W0B-1 1b).
   const otherFields = useRef(new Map<string, HTMLElement>());
   const problemsHeading = useRef<HTMLHeadingElement>(null);
-  // The Example and Declaration pickers close on an outside press, Escape (focus back to its summary) or Tab out (GRAPHING-UI1).
-  const [declOpen, setDeclOpen] = useState(false);
-  const declMenu = useRef<HTMLDivElement>(null);
-  const declSummary = useRef<HTMLElement>(null);
-  const declTriggers = useMemo(() => [declSummary], []);
-  useLightDismiss({ open: declOpen, onClose: () => setDeclOpen(false), layerRef: declMenu, triggerRefs: declTriggers });
-  const [examplesOpen, setExamplesOpen] = useState(false);
-  const examplesMenu = useRef<HTMLDivElement>(null);
-  const examplesSummary = useRef<HTMLElement>(null);
-  const examplesTriggers = useMemo(() => [examplesSummary], []);
-  useLightDismiss({ open: examplesOpen, onClose: () => setExamplesOpen(false), layerRef: examplesMenu, triggerRefs: examplesTriggers });
-  usePickerPlacement(declOpen, declSummary, declMenu);
-  usePickerPlacement(examplesOpen, examplesSummary, examplesMenu);
   const focusRow = useRef<number | undefined>(undefined);
   const keyboardLayouts = useMemo(() => newEquationKeyboardLayouts(), []);
   // The tooltip of the logic symbol under the pointer in a row (∧, ∨, ¬), placed beside it.
@@ -181,10 +147,7 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
   };
 
   return <main className="new-equation-page" data-testid="new-equation-page" onKeyDown={pageKeys}>
-    <header>
-      <div><h1>Equation</h1><p>Equations, inequalities and systems · exact answers with separate verification</p></div>
-      <button onClick={runtime.open}>New tab</button>
-    </header>
+    <header><h1>Equation</h1><p>Equations, inequalities and systems · exact answers with separate verification</p></header>
 
     <section className="ne-panel" aria-label="Rows">
       <ol className="ne-rows">
@@ -199,16 +162,10 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
           </EquationRow>;
         })}
       </ol>
-      <div className="ne-actions">
+      <div className="ne-actions ne-add">
         <button onClick={() => addRow(draft.rows.length - 1)}>+ Add row</button>
-        <details className="ne-examples" open={declOpen} onToggle={e => setDeclOpen(e.currentTarget.open)}>
-          <summary ref={declSummary}>+ Declaration ▾</summary>
-          <div role="menu" ref={declMenu}>{KEYWORDS.map(k => <button role="menuitem" key={k} onClick={() => { addDeclaration(k); setDeclOpen(false); }}>{k}</button>)}</div>
-        </details>
-        <details className="ne-examples" open={examplesOpen} onToggle={e => setExamplesOpen(e.currentTarget.open)}>
-          <summary ref={examplesSummary}>Example ▾</summary>
-          <div role="menu" ref={examplesMenu}>{EXAMPLES.map(x => <button role="menuitem" key={x.label} onClick={() => { update({ rows: [...x.rows], targets: null }); setExamplesOpen(false); }}>{x.label}</button>)}</div>
-        </details>
+        <Picker label="+ Declaration ▾" name="Declaration" choices={KEYWORDS.map(k => ({ label: k, take: () => addDeclaration(k) }))} />
+        <Picker label="Example ▾" name="Example" choices={EXAMPLES.map(x => ({ label: x.label, take: () => update({ rows: [...x.rows], targets: null }) }))} />
       </div>
       <p className="ne-tip">{isTouchScreen()
         ? 'Tap a row for the maths keys · its keyboard icon hides them'
@@ -237,11 +194,11 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
       style={draft.style} outdated={outdated} onStyle={style => update({ style })} onSolve={solve} />}
 
     {/* Beside the rows from 1000 px wide; below that, after the answer (user decision, 2026-12-06). */}
-    <aside className="ne-side" aria-label="Names and problems">
+    <aside className="ne-side" aria-label="Names and problems"><div>
       {panelNames && <NamesPanel names={panelNames} explicit={draft.targets !== null}
         onSolveFor={n => setTargets([...targets, n])} onStop={n => setTargets(targets.filter(x => x !== n))} onAutomatic={() => setTargets(null)} />}
       <ProblemsPanel ref={problemsHeading} lines={lines} hiddenRules={hiddenRules} onHiddenRulesChange={onHiddenRulesChange} onGoTo={goTo} />
-    </aside>
+    </div></aside>
 
     <details className="ne-panel ne-limits-panel">
       <summary>Advanced limits</summary>

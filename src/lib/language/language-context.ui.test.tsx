@@ -25,7 +25,7 @@ describe('language React context', () => {
     const hook = renderHook(() => useLanguage(), { wrapper });
 
     expect(hook.result.current.metadata.label).toBe('English');
-    expect(hook.result.current.strings.shell.workspaceTabs.newEquationTab).toBe('New Equation tab');
+    expect(hook.result.current.strings.shell.workspaceTabs.newTab).toBe('New tab');
   });
 
   it('falls back to English when a provider receives an unknown code', () => {

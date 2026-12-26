@@ -19,6 +19,7 @@ import {
   type GraphSampleResultV6,
   type GraphViewportV1,
 } from '../../lib/graphing';
+import { onHandOver } from '../runtime/pending-work';
 import type {
   GraphWorkspaceSessionStateV7,
 } from './graph-workspace-session';
@@ -66,6 +67,9 @@ import { withinZoomLimit } from './graph-pointer-gesture';
 const INVALID_GRACE_MS = 200;
 const SESSION_PERSIST_DELAY_MS = 240;
 const MAX_UNDO_STEPS = 80;
+type Appearance = GraphWorkspaceSessionStateV7['surface']['appearance'];
+/** The look an undo or a redo returns to; an edit made before the graph was first seen in 3D leaves its space as it is. */
+const restoredAppearance = (to: Appearance, { surface }: GraphWorkspaceSessionStateV7): Appearance => ({ ...to, space: to.space ?? surface.appearance.space });
 
 export function useGraphWorkspaceController({
   cssSize,
@@ -152,6 +156,9 @@ export function useGraphWorkspaceController({
       persistRef.current(sessionRef.current);
     }, SESSION_PERSIST_DELAY_MS);
   }, []);
+
+  // A tab that closes and a page that is left do not wait for the timer.
+  useEffect(() => onHandOver(() => { if (persistTimerRef.current) persistSoon(sessionRef.current, true); }), [persistSoon]);
 
   const commitSession = useCallback((
     next: GraphWorkspaceSessionStateV7,
@@ -407,7 +414,7 @@ export function useGraphWorkspaceController({
       ...(current.authoring ? { authoring: { piecewiseDrafts: refreshedGraphPiecewiseDrafts(current.authoring.piecewiseDrafts, restored) } } : {}),
       surface: {
         ...current.surface,
-        appearance: snapshot.appearance,
+        appearance: restoredAppearance(snapshot.appearance, current),
         parameterRevision: graphParameterEnvironmentChanged(current.document, snapshot.document)
           ? current.surface.parameterRevision + 1
           : current.surface.parameterRevision,
@@ -432,7 +439,7 @@ export function useGraphWorkspaceController({
       ...(current.authoring ? { authoring: { piecewiseDrafts: refreshedGraphPiecewiseDrafts(current.authoring.piecewiseDrafts, restored) } } : {}),
       surface: {
         ...current.surface,
-        appearance: snapshot.appearance,
+        appearance: restoredAppearance(snapshot.appearance, current),
         parameterRevision: graphParameterEnvironmentChanged(current.document, snapshot.document)
           ? current.surface.parameterRevision + 1
           : current.surface.parameterRevision,
@@ -468,7 +475,7 @@ export function useGraphWorkspaceController({
     setComplexValues,
     toggleRail, updateLayout,
     updateAnalyze,
-    updateAppearance, updateBranchPresentation, updatePresentation,
+    settleSpace, updateAppearance, updateBranchPresentation, updatePresentation,
     updateComplexView,
     updateGrid,
     updatePaneView,
@@ -795,6 +802,7 @@ export function useGraphWorkspaceController({
     undo,
     unresolvedSymbols: unresolvedGraphSymbols(session.document),
     updateGrid,
+    settleSpace,
     updateAppearance,
     updateAnalyze,
     updateComplexView,
@@ -843,6 +851,7 @@ export function useGraphWorkspaceController({
     toggleRail, updateLayout,
     undo,
     updateGrid,
+    settleSpace,
     updateAppearance,
     updateAnalyze,
     updateComplexView,

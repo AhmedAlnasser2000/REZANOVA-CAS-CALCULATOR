@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { createComplexNumericEvaluator } from '../../symbolic-engine/equation/numeric/complex-sampling';
 import { complex, complexAbs, complexArg } from '../../numeric/complex';
 import { clipGraphComplexBranchRay, graphComplexBranchGeometry } from './complex-branch-geometry';
+import { graphComplexFunction, type GraphComplexFunction } from './complex-function';
 import { graphRealLogConvention } from './real-log-convention';
 import type {
   GraphComplexDomainTileRuntimeV1,
@@ -63,8 +63,7 @@ export function sampleComplexMapping(input: {
   const height = Math.max(36, Math.min(140, Math.round(input.cssSize.height * scale)));
   const rgba = new Uint8Array(width * height * 4);
   const values = new Float32Array(width * height * 4);
-  const evaluator = createComplexNumericEvaluator({ expressionMathJson: input.relation.expression.mathJson,
-    target: 'z', parameters: input.parameters });
+  const valueAt = graphComplexFunction(input.relation.expression.mathJson, input.parameters);
   let sampleCount = 0;
   let invalidCount = 0;
   for (let row = 0; row < height; row += 1) {
@@ -72,18 +71,18 @@ export function sampleComplexMapping(input: {
     const im = input.viewport.yMax - (row + 0.5) / height * (input.viewport.yMax - input.viewport.yMin);
     for (let column = 0; column < width; column += 1) {
       const re = input.viewport.xMin + (column + 0.5) / width * (input.viewport.xMax - input.viewport.xMin);
-      const result = evaluator.evaluateAt(complex(re, im));
+      const value = valueAt(complex(re, im));
       const offset = (row * width + column) * 4;
       sampleCount += 1;
-      if (result.status !== 'finite' || !result.value) {
+      if (!value) {
         invalidCount += 1; rgba.set([8, 17, 20, 255], offset);
         values.set([Number.NaN, Number.NaN, Number.NaN, Number.NaN], offset);
         continue;
       }
-      const magnitude = complexAbs(result.value); const phase = complexArg(result.value);
+      const magnitude = complexAbs(value); const phase = complexArg(value);
       const color = phaseColor(phase, magnitude);
       rgba.set([color[0]!, color[1]!, color[2]!, 255], offset);
-      values.set([result.value.re, result.value.im, magnitude, phase], offset);
+      values.set([value.re, value.im, magnitude, phase], offset);
     }
   }
   const kinds = operators(input.relation.expression.mathJson);
@@ -97,7 +96,7 @@ export function sampleComplexMapping(input: {
     rgba, values, analyticity: nonHolomorphic ? 'non-holomorphic' : unresolved ? 'unknown' : 'holomorphic',
     ...branch, truncated: input.isCancelled(),
   };
-  const slice = realAxisSlice(evaluator, input.viewport, Math.min(320, width * 2));
+  const slice = realAxisSlice(valueAt, input.viewport, Math.min(320, width * 2));
   return { tile, slice, sampleCount, invalidCount };
 }
 
@@ -109,14 +108,13 @@ export type GraphRealAxisSlice = {
  * Re f(x) and Im f(x) along the real axis, principal branch. Undefined points
  * break the segment, and so do points `skip` rejects.
  */
-function realAxisSlice(evaluator: ReturnType<typeof createComplexNumericEvaluator>, viewport: GraphViewportV1,
+function realAxisSlice(valueAt: GraphComplexFunction, viewport: GraphViewportV1,
   steps: number, skip?: (x: number) => boolean): GraphRealAxisSlice {
   const re: number[] = []; const im: number[] = []; const offsets: number[] = [];
   let open = false;
   for (let index = 0; index <= steps; index += 1) {
     const x = viewport.xMin + index / steps * (viewport.xMax - viewport.xMin);
-    const result = evaluator.evaluateAt(complex(x, 0));
-    const value = result.status === 'finite' ? result.value : undefined;
+    const value = valueAt(complex(x, 0));
     const keep = value && Number.isFinite(value.re) && Number.isFinite(value.im) && !skip?.(x);
     if (!keep) { open = false; continue; }
     if (!open) { offsets.push(re.length / 2); open = true; }
@@ -136,9 +134,8 @@ export function sampleGraphComplexValues(input: {
   realDefined: (x: number) => boolean;
 }): GraphRealAxisSlice | null {
   try {
-    const evaluator = createComplexNumericEvaluator({ expressionMathJson: graphRealLogConvention(input.mathJson),
-      target: 'x', parameters: input.parameters });
-    return realAxisSlice(evaluator, input.viewport, Math.max(64, Math.min(1200, Math.round(input.cssWidth))),
+    const valueAt = graphComplexFunction(graphRealLogConvention(input.mathJson), input.parameters, 'x');
+    return realAxisSlice(valueAt, input.viewport, Math.max(64, Math.min(1200, Math.round(input.cssWidth))),
       input.realDefined);
   } catch {
     // Operators outside the complex evaluator: the real curve stands alone.
@@ -155,11 +152,7 @@ export function sampleComplexTrajectory(input: {
   isCancelled: () => boolean;
 }) {
   const maximumSamples = input.quality === 'preview' ? 120 : input.quality === 'settled' ? 320 : 640;
-  const evaluator = createComplexNumericEvaluator({
-    expressionMathJson: input.relation.value.mathJson,
-    target: input.relation.parameterSymbol,
-    parameters: input.parameters,
-  });
+  const valueAt = graphComplexFunction(input.relation.value.mathJson, input.parameters, input.relation.parameterSymbol);
   const coordinates: number[] = [];
   const independentValues: number[] = [];
   const segmentOffsets: number[] = [];
@@ -169,9 +162,9 @@ export function sampleComplexTrajectory(input: {
     if (input.isCancelled()) break;
     const parameter = input.viewport.xMin + index / maximumSamples
       * (input.viewport.xMax - input.viewport.xMin);
-    const result = evaluator.evaluateAt(complex(parameter, 0));
+    const value = valueAt(complex(parameter, 0));
     evaluatedSamples += 1;
-    if (result.status !== 'finite' || !result.value) {
+    if (!value) {
       activeSegment = false;
       continue;
     }
@@ -179,7 +172,7 @@ export function sampleComplexTrajectory(input: {
       segmentOffsets.push(coordinates.length / 2);
       activeSegment = true;
     }
-    coordinates.push(result.value.re, result.value.im);
+    coordinates.push(value.re, value.im);
     independentValues.push(parameter);
   }
   return {

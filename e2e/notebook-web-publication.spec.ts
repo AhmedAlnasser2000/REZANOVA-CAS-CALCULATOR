@@ -4,12 +4,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
-import { emulateUiScale } from './helpers';
+import { emulateUiScale, openTab } from './helpers';
 
 async function openWorkedNotebook(page: Page) {
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Notebook' }).click();
+  await openTab(page, 'Notebook');
   await page.getByRole('button', { name: 'Start from template' }).click();
   await page.getByRole('button', { name: /Worked Example/ }).click();
   await expect(page.getByLabel('Notebook rich document')).toBeVisible();

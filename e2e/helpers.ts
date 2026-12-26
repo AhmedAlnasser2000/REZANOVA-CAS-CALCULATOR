@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 declare global {
@@ -45,24 +45,27 @@ export async function installClipboardCapture(page: Page) {
   });
 }
 
-/** The workspaces the tab strip's Menu creates, by their Menu item (the launcher was retired with the shell). */
-const MENU_WORKSPACES: Record<string, string> = {
-  Equation: 'New Equation tab',
-  'New Integration': 'New Integration',
-};
-
-/** Opens a new Equation or New Integration tab from the tab strip's Menu. */
-export async function openWorkspaceFromMenu(page: Page, workspace: keyof typeof MENU_WORKSPACES) {
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByTestId('workspace-tab-create-menu')
-    .getByRole('menuitem', { name: MENU_WORKSPACES[workspace], exact: true })
-    .click();
+/** Takes an entry of the app's own dropdown, as a person does: a press on the button, then one on the entry. */
+export async function choose(dropdown: Locator, value: string) {
+  await dropdown.click();
+  await dropdown.page().getByRole('listbox').locator(`[role="option"][data-value="${value}"]`).click();
+  await expect(dropdown).toHaveAttribute('value', value);
 }
 
-/** Opens a singleton page (Settings, History, Guide, …) from the tab strip's "+" menu, which every surface has. */
-export async function openPageFromTabMenu(page: Page, item: string) {
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByTestId('workspace-tab-create-menu').getByRole('menuitem', { name: item, exact: true }).click();
+type WorkspaceName = 'Equation' | 'Graphing' | 'Integration' | 'Notebook' | 'Guide' | 'History' | 'Settings';
+const IN_APP_MENU: readonly string[] = ['Guide', 'History', 'Settings'];
+
+/** Opens a workspace by its name, as a person does: a new tab from the "+" list, or a page of the app from its menu. */
+export async function openTab(page: Page, name: WorkspaceName) {
+  const inAppMenu = IN_APP_MENU.includes(name);
+  await page.getByTestId(inAppMenu ? 'workspace-tab-add-menu' : 'workspace-tab-add').click();
+  await page.getByTestId(inAppMenu ? 'workspace-tab-app-menu' : 'workspace-tab-create-menu').getByRole('menuitem', { name, exact: true }).click();
+}
+
+/** A tap beside a field, on the open tab or in the free middle of an upright phone's title bar, as on a phone or tablet to put the maths keyboard away. */
+export async function tapBesideField(page: Page) {
+  const tab = page.locator('.workspace-tab.is-active [role="tab"]');
+  if (await tab.count()) await tab.tap(); else await page.getByTestId('phone-bar').tap();
 }
 
 /** Sets the output style on the Settings page, then returns to the tab that was active. */
@@ -71,12 +74,13 @@ export async function applySettingsOnSettingsPage(
   settings: { outputStyle: 'exact' | 'decimal' | 'both' },
 ) {
   const returnKind = await page.locator('.workspace-tab.is-active').getAttribute('data-workspace-kind');
-  await openPageFromTabMenu(page, 'Open Settings Page');
+  await openTab(page, 'Settings');
   const settingsPage = page.getByTestId('settings-page');
   await settingsPage.getByTestId('settings-category-general').click();
   await settingsPage.getByTestId('settings-active-category')
     .getByRole('button', { name: settings.outputStyle.toUpperCase(), exact: true }).first().click();
-  await expect(settingsPage.getByTestId('settings-impact-output')).toContainText(settings.outputStyle.toUpperCase());
+  await expect(settingsPage.getByTestId('settings-preview-exact')).toHaveCount(settings.outputStyle === 'decimal' ? 0 : 1);
+  await expect(settingsPage.getByTestId('settings-preview-decimal')).toHaveCount(settings.outputStyle === 'exact' ? 0 : 1);
   await page.locator(`.workspace-tab[data-workspace-kind="${returnKind}"]`).first().getByRole('tab').click();
 }
 
@@ -96,7 +100,7 @@ export async function emulateUiScale(page: Page, scale: number, window?: { width
 export async function openGuideArticle(page: Page, query: string, title: string) {
   const tab = page.locator('.workspace-tab[data-workspace-kind="guide-page"] [role="tab"]').first();
   if (await tab.count()) await tab.click();
-  else await openPageFromTabMenu(page, 'Open Guide Page');
+  else await openTab(page, 'Guide');
   await page.getByTestId('guide-route-search').click();
   await page.locator('.guide-search-input').fill(query);
   await page.locator('button.guide-entry').filter({ hasText: title }).first().click();
@@ -126,4 +130,12 @@ export function cosinePolynomial(n: number): { latex: string; text: string; degr
   const write = (power: (k: number) => string) => sum.map((c, k) => ({ c, k })).reverse().filter(t => t.c !== 0n)
     .map(({ c, k }, i) => `${i === 0 ? '' : c < 0n ? ' - ' : ' + '}${(c === 1n || c === -1n) && k > 0 ? '' : c < 0n ? -c : c}${power(k)}`).join('');
   return { degree: m, latex: write(k => (k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`)), text: write(k => (k === 0 ? '' : k === 1 ? 'x' : `x^${k}`)) };
+}
+
+/** Drags the map: while the button is down its samples stay the old ones, moved along; after the release new ones come. */
+export async function expectNoNewTileWhileDragging(page: Page, canvas: Locator) {
+  const box = (await canvas.boundingBox())!; const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }; const before = await canvas.getAttribute('data-tile-bounds'); const view = await canvas.getAttribute('data-viewport');
+  await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 90, at.y + 30, { steps: 8 }); await page.waitForTimeout(600);
+  expect(await canvas.getAttribute('data-viewport')).not.toBe(view); expect(await canvas.getAttribute('data-tile-bounds')).toBe(before);
+  await page.mouse.up(); await expect.poll(() => canvas.getAttribute('data-tile-bounds'), { timeout: 5_000 }).not.toBe(before);
 }

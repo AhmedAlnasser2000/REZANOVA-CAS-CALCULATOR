@@ -76,7 +76,9 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 
 ## 5. The frame and the 3D surface
 
-- **Frame:** no gaps or cards, 1 px dividers; toolbar 44 px, status line 24 px. The graph goes from 47% to 55% of a 1440 × 900 window. The tab strip above belongs to another project and stays.
+**The space around a 3D graph** (owner, 2026-12-25 and 26; built by [APP-FRAME1](../app-shell/app-frame1-spec.md), F3b, its §7): Studio, Day, Evening or Dark, with an endless ground at height zero and a first view low enough to show the horizon. The backgrounds of §3 are for 2D.
+
+- **Frame:** no gaps or cards, 1 px dividers; toolbar 44 px, status line 26 px. Built with [APP-FRAME1](../app-shell/app-frame1-spec.md) (F3), tab strip included: at 1440 × 810 the graph went from 45% to 67% of the window.
 - **Rows:** at least 48 px; the eye and "⋯" on hover, focus or selection, and always on touch.
 - **Surface:** the curve's own colour; satin is roughness 0.38 with reflections at 0.12. The floor stands at the bottom of the view box, with numbers on the nearest edges.
 
@@ -94,7 +96,7 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 | 6 | The empty page's hint no longer suggests `x² − 4`, because typing `x^2-4` straight puts the −4 in the power (§7) | interface | small |
 | 7 | "Enter an expression" shows only when every row is empty; each message says what is wrong and what to do | interface | small |
 | 8 | On Paper, open points are filled with the canvas colour and every label is readable. The controls and words on the 3D graph, the 2D/3D switch and the empty page's hint are readable since T2 (owner: "make sure controls or text is visible on white themes") | interface | small |
-| 9 | Five plain defects: the switch over the panel's title, the phone menu and the dead 3D button on complex maps (these three built, GRAPH-TRUTH1, T3), the phone strip, the focus outline. Seen by T3's tester and part of this: a phone on its side opens with the list over half the graph, and the maths keyboard covers the field there; after turning a phone the tabs' "+" and "☰" lie on the tab's own buttons; Tab does not reach an open Grid & Axes | interface | small |
+| 9 | (Its phone parts are built by [APP-FRAME1](../app-shell/app-frame1-spec.md), F4.) Five plain defects: the switch over the panel's title, the phone menu and the dead 3D button on complex maps (these three built, GRAPH-TRUTH1, T3), the phone strip, the focus outline. Seen by T3's tester and part of this: a phone on its side opens with the list over half the graph, and the maths keyboard covers the field there; after turning a phone the tabs' "+" and "☰" lie on the tab's own buttons; Tab does not reach an open Grid & Axes | interface | small |
 | 10 | The 3D sky light points up. Built (GRAPH-TRUTH1, T2) | interface | small |
 | 11 | Even dashes (8 on, 6 off, along the curve) and one stroke width in every renderer | interface | medium |
 | 12 | No false walls on `z = tan x`, no torn edge on a half-sphere | kernel | large |
@@ -149,10 +151,10 @@ How T3 numbers the axes (owner's choices, 2026-12-25):
 | 14 | Moved to the first group (owner, 2026-12-25) and built (GRAPH-TRUTH1, T2): the 3D controls, and a setting to change their keys and mouse buttons. A plain left drag turns, right drag moves, the wheel zooms to the surface under the pointer; arrows, +, − and Home. The owner tried them on a page before they were built | medium |
 | 15 | 2D: +, − and Home in the corner and on the keys; arrows pan; Fit frames the curves, and a second press changes nothing (today it goes further out each time on sin x) | medium |
 | 16 | The grid of §4, with its setting | small |
-| 17 | The frame of §5 | medium |
+| 17 | The frame of §5. Built ([APP-FRAME1](../app-shell/app-frame1-spec.md), F3) | medium |
 | 18 | The rows of §5, and with them the compact slider row (§7): about 76 px instead of 201, with range, step and speed opening on demand | medium |
 | 19 | Markers shown without a click on the row being edited; a kind is hidden when its markers are closer than 12 px | medium |
-| 20 | Analyze docked beside the graph (300 px), one line per point, no duplicates | medium |
+| 20 | Analyze: one line per point, no duplicates. It stands beside the graph since [APP-FRAME1](../app-shell/app-frame1-spec.md) (F3) | medium |
 | 21 | 3D view box with a height range; "Fit height" shows its factor. A proved cut edge needs the kernel | medium |
 | 22 | 3D axis numbers and letters; the floor at the bottom of the box | medium |
 | 23 | The 3D surface of §5; "Lines: Mesh, Contours, None" in place of Wireframe | medium |

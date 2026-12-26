@@ -9,7 +9,6 @@ import {
   ChevronsUp,
   FileCheck2,
   Image,
-  Layers,
   Minus,
   Shapes,
   Sigma,
@@ -148,10 +147,7 @@ export function NotebookObjectLayers({
 
   return (
     <section className="notebook-object-layers" aria-label="Notebook objects and layers">
-      <div className="notebook-outline-heading">
-        <span><Layers aria-hidden="true" size={15} /> Objects & Layers</span>
-        <small>{layers.length} floating</small>
-      </div>
+      <p className="notebook-object-count">{layers.length} floating</p>
       <div className="notebook-object-layer-actions" aria-label="Arrange selected floating object">
         <button type="button" disabled={!selectedLayer} onClick={() => moveSelected('bring-to-front')}>
           <ChevronsUp aria-hidden="true" size={14} /> Front

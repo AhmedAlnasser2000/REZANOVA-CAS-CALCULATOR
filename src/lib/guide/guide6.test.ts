@@ -92,7 +92,7 @@ const QUOTED: [string, string, string[]][] = [
   ['pages/floating', canvas + 'NotebookFloatingBlockInteraction.ts', ['Float here']],
   ['pages/floating', canvas + 'NotebookDirectMediaCanvasCoordinator.ts', ['Wrap left', 'Normal flow', 'Wrap right', 'Float here']],
   ['pages/floating', canvas + 'NotebookImageNodeView.tsx', ['Move image']],
-  ['pages/floating', shell + 'notebook/NotebookObjectLayers.tsx', ['Objects & Layers', 'Front', 'Forward', 'Backward', 'Back']],
+  ['pages/floating', shell + 'notebook/NotebookObjectLayers.tsx', ['Front', 'Forward', 'Backward', 'Back']],
   ['library/save', shell + 'NotebookPage.tsx', ['Saving…', 'Saved locally', 'Unsaved changes', 'Save failed']],
   ['library/recover', shell + 'notebook/library/NotebookFileBackstage.tsx', ['File', 'Version History', 'Trash', 'Delete forever']],
   ['library/manage', shell + 'notebook/library/NotebookFileBackstage.tsx', ['Notebook File', 'Open', 'Recent', 'All Notebooks', 'Rename',
@@ -116,7 +116,7 @@ const QUOTED: [string, string, string[]][] = [
     'Portable Notebook packages are available in the desktop app']],
   ['share/report', shell + 'notebook/publication/NotebookDocxExportDialog.tsx', ['Compatibility report',
     'No substitutions or layout approximations are required']],
-  ['history/filters', shell + 'HistoryPage.tsx', ['Date range', 'Timeline', 'Expression / Input', 'Result preview', 'Exact', 'Numeric', 'Stored']],
+  ['history/filters', shell + 'HistoryPage.tsx', ['Date range', 'Expression / Input', 'Result preview', 'Exact', 'Numeric', 'Stored']],
   ['history/select', shell + 'HistoryPage.tsx', ['Select visible entries']],
   ['history/notices', 'src/lib/app-state/history-retirement-wipe.ts', ['History was cleared when Equation was upgraded.']],
   ['history/notices', 'src/lib/app-state/result-cleanup-notice.ts', ['incompatible History']],
@@ -124,7 +124,6 @@ const QUOTED: [string, string, string[]][] = [
   ['settings/runtime', 'src/components/MathEditor.tsx', ['Restart Editor', 'Editor crashed.']],
   ['settings/runtime', shell + 'SettingsPage.tsx', ['Runtime', 'All engines operational', 'Privacy']],
   ['settings/general', shell + 'SettingsPage.tsx', ['General', 'Runtime Status', 'All engines operational']],
-  ['settings/privacy', shell + 'SettingsPage.tsx', ['Rendered Math']],
   ['notebook-settings/view', shell + 'settings/NotebookSettingsPanel.tsx', ['Default view', 'Print Layout', 'Draft']],
   ['notebook-settings/interface', shell + 'settings/NotebookSettingsPanel.tsx', ['Initial Outline', 'Open', 'Collapsed', 'Left rail default',
     'Outline', 'Objects', 'Initial Inspector']],
@@ -248,10 +247,9 @@ it('names the Settings and History controls from the English language pack', () 
   for (const group of Object.values(englishSettings.options)) {
     for (const label of Object.values(group)) expect(settings, label).toContain(label);
   }
-  for (const label of Object.values(englishSettings.actions).filter(l => l !== englishSettings.actions.useRenderedMath)) {
+  for (const label of Object.values(englishSettings.actions)) {
     expect(settings, label).toContain(label);
   }
-  expect(settings).toContain(englishSettings.confirmations.renderedHistoryMathTitle);
   expect(sectionText('settings/display')).toContain(`from ${UI_SCALE_STEPS[0]}% to ${UI_SCALE_STEPS.at(-1)}%`);
   const history = articleText('history');
   // Stop belongs to running rows, which no workspace sends to History.

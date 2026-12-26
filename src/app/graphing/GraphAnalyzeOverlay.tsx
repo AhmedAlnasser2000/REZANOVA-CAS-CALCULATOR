@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import { LocateFixed, Pin, PinOff, X } from 'lucide-react';
 import type {
   GraphAnalysisEvidenceV1,
@@ -11,6 +11,7 @@ import type {
   GraphPinnedAnnotationV2,
   GraphViewportV1,
 } from '../../lib/graphing';
+import { MathStatic } from '../../components/MathStatic';
 import { graphFeatureNumber, graphPinOf } from './graph-analysis-overlay-support';
 import { ptxShownComplex, ptxShownEquation, ptxShownFeature } from './ptx/ptx-number-text';
 import { asymptoteLabelNumber } from './ptx/ptx-asymptote-layer';
@@ -42,12 +43,26 @@ function boundaryText(entry: GraphAnalysisEvidenceV1) {
     boundary.value !== undefined ? `value ${short(boundary.value)}` : null].filter(Boolean).join(' · ');
   return { title, sides };
 }
+/** The card of a proved count: "2 zeros and 1 pole in this view" with "counted with multiplicity" beneath. */
+function countText(entry: GraphAnalysisEvidenceV1) {
+  const counted = entry.detail?.counted; if (!counted) return null;
+  const several = (count: number, name: string) => `${count} ${name}${count === 1 ? '' : 's'}`;
+  return `${several(counted.zeros, 'zero')} and ${several(counted.poles, 'pole')} in this view`;
+}
 function label(feature: string) { return feature.split('-').map((word) => word[0]?.toUpperCase() + word.slice(1)).join(' '); }
 
+/** A finding of a complex map: its coordinates are the real and imaginary parts of z. */
+const inComplexPlane = (feature: string) => feature.startsWith('complex-') || feature === 'branch-point';
+
+/**
+ * The marks of pinned findings and of the one under the pointer, in the picture they belong to: a finding of a curve on
+ * the Real graph, one of a complex map on the map. `planes` names the pictures that show flat and whole now.
+ */
 export function GraphAnalysisMarkers({
-  pinned, preview, viewport,
+  pinned, planes, preview, viewport,
 }: {
   pinned: GraphPinnedAnnotationV2[];
+  planes: readonly ('real' | 'complex')[];
   preview: GraphAnalysisEvidenceV1 | null;
   viewport: GraphViewportV1;
 }) {
@@ -55,8 +70,8 @@ export function GraphAnalysisMarkers({
     ...pinned.map((entry) => ({ id: entry.annotationId, feature: entry.feature, coordinates: entry.coordinates, preview: false })),
     ...(preview?.coordinates ? [{ id: preview.evidenceId, feature: preview.feature, coordinates: preview.coordinates, preview: true }] : []),
   ];
-  return <div className="graph-analysis-markers" aria-hidden="true">
-    {entries.map((entry) => {
+  return planes.map((plane) => <div className={`graph-analysis-markers is-${plane}`} aria-hidden="true" key={plane}>
+    {entries.filter((entry) => inComplexPlane(entry.feature) === (plane === 'complex')).map((entry) => {
       const x = graphFeatureNumber(entry.coordinates.x); const y = graphFeatureNumber(entry.coordinates.y);
       if (x === undefined || y === undefined) return null;
       const left = ((x - viewport.xMin) / (viewport.xMax - viewport.xMin)) * 100;
@@ -67,7 +82,7 @@ export function GraphAnalysisMarkers({
         <i /> <b>{label(entry.feature)}</b>
       </span>;
     })}
-  </div>;
+  </div>);
 }
 
 /** An asymptote card reads as its line: x = 1, y = 2, or y = mx + b (slope in the relation value). */
@@ -88,8 +103,8 @@ function asymptoteEquation(entry: GraphAnalysisEvidenceV1) {
 
 export function GraphAnalyzeOverlay({
   activeTab, analysis, assumptions, complexSolve, hasSelection, message, onAddAssumption, onClose, onPin,
-  onPreview, onRecenter, onRemoveAssumption, onTabChange, onWidthChange,
-  pinned, selectedItemLabel, state, width,
+  onPreview, onRecenter, onRemoveAssumption, onTabChange,
+  pinned, selectedLatex, state,
 }: {
   activeTab: GraphAnalyzeTabV1;
   analysis: GraphAnalysisEvidenceV1[];
@@ -105,30 +120,19 @@ export function GraphAnalyzeOverlay({
   onRemoveAssumption: (assumptionId: string) => void;
   onRecenter: (entry: GraphAnalysisEvidenceV1) => void;
   onTabChange: (tab: GraphAnalyzeTabV1) => void;
-  onWidthChange: (width: number) => void;
   pinned: GraphPinnedAnnotationV2[];
-  selectedItemLabel: string;
+  /** The selected item's formula; null when nothing is selected. */
+  selectedLatex: string | null;
   state: 'idle' | 'loading' | 'ready' | 'error';
-  width: number;
 }) {
   const [assumptionDraft, setAssumptionDraft] = useState('');
-  const panelRef = useRef<HTMLElement | null>(null);
   const grouped = useMemo(() => analysis.reduce((map, entry) => {
     const entries = map.get(entry.feature) ?? [];
     entries.push(entry); map.set(entry.feature, entries); return map;
   }, new Map<GraphAnalysisEvidenceV1['feature'], GraphAnalysisEvidenceV1[]>()), [analysis]);
-  const resize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const right = panelRef.current?.getBoundingClientRect().right ?? window.innerWidth - 24;
-    const move = (next: PointerEvent) => onWidthChange(Math.max(300, Math.min(560, right - next.clientX)));
-    const done = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', done); };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', done, { once: true });
-  };
-  return <aside aria-label="Analyze graph" className="graph-analyze-overlay" ref={panelRef}
-    style={{ '--graph-analyze-width': `${width}px` } as CSSProperties}>
-    <div aria-label="Resize Analyze panel" className="graph-analyze-resize" onPointerDown={resize} role="separator" />
+  return <aside aria-label="Analyze graph" className="graph-analyze-overlay">
     <header className="graph-analyze-heading">
-      <div><strong>Analyze</strong><span>{selectedItemLabel}</span></div>
+      <div><strong>Analyze</strong>{selectedLatex === null ? <span>No item selected</span> : <MathStatic className="graph-analyze-formula" latex={selectedLatex} normalizeDisplay={false} />}</div>
       <button aria-label="Close Analyze" onClick={onClose} type="button"><X size={17} /></button>
     </header>
     <div className="graph-analyze-tabs" role="tablist" aria-label="Analyze sections">
@@ -144,7 +148,7 @@ export function GraphAnalyzeOverlay({
           {entries.map((entry) => {
             const mayPin = entry.level === 'exact-proved' || entry.level === 'interval-proved' || entry.level === 'numeric-validated';
             const pinnedNow = graphPinOf(entry, pinned) !== undefined;
-            const complexCoordinate = (entry.feature.startsWith('complex-') || entry.feature === 'branch-point')
+            const complexCoordinate = inComplexPlane(entry.feature)
               && entry.coordinates?.x && entry.coordinates?.y
               ? ptxShownComplex('z', shownCoordinate(entry.coordinates.x, entry.level), shownCoordinate(entry.coordinates.y, entry.level))
               : null;
@@ -154,19 +158,21 @@ export function GraphAnalyzeOverlay({
               {entry.detail?.interval || entry.detail?.shared ? <div><strong>{stretchText(entry)}</strong><span>{entry.feature === 'root'
                 ? 'every point here is a root' : 'every point here is on both curves'}</span></div>
                 : boundaryText(entry) ? <div><strong>{boundaryText(entry)!.title}</strong><span>{boundaryText(entry)!.sides}</span></div>
+                : countText(entry) ? <div><strong>{countText(entry)}</strong><span>counted with multiplicity</span></div>
                 : <div><strong>{asymptoteEquation(entry) ?? complexCoordinate ?? (entry.coordinates?.x ? coordinateText('x', entry.coordinates.x, entry.level) : label(entry.feature))}</strong>
+                  {entry.detail?.multiplicity ? <span>multiplicity {entry.detail.multiplicity}</span> : null}
                   {!asymptoteEquation(entry) && !complexCoordinate && entry.coordinates?.y ? <span>{coordinateText('y', entry.coordinates.y, entry.level)}</span> : null}</div>}
               {entry.coordinates?.z ? <span className="graph-feature-z">{coordinateText('z', entry.coordinates.z, entry.level)}</span> : null}
               {/* Proof is quiet: only a finding that is not proved says so. */}
               {entry.level === 'exact-proved' || entry.level === 'interval-proved' ? null
                 : <span className="graph-feature-doubt">{LEVEL_WORDS[entry.level]}</span>}
-              <div className="graph-feature-actions">
+              {countText(entry) ? null : <div className="graph-feature-actions">
                 <button disabled={!entry.coordinates} onClick={() => onRecenter(entry)} type="button"><LocateFixed size={14} /> Recenter</button>
                 <button disabled={!mayPin || !entry.coordinates} onClick={() => onPin(entry)}
                   title={mayPin ? undefined : 'Only exact, proved or numerically checked findings can be pinned.'} type="button">
                   {pinnedNow ? <PinOff size={14} /> : <Pin size={14} />} {pinnedNow ? 'Unpin' : 'Pin'}
                 </button>
-              </div>
+              </div>}
             </article>;
           })}
         </section>)}
@@ -179,7 +185,7 @@ export function GraphAnalyzeOverlay({
             <input aria-label="Graph-local complex assumption" maxLength={8192}
               onChange={(event) => setAssumptionDraft(event.currentTarget.value)}
               placeholder="Assumption, e.g. z ≠ 0" value={assumptionDraft} />
-            <button disabled={!assumptionDraft.trim()} type="submit">Add</button>
+            <button className="graph-analyze-add" disabled={!assumptionDraft.trim()} type="submit">Add</button>
           </form>
         </section> : null}
       </> : null}

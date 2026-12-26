@@ -361,6 +361,16 @@ export async function bootApp(): Promise<AppBootstrap> {
   return appBootstrapSchema.parse(payload);
 }
 
+/**
+ * The settings as another window of this browser saved them, when what changed in the storage (`changed`) holds them.
+ * Null on the desktop, which has one window, and when nothing is saved.
+ */
+export function settingsOfOtherWindows(changed: string | null): Settings | null {
+  const raw = hasTauriRuntime() || changed !== WEB_PREVIEW_APP_STATE_STORAGE_KEY ? null : getWebPreviewStorage()?.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY);
+  if (!raw) return null;
+  try { return settingsSchema.parse((JSON.parse(raw) as { settings?: unknown }).settings); } catch { return null; }
+}
+
 export async function persistSettings(settingsPatch: SettingsPatch): Promise<Settings> {
   const payload = await optionalInvoke<Settings>('save_settings', {
     patch: settingsPatch,

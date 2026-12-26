@@ -419,10 +419,7 @@ export function NotebookFileBackstage({
           </nav>
           <section className="notebook-file-backstage-content">
             <header>
-              <div>
-                <span>Notebook library</span>
-                <h2>{view === 'home' ? 'File' : view === 'open' ? 'Open' : view === 'history' ? 'Version History' : 'Trash'}</h2>
-              </div>
+              <h2>{view === 'home' ? 'File' : view === 'open' ? 'Open' : view === 'history' ? 'Version History' : 'Trash'}</h2>
               <button type="button" aria-label="Close Notebook File" onClick={() => backstage.close(true)}>
                 ×
               </button>

@@ -13,6 +13,7 @@ import {
   validateGraphSurfaceStateV5,
   validateGraphSurfaceStateV6,
 } from '../../lib/graphing/contracts/validation';
+import { graphSpaceOfSaved } from '../../lib/graphing/spaces';
 import type { GraphDocumentV4 } from '../../lib/graphing/contracts/types';
 import {
   createDefaultGraphPaneViewState,
@@ -29,9 +30,12 @@ export function migrateGraphWorkspaceSessionState(
   value: unknown,
 ): GraphWorkspaceSessionStateV7 | null {
   const migrated = migrateSessionVersions(value);
+  if (!migrated) return null;
+  const { analyze, appearance, panes } = migrated.surface; const space = graphSpaceOfSaved(appearance.space, panes.real);
   // The Analyze Style tab was removed; sessions saved on it reopen on Features.
-  if (migrated?.surface.analyze.activeTab !== 'style') return migrated;
-  return { ...migrated, surface: { ...migrated.surface, analyze: { ...migrated.surface.analyze, activeTab: 'features' } } };
+  if (analyze.activeTab !== 'style' && space === appearance.space) return migrated;
+  return { ...migrated, surface: { ...migrated.surface, appearance: { ...appearance, space },
+    analyze: { ...analyze, activeTab: analyze.activeTab === 'style' ? 'features' : analyze.activeTab } } };
 }
 
 function migrateSessionVersions(

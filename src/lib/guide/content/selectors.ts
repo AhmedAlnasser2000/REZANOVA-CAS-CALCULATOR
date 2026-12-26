@@ -49,8 +49,8 @@ function getGuideHomeEntries(): GuideHomeEntry[] {
     {
       id: 'symbolLookup',
       hotkey: `${domainEntries.length + 1}`,
-      title: 'Symbol Lookup',
-      description: 'Search active symbols, operators, and keyboard pages.',
+      title: 'Symbols',
+      description: 'What each symbol means, what to type for it, and where its key is.',
     },
   ];
 }

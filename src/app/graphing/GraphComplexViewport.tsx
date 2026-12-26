@@ -4,6 +4,7 @@
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   loadGraphComplexRootsSolver,
   loadGraphComplexTraceEvaluator,
@@ -21,13 +22,14 @@ import { useGraphComplexGpu } from './useGraphComplexGpu';
 import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphComplexLocusGpu } from './useGraphComplexLocusGpu';
 import { ptxComplexReadout, ptxComplexTracePoint, ptxNearBranchCut, type PtxComplexTrace } from './ptx/ptx-complex-trace';
-import { ptxShortestDecimal, ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx/ptx-number-text';
+import { ptxMultiplicityText, ptxShortestDecimal, ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx/ptx-number-text';
 import { usePtxComplexTrace, type PtxPaneFrame, type PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { PtxDot } from './ptx/usePtxPointsOfInterest';
 import {
   complexPlaneRootAt, complexPlaneRootText, paintArgandPlane, paintComplexPlaneItems, paintPtxDots, paintPtxMarker,
   type GraphComplexPlaneItem, type GraphComplexPlanePath, type GraphComplexPlaneRegion, type GraphComplexPlaneRoot,
 } from './graph-complex-plane';
+import { complexComponentColor, complexTypicalSize } from './graph-complex-components';
 import { complexMapStatus, complexStatusLine } from './graph-complex-status';
 
 /** A locus or root item for the complex plane: its sampled geometry, or the equation to solve. */
@@ -56,19 +58,13 @@ type Trace = { zRe: number; zIm: number; wRe: number; wIm: number; magnitude: nu
 
 const COMPONENT_LABELS = ['Re f', 'Im f', '|f|', 'arg f'];
 
-function scalarColor(value: number, scale: number, phase = false) {
+function phaseWheelColor(value: number) {
   if (!Number.isFinite(value)) return [8, 17, 20, 255] as const;
-  if (phase) {
-    const normalized = (value / (Math.PI * 2) + 1) % 1;
-    const angle = normalized * Math.PI * 2;
-    return [Math.round((Math.cos(angle) + 1) * 127.5),
-      Math.round((Math.cos(angle - 2.094) + 1) * 127.5),
-      Math.round((Math.cos(angle + 2.094) + 1) * 127.5), 255] as const;
-  }
-  const normalized = Math.max(-1, Math.min(1, value / Math.max(1e-6, scale)));
-  return normalized >= 0
-    ? [Math.round(40 + normalized * 215), Math.round(70 + normalized * 120), Math.round(110 - normalized * 70), 255] as const
-    : [Math.round(40 - normalized * 50), Math.round(70 - normalized * 100), Math.round(110 - normalized * 145), 255] as const;
+  const normalized = (value / (Math.PI * 2) + 1) % 1;
+  const angle = normalized * Math.PI * 2;
+  return [Math.round((Math.cos(angle) + 1) * 127.5),
+    Math.round((Math.cos(angle - 2.094) + 1) * 127.5),
+    Math.round((Math.cos(angle + 2.094) + 1) * 127.5), 255] as const;
 }
 
 function accessiblePhaseColor(phase: number, magnitude: number) {
@@ -80,7 +76,7 @@ function accessiblePhaseColor(phase: number, magnitude: number) {
 }
 
 /** Rasterizes a tile once per tile/mode/palette; gestures only re-place it. */
-function buildTileImages(tile: GraphComplexDomainTileRuntimeV1, mode: GraphComplexDisplayModeV1,
+function buildTileImages(tile: GraphComplexDomainTileRuntimeV1, typicalSize: number, mode: GraphComplexDisplayModeV1,
   colorVisionMode: 'standard' | 'color-vision-friendly'): TileImage[] {
   const image = (pixels: Uint8ClampedArray<ArrayBuffer>, label: string | null): TileImage => {
     const canvas = document.createElement('canvas'); canvas.width = tile.width; canvas.height = tile.height;
@@ -98,12 +94,9 @@ function buildTileImages(tile: GraphComplexDomainTileRuntimeV1, mode: GraphCompl
   }
   return COMPONENT_LABELS.map((label, component) => {
     const pixels = new Uint8ClampedArray(tile.rgba.length);
-    let scale = 1;
-    if (component < 3) for (let offset = component; offset < tile.values.length; offset += 4) {
-      if (Number.isFinite(tile.values[offset])) scale = Math.max(scale, Math.abs(tile.values[offset]!));
-    }
     for (let pixel = 0; pixel < tile.width * tile.height; pixel += 1) {
-      pixels.set(scalarColor(tile.values[pixel * 4 + component]!, scale, component === 3), pixel * 4);
+      const value = tile.values[pixel * 4 + component]!;
+      pixels.set(component === 3 ? phaseWheelColor(value) : complexComponentColor(value, typicalSize), pixel * 4);
     }
     return image(pixels, label);
   });
@@ -139,10 +132,10 @@ function paint(canvas: HTMLCanvasElement, tile: GraphComplexDomainTileRuntimeV1,
     context.restore();
     }
     if (image.label) {
-      const labelY = originY + (index < 2 ? 62 : 8);
-      context.fillStyle = 'rgba(4, 13, 16, .8)'; context.fillRect(originX + 8, labelY, 52, 20);
+      const labelY = originY + 8 * pixelRatio;
+      context.fillStyle = 'rgba(4, 13, 16, .8)'; context.fillRect(originX + 8 * pixelRatio, labelY, 44 * pixelRatio, 20 * pixelRatio);
       context.fillStyle = '#e7f5ef'; context.font = `${12 * pixelRatio}px sans-serif`;
-      context.fillText(image.label, originX + 13, labelY + 14);
+      context.fillText(image.label, originX + 13 * pixelRatio, labelY + 14 * pixelRatio);
     }
   });
   context.setLineDash([7 * pixelRatio, 5 * pixelRatio]); context.strokeStyle = 'rgba(255,255,255,.86)';
@@ -168,14 +161,13 @@ function paint(canvas: HTMLCanvasElement, tile: GraphComplexDomainTileRuntimeV1,
 const pointed = (value: number): PtxShown => ({ value, status: 'exact' });
 const computed = (value: number) => ptxShownAt(value, 'numeric-validated');
 
-export function GraphComplexViewport({ displayMode, document, gpuRendering, onDisplayModeChange,
-  onSelectItem, onSizeChange, onTracedPointChange, onViewportChange, planeItems = [], presentation, ptxDots = NO_DOTS, tile, viewport,
+export function GraphComplexViewport({ displayMode, document, gpuRendering,
+  onSelectItem, onSizeChange, onTracedPointChange, onViewportChange, planeItems = [], presentation, ptxDots = NO_DOTS, statusHost, tile, viewport,
   colorVisionMode }: {
   colorVisionMode: 'standard' | 'color-vision-friendly';
   displayMode: GraphComplexDisplayModeV1;
   document: GraphDocumentV4;
   gpuRendering: 'auto' | 'off';
-  onDisplayModeChange: (mode: GraphComplexDisplayModeV1) => void;
   onSelectItem?: (itemId: string) => void;
   /** The PTX-traced point (for the Real pane's mirror marker in Both). */
   onTracedPointChange?: (point: PtxTracedPoint) => void;
@@ -186,6 +178,8 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   onViewportChange: (viewport: GraphViewportV1) => void;
   planeItems?: readonly GraphComplexPlaneInput[];
   presentation: GraphRendererPresentationFrame;
+  /** Where the page says what the map is and what draws it: its bottom line. */
+  statusHost: HTMLElement | null;
   tile: GraphComplexDomainTileRuntimeV1 | null;
   viewport: GraphViewportV1;
 }) {
@@ -208,28 +202,17 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const [rootReadout, setRootReadout] = useState<string | null>(null);
   // Root points come from the solver the worker samples with, so labels and dots always agree.
   const [solvedRoots, setSolvedRoots] = useState<ReadonlyMap<string, GraphComplexPlaneRoot[]>>(new Map());
-  const images = useMemo(() => (tile ? buildTileImages(tile, displayMode, colorVisionMode) : []),
-    [colorVisionMode, displayMode, tile]);
+  const typicalSize = useMemo(() => (tile ? complexTypicalSize(tile.values) : 1), [tile]);
+  const images = useMemo(() => (tile ? buildTileImages(tile, typicalSize, displayMode, colorVisionMode) : []),
+    [colorVisionMode, displayMode, tile, typicalSize]);
   const item = tile ? document.items.find((entry) => entry.itemId === tile.itemId) : undefined;
   const mathJson = item?.kind === 'relation' && item.relation.kind === 'complex-mapping' ? item.relation.expression.mathJson : null;
   const parameters = useMemo(() => graphParameterEnvironment(document), [document]);
   const motion = useGraphMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const tileFacts = useMemo(() => {
-    const scale: [number, number, number] = [1, 1, 1];
-    let finite = false;
-    if (tile) for (let offset = 0; offset < tile.values.length; offset += 4) {
-      const re = tile.values[offset]!;
-      if (!Number.isFinite(re)) continue;
-      finite = true;
-      scale[0] = Math.max(scale[0], Math.abs(re));
-      scale[1] = Math.max(scale[1], Math.abs(tile.values[offset + 1]!));
-      scale[2] = Math.max(scale[2], Math.abs(tile.values[offset + 2]!));
-    }
-    return { scale, finite };
-  }, [tile]);
+  const cpuSupported = useMemo(() => (tile ? tile.values.some((value, index) => index % 4 === 0 && Number.isFinite(value)) : null), [tile]);
   const { canvasRef: gpuCanvasRef, draw: gpuDraw, status: gpuStatus } = useGraphComplexGpu({
-    colorVisionMode, componentScale: tileFacts.scale, cpuSupported: tile ? tileFacts.finite : null, displayMode,
+    colorVisionMode, typicalSize, cpuSupported, displayMode,
     enabled: gpuRendering === 'auto', mathJson, parameters,
     programKey: tile?.itemId ?? 'complex', readLiveValues: motion?.values,
   });
@@ -379,9 +362,10 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
         + (exact === roots.length ? ' · all exact' : exact ? ` · ${exact} exact` : ' · numeric');
       return [loci ? `${loci} ${loci === 1 ? 'locus' : 'loci'}` : '', rootText].filter(Boolean).join('; ') || 'Complex plane';
     }
-    if (!tile) return 'Enter f(z), w, or a bare z-expression.';
+    // The map is on its way: the page's own status says so.
+    if (!tile) return document.items.some((entry) => entry.kind === 'relation' && entry.visible && entry.relation.kind === 'complex-mapping') ? '' : 'Enter f(z), w, or a bare z-expression.';
     return complexMapStatus(tile);
-  }, [plane, tile]);
+  }, [document.items, plane, tile]);
   /** A root under the pointer takes the readout; otherwise the z-map trace. */
   const hoverRoot = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -392,7 +376,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     // A z-map's zeros and poles (dots and rings) read out like roots when the pointer is on them.
     const dot = root || (displayMode === 'components' && tile) ? null : complexDots.find((candidate) => Math.hypot(
       (candidate.x - re) / (live.xMax - live.xMin) * bounds.width, (candidate.y - im) / (live.yMax - live.yMin) * bounds.height) <= 8);
-    const dotText = dot ? `${dot.feature === 'complex-pole' ? 'Pole' : dot.feature === 'complex-zero' ? 'Zero' : 'Intersection'} · ${ptxShownComplex('z', dot.shown?.x ?? ptxShownAt(dot.x, dot.level, dot.errorBound), dot.shown?.y ?? ptxShownAt(dot.y, dot.level, dot.errorBound))}` : null;
+    const dotText = dot ? `${dot.feature === 'complex-pole' ? 'Pole' : dot.feature === 'complex-zero' ? 'Zero' : 'Intersection'} · ${ptxShownComplex('z', dot.shown?.x ?? ptxShownAt(dot.x, dot.level, dot.errorBound), dot.shown?.y ?? ptxShownAt(dot.y, dot.level, dot.errorBound))}${ptxMultiplicityText(dot.detail?.multiplicity)}` : null;
     setRootReadout(root ? complexPlaneRootText(root) : dotText);
     return root !== null || dot !== undefined && dot !== null;
   };
@@ -433,16 +417,13 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       magnitude: probe.magnitude, phase: probe.phase, warnings: nearCut ? ['near-branch-cut'] : [] };
   };
   return <section className="graph-complex-viewport" data-testid="graph-complex-viewport" ref={sectionRef}>
-    <div className="graph-complex-toolbar">
-      <div aria-label="Complex map display" role="group"><button aria-pressed={displayMode === 'domain-coloring'}
-        onClick={() => onDisplayModeChange('domain-coloring')} type="button">Domain color</button>
-        <button aria-pressed={displayMode === 'components'} onClick={() => onDisplayModeChange('components')} type="button">2×2 components</button></div>
-      <span>{complexStatusLine(status, tile ? (colorVisionMode === 'color-vision-friendly' ? 'accessible blue-orange phase' : 'standard cyclic phase') : undefined)}</span>
+    {statusHost ? createPortal(<>
+      {status ? <span className="graph-complex-said" title={complexStatusLine(status, tile ? (colorVisionMode === 'color-vision-friendly' ? 'accessible blue-orange phase' : 'standard cyclic phase') : undefined)}>{status}</span> : null}
       {tile ? <span className={`graph-complex-renderer is-${gpuStatus.renderer}`} data-testid="graph-complex-renderer"
         title={gpuStatus.reason ?? 'Colours are drawn on the GPU; trace and Analyze use the precise CPU evaluation.'}>
         {gpuStatus.renderer === 'gpu' ? 'GPU' : gpuStatus.reason === 'deep zoom uses precise CPU rendering' ? 'Precise mode' : 'Standard rendering'}
       </span> : null}
-    </div>
+    </>, statusHost) : null}
     <canvas aria-hidden="true" className="graph-complex-gpu-canvas" ref={gpuCanvasRef} />
     <div aria-hidden="true" className="graph-complex-locus-gpu-slot" ref={locusSlotRef} />
     <canvas aria-label="Complex mapping visualization" className="graph-complex-overlay-canvas" ref={canvasRef}

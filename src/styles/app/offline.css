@@ -47,8 +47,3 @@
 .install-steps-actions button:hover {
   background: var(--surface-tint-2);
 }
-
-.settings-page-status-stack {
-  display: grid;
-  gap: 8px;
-}

@@ -2,12 +2,11 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emulateUiScale } from './helpers';
+import { emulateUiScale, openTab } from './helpers';
 
 async function openWorkedExample(page: Page) {
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Notebook' }).click();
+  await openTab(page, 'Notebook');
   await page.getByRole('button', { name: 'Start from template' }).click();
   await page.getByRole('button', { name: /Worked Example/ }).click();
   await expect(page.getByLabel('Notebook rich document')).toBeVisible();

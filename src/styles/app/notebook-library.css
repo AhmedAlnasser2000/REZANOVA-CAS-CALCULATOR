@@ -1,9 +1,3 @@
-.notebook-canvas-heading-tools {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .notebook-file-control > button {
   border: 1px solid var(--notebook-border);
   border-radius: 5px;
@@ -39,24 +33,22 @@
   grid-template-columns: 190px minmax(0, 1fr);
   min-height: 0;
   overflow: hidden;
-  border-radius: inherit;
-  background: rgba(8, 18, 19, 0.985);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+  background: var(--surface-flat);
 }
 
 .notebook-file-backstage > nav {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  border-right: 1px solid var(--notebook-border);
-  padding: 70px 12px 18px;
-  background: rgba(184, 212, 156, 0.055);
+  gap: 2px;
+  border-right: 1px solid var(--line);
+  padding: 18px 10px;
 }
 
 .notebook-file-backstage > nav button {
-  border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 10px 12px;
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--radius-quiet);
+  padding: 0 10px;
   background: transparent;
   color: var(--page-muted);
   text-align: left;
@@ -64,8 +56,7 @@
 
 .notebook-file-backstage > nav button:hover,
 .notebook-file-backstage > nav button[aria-current='page'] {
-  border-color: var(--notebook-border);
-  background: var(--notebook-accent-soft);
+  background: var(--surface-quiet);
   color: var(--page-ink);
 }
 
@@ -83,26 +74,23 @@
   margin-bottom: 28px;
 }
 
-.notebook-file-backstage-content > header span {
-  color: var(--page-accent);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-}
-
 .notebook-file-backstage-content h2,
 .notebook-file-backstage-content h3 {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--page-ink);
+  font-size: 1.06rem;
+  font-weight: 600;
 }
+
+.notebook-file-backstage-content h2 { font-size: 1.55rem; }
 
 .notebook-file-backstage-content > header > button {
   width: 34px;
   height: 34px;
-  border: 1px solid var(--notebook-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--page-muted);
+  border: 0;
+  border-radius: var(--radius-quiet);
+  background: none;
+  color: var(--ink-hint);
   font-size: 1.3rem;
 }
 
@@ -112,7 +100,6 @@
   gap: 22px;
 }
 
-.notebook-file-actions,
 /* Why the portable-package actions are unavailable here, shown as text so touch screens see it too. */
 .notebook-file-note {
   margin: 6px 0 0;
@@ -120,10 +107,11 @@
   font-size: 0.85rem;
 }
 
+.notebook-file-actions,
 .notebook-file-templates {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 0 28px;
 }
 
 .notebook-file-actions button,
@@ -131,10 +119,10 @@
 .notebook-file-record-list > button,
 .notebook-file-record-list article {
   min-width: 0;
-  border: 1px solid var(--notebook-border);
-  border-radius: 7px;
-  padding: 13px 14px;
-  background: rgba(255, 255, 255, 0.025);
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  background: none;
   color: var(--page-muted);
   text-align: left;
 }
@@ -144,18 +132,17 @@
 .notebook-file-record-list > button {
   display: grid;
   gap: 4px;
+  align-content: start;
 }
 
 .notebook-file-actions button:hover,
 .notebook-file-templates button:hover,
 .notebook-file-record-list > button:hover {
-  border-color: var(--notebook-border-strong);
-  background: var(--notebook-accent-soft);
+  background: var(--surface-quiet);
 }
 
 .notebook-file-record-list > button.is-selected {
-  border-color: var(--page-accent);
-  background: var(--notebook-accent-soft);
+  background: var(--surface-quiet-on);
   color: var(--page-ink);
 }
 
@@ -170,10 +157,7 @@
   color: var(--page-ink);
 }
 
-.notebook-file-record-list {
-  display: grid;
-  gap: 8px;
-}
+.notebook-file-record-list { display: grid; }
 
 .notebook-file-selection-toolbar {
   display: flex;
@@ -246,11 +230,11 @@
   display: grid;
   min-width: 210px;
   overflow: auto;
-  border: 1px solid var(--notebook-border-strong);
+  border: 1px solid var(--border-menu);
   border-radius: 7px;
   padding: 5px;
-  background: rgba(8, 24, 24, 0.985);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-menu);
 }
 
 .notebook-library-context-menu button {

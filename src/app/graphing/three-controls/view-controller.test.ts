@@ -63,6 +63,14 @@ describe('the hands on a 3D graph', () => {
     drag(12, 0, { pointerType: 'touch' }); expect(live.read).toHaveBeenCalledTimes(2);
   });
 
+  it('takes the second tap of a double tap also where the label of the first has appeared', () => {
+    const spot: Vec = [1, 2, 0]; const { controller, host, live, pointer } = opened(); live.under.mockReturnValue(spot); const label = document.createElement('button'); label.className = 'graph-three-trace'; label.dataset.viewControl = ''; host.append(label);
+    const answered = vi.fn(); document.body.addEventListener('click', answered, { once: true }); const finger = { pointerType: 'touch' }; const tap = (target: Element) => { pointer('pointerdown', 300, 300, finger, target); pointer('pointerup', 300, 300, finger, target); pointer('click', 300, 300, {}, target); run(); };
+    // Later than a double tap, the label answers for itself.
+    tap(host); expect(live.read).toHaveBeenCalledTimes(1); expect(answered).toHaveBeenCalledTimes(1); document.body.addEventListener('click', answered); now += 400; tap(label); expect(answered).toHaveBeenCalledTimes(2); expect(controller.view.target).toEqual(FIRST.target);
+    now += 400; pointer('pointerdown', 300, 300, finger); pointer('pointerup', 300, 300, finger); now += 120; tap(label); expect(answered).toHaveBeenCalledTimes(2); expect(length(sub(controller.view.target, spot))).toBeLessThan(1e-6); document.body.removeEventListener('click', answered);
+  });
+
   it('tips with the hand, or against it for who wants that', () => {
     const tip = (setting?: GraphThreeControlsSetting) => { const { controller, drag } = opened(setting); drag(0, 60); return controller.view.el - FIRST.el; };
     expect(tip()).toBeGreaterThan(0.1); expect(tip(withViewFeel(DEFAULT_GRAPH_THREE_CONTROLS, 'tip', 'against'))).toBeCloseTo(-tip(), 9);

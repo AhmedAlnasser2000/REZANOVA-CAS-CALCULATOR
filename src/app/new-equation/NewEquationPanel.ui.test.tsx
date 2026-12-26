@@ -59,7 +59,7 @@ it('lists warnings in the Problems panel, never under the rows', () => {
   setup({ rows: [{ keyword: 'param', main: 'k' }, { math: 'x=1' }] });
   expect(within(problems()).getByText(/declared but not used/)).toBeTruthy();
   expect(within(rowsRegion()).queryByText(/declared but not used/)).toBeNull();
-  expect(screen.getByTestId('new-equation-problem-counts').textContent).toBe('no errors, 1 warning, no hints');
+  expect(screen.getByTestId('new-equation-problem-counts').textContent).toBe('1 warning');
   // Fixes are listed, not applied (until E2).
   expect(within(problems()).getByText(/^Fix:/)).toBeTruthy();
   expect(within(problems()).queryByRole('button', { name: /remove this row/ })).toBeNull();
@@ -112,11 +112,11 @@ it('renders binder maths in the panel and the row notes, never raw LaTeX', () =>
 it('reports no hint for the spaces the editor types', () => {
   // The page's editor writes \quad for a typed space (user decision 2026-12-06, W0B-1 1c).
   setup({ rows: [{ math: 'x\\quad+\\quad 1=2' }] });
-  expect(screen.getByTestId('new-equation-problem-counts').textContent).toBe('no errors, no warnings, no hints');
+  expect(screen.queryByTestId('new-equation-problem-counts')).toBeNull();
 });
 
 it('names a pasted display command in words', () => {
   setup({ rows: [{ math: '\\displaystyle x=1' }] });
-  expect(screen.getByTestId('new-equation-problem-counts').textContent).toBe('no errors, no warnings, 1 hint');
+  expect(screen.getByTestId('new-equation-problem-counts').textContent).toBe('1 hint');
   expect(within(problems()).getByText(/Display formatting, ignored when reading: display style\./)).toBeTruthy();
 });

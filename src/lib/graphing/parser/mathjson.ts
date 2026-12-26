@@ -7,6 +7,7 @@ import {
 } from '../../display/printer/math-json';
 import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
 import type { GraphExpressionIR } from '../contracts';
+import { exactCanonicalForm } from './exact-form';
 import { readGraphModCalls } from './mod-call';
 import { graphNodeOperands, graphNodeOperator, graphSymbolName } from './structure';
 import { graphParserFailure, type GraphParserFailure } from './types';
@@ -198,11 +199,11 @@ export function adaptGraphExpressionMathJson(
 
   let canonical: SerializableMathJson;
   try {
-    const boxed = graphParserEngine.box(boundedInput.validated.value);
-    if (!boxed.isValid) {
+    const form = exactCanonicalForm(graphParserEngine, boundedInput.validated.value);
+    if (!form.valid) {
       return graphParserFailure('unsupported-relation', 'incomplete-or-invalid-source', path);
     }
-    canonical = withComplexOperatorAliases(boxed.json as SerializableMathJson);
+    canonical = withComplexOperatorAliases(form.mathJson);
   } catch {
     return graphParserFailure('unsafe-expression', 'compute-engine-box-failed', path);
   }

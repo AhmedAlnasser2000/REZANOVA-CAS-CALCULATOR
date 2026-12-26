@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 
 async function openGraph(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -67,7 +67,7 @@ test.describe('PTX-ENGINE1', () => {
     await enterExpression(page, String.raw`\frac{1}{10^6(x-0.3)^2+1}`);
     const peak = await realPoint(page, 0.3, 1);
     await page.mouse.click(peak.x, peak.y);
-    await expect(callout(page)).toHaveText(/^\(0\.\d+, (?:0\.9\d+|1)\)/u);
+    await expect(callout(page)).toHaveText(/^(?:Maximum )?\(0\.\d+, (?:0\.9\d+|1(?:\.0+)?)\)/u);
   });
 
   test('counts the zeros and poles of a z-map exactly in Analyze', async ({ page }) => {

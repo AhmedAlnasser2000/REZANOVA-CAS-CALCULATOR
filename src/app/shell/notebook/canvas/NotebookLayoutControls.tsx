@@ -13,15 +13,19 @@ import { useRef, useState } from 'react';
 import {
   NOTEBOOK_MARGIN_PRESETS_PT,
   notebookMarginPreset,
-  type NotebookMarginPreset,
   type NotebookPageSetup,
 } from '../../../../lib/notebook';
+import { Dropdown } from '../../../../components/Dropdown';
 import { NotebookFloatingLayer, useNotebookTransientLayer } from '../transient-ui';
 import {
   captureNotebookToolbarSelection,
   restoreNotebookToolbarSelection,
   type NotebookToolbarSelection,
 } from './notebookToolbarSelection';
+
+const PAPER_SIZES = [{ value: 'a4', label: 'A4' }, { value: 'letter', label: 'Letter' }, { value: 'legal', label: 'Legal' }] as const;
+const ORIENTATIONS = [{ value: 'portrait', label: 'Portrait' }, { value: 'landscape', label: 'Landscape' }] as const;
+const MARGINS = [{ value: 'normal', label: 'Normal' }, { value: 'narrow', label: 'Narrow' }, { value: 'moderate', label: 'Moderate' }, { value: 'wide', label: 'Wide' }, { value: 'custom', label: 'Custom…' }] as const;
 
 export type NotebookViewMode = 'print' | 'draft';
 
@@ -77,59 +81,36 @@ export function NotebookLayoutControls({
     <>
       <div className="notebook-layout-field">
         <span>Paper</span>
-        <select
+        <Dropdown
           aria-label="Paper size"
           value={pageSetup.paperSize}
           onPointerDown={rememberSelection}
-          onChange={(event) => updatePageSetup({
-            ...pageSetup,
-            paperSize: event.target.value as NotebookPageSetup['paperSize'],
-          })}
-        >
-          <option value="a4">A4</option>
-          <option value="letter">Letter</option>
-          <option value="legal">Legal</option>
-        </select>
+          onChange={(paperSize) => updatePageSetup({ ...pageSetup, paperSize })}
+          options={PAPER_SIZES}
+        />
       </div>
       <div className="notebook-layout-field">
         <span>Orientation</span>
-        <select
+        <Dropdown
           aria-label="Page orientation"
           value={pageSetup.orientation}
           onPointerDown={rememberSelection}
-          onChange={(event) => updatePageSetup({
-            ...pageSetup,
-            orientation: event.target.value as NotebookPageSetup['orientation'],
-          })}
-        >
-          <option value="portrait">Portrait</option>
-          <option value="landscape">Landscape</option>
-        </select>
+          onChange={(orientation) => updatePageSetup({ ...pageSetup, orientation })}
+          options={ORIENTATIONS}
+        />
       </div>
       <div className="notebook-layout-field notebook-layout-field--margins">
         <span>Margins</span>
-        <select
+        <Dropdown
           aria-label="Page margins"
           value={marginPreset}
           onPointerDown={rememberSelection}
-          onChange={(event) => {
-            if (event.target.value === 'custom') {
-              openMargins();
-              return;
-            }
-            const preset = event.target.value as NotebookMarginPreset;
-            updatePageSetup({
-              ...pageSetup,
-              marginsPt: { ...NOTEBOOK_MARGIN_PRESETS_PT[preset] },
-            });
+          onChange={(margins) => {
+            if (margins === 'custom') openMargins();
+            else updatePageSetup({ ...pageSetup, marginsPt: { ...NOTEBOOK_MARGIN_PRESETS_PT[margins] } });
           }}
-        >
-          <option value="normal">Normal</option>
-          <option value="narrow">Narrow</option>
-          <option value="moderate">Moderate</option>
-          <option value="wide">Wide</option>
-          <option value="custom">Custom…</option>
-        </select>
+          options={MARGINS}
+        />
         <button
           data-notebook-transient-trigger={marginsLayer.id}
           type="button"

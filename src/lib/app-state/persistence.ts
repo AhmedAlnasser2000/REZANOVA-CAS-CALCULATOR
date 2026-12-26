@@ -19,6 +19,10 @@ export async function persistSettings(...args: Parameters<PersistenceModule['per
   return (await loadPersistence()).persistSettings(...args);
 }
 
+export async function settingsOfOtherWindows(...args: Parameters<PersistenceModule['settingsOfOtherWindows']>) {
+  return (await loadPersistence()).settingsOfOtherWindows(...args);
+}
+
 export async function loadHistoryEntriesWithCleanup(
   ...args: Parameters<PersistenceModule['loadHistoryEntriesWithCleanup']>
 ) {

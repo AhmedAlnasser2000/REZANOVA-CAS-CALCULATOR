@@ -22,8 +22,9 @@ async function waitFor(find, what, ms = 20000) {
 }
 async function clickTestId(id) { (await waitFor(() => byTestId(id), id)).click(); await sleep(150); }
 async function menuItem(name) {
-  await clickTestId('workspace-tab-add-menu');
-  const menu = await waitFor(() => byTestId('workspace-tab-create-menu'), 'the tab menu');
+  const inAppMenu = ['Guide', 'History', 'Settings'].includes(name);
+  await clickTestId(inAppMenu ? 'workspace-tab-add-menu' : 'workspace-tab-add');
+  const menu = await waitFor(() => byTestId(inAppMenu ? 'workspace-tab-app-menu' : 'workspace-tab-create-menu'), 'the menu');
   const item = await waitFor(() => [...menu.querySelectorAll('[role="menuitem"]')].find((el) => el.textContent.trim().startsWith(name)), name);
   item.click();
   await sleep(300);
@@ -61,7 +62,7 @@ return JSON.stringify(boxes());
 `;
 
 const settings = (category) => `
-await menuItem('Open Settings Page');
+await menuItem('Settings');
 await waitFor(() => byTestId('settings-page'), 'Settings');
 await clickTestId('settings-category-${category}');
 `;
@@ -119,8 +120,8 @@ localStorage.setItem('rezanova-cas:app-state:v1', ${JSON.stringify(JSON.stringif
 })();
 
 export const SCENES = [
-  scene('equation', 'New Equation tab with the tab strip', ''),
-  scene('equation-narrow', 'New Equation tab, 1024×768', '', NARROW),
+  scene('equation', 'Equation tab with the tab strip', ''),
+  scene('equation-narrow', 'Equation tab, 1024×768', '', NARROW),
   // W0B-1 1c: the Equation page's Instrument look.
   scene('equation-declarations', 'Equation: declaration rows (constant, param, var) and the Names panel', declarations),
   scene('equation-declarations-narrow', 'Equation: declaration rows, 1024×768', declarations, NARROW),
@@ -152,7 +153,7 @@ await sleep(200);
 `),
   scene('menu', 'The tab strip\'s Menu', `
 await clickTestId('workspace-tab-add-menu');
-await waitFor(() => byTestId('workspace-tab-create-menu'), 'the tab menu');
+await waitFor(() => byTestId('workspace-tab-app-menu'), 'the app menu');
 `),
   ...['general', 'display', 'math', 'runtime', 'notebook', 'graphing', 'privacy', 'language'].map((c) =>
     scene(`settings-${c}`, `Settings: ${c}`, settings(c))),
@@ -163,19 +164,19 @@ toggle.click();
 await sleep(300);
 `),
   scene('history-empty', 'History, empty', `
-await menuItem('Open History Page');
+await menuItem('History');
 await waitFor(() => byTestId('history-page'), 'History');
 `),
   scene('history-entries', 'History with rows in each chip tone', `
-await menuItem('Open History Page');
+await menuItem('History');
 await waitFor(() => byTestId('history-page-row'), 'a History row', 20000);
 `, WIDE, HISTORY_SEED),
   scene('guide-home', 'Guide home', `
-await menuItem('Open Guide Page');
+await menuItem('Guide');
 await waitFor(() => byTestId('guide-page'), 'Guide');
 `),
   scene('guide-article', 'Guide: the New Equation article', `
-await menuItem('Open Guide Page');
+await menuItem('Guide');
 const main = await waitFor(() => byTestId('guide-page-main'), 'Guide');
 (await waitFor(() => [...main.querySelectorAll('button.guide-entry')].find((b) => b.textContent.includes('Algebra')), 'Algebra')).click();
 await sleep(200);
@@ -183,20 +184,20 @@ await sleep(200);
 await sleep(300);
 `),
   scene('guide-symbols', 'Guide: symbol lookup', `
-await menuItem('Open Guide Page');
+await menuItem('Guide');
 await clickTestId('guide-route-symbols');
 `),
-  scene('new-integration', 'New Integration', `
-await menuItem('New Integration');
-await waitFor(() => document.querySelector('.new-integration-page'), 'New Integration');
+  scene('new-integration', 'Integration', `
+await menuItem('Integration');
+await waitFor(() => document.querySelector('.new-integration-page'), 'Integration');
 `),
   scene('graph', 'A new Graph tab (chrome only; unchanged)', `
-await menuItem('New Graph');
+await menuItem('Graphing');
 await waitFor(() => document.querySelector('.app-page--graphing'), 'Graph');
 await sleep(800);
 `),
   scene('notebook', 'A new Notebook tab (chrome only; unchanged)', `
-await menuItem('New Notebook');
+await menuItem('Notebook');
 await waitFor(() => document.querySelector('.app-page--notebook'), 'Notebook');
 await sleep(800);
 `),

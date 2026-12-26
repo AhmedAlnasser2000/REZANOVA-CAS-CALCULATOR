@@ -1,103 +1,76 @@
-/* Settings → Graphing. */
-.graphing-settings { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-
-/* 3D controls. */
-.graph-control-sets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.graph-control-sets legend { margin-bottom: 8px; padding: 0; color: var(--ink-secondary); }
-
-.graph-control-sets label {
-  display: flex;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-1);
-  border-radius: 8px;
-  background: var(--surface-tint-1);
-  cursor: pointer;
-}
-
-.graph-control-sets label:has(input:checked) { border-color: var(--accent-border-10); }
+/* Settings → Graphing: the 3D controls. */
+.graph-control-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 2px 14px; margin: 0; padding: 0; border: 0; }
+.graph-control-sets legend { margin-bottom: 4px; padding: 0; color: var(--ink-hint); font-size: 0.84rem; }
+.graph-control-sets label { display: flex; gap: 10px; margin-inline-start: -10px; padding: 8px 10px; border-radius: var(--radius-quiet); cursor: pointer; }
+.graph-control-sets label:hover { background: var(--surface-quiet); }
+.graph-control-sets label:has(input:checked) { background: var(--surface-quiet-on); }
 .graph-control-sets label:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.graph-control-sets input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent); }
-.graph-control-sets span { display: grid; gap: 2px; }
-.graph-control-sets small { color: var(--ink-muted); font-size: 0.8rem; line-height: 1.4; }
+.graph-control-sets input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; color-scheme: dark; accent-color: var(--accent); }
+.graph-control-sets span { display: grid; gap: 2px; align-content: start; }
+.graph-control-sets strong { font-weight: 500; }
+.graph-control-sets small { color: var(--ink-hint); font-size: 0.84rem; line-height: 1.4; }
+.graph-control-undo { margin-top: 12px; }
 
-.graph-control-group h3 { margin: 18px 0 4px; font-size: 0.92rem; }
+.graph-control-group h4 { margin: 18px 0 6px; color: var(--ink-hint); font-size: 0.9rem; font-weight: 500; }
 
 .graph-control {
   display: grid;
-  grid-template-columns: minmax(150px, 0.42fr) minmax(0, 1fr);
+  grid-template-columns: minmax(130px, 0.5fr) minmax(0, 1fr);
   gap: 6px 16px;
   align-items: center;
-  padding: 7px 0;
-  border-top: 1px solid var(--border-1);
+  min-height: 42px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
 }
 
-.graph-control-name small { display: block; margin-top: 2px; color: var(--ink-muted); font-size: 0.78rem; }
-.graph-control-inputs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.graph-control-name small { display: block; margin-top: 1px; color: var(--ink-hint); font-size: 0.84rem; }
+.graph-control-inputs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
 
 .graph-control-input {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding-inline-start: 11px;
-  border-radius: 6px;
-  background: var(--surface-tint-2);
+  min-height: 28px;
+  padding-inline-start: 10px;
+  border-radius: var(--radius-quiet);
+  background: var(--surface-quiet);
   font-size: 0.88rem;
 }
 
-.graph-control-input button {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 32px;
-  border: 0;
-  background: none;
-  color: var(--ink-muted);
-  cursor: pointer;
-}
-
+.graph-control-input button { display: grid; place-items: center; width: 27px; height: 28px; border: 0; background: none; color: var(--ink-hint); cursor: pointer; }
 .graph-control-input button:hover { color: var(--ink-primary); }
-.graph-control-none { color: var(--ink-muted); font-size: 0.88rem; }
+.graph-control-none { color: var(--ink-hint); font-size: 0.88rem; }
 
 .graph-control-add {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border-2);
-  border-radius: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-quiet);
   background: none;
-  color: var(--ink-secondary);
+  color: var(--ink-action);
   cursor: pointer;
+  font: inherit;
+  font-size: 0.94rem;
 }
 
-.graph-control-add:hover { color: var(--ink-primary); border-color: var(--border-3); }
+.graph-control-add:hover { background: var(--surface-quiet); }
 
-.graph-control-ask {
-  grid-column: 1 / -1;
-  padding: 12px 14px;
-  border: 1px dashed var(--accent-border-10);
-  border-radius: 8px;
-}
+/* What a row waiting for an input says. */
+.graph-control-said { grid-column: 1 / -1; margin: 0; padding-bottom: 5px; color: var(--ink-action); font-size: 0.9rem; }
 
+.graph-control-ask { display: grid; grid-column: 1 / -1; gap: 10px; align-content: center; margin-bottom: 7px; padding: 14px 16px; border: 1px dashed var(--accent-border-10); border-radius: 8px; }
 .graph-control-ask p { margin: 0; }
-.graph-control-ask small { color: var(--ink-muted); }
-.graph-control-ask > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.graph-control-ask.is-listening { display: grid; align-content: center; gap: 4px; min-height: 96px; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.graph-control-ask small { color: var(--ink-hint); font-size: 0.84rem; }
+.graph-control-ask > div:not([role]) { display: flex; flex-wrap: wrap; gap: 8px; }
+.graph-control-ask.is-listening { min-height: 96px; box-sizing: border-box; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
 .graph-control-ask.is-listening:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
-.graphing-settings .settings-page-segmented button { padding-block: 6px; }
+.graph-control-wrong { display: grid; gap: 4px; padding: 10px 12px; border-inline-start: 3px solid var(--diag-warning); border-radius: 4px; background: var(--status-warning-tint); }
+.graph-control-wrong strong { font-weight: 600; }
 
-/* In a narrow column a control goes under its label, so nothing is cut at the side. */
-@container (max-width: 520px) {
-  .graphing-settings .settings-page-row,
-  .graph-control { grid-template-columns: minmax(0, 1fr); }
+/* On a narrow screen the inputs go under the name, so nothing is cut at the side. */
+@media (max-width: 640px) {
+  .graph-control { grid-template-columns: minmax(0, 1fr); padding-block: 9px; }
+  .graph-control-inputs { justify-content: flex-start; }
 }
 
 @media (pointer: coarse) {

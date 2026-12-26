@@ -12,6 +12,7 @@ export * from './presentation';
 export * from './ptx';
 export * from './sampling';
 export * from './scene';
+export * from './spaces';
 export * from './renderers/svg';
 export * from './renderers/three-loader';
 export * from './renderers/gpu-loader';

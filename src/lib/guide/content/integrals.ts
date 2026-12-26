@@ -7,7 +7,7 @@ import { deeper, example, section, why } from './builders';
 export const integrationArticles: GuideArticle[] = [
   {
     id:'integrate', domainId:'integrals', title:'Enter an indefinite integral',
-    summary:'Choose New Integration. Enter one integral with its differential and press Integrate.',
+    summary:'Open an Integration tab. Enter one integral with its differential and press Integrate.',
     sections:[
       { ...section('input','Which variable changes?',
         'Type the integrand and choose Insert Integral to wrap it. If you select part of the expression first, the template wraps that selection. Complete the differential, for example dx. Example loads a rational integral. Integrate starts a run and Restart replaces a running request.',
@@ -16,7 +16,7 @@ export const integrationArticles: GuideArticle[] = [
         'Use a rational expression in the integration variable, possibly with one supported exponential family. A rational expression is a quotient of polynomials. An exponential generator lets the method treat compatible exponential terms together. Independent families can fall outside its scope.',
         'Use one indefinite integral. Definite bounds, nested integrals and arbitrary trigonometric inputs are outside this method. A refusal says nothing about whether a primitive exists.'),
       section('run','Run the intended input',
-        'Integrate or the editor’s submit action starts the current problem. Restart replaces an active request. New tab opens a separate Integration workspace. Example replaces the current input with a rational integral, so preserve any input you need first.',
+        'Integrate or the editor’s submit action starts the current problem. Restart replaces an active request. Press + and choose Integration for a second problem beside the first. Example replaces the current input with a rational integral, so preserve any input you need first.',
         'The status progresses through Computing the answer, Checking the answer exactly and, when applicable, Preparing the downloadable saved-problem file. Editing an input can leave a result labelled Result for an earlier request. Compare its displayed integral and run the new input before using that earlier result as its answer.'),
       why('reverse-chain','Check the factor introduced by the chain rule',String.raw`\frac{d}{dx}e^{x^2}=2x e^{x^2}`,
         'A primitive reverses differentiation. The exponential example includes the factor 2x produced by differentiating its exponent. Compare it with the existing e^(x²) example, whose checked non-elementarity conclusion requires a separate proof.'),

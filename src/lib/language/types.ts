@@ -25,32 +25,38 @@ type ShellLanguageCatalog = {
   workspaceTabs: {
     workspaceTabs: string;
     openWorkspaces: string;
-    newEquationTab: string;
-    openCreateMenu: string;
-    createMenuTitle: string;
-    newGraphPage: string;
-    newNotebookPage: string;
-    openGuidePage: string;
-    openSettingsPage: string;
-    openHistoryPage: string;
-    openNewIntegrationPage: string;
+    openTabs: string;
+    openTabsOf: (title: string) => string;
+    /** The "+" button and the list it opens. */
+    newTab: string;
+    openAppMenu: string;
+    appMenu: string;
     /** OFFLINE1: the Menu's entry that installs the web app (or shows Safari's steps). */
     installApp: string;
     /** SPONSOR1: the Menu's entry that opens the support page. */
     supportApp: string;
     beingRebuiltTitle: string;
+    beingRebuilt: LanguageStringFactory<[count: number]>;
     workspaceTabName: string;
     save: string;
     cancel: string;
     close: string;
     rename: string;
+    renameTab: (title: string) => string;
     closeOthers: string;
+    closedNote: string;
+    tabsClosed: (count: number) => string;
+    undo: string;
+    hideNote: string;
+    recentlyClosed: string;
     stopJobsInThisTab: string;
     cancelJobsAndClose: string;
     keepOpen: string;
     closeWithActiveJobs: string;
     activeWorkCloseMessage: string;
     runningMeta: string;
+    emptyTab: string;
+    moreFormulas: LanguageStringFactory<[count: number]>;
     closeTab: LanguageStringFactory<[title: string]>;
     openActionsFor: LanguageStringFactory<[title: string]>;
     closeTabPrompt: LanguageStringFactory<[title: string]>;
@@ -88,7 +94,6 @@ type ShellLanguageCatalog = {
 
 type SettingsLanguageCatalog = {
   title: string;
-  description: string;
   fields: {
     uiScale: string;
     /** Shown in a browser instead of the UI-scale steps. */
@@ -107,6 +112,7 @@ type SettingsLanguageCatalog = {
     historyPageNotation: string;
     outputStyle: string;
     historyEnabled: string;
+    rememberTabs: string;
     saveCalculatorMemory: string;
     autosaveMode: string;
     autosaveInterval: string;
@@ -154,16 +160,11 @@ type SettingsLanguageCatalog = {
   help: {
     detailedFacts: string;
     language: string;
-    renderedHistoryMathWarning: string;
-    renderedHistoryMathConfirmation: string;
   };
   actions: {
     resetHistory: string;
     resetCalculatorMemory: string;
-    useRenderedMath: string;
-  };
-  confirmations: {
-    renderedHistoryMathTitle: string;
+    forgetClosedTabs: string;
   };
 };
 

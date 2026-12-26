@@ -26,6 +26,12 @@ it('reads written labels and skips the ones built at run time', () => {
   ]);
 });
 
+it('reads the entries of the app’s own dropdown, and no other pairs of a value and a label', () => {
+  const entries = "const WIDTHS = [{ value: 'thin', label: 'Thin' }, { value: 'strong', label: 'Strong' }] as const;";
+  expect(scanLabels(`${entries}\n<Dropdown aria-label="Curve width" options={WIDTHS} />`).sort()).toEqual(['Curve width', 'Strong', 'Thin']);
+  expect(scanLabels(entries)).toEqual([]);
+});
+
 it('reads labels on controls only, not on regions', () => {
   const source = `
     <section aria-label="Answer" className="ne-panel">x</section>

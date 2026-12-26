@@ -6,13 +6,14 @@ import type { KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from
 // A drag handle between two Graph panes (GRAPHING-UI1), after Notebook's
 // pane resizer: the expression list's edge (a width in CSS pixels) or the
 // divider of the Both view (the Real pane's share), side by side or, in a
-// compact window, stacked. While dragging, `preview` applies the value to the
+// compact window, stacked; or the edge of Analyze. While dragging, `preview` applies the value to the
 // page directly; `commit` stores it in the session once, on release. Arrow
 // keys step it; a double-click restores the default.
 
 export function GraphPaneResizer({
-  commit, containerRef, defaultValue, label, orientation = 'vertical', preview, toValue, value, valueText,
+  className, commit, containerRef, defaultValue, label, orientation = 'vertical', preview, toValue, value, valueText,
 }: {
+  className?: string;
   commit: (value: number) => void;
   containerRef: RefObject<HTMLElement | null>;
   defaultValue: number;
@@ -75,7 +76,7 @@ export function GraphPaneResizer({
     aria-label={label}
     aria-orientation={orientation}
     aria-valuetext={valueText}
-    className={`graph-pane-resizer graph-pane-resizer--${orientation}`}
+    className={`graph-pane-resizer graph-pane-resizer--${orientation}${className ? ` ${className}` : ''}`}
     role="separator"
     tabIndex={0}
     title={`${label}; double-click to reset`}

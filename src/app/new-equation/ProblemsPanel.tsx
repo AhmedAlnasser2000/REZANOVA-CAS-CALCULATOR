@@ -7,7 +7,7 @@ import { problemCounts, type ProblemLine } from './panel-model';
 
 const MARK: Readonly<Record<ProblemLine['level'], string>> = { error: '✖', warning: '▲', hint: '•' };
 const LEVEL: Readonly<Record<ProblemLine['level'], string>> = { error: 'Error', warning: 'Warning', hint: 'Hint' };
-const count = (n: number, one: string, many: string) => (n === 0 ? `no ${many}` : n === 1 ? `1 ${one}` : `${n} ${many}`);
+const LEVELS = ['error', 'warning', 'hint'] as const;
 
 /**
  * The Problems panel (W0B-1 WIRING1 part 1b; user decisions 2026-12-05 and 2026-12-06): every problem of the last
@@ -25,6 +25,7 @@ export const ProblemsPanel = forwardRef<HTMLHeadingElement, {
   // The last hide, for its Undo: the list before it and the rule's title.
   const [undo, setUndo] = useState<{ readonly before: readonly string[]; readonly title: string } | undefined>(undefined);
   const counts = problemCounts(lines);
+  const present = LEVELS.filter(level => counts[level] > 0);
   const hide = (id: string) => {
     const rule = hideableRule(id);
     if (!rule || hiddenRules.includes(id)) return;
@@ -36,11 +37,10 @@ export const ProblemsPanel = forwardRef<HTMLHeadingElement, {
 
   return <section className="ne-problems" aria-labelledby="ne-problems-title" data-testid="new-equation-problems">
     <h2 id="ne-problems-title" ref={heading} tabIndex={-1}>Problems</h2>
-    <p className="ne-problems-counts" data-testid="new-equation-problem-counts">
-      <span data-level="error">{count(counts.error, 'error', 'errors')}</span>, <span data-level="warning">{count(counts.warning, 'warning', 'warnings')}</span>,{' '}
-      <span data-level="hint">{count(counts.hint, 'hint', 'hints')}</span>
-      {counts.hidden > 0 && <> · <button className="ne-link" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>{counts.hidden} hidden</button></>}
-    </p>
+    {present.length + counts.hidden > 0 && <p className="ne-problems-counts" data-testid="new-equation-problem-counts">
+      {present.map(level => `${counts[level]} ${level}${counts[level] === 1 ? '' : 's'}`).join(', ')}
+      {counts.hidden > 0 && <>{present.length > 0 && ' · '}<button className="ne-link" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>{counts.hidden} hidden</button></>}
+    </p>}
     {undo && <p className="ne-problems-undo" role="status">“{undo.title}” is hidden.{' '}
       <button className="ne-link" onClick={() => { onHiddenRulesChange([...undo.before]); setUndo(undefined); }}>Undo</button></p>}
     <ul className="ne-problems-list">

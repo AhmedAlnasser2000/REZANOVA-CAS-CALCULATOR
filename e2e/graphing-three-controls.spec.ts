@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { choose, openTab } from './helpers';
 
 // The 3D controls as a person uses them: a real mouse, wheel, keys and fingers (GRAPH-TRUTH1 T2).
 
@@ -29,7 +30,7 @@ async function view(page: Page): Promise<Seen> {
 }
 async function openSurface(page: Page, latex = WAVE) {
   const seen: string[] = []; errors.set(page, seen); page.setDefaultTimeout(8000); page.on('pageerror', (error) => seen.push(error.message)); page.on('console', (message) => { if (message.type() === 'error') seen.push(message.text()); });
-  await page.goto('/'); await page.getByTestId('workspace-tab-add-menu').click(); await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await page.goto('/'); await openTab(page, 'Graphing');
   await page.locator('math-field').last().evaluate((element, value) => {
     const field = element as HTMLElement & { setValue: (source: string) => void }; field.setValue(value);
     field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' })); field.blur();
@@ -62,7 +63,7 @@ async function readAt(page: Page, x: number, y: number) {
 const numbers = (text: string) => text.replaceAll('−', '-').match(/-?\d+(?:\.\d+)?/gu)!.map(Number) as Vec;
 async function hold(page: Page, key: string, ms = 200) { const before = await view(page); await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); return [before, await view(page)] as const; }
 async function openControls(page: Page) { await page.getByRole('button', { name: 'Change controls' }).click(); await expect(page.getByTestId('graph-controls-settings')).toBeVisible(); }
-async function backToGraph(page: Page) { await page.getByRole('tab', { name: /Untitled Graph/u }).click(); await expect(host(page)).toHaveAttribute('data-ready', 'true'); await expect(host(page)).toHaveAttribute('data-camera-position', /.+/u); }
+async function backToGraph(page: Page) { await page.getByRole('tab', { name: /Graphing/u }).click(); await expect(host(page)).toHaveAttribute('data-ready', 'true'); await expect(host(page)).toHaveAttribute('data-camera-position', /.+/u); }
 async function useSet(page: Page, name: string) { await openControls(page); await page.getByRole('radio', { name }).check(); await backToGraph(page); }
 
 test.describe('3D controls @gpu', () => {
@@ -96,10 +97,10 @@ test.describe('3D controls @gpu', () => {
   test('a click reads the height of the formula at every Height and in both lenses', async ({ page }) => {
     await openSurface(page);
     for (const height of ['1', '2', '5']) for (const lens of ['perspective', 'orthographic']) {
-      await page.getByRole('combobox', { name: 'Vertical exaggeration' }).selectOption(height);
+      await choose(page.getByRole('combobox', { name: 'Vertical exaggeration' }), height);
       if (await host(page).getAttribute('data-camera-projection') !== lens) await page.getByRole('button', { name: 'Perspective', exact: true }).click();
       await expect(host(page)).toHaveAttribute('data-camera-projection', lens); await view(page);
-      for (const [x, y] of [[0.42, 0.52], [0.55, 0.6]] as const) {
+      for (const [x, y] of [[0.42, 0.52], [0.55, 0.55]] as const) {
         const { place, text } = await readAt(page, x, y); const [px, py, pz] = numbers(text);
         expect(Math.abs(pz - Math.sin(px) * Math.cos(py)), `${text} at ${height}x, ${lens}`).toBeLessThan(1e-6);
         const mark = await dot(page); expect(Math.hypot(mark.x - place.x, mark.y - place.y), `${text} at ${height}x, ${lens}`).toBeLessThan(2);
@@ -121,9 +122,9 @@ test.describe('3D controls @gpu', () => {
     expect(read).toBeGreaterThan(4);
   });
 
-  test('a plane that holds the usual direction opens from another side', async ({ page }) => {
-    // From the usual direction z = x is a line. 30° or more above it, a click in the middle reads a point.
-    const seen = await openSurface(page, 'z=x'); const above = (Math.sin(seen.el) - Math.cos(seen.el) * Math.cos(seen.az)) / Math.SQRT2; expect(Math.asin(Math.abs(above))).toBeGreaterThan(0.5);
+  test('a plane that the usual direction shows as a strip opens from another side', async ({ page }) => {
+    // From the usual direction z = x is a narrow strip. 20° or more above it, a click in the middle reads a point.
+    const seen = await openSurface(page, 'z=x'); const above = (Math.sin(seen.el) - Math.cos(seen.el) * Math.cos(seen.az)) / Math.SQRT2; expect(Math.asin(Math.abs(above))).toBeGreaterThan(0.35);
     const { text } = await readAt(page, 0.5, 0.55); const [x, , z] = numbers(text); expect(z).toBe(x); await page.getByRole('button', { name: 'Back to the first view' }).click(); const again = await view(page); expect(again.az).toBeCloseTo(seen.az, 9);
     const usual = await (async () => { await page.goto('about:blank'); return openSurface(page); })(); expect(usual.orientation).toBe('isometric');
   });
@@ -181,7 +182,7 @@ test.describe('3D controls @gpu', () => {
     let before = await view(page); await drag(page, await at(page, 0.4, 0.5), 100, 0); let now = await view(page); expect(now.az).toBeCloseTo(before.az, 6); expect(away(now.target, before.target)).toBeGreaterThan(0.3);
     const tip = (await page.getByRole('button', { name: 'Tip up' }).boundingBox())!; before = now; await page.mouse.move(tip.x + 9, tip.y + 9); await page.mouse.down(); await page.waitForTimeout(200); await page.mouse.up(); now = await view(page); expect(now.el).not.toBeCloseTo(before.el, 2);
     // Settings are written a moment after they change.
-    await page.waitForTimeout(600); await page.reload(); await page.keyboard.press('Control+k'); await page.getByRole('menuitem', { name: /Settings/u }).first().click(); await page.getByTestId('settings-category-graphing').click();
+    await page.waitForTimeout(600); await page.reload(); await openTab(page, 'Settings'); await page.getByTestId('settings-category-graphing').click();
     await expect(row('Turn')).toContainText('Alt + right drag'); await page.getByRole('button', { name: 'Undo my changes' }).click(); await expect(row('Turn')).toContainText('Left drag'); await expect(row('Turn')).not.toContainText('Alt'); await expect(page.getByRole('button', { name: 'Undo my changes' })).toHaveCount(0);
   });
 
@@ -218,10 +219,11 @@ test.describe('3D controls @gpu', () => {
       return least;
     });
     await openSurface(page); await readAt(page, 0.45, 0.55); await page.getByRole('button', { name: 'Walk', exact: true }).click();
-    const themes = page.getByRole('combobox', { name: 'Graph theme' }); const names = await themes.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)); expect(names).toContain('paper');
+    const themes = page.getByRole('combobox', { name: 'Graph theme' }); const listed = async () => { await themes.click(); const names = await page.getByRole('option').evaluateAll((options) => options.map((option) => (option as HTMLElement).dataset.value!)); await page.keyboard.press('Escape'); return names; };
     const check = async (where: string, parts: number) => {
+      const names = await listed(); expect(names).toContain(where === '3D' ? 'day' : 'paper');
       // The colours fade over from one background to the next; they are measured once they have.
-      for (const name of names) { await themes.selectOption(name); await page.locator('.graph-viewport-panel').evaluate((panel) => Promise.all(panel.getAnimations({ subtree: true }).map((fade) => fade.finished))); const { count, ratio, text } = await weakest(); expect(count, `${where} ${name}`).toBeGreaterThanOrEqual(parts); expect(ratio, `${where} ${name}: ${text}`).toBeGreaterThanOrEqual(4.5); }
+      for (const name of names) { await choose(themes, name); await page.locator('.graph-viewport-panel').evaluate((panel) => Promise.all(panel.getAnimations({ subtree: true }).map((fade) => fade.finished))); const { count, ratio, text } = await weakest(); expect(count, `${where} ${name}`).toBeGreaterThanOrEqual(parts); expect(ratio, `${where} ${name}: ${text}`).toBeGreaterThanOrEqual(4.5); }
     };
     await check('3D', 13); await page.getByRole('button', { name: '2D', exact: true }).click(); await page.getByRole('button', { name: 'Delete expression' }).first().click(); await expect(page.locator('.graph-viewport-empty')).toBeVisible(); await check('an empty graph', 2);
   });
@@ -240,7 +242,7 @@ test.describe('3D controls @gpu', () => {
 test.describe('3D controls by touch @gpu', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
   test('one finger turns, two move and zoom, a tap reads, a double tap brings to the middle', async ({ page, context }) => {
-    const first = await openSurface(page); const cdp = await context.newCDPSession(page); const from = await at(page, 0.35, 0.6);
+    const first = await openSurface(page); const cdp = await context.newCDPSession(page); const from = await at(page, 0.35, 0.54);
     const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Array<[number, number]>) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([dx, dy], id) => ({ x: from.x + dx, y: from.y + dy, id })) });
     const strokes = async (path: (share: number) => Array<[number, number]>) => { const before = await view(page); await send('touchStart', path(0)); for (let step = 1; step <= 8; step += 1) await send('touchMove', path(step / 8)); await send('touchEnd', []); return [before, await view(page)] as const; };
     let [before, now] = await strokes((share) => [[share * 80, 0]]); expect(now.az).toBeLessThan(before.az - 0.2);
@@ -249,7 +251,8 @@ test.describe('3D controls by touch @gpu', () => {
     await page.getByRole('button', { name: 'Back to the first view' }).tap(); expect(away((await view(page)).eye, first.eye)).toBeLessThan(1e-9);
     [before, now] = await strokes((share) => [[share * 8, 0]]); expect(now).toEqual(before);
     await page.waitForTimeout(350); await page.touchscreen.tap(from.x, from.y); await expect(label(page)).toBeVisible(); await page.waitForTimeout(350);
-    await page.touchscreen.tap(from.x, from.y); await page.touchscreen.tap(from.x, from.y); const middle = await at(page, 0.5, 0.5); const mark = await dot(page); expect(Math.hypot(mark.x - middle.x, mark.y - middle.y)).toBeLessThan(3);
+    // The first tap's label appears beside the finger, so the second tap may land on it.
+    await page.keyboard.press('Escape'); await expect(label(page)).toHaveCount(0); await page.touchscreen.tap(from.x, from.y); await expect(label(page)).toBeVisible(); await page.waitForTimeout(60); await page.touchscreen.tap(from.x, from.y); const middle = await at(page, 0.5, 0.5); const mark = await dot(page); expect(Math.hypot(mark.x - middle.x, mark.y - middle.y)).toBeLessThan(3);
     await expect(page.getByRole('button', { name: 'Turn left' })).toHaveCount(0); await page.getByRole('button', { name: 'Arrow buttons' }).tap(); before = await view(page); await page.getByRole('button', { name: 'Turn left' }).tap(); expect((await view(page)).az).not.toBe(before.az);
     await expect(page.getByRole('button', { name: 'Walk', exact: true })).toHaveCount(0); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });

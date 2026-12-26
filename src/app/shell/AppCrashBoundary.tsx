@@ -9,6 +9,8 @@ type Props = {
   children: ReactNode;
   /** Reloads the page; replaced in tests. */
   onReload?: () => void;
+  /** Called when the app has stopped, so the next start does not open the same page in front. */
+  onStopped?: () => void;
 };
 
 type State = { error: Error | null };
@@ -27,6 +29,7 @@ export class AppCrashBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('REZANOVA stopped on an error.', error, info.componentStack);
+    this.props.onStopped?.();
   }
 
   render() {

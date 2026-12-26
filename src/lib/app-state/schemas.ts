@@ -22,6 +22,8 @@ import {
 } from '../notebook/preferences';
 import { sanitizeHiddenRules } from '../input-language/rules';
 import { sanitizeGraphThreeControls, type GraphThreeControlsSetting } from '../graphing/three-controls/setting';
+import { sanitizeGraphSpace } from '../graphing/spaces';
+import type { GraphSpaceV1 } from '../graphing/contracts/types';
 import { sanitizeAxisUnits, type AxisUnits } from '../graphing/axes/units';
 import { validateCanonicalResultDocument } from '../result-contract/current';
 
@@ -133,8 +135,9 @@ export const settingsSchema = z.object({
   languageCode: languageCodeSchema.default(DEFAULT_LANGUAGE_CODE),
   outputStyle: outputStyleSchema,
   mathNotationDisplay: mathNotationDisplaySchema.default('rendered'),
-  historyPageNotationMode: mathNotationDisplaySchema.default('latex'),
+  historyPageNotationMode: mathNotationDisplaySchema.default('rendered'),
   historyEnabled: z.boolean(),
+  rememberTabs: z.boolean().default(true),
   calculatorMemoryEnabled: z.boolean().default(true),
   calculatorMemoryAutosaveMode: calculatorMemoryAutosaveModeSchema.default('settled'),
   calculatorMemoryAutosaveIntervalSeconds: z.preprocess(
@@ -166,6 +169,7 @@ export const settingsSchema = z.object({
   // Damaged or unknown parts are left out one by one; the rest of the person's controls stay (GRAPH-TRUTH1 T2).
   graph3dControls: z.preprocess(sanitizeGraphThreeControls, z.custom<GraphThreeControlsSetting>()),
   graphAxes: z.preprocess(sanitizeAxisUnits, z.custom<AxisUnits>()),
+  graphSpace: z.preprocess(sanitizeGraphSpace, z.custom<GraphSpaceV1>()),
   // Only the warning and hint rules a user may hide, each once (W0B-1 WIRING1 part 1b); anything else is dropped.
   equationHiddenRules: z.preprocess((value) => (Array.isArray(value) ? sanitizeHiddenRules(value) : []), z.array(z.string())),
   notebook: notebookPreferencesSchema,

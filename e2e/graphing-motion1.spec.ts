@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 
 async function openGraph(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -333,8 +333,7 @@ test.describe('GRAPH-MOTION1 Play', () => {
     await expect(pause(page)).toBeVisible();
     await page.waitForTimeout(700);
     // Another Graph tab takes the page's place.
-    await page.getByTestId('workspace-tab-add-menu').click();
-    await page.getByRole('menuitem', { name: 'New Graph' }).click();
+    await openTab(page, 'Graphing');
     await expect(page.getByTestId('graph-parameter-a')).toHaveCount(0);
     // Back on the first tab: not playing, and resting on an exact value other than the one it started from.
     await page.locator('[data-testid="workspace-tab"][data-workspace-kind="graphing"]').first().getByRole('tab').click();

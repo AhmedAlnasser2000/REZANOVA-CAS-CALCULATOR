@@ -2,11 +2,10 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emulateUiScale } from './helpers';
+import { choose, emulateUiScale, openTab } from './helpers';
 
 async function openGraph(page: Page) {
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -94,13 +93,21 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     });
     await expect.poll(() => field.evaluate((element) => {
       const style = getComputedStyle(element);
-      return {
-        selectionBackground: style.getPropertyValue('--selection-background-color').trim(),
-        selectionColor: style.getPropertyValue('--selection-color').trim(),
+      // The build may write a colour in another way (`#5598ff61`), so the browser reads it first.
+      const probe = document.body.appendChild(document.createElement('span'));
+      const asDrawn = (name: string) => {
+        probe.style.color = style.getPropertyValue(name).trim();
+        return getComputedStyle(probe).color;
       };
+      const selection = {
+        selectionBackground: asDrawn('--selection-background-color'),
+        selectionColor: asDrawn('--selection-color'),
+      };
+      probe.remove();
+      return selection;
     })).toEqual({
-      selectionBackground: 'rgba(85, 152, 255, .38)',
-      selectionColor: '#f7fbef',
+      selectionBackground: 'rgba(85, 152, 255, 0.38)',
+      selectionColor: 'rgb(247, 251, 239)',
     });
 
     await page.screenshot({
@@ -127,7 +134,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(page.getByTestId('graph-expression-blank-row')).toHaveCount(1);
     await expect(page.getByTestId('graph-scene-paths').locator('path')).toHaveCount(3);
     await expect(page.locator('.graph-status')).toContainText('Ready');
-    await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
+    await expect(page.locator('.workspace-tab-busy')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Analyze/i })).toHaveCount(1);
     await expect(page.getByRole('button', { name: /Export/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Complex', exact: true })).toHaveCount(1);
@@ -176,11 +183,11 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(page.getByRole('button', { name: 'Complex', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const complexViewport = page.getByTestId('graph-complex-viewport');
     await expect(complexViewport).toBeVisible();
-    await expect(complexViewport.getByText(/holomorphic/u)).toBeVisible();
-    await expect(complexViewport.getByRole('button', { name: 'Domain color' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.graph-complex-said').getByText(/holomorphic/iu)).toBeVisible();
+    const display = page.getByRole('combobox', { name: 'Complex map display' });
+    await expect(display).toHaveAttribute('value', 'domain-coloring');
     await page.screenshot({ path: testInfo.outputPath('graphing-complex-domain-1440x940.png'), fullPage: true });
-    await complexViewport.getByRole('button', { name: '2×2 components' }).click();
-    await expect(complexViewport.getByRole('button', { name: '2×2 components' })).toHaveAttribute('aria-pressed', 'true');
+    await choose(display, 'components');
     await page.screenshot({ path: testInfo.outputPath('graphing-complex-components-1440x940.png'), fullPage: true });
 
     await page.getByRole('button', { name: 'Analyze' }).click();
@@ -299,7 +306,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     const emptyPoint = screen(-8, -5);
     await page.mouse.click(emptyPoint.x, emptyPoint.y);
     await expect(page.locator('.graph-trace-callout')).toBeHidden();
-    await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
+    await expect(page.locator('.workspace-tab-busy')).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath('graphing-relation-routes-1440x940.png'),
       fullPage: true,
@@ -765,18 +772,37 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     });
 
     await page.getByRole('button', { name: 'Style graph item' }).click();
-    await page.getByRole('combobox', { name: 'Curve width' }).selectOption('strong');
-    await page.getByRole('combobox', { name: 'Curve line style' }).selectOption('dotted');
+    await choose(page.getByRole('combobox', { name: 'Curve width' }), 'strong');
+    await choose(page.getByRole('combobox', { name: 'Curve line style' }), 'dotted');
     const paths = page.getByTestId('graph-scene-paths').locator('path');
     await expect(paths.first()).toHaveAttribute('stroke-width', '3');
     await expect(paths.first()).toHaveAttribute('stroke-dasharray', '2 5');
     await page.getByRole('button', { name: 'Close curve style' }).click();
-    await page.getByRole('combobox', { name: 'Graph theme' }).selectOption('paper');
+    await choose(page.getByRole('combobox', { name: 'Graph theme' }), 'paper');
     await expect(page.getByTestId('graph-page')).toHaveAttribute('data-graph-theme', 'paper');
     await expect.poll(() => page.locator('.graph-viewport-panel').evaluate(
       (element) => getComputedStyle(element).backgroundColor,
     )).toBe('rgb(244, 240, 230)');
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('draws a region with a short outline where the browser has no WebGL', async ({ page }) => {
+    await page.addInitScript(() => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+        return kind === 'webgl2' ? null : getContext.call(this, kind, options);
+      } as typeof getContext;
+    });
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await page.goto('/');
+    await openGraph(page);
+    await enterExpression(page, 'y<x');
+    await expect(page.locator('.graph-status')).toContainText('Ready');
+    const region = page.getByTestId('graph-scene-regions').locator('path');
+    await expect(region).toBeVisible();
+    const outline = await region.getAttribute('d');
+    expect(outline).toMatch(/^M/u);
+    expect(outline!.length).toBeLessThan(20_000);
   });
 
   test('keeps high-degree and directed routes complete through rapid interaction', async ({ page }, testInfo) => {
@@ -792,8 +818,8 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(page.locator('.graph-status')).toContainText('Ready');
     await expect(page.getByText(/safe plotting limit/iu)).toHaveCount(0);
 
-    const regionData = await page.getByTestId('graph-scene-regions').locator('path').getAttribute('d');
-    expect(regionData?.length ?? Number.POSITIVE_INFINITY).toBeLessThan(20_000);
+    // The GPU draws the region, so nobody writes its outline.
+    await expect(page.getByTestId('graph-scene-regions').locator('path')).not.toHaveAttribute('d');
 
     const viewport = page.getByTestId('graph-viewport');
     const bounds = await viewport.boundingBox();
@@ -897,7 +923,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [−\d.]+…? · θ = /u);
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('.graph-trace-callout')).toContainText(/ · r = [−\d.]+…? · θ = /u);
-    await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
+    await expect(page.locator('.workspace-tab-busy')).toHaveCount(0);
 
     await page.screenshot({
       path: testInfo.outputPath('graphing-polar-grid-1440x940.png'),
@@ -928,7 +954,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(viewport).toHaveAttribute('data-camera-orientation', 'top');
     await page.getByRole('button', { name: 'Perspective' }).click();
     await expect(viewport).toHaveAttribute('data-camera-projection', 'orthographic');
-    await page.getByRole('combobox', { name: 'Vertical exaggeration' }).selectOption('2');
+    await choose(page.getByRole('combobox', { name: 'Vertical exaggeration' }), '2');
     await page.getByRole('button', { name: 'Wireframe' }).click();
     await expect(page.getByRole('button', { name: 'Wireframe' })).toHaveAttribute('aria-pressed', 'true');
 
@@ -983,7 +1009,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('keeps Analyze floating, evidence-honest, persistent, and explicitly navigated', async ({ page }, testInfo) => {
+  test('keeps Analyze beside the graph, evidence-honest, persistent, and explicitly navigated', async ({ page }, testInfo) => {
     const consoleErrors: string[] = [];
     page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('pageerror', (error) => consoleErrors.push(error.message));
@@ -1000,7 +1026,10 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect(overlay).toBeVisible();
     await expect(overlay.getByRole('heading', { name: 'Root' })).toBeVisible();
     const viewportAfter = await graphViewport.boundingBox();
-    expect(viewportAfter).toEqual(viewportBefore);
+    const panel = await overlay.boundingBox();
+    if (!viewportBefore || !viewportAfter || !panel) throw new Error('The graph or Analyze had no layout bounds.');
+    expect(viewportAfter.x).toBe(viewportBefore.x);
+    expect(viewportAfter.x + viewportAfter.width).toBeLessThanOrEqual(panel.x + 1);
 
     const rootCard = overlay.locator('.graph-feature-card').filter({ hasText: 'x = −2' }).first();
     await rootCard.hover();
@@ -1016,7 +1045,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await overlay.locator('.graph-feature-card').filter({ hasText: 'x = −2' }).first().getByRole('button', { name: 'Recenter' }).click();
     await expect.poll(() => page.getByTestId('graph-scene-grid').locator('[data-grid-line="axis"]').first().getAttribute('d')).not.toBe(beforeRecenter);
 
-    const resize = overlay.getByRole('separator', { name: 'Resize Analyze panel' });
+    const resize = page.getByRole('separator', { name: 'Resize Analyze panel' });
     const resizeBox = await resize.boundingBox();
     const overlayWidth = (await overlay.boundingBox())?.width ?? 0;
     if (!resizeBox) throw new Error('Analyze resize handle had no layout bounds.');
@@ -1027,9 +1056,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect.poll(async () => (await overlay.boundingBox())?.width ?? 0).toBeGreaterThan(overlayWidth + 40);
 
     await page.setViewportSize({ width: 760, height: 800 });
-    const narrowOverlay = await overlay.boundingBox();
-    expect(narrowOverlay?.x).toBeGreaterThanOrEqual(0);
-    expect((narrowOverlay?.x ?? 0) + (narrowOverlay?.width ?? 0)).toBeLessThanOrEqual(760);
+    await expect.poll(async () => { const box = (await overlay.boundingBox())!; return box.x >= 0 && box.x + box.width <= 760; }).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('graphing-move24-analyze-overlay-760x800.png'), fullPage: true });
     expect(consoleErrors).toEqual([]);
   });

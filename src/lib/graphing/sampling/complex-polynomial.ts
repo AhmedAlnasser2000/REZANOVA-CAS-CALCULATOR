@@ -64,10 +64,10 @@ function trim(poly: GraphExactPolynomial) {
   while (poly.length > 1 && gIsZero(poly[poly.length - 1]!)) poly.pop();
   return poly;
 }
-function polyAdd(a: GraphExactPolynomial, b: GraphExactPolynomial) {
+export function polyAdd(a: GraphExactPolynomial, b: GraphExactPolynomial) {
   return trim(Array.from({ length: Math.max(a.length, b.length) }, (_, index) => gAdd(a[index] ?? G0, b[index] ?? G0)));
 }
-function polyMul(a: GraphExactPolynomial, b: GraphExactPolynomial): GraphExactPolynomial | null {
+export function polyMul(a: GraphExactPolynomial, b: GraphExactPolynomial): GraphExactPolynomial | null {
   if (a.length + b.length - 2 > MAXIMUM_DEGREE) return null;
   const out: GraphExactPolynomial = Array.from({ length: a.length + b.length - 1 }, () => G0);
   a.forEach((left, i) => b.forEach((right, j) => { out[i + j] = gAdd(out[i + j]!, gMul(left, right)); }));
@@ -139,4 +139,67 @@ export function deflateExact(poly: GraphExactPolynomial, root: GraphGaussian): G
     quotient[index - 1] = carry;
   }
   return gIsZero(gAdd(poly[0]!, gMul(carry, root))) ? quotient : null;
+}
+
+/** a = quotient·b + remainder. */
+function polyDivide(a: GraphExactPolynomial, b: GraphExactPolynomial) {
+  const remainder = a.slice(); const quotient: GraphExactPolynomial = Array.from({ length: Math.max(1, a.length - b.length + 1) }, () => G0);
+  const leading = b[b.length - 1]!;
+  for (let shift = a.length - b.length; shift >= 0; shift -= 1) {
+    const factor = gDiv(remainder[shift + b.length - 1]!, leading);
+    quotient[shift] = factor;
+    if (!gIsZero(factor)) b.forEach((coefficient, index) => { remainder[shift + index] = gAdd(remainder[shift + index]!, gNeg(gMul(factor, coefficient))); });
+  }
+  return { quotient: trim(quotient), remainder: trim(remainder.slice(0, Math.max(1, b.length - 1))) };
+}
+
+const isZero = (poly: GraphExactPolynomial) => poly.length === 1 && gIsZero(poly[0]!);
+const derivative = (poly: GraphExactPolynomial) => trim(poly.length < 2 ? [G0] : poly.slice(1).map((coefficient, index) => gMul(coefficient, { re: rational(BigInt(index + 1)), im: Q0 })));
+const monic = (poly: GraphExactPolynomial) => poly.map((coefficient) => gDiv(coefficient, poly[poly.length - 1]!));
+
+/** The greatest common divisor, with leading coefficient 1. */
+function polyGcd(a: GraphExactPolynomial, b: GraphExactPolynomial): GraphExactPolynomial {
+  let [left, right] = [a, b];
+  while (!isZero(right)) { const { remainder } = polyDivide(left, right); left = right; right = isZero(remainder) ? remainder : monic(remainder); }
+  return monic(left);
+}
+
+/** A polynomial and the power it has in a product; a negative power is a factor of the denominator. */
+export type GraphPolynomialPower = { poly: GraphExactPolynomial; power: number };
+
+/** Yun's square-free decomposition: poly = c·∏ part_i^i, where no part has a repeated root. */
+function squareFreeParts(poly: GraphExactPolynomial): GraphPolynomialPower[] {
+  const slope = derivative(poly); const common = polyGcd(poly, slope);
+  const parts: GraphPolynomialPower[] = [];
+  let rest = polyDivide(poly, common).quotient;
+  let other = polyAdd(polyDivide(slope, common).quotient, derivative(rest).map(gNeg));
+  for (let power = 1; rest.length > 1; power += 1) {
+    const part = polyGcd(rest, other);
+    if (part.length > 1) parts.push({ poly: part, power });
+    rest = polyDivide(rest, part).quotient;
+    other = polyAdd(polyDivide(other, part).quotient, derivative(rest).map(gNeg));
+  }
+  return parts;
+}
+
+/**
+ * The same product written with polynomials that have no repeated root and share none (a gcd-free basis, by factor
+ * refinement). So each root belongs to one of them, and that one's power is exactly how often it counts; what the
+ * numerator and the denominator share cancels. Constants are dropped.
+ */
+export function coprimeFactors(product: readonly GraphPolynomialPower[]): GraphPolynomialPower[] {
+  const basis: GraphPolynomialPower[] = [];
+  for (const { poly, power } of product) for (const part of poly.length > 1 ? squareFreeParts(poly) : []) {
+    let rest = part.poly; const exponent = part.power * power;
+    for (let index = 0, known = basis.length; index < known && rest.length > 1; index += 1) {
+      const other = basis[index]!; const common = polyGcd(rest, other.poly);
+      if (common.length < 2) continue;
+      rest = polyDivide(rest, common).quotient;
+      const left = polyDivide(other.poly, common).quotient;
+      basis[index] = { poly: common, power: other.power + exponent };
+      if (left.length > 1) basis.push({ poly: left, power: other.power });
+    }
+    if (rest.length > 1) basis.push({ poly: rest, power: exponent });
+  }
+  return basis.filter(({ power }) => power !== 0);
 }

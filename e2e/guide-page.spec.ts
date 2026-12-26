@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { getMathFieldLatex, openPageFromTabMenu, setMathFieldLatex } from './helpers';
+import { getMathFieldLatex, openTab, setMathFieldLatex } from './helpers';
 
 async function guide(page: Page) {
-  await openPageFromTabMenu(page, 'Open Guide Page');
+  await openTab(page, 'Guide');
   await expect(page.getByTestId('guide-page')).toBeVisible();
 }
 
@@ -25,7 +25,7 @@ test('two paths, search return, symbol commands and diagnostic routes', async ({
   await guide(page);
   const main = page.getByTestId('guide-page-main');
   await expect(main.getByRole('heading',{name:'Use REZANOVA'})).toBeVisible();
-  await main.getByRole('button',{name:'Explore Mathematics'}).click();
+  await expect(main.getByRole('heading',{name:'Explore Mathematics'})).toBeVisible();
   await main.locator('button.guide-entry').filter({hasText:'Logic and sets'}).click();
   await main.locator('button.guide-entry').filter({hasText:'Logic and quantifiers'}).click();
   for (const key of ['positive', 'witness']) {
@@ -40,7 +40,7 @@ test('two paths, search return, symbol commands and diagnostic routes', async ({
   await expect(main.locator('.guide-search-input')).toHaveValue('A slash fraction followed by more items');
   await page.getByTestId('guide-route-symbols').click();
   await main.locator('.guide-search-input').fill('\\forall');
-  await main.locator('.guide-entry').filter({hasText:'∀'}).first().click();
+  await main.locator('.guide-symbol').filter({hasText:'For all real values'}).first().click();
   await expect(main.locator('.guide-panel-header h2')).toHaveText('Logic and quantifiers');
 });
 
@@ -77,10 +77,15 @@ test('a worked problem opened from the Guide preserves the Equation tab in use',
   expect(await getMathFieldLatex(page,'new-equation-row-1')).toContain('7');
 });
 
-test('first Integration launch restores existing drafts before adding the example', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('rezanova.new-integration.drafts.v2',JSON.stringify([
-    {title:'Keep this',draft:{source:'\\int x\\,dx',limits:{work:1000,allocation:1000}}},
-  ])));
+test('drafts kept before the tabs were open as tabs, and an example opens beside them', async ({ page }) => {
+  // Before the app starts, as an older version left this browser.
+  await page.addInitScript(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('rezanova.tabs.')) localStorage.removeItem(key);
+    localStorage.setItem('rezanova.new-integration.drafts.v2',JSON.stringify([
+      {title:'Keep this',draft:{source:'\\int x\\,dx',limits:{work:1000,allocation:1000}}},
+    ]));
+  });
+  await page.reload();
   await guide(page);
   await find(page,'Reverse the power rule','Enter an indefinite integral');
   await page.locator('[data-section="power"]').getByText('Open in New Tab').click();
@@ -157,7 +162,7 @@ test('a declaration example carries the guard and its separate where field', asy
   await guide(page);
   await find(page,'Two ordered parameters','Declare a name or a constant');
   await page.locator('[data-section="ordered"]').getByText('Open in New Tab').click();
-  await expect(page.getByLabel('Row 1 kind')).toHaveValue('param');
+  await expect(page.getByLabel('Row 1 kind')).toHaveAttribute('value', 'param');
   await expect(page.getByLabel('Remove the where of row 1')).toBeVisible();
   await page.getByRole('button',{name:'Solve',exact:true}).click();
   await expect(page.getByTestId('new-equation-answer')).toHaveAttribute('data-checked','yes');

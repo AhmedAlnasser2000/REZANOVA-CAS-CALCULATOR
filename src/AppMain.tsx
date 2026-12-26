@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Tips } from './components/Tips';
 import { MathNotationProvider } from './components/MathNotationContext';
 import { LanguageProvider } from './lib/language/language-context';
 import { ActiveSurfaceHost } from './app/shell/ActiveSurfaceHost';
@@ -18,6 +19,8 @@ import { useGuideRuntime } from './app/runtime/useGuideRuntime';
 import { GUIDE_PAGE_WORKSPACE_KIND, SETTINGS_PAGE_WORKSPACE_KIND } from './app/runtime/app-page-workspaces';
 import { guideLiveStore } from './app/workspaces/guide/live-graph-store';
 import { useWorkspaceInstancesRuntime } from './app/runtime/useWorkspaceInstancesRuntime';
+import { useTabSession } from './app/runtime/useTabSession';
+import { currentTabSession } from './app/runtime/tab-session-window';
 import { useWorkspaceTabsRuntime } from './app/runtime/useWorkspaceTabsRuntime';
 import { EditorAnalysisControlProvider } from './lib/editor/editor-analysis-control-provider';
 import type { EditorAnalysisControlState } from './lib/editor/editor-analysis-control';
@@ -41,6 +44,9 @@ const TRANSIENT_NOTICE_MS = 1800;
 
 const GUIDE_ENABLED_CAPABILITIES = ACTIVE_CAPABILITIES;
 
+const startSavedTabs = () => currentTabSession().start();
+const TABS_NOT_KEPT_NOTICE = 'This browser has no more room for your open tabs, so your newest changes are not kept for next time. Close tabs you no longer need.';
+
 /**
  * The app: a strip of workspace tabs above the active page. Since OLD-CODE-REMOVAL (2026-12-04) every workspace is a
  * page (Equation, New Integration, Graphing, Notebook, Guide, History, Settings); the calculator shell,
@@ -51,7 +57,7 @@ export default function App() {
   const [appNotice, setAppNotice] = useState<string | null>(null);
   const [transientNotice, setTransientNotice] = useState<string | null>(null);
   const [editorGeneration, setEditorGeneration] = useState(0);
-  const workspaceInstancesRuntime = useWorkspaceInstancesRuntime();
+  const workspaceInstancesRuntime = useWorkspaceInstancesRuntime({ startTabs: startSavedTabs });
   const { newIntegrationRuntime, newEquationRuntime } = useNewPageRuntimes(workspaceInstancesRuntime, settings);
   const workspaceTabsRuntime = useWorkspaceTabsRuntime({ workspaceInstances: workspaceInstancesRuntime });
   const { openAppPageInstance } = workspaceInstancesRuntime;
@@ -64,7 +70,7 @@ export default function App() {
 
   const notify = useCallback((notice: string) => setTransientNotice(notice), []);
   const { deleteHistoryEntryById, history, resetHistory, restoreLoadedHistory } = useHistoryRuntime({ notify });
-  const { resetCalculatorMemory } = useAppPersistenceRuntime({
+  const { hydrated, resetCalculatorMemory } = useAppPersistenceRuntime({
     history,
     notify,
     restoreLoadedHistory,
@@ -72,6 +78,9 @@ export default function App() {
     settings,
     showAppNotice: setAppNotice,
   });
+
+  const tellRoom = useCallback((fits: boolean) => setAppNotice(fits ? null : TABS_NOT_KEPT_NOTICE), []);
+  useTabSession(workspaceInstancesRuntime.state, hydrated ? settings.rememberTabs : null, tellRoom);
 
   function patchSettings(patch: SettingsPatch) {
     setSettings((currentSettings) => ({
@@ -153,8 +162,9 @@ export default function App() {
       displayPrefs={symbolicDisplayPrefs}
     >
       <LanguageProvider languageCode={settings.languageCode}>
+      <Tips />
       <EditorAnalysisControlProvider value={editorAnalysisControl}>
-      <div className="app-shell" lang={settings.languageCode}>
+      <div className="app-shell" data-page={workspaceInstancesRuntime.activeInstance?.workspaceKind} lang={settings.languageCode}>
       <div className="app-stage" data-testid="app-stage">
       <div className="app-frame" data-testid="app-frame">
         <WorkspaceTabs {...workspaceTabsRuntime} onOpenNewIntegration={newIntegrationRuntime.open} />
@@ -190,7 +200,6 @@ export default function App() {
             route: guideRuntime.guideRoute,
             routeMeta: guideRuntime.guideRouteMeta,
             searchQuery: guideRuntime.guideSearchQuery,
-            selectedGuideListEntry: guideRuntime.selectedGuideListEntry,
           }}
           history={history}
           modeLabels={MODE_LABELS}
@@ -204,6 +213,8 @@ export default function App() {
           onReplayHistoryEntry={replayHistoryEntry}
           onResetCalculatorMemory={resetCalculatorMemory}
           onResetHistory={resetHistory}
+          closedTabCount={workspaceInstancesRuntime.closedTabs.length}
+          onForgetClosedTabs={workspaceInstancesRuntime.forgetClosed}
           onUpdateGraphSurfaceState={workspaceInstancesRuntime.updateInstanceSurfaceState}
           onUpdateNotebookSurfaceState={workspaceInstancesRuntime.updateInstanceSurfaceState}
           settings={settings}

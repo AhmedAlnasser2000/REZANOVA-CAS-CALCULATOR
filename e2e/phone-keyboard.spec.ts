@@ -96,6 +96,18 @@ test('a whole equation is typed from the first page, and Enter solves it and clo
   await expect(answer).toBeInViewport();
 });
 
+test('every key shows and types its own symbol, whatever numbers MathLive draws for its keys', async ({ page }) => {
+  // MathLive names its keys at random, and two could get one name: 4 on the 7 key. Here it always draws the same number.
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto('/');
+  await openKeyboard(page, 'new-equation-row-1');
+  const names = await page.locator('.ML__keyboard .MLK__layer .MLK__row > div').evaluateAll((keys) => keys.map((element) => element.id));
+  expect(names.length).toBeGreaterThan(100);
+  expect(new Set(names).size).toBe(names.length);
+  for (const label of ['7', '−', '4', 'x', '=', '9']) await tapKey(page, label);
+  expect(await latexOf(page, 'new-equation-row-1')).toBe('7-4x=9');
+});
+
 test('a long press reaches what a key hides, and the first-time tip then goes for good', async ({ page }, testInfo) => {
   await page.goto('/');
   await openKeyboard(page, 'new-equation-row-1');
@@ -140,10 +152,10 @@ test('the letters page types a keyword and a space into a declaration row', asyn
 test('an empty graph opens ready to type, and Integration brings its answer into view', async ({ page }, testInfo) => {
   await page.goto('/');
   const menu = async (name: string) => {
-    await page.getByTestId('workspace-tab-add-menu').tap();
+    await page.getByTestId('workspace-tab-add').tap();
     await page.getByTestId('workspace-tab-create-menu').getByRole('menuitem', { name, exact: true }).tap();
   };
-  await menu('New Graph');
+  await menu('Graphing');
   const rail = page.locator('.graph-expression-rail');
   await expect(rail).toBeVisible();
   await expect(rail.locator('math-field').first()).toBeVisible();
@@ -153,13 +165,14 @@ test('an empty graph opens ready to type, and Integration brings its answer into
   await expect(key(page, '⌊x⌋').locator('.rz-more')).toHaveText('⌈x⌉');
   await hideKeyboard(page);
   await testInfo.attach('phone-graph-empty', { body: await page.screenshot(), contentType: 'image/png' });
-  // With the list closed, the empty graph's prompt opens it again.
-  await page.getByRole('button', { name: 'Collapse expression rail' }).tap();
+  // A phone turned on its side shows the graph alone: the empty graph's prompt opens the list.
+  await page.setViewportSize({ width: 812, height: 375 });
   await expect(rail).toBeHidden();
   await page.getByTestId('graph-empty-open').tap();
   await expect(rail).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
 
-  await menu('New Integration');
+  await menu('Integration');
   await expect(page.locator('.new-integration-page > header')).toBeHidden();
   await page.getByTestId('new-integration-editor').evaluate((el) => {
     (el as HTMLElement & { setValue(value: string): void }).setValue('\\int \\frac{1}{x^2+1}\\,dx');
@@ -168,8 +181,12 @@ test('an empty graph opens ready to type, and Integration brings its answer into
   await page.getByRole('button', { name: 'Integrate', exact: true }).tap();
   const result = page.getByTestId('integration-result');
   await expect(result).toHaveAttribute('data-checked', 'yes', { timeout: 60_000 });
-  await expect.poll(async () => (await result.boundingBox())!.y, { timeout: 5000 }).toBeLessThan(40);
-  await expect.poll(async () => (await result.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  // Right under the tab strip, which stays on the screen, or as high as a short page lets it go.
+  await expect.poll(async () => {
+    const strip = (await page.locator('.workspace-tabs-shell').boundingBox())!; const under = (await result.boundingBox())!.y - strip.y - strip.height;
+    const atEnd = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 1);
+    return under >= 0 && (under < 40 || atEnd);
+  }, { timeout: 5000 }).toBe(true);
   await testInfo.attach('phone-integration-answer', { body: await page.screenshot(), contentType: 'image/png' });
 });
 

@@ -13,7 +13,7 @@ import { warmEquationEngine } from '../../lib/new-equation/engine-pool';
 import type { EquationDraft, EquationPreview, EquationRequest, EquationResponse } from '../../lib/new-equation/types';
 import { problemRecord } from '../../lib/new-equation/problem-record';
 import { checkMessage } from '../../lib/new-equation/verification';
-import { blankEquationDraft, loadEquationDrafts, readEquationDraft, saveEquationDrafts } from './new-equation-drafts';
+import { blankEquationDraft, readEquationDraft } from './new-equation-drafts';
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { workspaceInstanceRuntimeContext } from './workspace-instances';
 
@@ -61,8 +61,8 @@ export function blockedNotice(reading: ProblemReading, targets: readonly string[
 }
 
 /**
- * New Equation tabs: drafts per tab (restored on return, answers never stored), one Rust engine run per tab, Stop,
- * and cancellation when a tab closes. Nothing recomputes on its own: an edit leaves the previous answer, outdated.
+ * New Equation tabs: drafts per tab (kept with the open tabs by tab-session.ts, answers never stored), one Rust engine
+ * run per tab, Stop, and cancellation when a tab closes. A closed tab keeps its answer while it can be brought back. Nothing recomputes on its own: an edit leaves the previous answer, outdated.
  */
 export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspaceInstancesRuntime>, settings: EquationSettings) {
   const current = useRef(workspaces);
@@ -70,8 +70,6 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const [views, setViews] = useState<Record<string, EquationViewState>>({});
-  const [entered, setEntered] = useState(false);
-  const enteredRef = useRef(false);
   const jobs = useRef(new Map<string, AbortController>()), revisions = useRef(new Map<string, number>());
   const setView = useCallback((id: string, patch: Partial<EquationViewState>) => setViews(v => ({ ...v, [id]: { ...v[id], ...patch } })), []);
   const find = (id: string) => current.current.workspaceInstances.find(v => v.id === id);
@@ -91,30 +89,7 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
     leaveUnchecked(id, 'cancelled');
   }, [setView, leaveUnchecked]);
 
-  // Equation is the starting workspace (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B): the boot tab restores the saved drafts
-  // (the first fills it, the rest open beside it) and saving starts at once, without waiting for open().
-  useEffect(() => {
-    const boot = current.current.activeInstance;
-    if (enteredRef.current || boot?.workspaceKind !== 'new-equation') return;
-    enteredRef.current = true;
-    setEntered(true);
-    const [first, ...rest] = loadEquationDrafts(localStorage);
-    if (!first) return;
-    current.current.updateInstanceSurfaceState(boot.id, { ...first.draft });
-    current.current.renameInstance(boot.id, first.title);
-    if (rest.length) {
-      current.current.createNewEquationTabs(rest.map(v => ({ title: v.title, state: { ...v.draft } })));
-      current.current.focusInstance(boot.id);
-    }
-  }, []);
-
   const open = useCallback(() => {
-    if (!enteredRef.current) {
-      enteredRef.current = true;
-      setEntered(true);
-      const saved = loadEquationDrafts(localStorage);
-      if (saved.length) { current.current.createNewEquationTabs(saved.map(v => ({ title: v.title, state: { ...v.draft } }))); return; }
-    }
     current.current.createNewEquationTabs([{ title: 'Equation', state: { ...blankEquationDraft(settingsRef.current.outputStyle) } }]);
   }, []);
 
@@ -209,23 +184,17 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
   }, [draftOf, setView, leaveUnchecked]);
 
   useEffect(() => {
-    const ids = new Set(workspaces.workspaceInstances.map(v => v.id));
-    for (const [id, job] of jobs.current) if (!ids.has(id)) { job.abort(); jobs.current.delete(id); revisions.current.delete(id); }
+    const open = new Set(workspaces.workspaceInstances.map(v => v.id));
+    for (const id of [...jobs.current.keys()]) if (!open.has(id)) { stop(id); revisions.current.delete(id); }
+    const kept = new Set([...open, ...workspaces.keptClosedIds]);
     setViews(previous => {
-      const removed = Object.keys(previous).filter(id => !ids.has(id));
+      const removed = Object.keys(previous).filter(id => !kept.has(id));
       if (!removed.length) return previous;
       const next = { ...previous };
       for (const id of removed) delete next[id];
       return next;
     });
-    if (!entered) return;
-    try {
-      saveEquationDrafts(localStorage, workspaces.workspaceInstances.filter(v => v.workspaceKind === 'new-equation')
-        .map(v => ({ title: v.title, draft: readEquationDraft(v.surfaceState, settingsRef.current.outputStyle) })));
-    } catch (e) {
-      setView(workspaces.activeInstanceId, { notice: e instanceof Error ? e.message : 'Drafts cannot be saved here.' });
-    }
-  }, [entered, workspaces.workspaceInstances, workspaces.activeInstanceId, setView]);
+  }, [workspaces.workspaceInstances, workspaces.keptClosedIds, stop]);
 
   useEffect(() => {
     const running = jobs.current;

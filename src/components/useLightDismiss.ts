@@ -12,13 +12,19 @@ import { useEffect, useRef, type RefObject } from 'react';
 // swallowed, so closing a menu never also traces, selects or picks.
 
 let closeOpenMenu: (() => void) | null = null;
+/** What is open, the newest last: Escape closes only that one. */
+const opened: (() => void)[] = [];
 
 const GRAPH_DISMISS_SWALLOW_ATTRIBUTE = 'data-graph-dismiss-swallow';
 
-export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
+export function useLightDismiss({ nested = false, open, onClose, layerRef, onlyTabLeaves = false, triggerRefs }: {
+  /** A list inside an open panel: it leaves the panel open, and Escape closes the list before the panel. */
+  nested?: boolean;
   open: boolean;
   onClose: () => void;
   layerRef: RefObject<HTMLElement | null>;
+  /** Focus that a page moves by itself, as a document that has just loaded does, leaves the menu open; only Tab closes it. */
+  onlyTabLeaves?: boolean;
   /** What opened the menu; Escape focuses the first one still on the page (a control may have moved into an overflow menu). */
   triggerRefs: readonly RefObject<HTMLElement | null>[];
 }) {
@@ -30,8 +36,8 @@ export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
     const inside = (node: EventTarget | null) => node instanceof Node
       && Boolean(layerRef.current?.contains(node) || triggerRefs.some((ref) => ref.current?.contains(node)));
     const close = () => onCloseRef.current();
-    if (closeOpenMenu && closeOpenMenu !== close) closeOpenMenu();
-    closeOpenMenu = close;
+    if (!nested) { if (closeOpenMenu && closeOpenMenu !== close) closeOpenMenu(); closeOpenMenu = close; }
+    opened.push(close);
 
     const handlePointerDown = (event: PointerEvent) => {
       if (inside(event.target)) return;
@@ -41,15 +47,18 @@ export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
         event.preventDefault();
       }
     };
+    // The focus a Tab moves arrives before the next task.
+    let tabbed = false;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.key === 'Tab') { tabbed = true; window.setTimeout(() => { tabbed = false; }); }
+      if (event.key !== 'Escape' || event.defaultPrevented || opened.at(-1) !== close) return;
       event.preventDefault();
       event.stopPropagation();
       close();
       triggerRefs.map((ref) => ref.current).find((element) => element?.isConnected)?.focus();
     };
     const handleFocusIn = (event: FocusEvent) => {
-      if (!inside(event.target)) close();
+      if (!inside(event.target) && (tabbed || !onlyTabLeaves)) close();
     };
     document.addEventListener('pointerdown', handlePointerDown, true);
     document.addEventListener('keydown', handleKeyDown, true);
@@ -58,7 +67,7 @@ export function useLightDismiss({ open, onClose, layerRef, triggerRefs }: {
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown, true);
       document.removeEventListener('focusin', handleFocusIn);
-      if (closeOpenMenu === close) closeOpenMenu = null;
+      opened.splice(opened.indexOf(close), 1); if (closeOpenMenu === close) closeOpenMenu = null;
     };
-  }, [layerRef, open, triggerRefs]);
+  }, [layerRef, nested, onlyTabLeaves, open, triggerRefs]);
 }

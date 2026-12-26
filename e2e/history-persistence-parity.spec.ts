@@ -4,7 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_SETTINGS, type HistoryEntry } from '../src/types/calculator';
 import type { CanonicalMathValue } from '../src/types/calculator/canonical-result-common';
-import { openPageFromTabMenu } from './helpers';
+import { openTab } from './helpers';
 
 const APP_STATE_KEY = 'rezanova-cas:app-state:v1';
 const RETIREMENT_WIPE_KEY = 'rezanova.history-wipe.equation-retirement.v1';
@@ -15,7 +15,7 @@ const RETIREMENT_WIPE_KEY = 'rezanova.history-wipe.equation-retirement.v1';
  */
 async function openHistoryPage(page: Page) {
   await expect(page.getByTestId('new-equation-page')).toBeVisible();
-  await openPageFromTabMenu(page, 'Open History Page');
+  await openTab(page, 'History');
   await expect(page.getByTestId('history-page')).toBeVisible();
 }
 

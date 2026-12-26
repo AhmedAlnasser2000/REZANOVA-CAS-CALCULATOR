@@ -15,10 +15,18 @@ it('names a control without the state the app appends or the numbers it counts',
 });
 
 it('folds names a person wrote into one placeholder, so the control is counted once', () => {
-  expect(censusName('tabs', 'tab', 'Untitled Graph 2 Graphing')).toBe('<tab>');
-  expect(censusName('tabs', 'button', 'Open actions for Untitled Graph 2')).toBe('Open actions for <tab>');
+  expect(censusName('tabs', 'tab', 'Graphing 2')).toBe('<tab>');
+  expect(censusName('tabs', 'button', 'Open actions for Graphing 2')).toBe('Open actions for <tab>');
   expect(censusName('tabs', 'button', 'Close Equation')).toBe('Close <tab>');
-  expect(censusName('tabs', 'button', 'New Equation tab')).toBe('New Equation tab');
+  expect(censusName('tabs', 'menuitem', 'Close others')).toBe('Close others');
+  expect(censusName('tabs', 'button', 'New tab')).toBe('New tab');
+  expect(censusName('tabs', 'button', 'Graphing 2. Show the open tabs')).toBe('<tab>. Show the open tabs');
+  expect(censusName('tabs', 'menuitem', 'Close Graphing 2')).toBe('Close <tab>');
+  expect(censusName('tabs', 'menuitem', 'Rename Homework')).toBe('Rename <tab>');
+  expect(censusName('tabs', 'menuitem', 'Rename')).toBe('Rename');
+  expect(censusName('tabs', 'menuitem', 'Graphing 2')).toBe('<tab>');
+  expect(censusName('graphing', 'button', 'Expression list, half open')).toBe('Expression list');
+  expect(censusName('graphing', 'button', 'Graph number domain, complex')).toBe('Graph number domain');
   expect(censusName('graphing', 'slider', 'a slider')).toBe('<parameter> slider');
   expect(censusName('graphing', 'button', 'Play a')).toBe('Play <parameter>');
   expect(censusName('graphing', 'spinbutton', 'a step')).toBe('<parameter> step');
@@ -29,9 +37,6 @@ it('folds names a person wrote into one placeholder, so the control is counted o
   expect(censusName('equation', 'button', 'Stop solving for x')).toBe('Stop solving for <name>');
   expect(censusName('equation', 'button', 'Go to p₁')).toBe('Go to <polynomial>');
   expect(censusName('notebook', 'button', 'Close Notebook outline')).toBe('Close Notebook outline');
-  expect(censusName('settings', 'button', 'Display 100% UI')).toBe('Display');
-  expect(censusName('settings', 'button', 'Equation All shown')).toBe('Equation');
-  expect(censusName('settings', 'button', 'Rendered Math')).toBe('Rendered Math');
   expect(censusName('settings', 'button', 'Add to Bring a point to the middle')).toBe('Add to <action>');
   expect(censusName('settings', 'button', 'Remove Shift + left drag from Move')).toBe('Remove <input> from <action>');
   expect(censusName('graphing', 'button', 'Point (0.72, −1.58, −0.0121373…)')).toBe('Point <coordinates>');
@@ -44,8 +49,10 @@ it('leaves out stored records and the Guide’s own entries', () => {
   expect(censusName('notebook', 'button', 'Untitled Notebook 0 words · 12/19/2026, 7:41:02 PM')).toBeNull();
   expect(censusName('notebook', 'button', 'Revision 1 initial · 12/19/2026, 7:41:02 PM')).toBeNull();
   expect(censusName('guide', 'button', 'Two ways to make a product zero')).toBeNull();
-  expect(censusName('guide', 'button', 'See a complex function Sets and roots article')).toBeNull();
-  expect(censusName('guide', 'button', '√ Insert a square-root template. symbol')).toBeNull();
+  expect(censusName('guide', 'button', 'See a complex function In the part “Sets and roots” Graphing')).toBeNull();
+  expect(censusName('guide', 'button', 'x Square root You type sqrt Core')).toBeNull();
+  expect(censusName('guide', 'button', 'Greek letters')).toBeNull();
+  expect(censusName('guide', 'textbox', 'Find a symbol')).toBe('Find a symbol');
   expect(censusName('guide', 'button', 'Copy Input')).toBe('Copy Input');
   expect(censusName('guide', 'button', 'Open in New Tab')).toBe('Open in New Tab');
 });

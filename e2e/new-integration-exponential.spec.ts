@@ -3,10 +3,10 @@
 
 import { writeFileSync } from 'node:fs';
 import {test, expect} from '@playwright/test';
-import {installClipboardCapture, openWorkspaceFromMenu, setMathFieldLatex, getMathFieldLatex} from './helpers';
+import { installClipboardCapture, openTab, setMathFieldLatex, getMathFieldLatex } from './helpers';
 
 test('New Integration exponential answers, all-roots views, restrictions and both negative decisions', async ({page}, info) => {
-  await installClipboardCapture(page); await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await installClipboardCapture(page); await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page');
   const run = async (source: string, title = 'Verified antiderivative') => {
     await setMathFieldLatex(page, source, 'new-integration-editor');
@@ -51,7 +51,7 @@ test('New Integration exponential answers, all-roots views, restrictions and bot
 });
 
 test('New Integration exponential artifact correspondence, cancellation, saved tabs and source preservation', async ({page}, info) => {
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page');
   await setMathFieldLatex(page, String.raw`\int \frac{e^{2x}+e^x+e^xe^{x^2}+e^{x^2}}{e^x+e^{x^2}}\,dx`, 'new-integration-editor');
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
@@ -80,7 +80,7 @@ test('New Integration exponential artifact correspondence, cancellation, saved t
   await page.getByTestId('integration-artifact-file').setInputFiles(savedPath);
   await expect(tabs).toHaveCount(2, {timeout: 60000});
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('x^2');
-  await page.reload(); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.reload(); await expect(workspace).toBeVisible();
   await expect(workspace.getByTestId('integration-result')).toHaveCount(0);
   await expect(tabs).toHaveCount(2);
 });
@@ -90,7 +90,7 @@ test('New Integration refuses a file saved before the switch to Rust', async ({p
   const older = info.outputPath('typescript-derivation.json');
   writeFileSync(older, JSON.stringify({kind: 'new-integration', version: 2, request: {source: String.raw`\int e^x\,dx`,
     limits: {work: 20_000_000_000, allocation: 1_000_000_000_000, integerBits: 2048, degree: 256}}, normalization: {}, decision: {}, correspondence: null}));
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page');
   const tabs = page.locator('[data-testid="workspace-tab"][data-workspace-kind="new-integration"]');
   await workspace.getByRole('button', {name: 'Open saved problem'}).click();
@@ -101,7 +101,7 @@ test('New Integration refuses a file saved before the switch to Rust', async ({p
 });
 
 test('New Integration exports and replays a verified negative decision into a fresh saved tab', async ({page}, info) => {
-  await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
+  await page.goto('/'); await openTab(page, 'Integration');
   const workspace = page.getByTestId('new-integration-page');
   await setMathFieldLatex(page, String.raw`\int e^{x^2}\,dx`, 'new-integration-editor');
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();

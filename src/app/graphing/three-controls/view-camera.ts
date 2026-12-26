@@ -134,27 +134,45 @@ export const SIDES: Readonly<Record<ViewSide, readonly [number, number]>> = {
   top: [-POLE, POLE], bottom: [-POLE, -POLE], front: [-POLE, 0], back: [POLE, 0], right: [0, 0], left: [Math.PI, 0],
 };
 export const OPPOSITE: Readonly<Record<ViewSide, ViewSide>> = { top: 'bottom', bottom: 'top', front: 'back', back: 'front', right: 'left', left: 'right' };
-/** The direction of the first view, the one of a new graph's saved camera (8, −10, 8). */
-export const FIRST_DIRECTION = [Math.atan2(-10, 8), Math.asin(8 / Math.hypot(8, 10, 8))] as const;
+/**
+ * The direction of the first view: over the same corner of the floor as a new graph's saved camera (8, −10, 8), and low
+ * enough, at 14.4°, to show the horizon and the sky (APP-FRAME1 F3b).
+ */
+export const FIRST_DIRECTION = [Math.atan2(-10, 8), Math.atan2(0.42 * 8, 1.02 * Math.hypot(8, 10))] as const;
 
 /** How large a cloud of points looks from a direction: 0 for a plane seen from its edge, and for any plane exactly as steeply as it is seen. */
-function sizeSeen(clouds: readonly Float64Array[], stretch: number, az: number, el: number) {
+function sizeSeen(cloud: Float64Array, stretch: number, az: number, el: number) {
   const { r, u } = basis({ az, el }); let [n, x, y, xx, xy, yy] = [0, 0, 0, 0, 0, 0];
-  for (const cloud of clouds) for (let at = 0; at + 2 < cloud.length; at += 3) {
+  for (let at = 0; at + 2 < cloud.length; at += 3) {
     const point: Vec = [cloud[at]!, cloud[at + 1]!, cloud[at + 2]! * stretch]; const a = dot(point, r); const b = dot(point, u); if (!Number.isFinite(a + b)) continue;
     n += 1; const [da, db] = [a - x, b - y]; x += da / n; y += db / n; xx += da * (a - x); xy += da * (b - y); yy += db * (b - y);
   }
   return Math.sqrt(Math.max(0, xx * yy - xy * xy));
 }
+/** How a cloud of points rises along x and along y: the plane nearest to it, by least squares. */
+function slopeOf(cloud: Float64Array, stretch: number): readonly [number, number] {
+  let [n, x, y, z, xx, xy, yy, xz, yz] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (let at = 0; at + 2 < cloud.length; at += 3) {
+    const [px, py, pz] = [cloud[at]!, cloud[at + 1]!, cloud[at + 2]! * stretch]; if (!Number.isFinite(px + py + pz)) continue;
+    n += 1; const [dx, dy, dz] = [px - x, py - y, pz - z]; x += dx / n; y += dy / n; z += dz / n;
+    xx += dx * (px - x); xy += dx * (py - y); yy += dy * (py - y); xz += dx * (pz - z); yz += dy * (pz - z);
+  }
+  const whole = xx * yy - xy * xy; return whole > 0 ? [(xz * yy - yz * xy) / whole, (yz * xx - xz * xy) / whole] : [0, 0];
+}
 /**
- * Where a graph is first seen from: the usual direction. That one lies in the plane z = x, which it would show as a
- * line; every direction lies in some plane. A surface seen from its edge there (under a quarter of what a turn about z
- * can show) is seen from the nearest direction, in steps of 30°, that shows half of that.
+ * Where a graph is first seen from: the usual direction. Every direction lies in some plane, which it shows as a line,
+ * and near it others, such as z = x, as a narrow strip. Where a surface is seen from its edge there (under a third of what
+ * a turn about z can show of it), the graph is seen from the nearest direction, in steps of 30°, that does at least half
+ * as well as the best one for the surface it shows worst, and that shows the lit upper side of such surfaces if one does.
  */
 export function openingDirection(clouds: readonly Float64Array[], stretch: number): readonly [number, number] {
   const [az, el] = FIRST_DIRECTION; const turns = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((step) => az + step * Math.PI / 6);
-  const seen = turns.map((turned) => sizeSeen(clouds, stretch, turned, el)); const most = Math.max(...seen);
-  return seen[0]! >= most / 4 ? FIRST_DIRECTION : [turns[seen.findIndex((value) => value >= most / 2)]!, el];
+  // For each surface, what each direction shows of it, as a share of the most that one shows.
+  const surfaces = clouds.map((cloud) => { const seen = turns.map((turned) => sizeSeen(cloud, stretch, turned, el)); const most = Math.max(...seen); return { cloud, shares: seen.map((size) => most > 0 ? size / most : 1) }; });
+  const thin = surfaces.filter(({ shares }) => shares[0]! < 1 / 3); if (thin.length === 0) return FIRST_DIRECTION;
+  const worst = turns.map((_, at) => Math.min(...surfaces.map(({ shares }) => shares[at]!))); const best = Math.max(...worst);
+  const wide = turns.filter((_, at) => worst[at]! >= best / 2); const slopes = thin.map(({ cloud }) => slopeOf(cloud, stretch));
+  return [wide.find((turned) => slopes.every(([a, b]) => dot(basis({ az: turned, el }).b, [-a, -b, 1]) > 0)) ?? wide[0]!, el];
 }
 
 const looksFrom = ({ az, el }: Pick<View, 'az' | 'el'>, [toAz, toEl]: readonly [number, number]) => (

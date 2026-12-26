@@ -37,8 +37,10 @@ import type {
 } from '../../lib/notebook';
 import type { GraphWorkspaceSessionStateV7 } from '../graphing/graph-workspace-session';
 import { GraphAxisUnitsContext } from '../graphing/axis-units-context';
+import { GraphSpaceContext } from '../graphing/graph-space-context';
 import { GraphThreeControlsContext } from '../graphing/three-controls/controls-context';
 import type { AxisUnits } from '../../lib/graphing/axes/units';
+import type { GraphSpaceV1 } from '../../lib/graphing/contracts/types';
 import type { SettingsCategoryId } from './SettingsPage';
 
 const NewIntegrationPage = lazy(() => import('../new-integration/NewIntegrationPage'));
@@ -80,6 +82,8 @@ type ActiveSurfaceHostProps = {
   onReplayHistoryEntry: (entry: HistoryEntry) => void;
   onResetCalculatorMemory: () => void;
   onResetHistory: () => void;
+  closedTabCount?: number;
+  onForgetClosedTabs?: () => void;
   onUpdateGraphSurfaceState: (instanceId: string, state: GraphWorkspaceSessionStateV7) => void;
   /** Opens a new Graph tab with the session `build` makes for it (gallery examples). */
   onOpenGraphTab?: (build: (instanceId: string, title: string) => GraphWorkspaceSessionStateV7) => void;
@@ -105,6 +109,8 @@ export function ActiveSurfaceHost({
   onReplayHistoryEntry,
   onResetCalculatorMemory,
   onResetHistory,
+  closedTabCount,
+  onForgetClosedTabs,
   onUpdateGraphSurfaceState,
   onOpenGraphTab,
   onOpenSettings,
@@ -123,6 +129,7 @@ export function ActiveSurfaceHost({
     setSettingsAt({ category: 'graphing', shown: false }); onOpenSettings();
   } }), [onOpenSettings, settings.graph3dControls]);
   const axisUnits = useMemo(() => ({ units: settings.graphAxes, onChange: (graphAxes: AxisUnits) => onPatchSettings({ graphAxes }) }), [onPatchSettings, settings.graphAxes]);
+  const graphSpace = useMemo(() => ({ last: settings.graphSpace, onChoose: (space: GraphSpaceV1) => onPatchSettings({ graphSpace: space }) }), [onPatchSettings, settings.graphSpace]);
   const pageSurfaceStyle = {
     '--math-scale': `${settings.mathScale / 100}`,
     '--result-scale': `${settings.resultScale / 100}`,
@@ -136,7 +143,7 @@ export function ActiveSurfaceHost({
 
   if (surfaceDescriptor.pageKind === 'new-integration' && activeInstance && newIntegrationRuntime) {
     return <section className={pageSurfaceClassName} data-surface-kind="new-integration" data-testid="active-surface-page" style={pageSurfaceStyle}>
-      <PageSurfaceSuspense label="New Integration"><NewIntegrationPage key={activeInstance.id} instance={activeInstance} runtime={newIntegrationRuntime} /></PageSurfaceSuspense>
+      <PageSurfaceSuspense label="Integration"><NewIntegrationPage key={activeInstance.id} instance={activeInstance} runtime={newIntegrationRuntime} /></PageSurfaceSuspense>
     </section>;
   }
 
@@ -160,7 +167,9 @@ export function ActiveSurfaceHost({
             initialCategoryId={settingsAt.category}
             settings={settings}
             onPatch={onPatchSettings}
+            closedTabCount={closedTabCount}
             onClearHistory={onResetHistory}
+            onForgetClosedTabs={onForgetClosedTabs}
             onResetCalculatorMemory={onResetCalculatorMemory}
           />
         </PageSurfaceSuspense>
@@ -251,14 +260,14 @@ export function ActiveSurfaceHost({
         style={pageSurfaceStyle}
       >
         <Suspense fallback={<div className="graph-page-loading">Loading Graphing…</div>}>
-          <GraphAxisUnitsContext value={axisUnits}><GraphThreeControlsContext value={threeControls}><GraphWorkspacePageHost
+          <GraphSpaceContext value={graphSpace}><GraphAxisUnitsContext value={axisUnits}><GraphThreeControlsContext value={threeControls}><GraphWorkspacePageHost
             key={activeInstance.id}
             gpuRendering={settings.graphGpuRendering}
             onUpdateSession={(state) => onUpdateGraphSurfaceState(activeInstance.id, state)}
             {...(onOpenGraphTab ? { onOpenGraphTab } : {})}
             session={activeInstance.surfaceState}
             workspaceContext={workspaceContext}
-          /></GraphThreeControlsContext></GraphAxisUnitsContext>
+          /></GraphThreeControlsContext></GraphAxisUnitsContext></GraphSpaceContext>
         </Suspense>
       </section>
     );

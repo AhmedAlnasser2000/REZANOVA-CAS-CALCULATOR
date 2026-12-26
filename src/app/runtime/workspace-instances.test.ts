@@ -37,7 +37,6 @@ describe('workspace instance model', () => {
     expect(state.activeInstanceId).toBe('new-equation.1');
     expect(state.instances).toHaveLength(1);
     expect(state.nextOrder).toBe(2);
-    expect(state.nextGraphSequence).toBe(1);
     expect(activeInstance).toMatchObject({
       workspaceKind: 'new-equation',
       title: 'Equation',
@@ -84,11 +83,11 @@ describe('workspace instance model', () => {
     expect(getActiveWorkspaceInstance(state)).toMatchObject({
       id: 'new-integration.2',
       workspaceKind: 'new-integration',
-      title: 'New Integration',
-      // New Integration lives in the Calculus compartment.
+      title: 'Integration',
+      // Integration lives in the Calculus compartment.
       compartmentId: 'calculus',
       compartmentLabel: 'Calculus',
-      surfaceLabel: 'New Integration',
+      surfaceLabel: 'Integration',
     });
     expect(getActiveWorkspaceInstance(createInitialWorkspaceInstancesState(options, 'notebook'))).toMatchObject({
       workspaceKind: 'notebook',
@@ -169,7 +168,7 @@ describe('workspace instance model', () => {
     expect(state.activeInstanceId).toBe('guide-page.4');
   });
 
-  it('creates independent Graph pages with monotonic titles, session state, and runtime context', () => {
+  it('creates independent Graph pages with numbered titles, session state, and runtime context', () => {
     const options = createDeterministicOptions();
     let state = createInitialWorkspaceInstancesState(options, 'notebook');
 
@@ -183,7 +182,7 @@ describe('workspace instance model', () => {
     expect(firstGraph).toMatchObject({
       id: 'graphing.2',
       workspaceKind: 'graphing',
-      title: 'Untitled Graph',
+      title: 'Graphing',
       titleSource: 'default',
       compartmentId: 'graphing',
       compartmentLabel: 'Graphing',
@@ -192,14 +191,14 @@ describe('workspace instance model', () => {
     expect(secondGraph).toMatchObject({
       id: 'graphing.3',
       workspaceKind: 'graphing',
-      title: 'Untitled Graph 2',
+      title: 'Graphing 2',
     });
     expect(isGraphWorkspaceSessionState(firstGraph?.surfaceState)).toBe(true);
     expect(isGraphWorkspaceSessionState(secondGraph?.surfaceState)).toBe(true);
     expect(firstGraph?.surfaceState).not.toBe(secondGraph?.surfaceState);
     expect(workspaceInstanceRuntimeContext(secondGraph!)).toMatchObject({
       workspaceInstanceId: 'graphing.3',
-      workspaceInstanceLabel: 'Untitled Graph 2',
+      workspaceInstanceLabel: 'Graphing 2',
       workspaceKind: 'graphing',
       compartmentId: 'graphing',
       compartmentLabel: 'Graphing',
@@ -217,11 +216,11 @@ describe('workspace instance model', () => {
       mathematicsRevision: 0,
     });
     expect((secondGraph?.surfaceState as { document?: { title?: string } }).document?.title)
-      .toBe('Untitled Graph 2');
+      .toBe('Graphing 2');
 
     state = closeWorkspaceInstance(state, firstGraphId, options);
     state = createBlankWorkspaceInstance(state, GRAPHING_PAGE_WORKSPACE_KIND, options);
-    expect(getActiveWorkspaceInstance(state)?.title).toBe('Untitled Graph 3');
+    expect(getActiveWorkspaceInstance(state)?.title).toBe('Graphing');
   });
 
   it('keeps Graph creation non-singleton', () => {
@@ -243,6 +242,47 @@ describe('workspace instance model', () => {
     state = renameWorkspaceInstance(state, 'notebook.1', '   ', options);
     expect(getActiveWorkspaceInstance(state)?.title).toBe('Notebook');
     expect(getActiveWorkspaceInstance(state)?.titleSource).toBe('default');
+  });
+
+  it('numbers automatic names from the second open tab on and never shares one (APP-FRAME1)', () => {
+    const options = createDeterministicOptions();
+    let state = createInitialWorkspaceInstancesState(options);
+    const titles = () => state.instances.map((instance) => instance.title);
+    state = createBlankWorkspaceInstance(state, 'new-equation', options);
+    state = createBlankWorkspaceInstance(state, 'new-equation', options);
+    expect(titles()).toEqual(['Equation', 'Equation 2', 'Equation 3']);
+
+    // The number that a closed tab had is free again.
+    state = closeWorkspaceInstance(state, 'new-equation.2', options);
+    state = createBlankWorkspaceInstance(state, 'new-equation', options);
+    expect(titles()).toEqual(['Equation', 'Equation 3', 'Equation 2']);
+
+    // A saved draft brings the name it had: taken, so it gets the first free one.
+    state = renameWorkspaceInstance(state, state.activeInstanceId, 'Equation', options);
+    expect(titles()).toEqual(['Equation', 'Equation 3', 'Equation 2']);
+    // A name a person chose stays, also next to its twin.
+    state = renameWorkspaceInstance(state, state.activeInstanceId, 'Homework', options);
+    state = renameWorkspaceInstance(state, 'new-equation.1', 'Homework', options);
+    expect(titles()).toEqual(['Homework', 'Equation 3', 'Homework']);
+  });
+
+  it('gives a tab saved or named under the old automatic names the new one (APP-FRAME1)', () => {
+    const options = createDeterministicOptions();
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
+    for (const [kind, old, name] of [
+      ['new-integration', 'New Integration', 'Integration'], ['graphing', 'Untitled Graph 7', 'Graphing'], ['notebook', 'Untitled Notebook', 'Notebook 2'],
+    ] as const) {
+      state = createBlankWorkspaceInstance(state, kind, options);
+      state = renameWorkspaceInstance(state, state.activeInstanceId, old, options);
+      expect(getActiveWorkspaceInstance(state)).toMatchObject({ title: name, titleSource: 'default' });
+    }
+    // Notebook tells its title again and again: the tab keeps its number, also when a lower one is free by now.
+    const notebook = state.activeInstanceId;
+    state = closeWorkspaceInstance(state, 'notebook.1', options);
+    state = renameWorkspaceInstance(state, notebook, 'Untitled Notebook', options);
+    expect(getActiveWorkspaceInstance(state)?.title).toBe('Notebook 2');
+    state = renameWorkspaceInstance(state, notebook, 'New Integrations of 2026', options);
+    expect(getActiveWorkspaceInstance(state)).toMatchObject({ title: 'New Integrations of 2026', titleSource: 'custom' });
   });
 
   it('updates a surface-state slot without changing the active instance', () => {
@@ -281,8 +321,9 @@ describe('workspace instance model', () => {
     state = closeWorkspaceInstance(state, 'notebook.1', options);
 
     expect(state.instances).toHaveLength(1);
+    // Its number is a new one: the closed tab keeps its ID, under which it can come back.
     expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      id: 'new-equation.1',
+      id: 'new-equation.2',
       workspaceKind: 'new-equation',
       title: 'Equation',
     });

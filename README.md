@@ -29,7 +29,7 @@ Open the [browser app](https://rezanova-cas.com/) to start in Equation. Use **+*
 | --- | --- |
 | [Equation](#equation) | Solve for an unknown, vary a parameter or describe a region using inequalities. |
 | [Graphing](#graphing) | Trace a curve, orbit a surface or explore a complex function through colour. |
-| [New Integration](#integration) | Find an antiderivative, examine the checks or reopen a saved derivation. |
+| [Integration](#integration) | Find an antiderivative, examine the checks or reopen a saved derivation. |
 | [Notebook](#notebook) | Combine prose, formulas and figures in a document you can share. |
 | [Guide](#guide-and-app-controls) | Look up syntax, follow a worked example or dig into the mathematics. |
 | Settings and History | Adjust the display or inspect existing records. Current workspaces do not add new History entries. |
@@ -80,7 +80,7 @@ Exact roots may be specified by a polynomial and an isolating interval or region
 
 ## Integration
 
-In **New Integration**, enter one indefinite integral with its differential, or use **Insert Integral** to wrap an expression. Start with the first integral and remove the factor $2x$. Then compare the two results with the third example.
+In **Integration**, enter one indefinite integral with its differential, or use **Insert Integral** to wrap an expression. Start with the first integral and remove the factor $2x$. Then compare the two results with the third example.
 
 | Input | What the result means |
 | --- | --- |
@@ -95,12 +95,12 @@ Open **Conditions** and **Verification details** to inspect restrictions and che
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/assets/screenshots/integration-rational-quartic.png" alt="New Integration workspace integrating 1 over x to the fourth plus 1 as a verified sum over the roots of an exact polynomial" />
+      <img src="docs/assets/screenshots/integration-rational-quartic.png" alt="Integration workspace integrating 1 over x to the fourth plus 1 as a verified sum over the roots of an exact polynomial" />
       <br />
       <sub><b>Rational integrals.</b> <code>∫ 1/(x⁴ + 1) dx</code> as a verified sum of logarithms over the roots of an exact polynomial.</sub>
     </td>
     <td width="50%">
-      <img src="docs/assets/screenshots/integration-non-elementary.png" alt="New Integration workspace proving that e to the x squared has no elementary antiderivative" />
+      <img src="docs/assets/screenshots/integration-non-elementary.png" alt="Integration workspace proving that e to the x squared has no elementary antiderivative" />
       <br />
       <sub><b>Non-elementary proofs.</b> A certificate proves that <code>∫ e^{x²} dx</code> has no elementary antiderivative.</sub>
     </td>
@@ -109,7 +109,7 @@ Open **Conditions** and **Verification details** to inspect restrictions and che
 
 ## Graphing
 
-Open **New Graph**. Enter `a=2` in one row and `y=x^2+ax+1` in another. The parabola touches the axis at $x=-1$. Drag the slider towards zero and watch a gap open. Move past $a=-2$ and the curve crosses the axis twice. [Equation](#equation) explains the boundary.
+Press **+** beside the tabs and choose **Graphing**. Enter `a=2` in one row and `y=x^2+ax+1` in another. The parabola touches the axis at $x=-1$. Drag the slider towards zero and watch a gap open. Move past $a=-2$ and the curve crosses the axis twice. [Equation](#equation) explains the boundary.
 
 - **2D** supports explicit and implicit curves, inequalities, parametric and polar curves, piecewise functions, point sets and sliders.
 - **3D** lets you turn, move and zoom real surfaces of the form `z = f(x, y)`, read a point from the formula and choose your own controls.
@@ -179,7 +179,7 @@ Export to PDF, editable Word or offline Web. Some formatting is approximated in 
 
 ## Guide and app controls
 
-Open **Guide** from the Menu. Search for a task or symbol, follow the steps, then expand the mathematical explanation. Worked examples connect the reference to Equation, Graphing and New Integration. Guide also covers mathematical input, Notebook, Settings, History and troubleshooting.
+Open **Guide** from the Menu. Search for a task or symbol, follow the steps, then expand the mathematical explanation. Worked examples connect the reference to Equation, Graphing and Integration. Guide also covers mathematical input, Notebook, Settings, History and troubleshooting.
 
 **Settings** includes contrast, notation and Notebook preferences. For UI scale, use desktop controls or browser zoom. **History** lets you search, filter and inspect existing records. A restored input draft is separate from History. Save important results and derivations explicitly.
 
@@ -266,7 +266,7 @@ Read [AGENTS.md](AGENTS.md) before contributing. Keep solver logic within its wo
 
 ## Support REZANOVA
 
-REZANOVA is free and open source, and I build it in my own time, alongside my studies. If it helps you, you can support its development on [Patreon](https://www.patreon.com/REZANOVACAS). In the app, choose **Support REZANOVA** in the tab menu.
+REZANOVA is free and open source, and I build it in my own time, alongside my studies. If it helps you, you can support its development on [Patreon](https://www.patreon.com/REZANOVACAS). In the app, choose **Support REZANOVA** in the ☰ menu.
 
 Supporters are named below. They also get development updates, early previews and a vote in polls on what comes next, whenever one is open.
 

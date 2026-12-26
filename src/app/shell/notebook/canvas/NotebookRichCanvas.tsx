@@ -70,6 +70,7 @@ import {
   NotebookPageSheets,
   type NotebookRunningMatterTarget,
 } from './NotebookPageSheets';
+import { onPartHandOver } from '../../../runtime/pending-work';
 import { useNotebookMathFieldController } from '../math-field';
 import { useNotebookTransientLayer } from '../transient-ui';
 import {
@@ -431,9 +432,10 @@ export function NotebookRichCanvas({
     };
   }, [editor, onContextualSelectionChange, onEditorChange, onSelectionChange]);
 
-  useEffect(() => () => {
-    cancelDocumentSync();
-    flushDocumentSync();
+  useEffect(() => {
+    const handOver = () => { cancelDocumentSync(); flushDocumentSync(); };
+    const stop = onPartHandOver(handOver);
+    return () => { stop(); handOver(); };
   }, [cancelDocumentSync, flushDocumentSync]);
 
   useEffect(() => {

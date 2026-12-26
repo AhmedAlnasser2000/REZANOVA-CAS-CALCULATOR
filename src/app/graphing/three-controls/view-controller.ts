@@ -74,6 +74,8 @@ const NOTHING: Vec = [0, 0, 0];
 const BUTTON = 'button';
 /** Parts of the page laid over the graph that take their own clicks. */
 const OWN_CLICKS = '[data-view-control]';
+/** The label of the point that was read. It appears beside the finger, where the second tap of a double tap lands. */
+const POINT_LABEL = '.graph-three-trace';
 
 export class ThreeViewController {
   walkingOn = false;
@@ -101,6 +103,8 @@ export class ThreeViewController {
   private own = false;
   private tapped: (Point & { t: number }) | null = null;
   private lastByFinger = false;
+  /** The press under way is the second tap of a double tap on the point's label, so the label must not answer its click. */
+  private takenFromLabel = false;
   private host: HTMLElement | null = null;
   /** Said before the graph's element is listened to. */
   private live!: ViewSurroundings;
@@ -261,8 +265,9 @@ export class ThreeViewController {
   }
 
   private readonly onPointerDown = (event: PointerEvent) => {
-    if ((event.target as Element).closest(OWN_CLICKS)) return;
-    const host = this.host!; const at = this.local(event); const finger = isFinger(event.pointerType);
+    const host = this.host!; const at = this.local(event); const finger = isFinger(event.pointerType); const target = event.target as Element;
+    this.takenFromLabel = finger && target.closest(POINT_LABEL) !== null && this.secondTap(at, event.timeStamp);
+    if (target.closest(OWN_CLICKS) && !this.takenFromLabel) return;
     event.preventDefault(); host.focus({ preventScroll: true }); this.stop(); host.setPointerCapture?.(event.pointerId); this.lastByFinger = finger; this.wake();
     if (!finger) {
       const { button, ctrlKey, altKey, shiftKey, metaKey } = event; const pressed = { button, ctrlKey, altKey, shiftKey, metaKey };
@@ -310,10 +315,11 @@ export class ThreeViewController {
     this.startGlide(drag, event.timeStamp);
   };
 
+  private secondTap({ x, y }: Point, t: number) { return this.tapped !== null && t - this.tapped.t < 300 && Math.hypot(x - this.tapped.x, y - this.tapped.y) < 30; }
   private tap({ start, finger, button }: Drag, t: number) {
     if (!start) return;
     if (finger) {
-      const twice = this.tapped !== null && t - this.tapped.t < 300 && Math.hypot(start.x - this.tapped.x, start.y - this.tapped.y) < 30; this.tapped = twice ? null : { t, ...start };
+      const twice = this.secondTap(start, t); this.tapped = twice ? null : { t, ...start };
       if (twice) { this.centre(this.live.under(this.now, start.x, start.y)); return; }
     } else if (viewActionFor(this.live.controls.bindings, mouseInput('click', button!)) !== 'pick') return;
     this.live.read(start.x, start.y);
@@ -327,6 +333,7 @@ export class ThreeViewController {
 
   /** After a click on a button of the graph the keys belong to the graph again. A press from the keyboard stays where it is. */
   private readonly onClick = (event: MouseEvent) => {
+    if (this.takenFromLabel) { this.takenFromLabel = false; event.stopPropagation(); return; }
     if (event.detail > 0 && (event.target as Element).closest('button, [role="button"]')) this.host!.focus({ preventScroll: true });
   };
   private readonly onDoubleClick = (event: MouseEvent) => {

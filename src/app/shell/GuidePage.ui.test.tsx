@@ -47,7 +47,7 @@ describe('GuidePage', () => {
     expect(screen.getByTestId('guide-page')).toBeInTheDocument();
     expect(screen.getByTestId('guide-route-search')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('guide-route-home')).not.toHaveAttribute('aria-current');
-    expect(screen.getByText(/entries/)).toBeInTheDocument();
+    expect(screen.getByTestId('guide-page-main')).toHaveTextContent(/\d+ articles, \d+ subjects, \d+ symbols/u);
 
     fireEvent.click(screen.getByTestId('guide-route-symbols'));
     expect(guide.onOpenGuideRoute).toHaveBeenCalledWith({
@@ -67,7 +67,8 @@ describe('GuidePage', () => {
     const { unmount } = render(<GuidePage guide={articleGuide} />);
 
     expect(screen.getByTestId('guide-route-home')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('Article')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Guide' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Groups of symbols' })).not.toBeInTheDocument();
 
     unmount();
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { showTypedRow } from './keyboard-room';
 import { isPhone } from '../device/phone';
 import { PHONE_EDIT_BAR_CLASS } from './phone-edit-bar';
 
@@ -108,13 +109,17 @@ function takeRoomBack() {
 /**
  * Scrolls so the field sits above the open keyboard. Each area that can scroll is tried, nearest first (on a phone
  * most pages scroll the document, which MathLive already pads for its keyboard). If the field is still behind the
- * keys, its own scroll area gets room below it for as long as the keyboard is open.
+ * keys, its own scroll area gets room below it for as long as the keyboard is open. A page that ends above the keys by
+ * itself (keyboard-room.ts) only scrolls to the row.
  */
 function bringAboveKeys(field: PhoneKeyboardField) {
   const board = keyboard();
   const height = board?.visible ? board.boundingRect?.height ?? 0 : 0;
   if (!(height > 0) || !field.isConnected) return;
-  const hidden = () => field.getBoundingClientRect().bottom - (window.innerHeight - height) + GAP_ABOVE_KEYS;
+  if (field.closest('[data-keyboard-room]')) { showTypedRow(field); return; }
+  // The first-time tip lies on the keys' upper edge (phone-keyboard-tip.ts).
+  const tip = document.querySelector<HTMLElement>('.rz-keyboard-tip')?.offsetHeight ?? 0;
+  const hidden = () => field.getBoundingClientRect().bottom - (window.innerHeight - height - tip) + GAP_ABOVE_KEYS;
   const scroll = (area: Element) => { if (typeof area.scrollBy === 'function') area.scrollBy({ top: hidden(), behavior: 'instant' }); };
   const areas = scrollAreasOf(field);
   for (const area of areas) {
@@ -159,7 +164,17 @@ function onDocumentPointerUp() {
 
 /** A phone's browser moves the focus on the mouse event it sends after a tap; MathLive itself listens to pointers. */
 function onDocumentMouseDown(event: Event) {
-  if (isPhone() && whatWasTouched(event.target) === 'keyboard') event.preventDefault();
+  if (isPhone() && (whatWasTouched(event.target) === 'keyboard' || hasSlipped(event))) event.preventDefault();
+}
+
+/**
+ * The tap that opens the keyboard moves the page, and the browser sends that tap's click to whatever stands under the
+ * finger by then. The finger touched the field, so nothing else is pressed. A click made with a key has no `detail`.
+ */
+const hasSlipped = (event: Event) => touched === 'field' && (event as MouseEvent).detail > 0 && whatWasTouched(event.target) === 'elsewhere';
+function onDocumentClick(event: Event) {
+  if (!isPhone() || !hasSlipped(event)) return;
+  event.preventDefault(); event.stopImmediatePropagation();
 }
 
 function install() {
@@ -168,8 +183,11 @@ function install() {
   document.addEventListener('pointerdown', onDocumentPointerDown, true);
   document.addEventListener('pointerup', onDocumentPointerUp, true);
   document.addEventListener('mousedown', onDocumentMouseDown, true);
+  document.addEventListener('click', onDocumentClick, true);
   // MathLive's documented event for the keyboard opening or closing.
   keyboard()?.addEventListener?.('virtual-keyboard-toggle', () => { if (!keyboard()?.visible) takeRoomBack(); });
+  // Once the keys have their height, the tip and the title bar have taken or left their place.
+  keyboard()?.addEventListener?.('geometrychange', () => requestAnimationFrame(() => { if (isPhone() && active && keyboard()?.visible && keysReach(active)) bringAboveKeys(active); }));
 }
 
 /** Wires one math field. Returns the function that unwires it. */

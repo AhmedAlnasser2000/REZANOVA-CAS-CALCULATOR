@@ -6,15 +6,13 @@ import { runIntegrationJob } from '../../lib/calculus/new-integration/runtime';
 import { warmIntegrationEngine } from '../../lib/calculus/new-integration/engine-pool';
 import { integrationError } from '../../lib/calculus/new-integration/error';
 import type { IntegrationDraft, IntegrationResponse, IntegrationPreview } from '../../lib/calculus/new-integration/types';
-import { loadIntegrationDrafts, readIntegrationDraft, readFormulaView, saveIntegrationDrafts, type FormulaView } from './new-integration-drafts';
+import { readIntegrationDraft, readFormulaView, type FormulaView } from './new-integration-drafts';
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { workspaceInstanceRuntimeContext } from './workspace-instances';
 type IntegrationViewState = {response?: IntegrationResponse; preview?: IntegrationPreview; unchecked?: string; verificationFailure?: string; phase?: 'solving' | 'checking' | 'exporting'; running?: boolean; notice?: string};
 export function useNewIntegrationRuntime(workspaces: ReturnType<typeof useWorkspaceInstancesRuntime>) {
   const current = useRef(workspaces); current.current = workspaces;
   const [views, setViews] = useState<Record<string, IntegrationViewState>>({});
-  const [entered, setEntered] = useState(false);
-  const enteredRef = useRef(false);
   const jobs = useRef(new Map<string, AbortController>()), revisions = useRef(new Map<string, number>());
   const setView = useCallback((id: string, patch: Partial<IntegrationViewState>) => setViews(v => ({...v, [id]: {...v[id], ...patch}})), []);
   const stop = useCallback((id: string) => {
@@ -26,21 +24,8 @@ export function useNewIntegrationRuntime(workspaces: ReturnType<typeof useWorksp
   // The Rust engine loads while an Integration tab is open, so the first run does not wait for it (CORE-ALLOC1).
   const hasIntegrationTab = workspaces.workspaceInstances.some(v => v.workspaceKind === 'new-integration');
   useEffect(() => { if (hasIntegrationTab) warmIntegrationEngine(); }, [hasIntegrationTab]);
-  const create = useCallback((draft: IntegrationDraft, title = 'New Integration') => current.current.createNewIntegrationTabs([{title, state: {...draft, formulaView: 'compact'}}])[0], []);
-  const openDraft = useCallback((source?: string) => {
-    if (!enteredRef.current) {
-      enteredRef.current = true; setEntered(true);
-      const saved = loadIntegrationDrafts(localStorage);
-      if (saved.length) {
-        current.current.createNewIntegrationTabs(saved.map(v => ({
-          title: v.title, state: {...v.draft, formulaView: v.formulaView ?? 'compact'},
-        })));
-        // First opening from Guide must restore the user's work and still create a separate example.
-        if (source === undefined) return;
-      }
-    }
-    create({...readIntegrationDraft(null), source:source ?? ''});
-  }, [create]);
+  const create = useCallback((draft: IntegrationDraft, title = 'Integration') => current.current.createNewIntegrationTabs([{title, state: {...draft, formulaView: 'compact'}}])[0], []);
+  const openDraft = useCallback((source?: string) => { create({...readIntegrationDraft(null), source: source ?? ''}); }, [create]);
   const open = useCallback(() => openDraft(), [openDraft]);
   const change = useCallback((id: string, draft: IntegrationDraft) => {
     jobs.current.get(id)?.abort(); jobs.current.delete(id);
@@ -113,14 +98,12 @@ export function useNewIntegrationRuntime(workspaces: ReturnType<typeof useWorksp
     }
   }, [create, setView]);
   useEffect(() => {
-    const ids = new Set(workspaces.workspaceInstances.map(v => v.id));
-    for (const [id, job] of jobs.current) if (!ids.has(id)) {job.abort(); jobs.current.delete(id); revisions.current.delete(id);}
-    setViews(previous => {const removed = Object.keys(previous).filter(id => !ids.has(id)); if (!removed.length) return previous; const next = {...previous}; for (const id of removed) delete next[id]; return next;});
-    if (entered) {
-      try {saveIntegrationDrafts(localStorage, workspaces.workspaceInstances.filter(v => v.workspaceKind === 'new-integration').map(v => ({title: v.title, draft: readIntegrationDraft(v.surfaceState), formulaView: readFormulaView(v.surfaceState)})));}
-      catch (e) {const id = workspaces.activeInstanceId; setView(id, {notice: e instanceof Error ? e.message : 'Draft persistence unavailable.'});}
-    }
-  }, [entered, workspaces.workspaceInstances, workspaces.activeInstanceId, setView]);
+    const open = new Set(workspaces.workspaceInstances.map(v => v.id));
+    for (const id of [...jobs.current.keys()]) if (!open.has(id)) {stop(id); revisions.current.delete(id);}
+    // A closed tab keeps its answer while it can be brought back.
+    const kept = new Set([...open, ...workspaces.keptClosedIds]);
+    setViews(previous => {const removed = Object.keys(previous).filter(id => !kept.has(id)); if (!removed.length) return previous; const next = {...previous}; for (const id of removed) delete next[id]; return next;});
+  }, [workspaces.workspaceInstances, workspaces.keptClosedIds, stop]);
   useEffect(() => {const running = jobs.current; return () => {for (const job of running.values()) job.abort(); running.clear();};}, []);
   return {views, open, openDraft, change, run, stop, setFormulaView};
 }

@@ -22,10 +22,10 @@
   width: min(780px, calc(100vw - 32px));
   max-height: min(640px, calc(100vh - 32px));
   padding: 14px 16px 16px;
-  border: 1px solid var(--graph-line-strong);
-  border-radius: 12px;
-  background: #0b181b;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--border-menu);
+  border-radius: 10px;
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-popover);
   color: #e6f2ea;
   transform: translate(-50%, -50%);
 }

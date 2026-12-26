@@ -3,6 +3,7 @@
 
 import { House, Move } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { Dropdown } from '../../components/Dropdown';
 import {
   createGraphThreeRenderer,
   type GraphCameraStateV1,
@@ -27,6 +28,8 @@ import { ThreeViewController } from './three-controls/view-controller';
 import { cameraOfView, drawnCamera, project, viewOfCamera, type Vec, type View } from './three-controls/view-camera';
 import { ViewPad } from './three-controls/ViewPad';
 import { useGraphSurfaceGpu } from './useGraphSurfaceGpu';
+
+const HEIGHTS = ['1', '2', '5'].map((value) => ({ value, label: `${value}x` }));
 
 type Props = {
   document?: GraphDocumentV4 | null;
@@ -197,11 +200,11 @@ export function GraphThreeViewport({
     renderer.setView({
       version: 1,
       viewport,
-      grid: { version: 3, kind: grid.kind, strokes: [], numbers: [], mark: '', zoom: '' },
+      grid: { version: 3, kind: grid.kind, strokes: [], numbers: [], lines: { major: grid.major, minor: grid.minor }, mark: '', zoom: '' },
       policy: { quality: 'settled', reducedMotion: calmly(),
         maximumVertices: renderer.capabilities.maximumVertices, maximumLabels: 250, pixelRatioCap: 2 },
     });
-  }, [grid.kind, ready, size, viewport]);
+  }, [grid.kind, grid.major, grid.minor, ready, size, viewport]);
 
   useLayoutEffect(() => {
     const renderer = rendererRef.current;
@@ -249,7 +252,7 @@ export function GraphThreeViewport({
 
   return <div aria-label="3D graph viewport" aria-hidden={fallback} className={`graph-three-viewport${fallback ? ' is-fallback' : ''}`}
     data-surface-mesh-count={scene?.surfaceMeshes.length ?? 0} data-gpu-surfaces={gpuSurfaces}
-    data-graph-dismiss-swallow="" data-ready={ready ? 'true' : 'false'} data-testid="graph-three-viewport" data-touch={touch ? '' : undefined}
+    data-graph-dismiss-swallow="" data-ready={ready ? 'true' : 'false'} data-space={presentation.version === 2 ? presentation.space : undefined} data-testid="graph-three-viewport" data-touch={touch ? '' : undefined}
     ref={hostRef} tabIndex={fallback ? -1 : 0}>
     <div className="graph-three-renderer-host" ref={rendererHostRef} />
     <span aria-hidden="true" className="graph-turning-point" ref={markRef} />
@@ -263,9 +266,7 @@ export function GraphThreeViewport({
     <div className="graph-three-side">
       <div aria-label="3D view controls" className="graph-three-controls" data-view-control="" role="toolbar">
         <button aria-pressed={!flat} onClick={() => controller.toggleLens()} title="Far things look smaller" type="button">Perspective</button>
-        <label>Height <select aria-label="Vertical exaggeration" onChange={(event) => changeHeight(Number(event.currentTarget.value))} value={stretch}>
-          <option value="1">1x</option><option value="2">2x</option><option value="5">5x</option>
-        </select></label>
+        <label>Height <Dropdown aria-label="Vertical exaggeration" onChange={(value) => changeHeight(Number(value))} options={HEIGHTS} value={String(stretch)} /></label>
         <button aria-pressed={wireframe} onClick={() => onViewChange({ wireframe: !wireframe })} type="button">Wireframe</button>
         {touch ? null : <button aria-pressed={walking} onClick={() => { controller.setWalking(!walking); focus(); }} title="Move through the graph with the keyboard" type="button">Walk</button>}
       </div>

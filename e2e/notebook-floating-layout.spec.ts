@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { emulateUiScale } from './helpers';
+import { emulateUiScale, openTab } from './helpers';
 
 type StoredNotebookRecord = {
   revision: number;
@@ -16,8 +16,7 @@ type StoredNotebookRecord = {
 
 async function openBlankNotebook(page: Page) {
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Notebook' }).click();
+  await openTab(page, 'Notebook');
   await expect(page.getByLabel('Notebook rich document')).toBeVisible();
   await page.keyboard.press('Control+S');
   await expect(page.getByText('Saved locally').first()).toBeVisible();
@@ -116,17 +115,9 @@ async function installFloatingLayoutFixture(page: Page) {
     });
     database.close();
   });
+  // The notebook's tab comes back with the page (APP-FRAME1) and reads what was written.
   await page.reload();
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Notebook' }).click();
   await expect(page.getByLabel('Notebook rich document')).toBeVisible();
-  await page.getByRole('button', { name: 'File', exact: true }).click();
-  const backstage = page.getByRole('dialog', { name: 'Notebook File' });
-  await backstage.getByRole('button', { name: 'Open', exact: true }).click();
-  await backstage.getByLabel('All Notebooks')
-    .getByRole('button', { name: /Floating Layout Evidence/ })
-    .first()
-    .dblclick();
   await expect(page.getByLabel('Notebook title')).toHaveValue('Floating Layout Evidence');
 }
 

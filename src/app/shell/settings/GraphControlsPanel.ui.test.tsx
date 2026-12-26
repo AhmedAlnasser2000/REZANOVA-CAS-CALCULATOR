@@ -25,7 +25,7 @@ describe('the 3D controls in Settings', () => {
     render(<SettingsPage initialCategoryId="graphing" onClearHistory={vi.fn()} onPatch={onPatch} onResetCalculatorMemory={vi.fn()} settings={DEFAULT_SETTINGS satisfies Settings} />);
     fireEvent.click(screen.getByRole('radio', { name: /^Trackpad/u })); expect(onPatch).toHaveBeenLastCalledWith({ graph3dControls: { set: 'trackpad', feel: {}, inputs: {} } });
     fireEvent.click(screen.getByRole('switch', { name: 'Glide' })); expect(onPatch).toHaveBeenLastCalledWith({ graph3dControls: { set: 'suggested', feel: { glide: true }, inputs: {} } });
-    const box = ask('Turn'); expect(box).toHaveFocus(); expect(box).toHaveTextContent('Hold a mouse button here and let go or scroll here. You can hold Ctrl, Alt or Shift too.'); press(box, { button: 1, ctrlKey: true });
+    const box = ask('Turn'); expect(box).toHaveFocus(); expect(box).toHaveTextContent('Hold a mouse button here and let go, or scroll here.'); press(box, { button: 1, ctrlKey: true });
     expect(onPatch).toHaveBeenLastCalledWith({ graph3dControls: { set: 'suggested', feel: {}, inputs: { suggested: { turn: ['drag:0', 'Ctrl+drag:1'] } } } });
   });
 
@@ -48,14 +48,32 @@ describe('the 3D controls in Settings', () => {
 
   it('takes a double-click of the left button only, and keeps the browser’s menu away', () => {
     const now = panel(); const box = ask('Bring a point to the middle'); press(box, { button: 2 }); expect(now()).toBe(DEFAULT_GRAPH_THREE_CONTROLS);
-    const note = screen.getByText('A double-click uses the left button.'); expect(note).toHaveAttribute('aria-live', 'polite'); press(box, { button: 0, shiftKey: true }); expect(now().inputs.suggested!.centre).toEqual(['double:0', 'key:KeyF', 'Shift+double:0']);
+    const note = screen.getByText('A double-click uses the left button.'); expect(note.closest('[role="status"]')).not.toBeNull(); press(box, { button: 0, shiftKey: true }); expect(now().inputs.suggested!.centre).toEqual(['double:0', 'key:KeyF', 'Shift+double:0']);
     const menu = () => fireEvent.contextMenu(document.body); expect(menu()).toBe(false); expect(menu()).toBe(true); press(ask('Look around'), { button: 3 }); expect(menu()).toBe(true); press(ask('Look around'), { button: 2, altKey: true }); expect(menu()).toBe(false);
   });
 
   it('takes a scroll or a pinch where it can be used, and keeps the page still under it', () => {
     const now = panel(); const wheel = (box: HTMLElement, init: WheelEventInit) => { const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 5, ...init }); fireEvent(box, event); return event.defaultPrevented; };
-    let box = ask('Turn'); fireEvent.keyDown(box, { key: 'k', code: 'KeyK' }); expect(box).toHaveTextContent('This one takes no key.'); expect(wheel(box, { ctrlKey: true })).toBe(true); expect(box).toHaveTextContent('A pinch can only zoom.'); wheel(box, { altKey: true }); expect(now().inputs.suggested!.turn).toEqual(['drag:0', 'Alt+scroll']);
+    let box = ask('Turn'); fireEvent.keyDown(box, { key: 'k', code: 'KeyK' }); expect(box).toHaveTextContent('K is a key. This row takes the mouse and trackpad only.'); expect(wheel(box, { ctrlKey: true })).toBe(true); expect(box).toHaveTextContent('A pinch can only zoom.'); wheel(box, { altKey: true }); expect(now().inputs.suggested!.turn).toEqual(['drag:0', 'Alt+scroll']);
     box = ask('Zoom'); wheel(box, { ctrlKey: true, shiftKey: true }); expect(now().inputs.suggested!.zoom).toEqual(['scroll', 'pinch', 'Shift+pinch']);
+  });
+
+  it('says why a mouse row takes no key, and offers what the key can do instead', () => {
+    const now = panel(); const pressKey = (name: string, key: string, code: string) => { const box = ask(name); fireEvent.keyDown(box, { key, code }); return box; };
+    const box = pressKey('Move', 'k', 'KeyK'); expect(within(box).getByRole('status')).toHaveTextContent('K is a key. This row takes the mouse and trackpad only.A key moves the graph one way. Which way should K move it?');
+    expect(now()).toBe(DEFAULT_GRAPH_THREE_CONTROLS); expect(within(box).getAllByRole('button').map((button) => button.textContent)).toEqual(['Move left', 'Move right', 'Move up', 'Move down']);
+    fireEvent.click(within(box).getByRole('button', { name: 'Move up' })); expect(now().inputs.suggested!.moveUp).toContain('key:KeyK'); expect(now().inputs.suggested!.move).toBeUndefined();
+    expect(within(row('Move')).getByRole('status')).toHaveTextContent('K is now “Move up”, under Keys.'); expect(within(row('Move')).getByRole('button', { name: 'Add to Move' })).toHaveFocus();
+    // K moves the graph up now, so Zoom asks before it takes the key away.
+    fireEvent.click(within(pressKey('Zoom', 'k', 'KeyK')).getByRole('button', { name: 'Zoom in' })); expect(within(row('Zoom')).getByRole('status')).toHaveTextContent('K is now “Move up”.');
+    fireEvent.click(screen.getByRole('button', { name: 'Leave it' })); expect(now().inputs.suggested!.zoomIn).toBeUndefined();
+    fireEvent.click(within(pressKey('Zoom', 'k', 'KeyK')).getByRole('button', { name: 'Zoom in' })); fireEvent.click(screen.getByRole('button', { name: 'Use it for “Zoom in”' }));
+    expect(now().inputs.suggested!.zoomIn).toContain('key:KeyK'); expect(now().inputs.suggested!.moveUp ?? []).not.toContain('key:KeyK');
+  });
+
+  it('says why a key row takes no mouse, and goes to the row that does', () => {
+    const now = panel(); const box = ask('Turn left'); fireEvent.click(box); expect(within(box).getByRole('status')).toHaveTextContent('That was the mouse. This row takes keys only.Turning with the mouse has its own row, Turn.');
+    fireEvent.click(within(box).getByRole('button', { name: 'Show that row' })); expect(within(row('Turn')).getByRole('button', { name: 'Add to Turn' })).toHaveFocus(); expect(now()).toBe(DEFAULT_GRAPH_THREE_CONTROLS);
   });
 
   it('keeps what a person changed in each set, and how it feels in all of them', () => {

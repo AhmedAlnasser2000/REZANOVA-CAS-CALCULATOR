@@ -11,7 +11,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { GUIDE_ARTICLES } from '../src/lib/guide/content';
 import { GUIDE_PICTURE_IDS } from '../src/lib/guide/pictures';
 import { extractGuidePicture } from './guide8/picture-extract';
-import { launchGuideExample, openGuideArticle, openPageFromTabMenu } from './helpers';
+import { launchGuideExample, openGuideArticle, openTab } from './helpers';
 
 const pictureFile = (id: string) => `src/lib/guide/pictures/${id}.picture.json`;
 /** Examples whose article refers to the curve's asymptotes: drawn with Asymptotes set to Always (Auto shows them only
@@ -19,7 +19,7 @@ const pictureFile = (id: string) => `src/lib/guide/pictures/${id}.picture.json`;
 const ASYMPTOTES_SHOWN = new Set(['poles']);
 
 async function standardRendering(page: Page) {
-  await openPageFromTabMenu(page, 'Open Settings Page');
+  await openTab(page, 'Settings');
   await page.getByTestId('settings-category-graphing').click();
   await page.getByRole('group', { name: 'GPU rendering' }).getByRole('button', { name: 'Off', exact: true }).click();
 }
@@ -38,7 +38,8 @@ async function settledPicture(page: Page, id: string) {
 
 test('each picture is what Graphing draws', async ({ page }) => {
   test.setTimeout(300_000);
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // The window in which the graph has the pictures' size, 852 by 504.
+  await page.setViewportSize({ width: 1184, height: 613 });
   await page.goto('/');
   await standardRendering(page);
   for (const id of GUIDE_PICTURE_IDS) {

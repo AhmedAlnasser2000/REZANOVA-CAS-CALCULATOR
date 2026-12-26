@@ -5,7 +5,6 @@
 }
 
 .graph-three-controls button,
-.graph-three-controls select,
 .graph-view-corner-buttons button,
 .graph-view-pad button,
 .graph-change-controls,
@@ -35,6 +34,8 @@
   --ball-y: var(--paint-graph-ball-y);
   --ball-z: var(--paint-graph-ball-z);
   --ball-letter: var(--paint-graph-ball-letter);
+  /* What stands on the picture has its own dark plate, so it reads the same in every space, whatever the 2D background. */
+  --graph-canvas: var(--paint-graph-ball-letter);
   container: graph-three / size;
   position: absolute;
   inset: 0;
@@ -47,19 +48,6 @@
 }
 
 .graph-three-viewport:focus-visible { box-shadow: inset 0 0 0 2px rgba(85, 152, 255, 0.7); }
-
-.graph-page[data-graph-theme='paper'] .graph-three-viewport {
-  --three-panel: var(--paint-graph-view-panel-light);
-  --three-line: var(--paint-graph-view-line-light);
-  --three-ink: var(--paint-graph-view-ink-light);
-  --three-soft: var(--paint-graph-view-ink-soft-light);
-  --three-field: var(--paint-graph-view-field-light);
-  --ball-x: var(--paint-graph-ball-x-light);
-  --ball-y: var(--paint-graph-ball-y-light);
-  --ball-z: var(--paint-graph-ball-z-light);
-  --ball-letter: var(--paint-graph-ball-letter-light);
-}
-.graph-page[data-graph-theme='paper'] .graph-three-viewport:focus-visible { box-shadow: inset 0 0 0 2px var(--paint-graph-focus-light); }
 
 .graph-three-viewport[data-dragging] { cursor: grabbing; }
 .graph-three-viewport.is-fallback { opacity: 0; pointer-events: none; }
@@ -101,12 +89,11 @@
   background: var(--three-panel);
 }
 
-.graph-three-controls button,
-.graph-three-controls select { padding: 5px 9px; color: var(--three-ink); font-size: 0.78rem; }
-.graph-three-controls select { padding-inline: 6px; border-color: var(--three-line); background: var(--three-field); }
+.graph-three-controls button { padding: 5px 9px; color: var(--three-ink); font-size: 0.78rem; }
 .graph-three-controls label { display: flex; align-items: center; gap: 6px; padding-inline: 5px; color: var(--three-soft); font-size: 0.78rem; }
-.graph-page[data-graph-theme='paper'] .graph-three-controls button[aria-pressed='true'] { border-color: var(--paint-graph-view-on-line-light); background: var(--paint-graph-view-on-light); color: var(--paint-graph-view-on-ink-light); }
 
+.graph-three-controls .dropdown { background: var(--three-field); color: var(--three-ink); font-size: 0.78rem; }
+.graph-three-controls .dropdown > svg { color: var(--three-soft); }
 .graph-view-corner { display: flex; align-items: center; gap: 4px; }
 .graph-view-corner-buttons { display: grid; gap: 4px; order: -1; }
 
@@ -123,7 +110,7 @@
 }
 
 /* The colours say x, y and z, as on an engineer's drawing; the letters say it too. */
-.graph-axis-balls { width: 96px; height: 96px; overflow: visible; }
+.graph-axis-balls { width: 96px; height: 96px; overflow: visible; border-radius: 50%; background: var(--three-panel); }
 .graph-axis-balls g { cursor: pointer; outline: none; }
 .graph-axis-balls .is-x { --axis: var(--ball-x); }
 .graph-axis-balls .is-y { --axis: var(--ball-y); }
@@ -251,7 +238,6 @@
 /* Fingers need bigger places to press. */
 @media (pointer: coarse) {
   .graph-three-controls button,
-  .graph-three-controls select,
   .graph-change-controls { min-height: 36px; }
   .graph-view-corner-buttons button { width: 40px; height: 40px; }
   .graph-axis-balls { width: 104px; height: 104px; }
@@ -265,10 +251,9 @@
   .graph-three-side,
   .graph-view-corner { display: contents; }
   .graph-three-controls { position: absolute; z-index: 7; top: 12px; right: 12px; flex-wrap: nowrap; gap: 0; padding: 3px; }
-  .graph-three-controls button,
-  .graph-three-controls select { padding-inline: 6px; font-size: 0.72rem; }
+  .graph-three-controls button { padding-inline: 6px; font-size: 0.72rem; }
   .graph-three-controls label { gap: 3px; padding-inline: 2px; font-size: 0.72rem; }
-  .graph-axis-balls { position: absolute; z-index: 7; top: 60px; right: 12px; width: 84px; height: 84px; }
+  .graph-axis-balls { position: absolute; z-index: 7; top: 66px; right: 12px; width: 84px; height: 84px; }
   /* The house and the arrows stand in the free corner at the bottom left, and the arrow buttons open beside them. */
   .graph-view-corner-buttons { position: absolute; z-index: 7; bottom: 10px; left: 12px; }
   .graph-view-pad { right: auto; bottom: 10px; left: 58px; grid-template-columns: repeat(3, 40px); }
@@ -280,9 +265,7 @@
 }
 
 @media (pointer: coarse) and (max-width: 380px) {
-  .graph-three-controls button,
-  .graph-three-controls select { padding-inline: 4px; font-size: 0.68rem; }
-  .graph-three-controls select { padding-inline: 2px; }
+  .graph-three-controls button { padding-inline: 4px; font-size: 0.68rem; }
   .graph-three-controls label { padding-inline: 1px; font-size: 0.68rem; }
   .graph-view-corner-buttons,
   .graph-view-pad { bottom: 8px; }

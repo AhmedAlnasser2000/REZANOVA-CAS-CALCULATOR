@@ -13,7 +13,7 @@ import {
   type PtxWarning,
 } from '../../../lib/graphing';
 import type { GraphComplexPlaneRoot } from '../graph-complex-plane';
-import { ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx-number-text';
+import { ptxMultiplicityText, ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx-number-text';
 import { ptxSnapOnArrival } from './ptx-snap';
 import type { PtxDot } from './usePtxPointsOfInterest';
 
@@ -131,8 +131,7 @@ export function ptxComplexReadout(trace: PtxComplexTrace): PtxReadout {
   if (trace.kind === 'root') {
     const root = trace.roots[trace.index]!;
     const part = (value: number): PtxShown => (root.exact ? ptxShownAt(value, 'interval-proved', 1e-12) : ptxShownAt(value, 'numeric-validated', 1e-10));
-    const multiplicity = root.multiplicity > 1 ? ` · multiplicity ${root.multiplicity}` : '';
-    return { lines: [root.exact && root.label ? `z = ${root.label}` : ptxShownComplex('z', part(root.re), part(root.im)), `root ${trace.index + 1} of ${trace.roots.length}${multiplicity}`],
+    return { lines: [root.exact && root.label ? `z = ${root.label}` : ptxShownComplex('z', part(root.re), part(root.im)), `root ${trace.index + 1} of ${trace.roots.length}${ptxMultiplicityText(root.multiplicity)}`],
       level: root.exact ? 'exact-proved' : 'numeric-validated', sentence: root.exact ? 'Exact value.' : NOT_PROVED };
   }
   const computed = (value: number) => ptxShownAt(value, 'numeric-validated', 1e-12 * Math.max(1, trace.magnitude));

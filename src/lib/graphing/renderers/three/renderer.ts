@@ -6,7 +6,6 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import type {
-  GraphAppearanceThemeV1,
   GraphDrawnSurfaceGridV1,
   GraphHitResult,
   GraphItemPresentation,
@@ -18,6 +17,7 @@ import type {
   GraphRendererPresentationFrame,
   GraphRendererSceneFrame,
   GraphRendererViewFrameV1,
+  GraphSpaceColorsV1,
   GraphVector3V1,
   InteractiveGraph3dRenderer,
   InteractiveGraphFieldRenderer,
@@ -29,10 +29,13 @@ import {
   normalizeGraphItemPresentation,
   resolveGraphPresentationColor,
 } from '../../presentation';
+import { EDGE_PIXELS, GraphSpaceScene, withPointEdge, type PointEdge } from './space';
 import { createGraphGpuSurface, graphGpuSurfaceKey, type GraphGpuSurface, type GraphGpuSurfaceRange } from './gpu-surface';
 
 type Size = { width: number; height: number };
 
+/** How wide a drawn point is. */
+const POINT_PIXELS = 7;
 /** How far from a line or a point a click may land and still mean it. */
 const PICK_REACH_PIXELS = 7;
 const SURFACE_DETAIL = [1, 2 / 3, 1 / 2, 1 / 3, 1 / 4];
@@ -42,16 +45,12 @@ const FAST_FRAME_MS = (1000 / 60) * 1.1;
 function surfaceResolution(maximum: number, level: number) {
   return Math.max(32, Math.round(maximum * SURFACE_DETAIL[level]!));
 }
+/** How far the z axis goes to each side, as a share of the floor. */
+const AXIS_SHARE = 0.225;
 type Camera = THREE.PerspectiveCamera | THREE.OrthographicCamera;
 
 function asVector3(value: GraphVector3V1) {
   return new THREE.Vector3(value.x, value.y, value.z);
-}
-
-function themeBackground(theme: GraphAppearanceThemeV1) {
-  if (theme === 'paper') return 0xf4f0e6;
-  if (theme === 'aurora') return 0x071a24;
-  return 0x071517;
 }
 
 function disposeObject(root: THREE.Object3D) {
@@ -90,8 +89,10 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   private surfaceFrameProbe = 0;
   private slowSurfaceFrames = 0;
   private fastSurfaceFrames = 0;
-  private gridRoot = new THREE.Group();
-  private gridSignature = '';
+  private readonly surroundings = new GraphSpaceScene();
+  /** The colours of the space; none until the first presentation. */
+  private colors: GraphSpaceColorsV1 | null = null;
+  private readonly pointEdges = new WeakMap<THREE.Material, PointEdge>();
   private itemObjects = new Map<string, THREE.Object3D[]>();
   private presentation = new Map<string, GraphItemPresentation>();
   /** Piecewise branch styles, keyed `<item>\u0000<branch>`. */
@@ -101,7 +102,6 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   private scene = new THREE.Scene();
   private sceneFrame: GraphRendererSceneFrame | null = null;
   private size: Size = { width: 1, height: 1 };
-  private theme: GraphAppearanceThemeV1 = 'technical';
   private colorVisionMode: 'standard' | 'color-vision-friendly' = 'standard';
   private viewFrame: GraphRendererViewFrameV1 | null = null;
   private readonly callbacks: GraphRendererLifecycleCallbacksV1;
@@ -109,15 +109,8 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
   constructor(callbacks: GraphRendererLifecycleCallbacksV1) {
     this.callbacks = callbacks;
     this.geometryRoot.name = 'graph-geometry';
-    this.gridRoot.name = 'graph-grid';
     this.gpuSurfaceRoot.name = 'graph-gpu-surfaces';
-    this.scene.add(this.gridRoot, this.geometryRoot, this.gpuSurfaceRoot);
-    // The sky is above: z is up here, and Three's own default is y.
-    const ambient = new THREE.HemisphereLight(0xddeeff, 0x182628, 1.2);
-    ambient.position.set(0, 0, 1);
-    const key = new THREE.DirectionalLight(0xffffff, 1.4);
-    key.position.set(5, -4, 8);
-    this.scene.add(ambient, key);
+    this.scene.add(this.surroundings.root, this.geometryRoot, this.gpuSurfaceRoot);
   }
 
   mount(target: HTMLElement) {
@@ -131,7 +124,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setAnimationLoop(null);
     renderer.shadowMap.enabled = false;
-    renderer.setClearColor(themeBackground(this.theme), 1);
+    if (this.colors) renderer.setClearColor(this.colors.ground, 1);
     // A GPU surface whose program fails on this device returns to its CPU mesh.
     renderer.debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
       const marker = /\/\/ graph-surface:(\S+)/u.exec(gl.getShaderSource(vertexShader) ?? '')?.[1];
@@ -169,7 +162,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
 
   setView(frame: GraphRendererViewFrameV1) {
     this.viewFrame = frame;
-    this.rebuildGrid();
+    this.applySpace();
     this.render();
   }
 
@@ -246,10 +239,11 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
         const material = new LineMaterial({ color: 0xffffff, linewidth: 2.25, worldUnits: false });
         material.resolution.set(this.size.width, this.size.height);
         if (path.strokeRole === 'strict-boundary' || path.strokeRole === 'complex-imaginary') material.dashed = true;
-        const line = new Line2(geometry, material);
+        const line = new Line2(geometry, material); line.renderOrder = 3;
         line.computeLineDistances();
-        line.userData.branchKey = graphSceneBranchKey(path.itemId, path.pathId);
-        this.registerItem(path.itemId, line);
+        // The edge a space may ask for: the same line, wider, drawn before every curve so that it never crosses one.
+        const edge = new Line2(geometry, material.clone()); edge.renderOrder = 2; edge.userData.edge = true; edge.material.depthWrite = false;
+        for (const object of [edge, line]) { object.userData.branchKey = graphSceneBranchKey(path.itemId, path.pathId); this.registerItem(path.itemId, object); }
       }
     }
     for (const batch of planarScene.pointBatches) {
@@ -259,7 +253,8 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
         positions[index * 3 + 1] = batch.coordinates[index * 2 + 1]!;
       }
       const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const points = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffffff, size: 7, sizeAttenuation: false }));
+      const material = new THREE.PointsMaterial({ color: 0xffffff, size: POINT_PIXELS, sizeAttenuation: false }); this.pointEdges.set(material, withPointEdge(material));
+      const points = new THREE.Points(geometry, material); points.renderOrder = 3;
       points.userData.branchKey = graphSceneBranchKey(batch.itemId, batch.pointBatchId);
       this.registerItem(batch.itemId, points);
     }
@@ -274,6 +269,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     this.syncGpuSurfaces();
     this.applyPresentation();
     this.applyVerticalExaggeration();
+    this.applySpace();
     this.renderFields();
     retired.forEach(disposeObject);
   }
@@ -301,11 +297,12 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     this.presentation = new Map(frame.items.map((entry) => [entry.itemId, entry.presentation]));
     this.branchPresentation = new Map(frame.items.flatMap((entry) => ('branches' in entry && entry.branches
       ? Object.entries(entry.branches).map(([key, style]) => [`${entry.itemId}\u0000${key}`, style] as const) : [])));
-    this.theme = frame.version === 2 ? frame.theme : 'technical';
+    this.colors = (frame.version === 2 ? frame.spaceColors : undefined) ?? null;
     this.colorVisionMode = frame.version === 2 ? frame.colorVisionMode : 'standard';
-    this.renderer?.setClearColor(themeBackground(this.theme), 1);
+    if (this.colors) this.renderer?.setClearColor(this.colors.ground, 1);
+    this.surroundings.setSpace((frame.version === 2 ? frame.space : undefined) ?? 'dark', this.colors);
     this.applyPresentation();
-    this.rebuildGrid();
+    this.applySpace();
     this.render();
   }
 
@@ -316,6 +313,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     // A turning view sends a new camera on every display frame; only a changed selection or wireframe restyles the items.
     if (before?.selectedItemId !== frame.selectedItemId || before?.wireframe !== frame.wireframe) this.applyPresentation();
     this.applyVerticalExaggeration();
+    if (before?.verticalExaggeration !== frame.verticalExaggeration) this.applySpace();
     this.render();
   }
 
@@ -342,9 +340,9 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     ), this.camera);
     // Without perspective things are drawn in front of the camera's own plane too, so the line starts far behind it.
     if (state.projection === 'orthographic') this.raycaster.ray.origin.addScaledVector(this.raycaster.ray.direction, -GRAPH_FLAT_SIGHT_START * away);
-    // Contour lines lie on their surface, which is hit itself. A surface the GPU draws is not hit here: its hidden mesh
+    // Contour lines lie on their surface, which is hit itself, and an edge under its curve. A surface the GPU draws is not hit here: its hidden mesh
     // is coarser than the picture, so it is read on the drawn grid (`getSurfaceGrid`).
-    const targets = [...this.itemObjects.values()].flat().filter((object) => object.visible && object.userData.contour !== true);
+    const targets = [...this.itemObjects.values()].flat().filter((object) => object.visible && !object.userData.contour && !object.userData.edge);
     const hit = this.raycaster.intersectObjects(targets, true)[0];
     const itemId = hit?.object.userData.graphItemId as string | undefined;
     if (!hit || !itemId) return null;
@@ -374,7 +372,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     this.gpuSurfaces.forEach((surface) => surface.dispose());
     this.gpuSurfaces.clear();
     this.geometryRoot.children.slice().forEach(disposeObject);
-    this.gridRoot.children.slice().forEach(disposeObject);
+    this.surroundings.dispose();
     this.disposeRenderer();
     this.camera = null;
     this.sceneFrame = null;
@@ -456,6 +454,7 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     this.camera = camera;
+    this.surroundings.look(state, camera, aspect, this.size.height, this.renderer?.getPixelRatio() ?? 1);
   }
 
   private applyVerticalExaggeration() {
@@ -488,9 +487,10 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
         const color = new THREE.Color(resolveGraphPresentationColor(style, this.colorVisionMode));
         const material = (object as THREE.Mesh).material;
         if (material instanceof LineMaterial) {
-          material.color.copy(color);
+          const edge = object.userData.edge ? this.colors?.edge ?? null : null; material.visible = !object.userData.edge || edge !== null;
+          material.color.set(edge ?? color);
           material.linewidth = (style.strokeWidth === 'thin' ? 1.5 : style.strokeWidth === 'strong' ? 3 : 2.25)
-            + (selected ? 1.25 : 0);
+            + (selected ? 1.25 : 0) + (edge ? 2 * EDGE_PIXELS : 0);
           material.opacity = style.strokeOpacity;
           material.transparent = style.strokeOpacity < 1;
           material.dashed = style.stroke !== 'solid';
@@ -498,6 +498,8 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
           material.gapSize = style.stroke === 'dotted' ? 0.12 : 0.18;
           material.needsUpdate = true;
         } else if (material instanceof THREE.PointsMaterial) {
+          const edge = this.colors?.edge ?? null; const rim = this.pointEdges.get(material)!; material.size = POINT_PIXELS + (edge ? 2 * EDGE_PIXELS : 0);
+          rim.share.value = POINT_PIXELS / material.size; if (edge) rim.color.value.set(edge);
           material.color.copy(color); material.opacity = style.strokeOpacity;
           material.transparent = style.strokeOpacity < 1; material.visible = style.markers === 'semantic';
         } else if (material instanceof THREE.MeshBasicMaterial) {
@@ -513,28 +515,15 @@ export class GraphThreeRenderer implements InteractiveGraph3dRenderer, Interacti
     }
   }
 
-  private rebuildGrid() {
-    const viewport = this.viewFrame?.viewport;
-    const visible = Boolean(viewport && this.viewFrame?.grid.kind !== 'none');
-    const span = viewport ? Math.max(viewport.xMax - viewport.xMin, viewport.yMax - viewport.yMin) : 0;
-    const size = Math.max(2, Math.ceil(span / 2) * 2);
-    const divisions = Math.min(80, Math.max(4, Math.round(size * 2)));
-    const paper = this.theme === 'paper';
-    // Presentation and view frames arrive on every parameter change; keep the
-    // grid (and its shader program) unless it actually changes.
-    const signature = visible ? `${size}:${divisions}:${paper}` : 'none';
-    if (signature === this.gridSignature && this.gridRoot.children.length === (visible ? 2 : 0)) return;
-    this.gridSignature = signature;
-    this.gridRoot.children.slice().forEach(disposeObject);
-    if (!visible) return;
-    const grid = new THREE.GridHelper(size, divisions, paper ? 0x66716c : 0x678078, paper ? 0xb7beb7 : 0x173033);
-    grid.rotateX(Math.PI / 2);
-    const materials = Array.isArray(grid.material) ? grid.material : [grid.material];
-    materials.forEach((material) => { material.transparent = true; material.opacity = 0.45; });
-    const axes = new THREE.AxesHelper(size / 2);
-    (axes.material as THREE.LineBasicMaterial).transparent = true;
-    (axes.material as THREE.LineBasicMaterial).opacity = 0.8;
-    this.gridRoot.add(grid, axes);
+  /** The ground's lines and the z axis, which reaches past everything that is drawn. */
+  private applySpace() {
+    const viewport = this.viewFrame?.viewport; const { kind, lines } = this.viewFrame?.grid ?? {};
+    this.surroundings.setLines(viewport && kind !== 'none' ? lines ?? { minor: true, major: true } : null);
+    if (!viewport) return;
+    const side = Math.max(viewport.xMax - viewport.xMin, viewport.yMax - viewport.yMin) * AXIS_SHARE; const stretch = this.geometryRoot.scale.z;
+    const ranges = [...this.surfaceRanges.values()];
+    this.surroundings.setReach(Math.min(-side, ...ranges.map(({ minimum }) => minimum * stretch)), Math.max(side, ...ranges.map(({ maximum }) => maximum * stretch)));
+    if (this.cameraFrame) this.applyCamera(this.cameraFrame);
   }
 
   private render() {

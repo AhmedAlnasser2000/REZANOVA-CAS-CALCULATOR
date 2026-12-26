@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from './helpers';
+import { openTab, setMathFieldLatex } from './helpers';
 
 // TRUSTED-TYPES1 (docs/architecture/app-shell/trusted-types1-spec.md §4.4): the built app with its real policy
 // ENFORCED. The preview server does not read `_headers`, so every response is given the policy line of the built
@@ -104,14 +104,14 @@ test('every workspace works under the enforced policy, with no report and no pag
   await page.evaluate(() => (window as unknown as KeyboardWindow).mathVirtualKeyboard.hide());
 
   // Integration.
-  await openWorkspaceFromMenu(page, 'New Integration');
+  await openTab(page, 'Integration');
   const integration = page.getByTestId('new-integration-page');
   await setMathFieldLatex(page, '\\int \\frac{1}{x^2+1}\\,dx', 'new-integration-editor');
   await integration.getByRole('button', { name: 'Integrate', exact: true }).click();
   await expect(integration.getByRole('heading', { name: 'Verified antiderivative' })).toBeVisible({ timeout: 30_000 });
 
   // Graphing, 2D then 3D: the sampling and analysis workers.
-  await openPageFromTabMenu(page, 'New Graph');
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
   const field = page.locator('.graph-expression-rail math-field').last();
   await field.evaluate((element) => {
@@ -126,7 +126,7 @@ test('every workspace works under the enforced policy, with no report and no pag
   await expect(page.getByTestId('graph-three-viewport')).toBeVisible();
 
   // Notebook: a typed line, then HTML pasted as a browser or Word would write it.
-  await openPageFromTabMenu(page, 'New Notebook');
+  await openTab(page, 'Notebook');
   await expect(page.getByTestId('notebook-page')).toBeVisible();
   const editor = page.locator('.ProseMirror').first();
   await editor.click();
@@ -157,11 +157,11 @@ test('every workspace works under the enforced policy, with no report and no pag
   }))).toEqual({ styleElements: 0, editorWraps: 'break-spaces' });
 
   for (const [item, testId] of [
-    ['Open Guide Page', 'guide-page'],
-    ['Open History Page', 'history-page'],
-    ['Open Settings Page', 'settings-page'],
+    ['Guide', 'guide-page'],
+    ['History', 'history-page'],
+    ['Settings', 'settings-page'],
   ] as const) {
-    await openPageFromTabMenu(page, item);
+    await openTab(page, item);
     await expect(page.getByTestId(testId)).toBeVisible();
   }
 

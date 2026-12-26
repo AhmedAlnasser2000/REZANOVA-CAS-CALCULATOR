@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 
 async function openGraph(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -37,7 +37,7 @@ test.describe('PTX point tracing', () => {
   test('traces a complex locus on the true curve: click, sweep, step, clear', async ({ page }, testInfo) => {
     await openGraph(page);
     await enterExpression(page, String.raw`|z-1|=2`);
-    await expect(page.locator('.graph-complex-toolbar > span').first()).toContainText('1 locus');
+    await expect(page.locator('.graph-complex-said')).toContainText('1 locus');
     const near = await complexPoint(page, 3.03, 0);
     await page.mouse.click(near.x, near.y);
     await expect(readout(page)).toContainText('z ≈ 3');

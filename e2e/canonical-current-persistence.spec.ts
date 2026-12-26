@@ -7,7 +7,7 @@ import {DEFAULT_SETTINGS} from '../src/types/calculator';
 import {DEFAULT_INTEGRATION_LIMITS} from '../src/lib/calculus/new-integration/types';
 import {INTEGRATION_DRAFT_KEY} from '../src/app/runtime/new-integration-drafts';
 import {DEFAULT_EQUATION_LIMITS} from '../src/lib/new-equation/types';
-import {getMathFieldLatex, openWorkspaceFromMenu} from './helpers';
+import { getMathFieldLatex } from './helpers';
 
 test('focused migration cleans incompatible results and preserves independent workspace drafts', async ({page}) => {
   const directory = '.task_tmp/canonical-result-consolidation/persistence-browser';
@@ -44,7 +44,8 @@ test('focused migration cleans incompatible results and preserves independent wo
   expect(stored.calculatorMemory.ansLatex).toBe('0');
   expect(stored.calculatorMemory.history.map((row: {id: string}) => row.id)).toEqual(['current-result']);
   expect(stored.history.map((row: {id: string}) => row.id)).toEqual(['current-result']);
-  await openWorkspaceFromMenu(page, 'New Integration');
+  // The drafts Equation and Integration kept for themselves open as tabs (APP-FRAME1).
+  await page.getByRole('tab', {name: /Preserved integral/}).click();
   const integral = page.getByTestId('new-integration-page');
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('x^2');
   await expect(integral.getByTestId('integration-result')).toHaveCount(0);

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './helpers';
 import {
   evaluateGraphPerformanceGate,
   GRAPH_PRE_THREE_PERFORMANCE_BUDGET_V1,
@@ -13,8 +14,7 @@ type BrowserMetrics = {
 };
 
 async function openGraph(page: Page) {
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -71,11 +71,11 @@ async function waitForSettledGraphBaseline(page: Page, quietMs = 400) {
     const tab = document.querySelector('[data-workspace-kind="graphing"] [role="tab"]');
     const viewport = document.querySelector<HTMLElement>('[data-testid="graph-viewport"]');
     const status = document.querySelector('.graph-status');
-    const signature = `${tab?.textContent ?? ''}|${viewport?.dataset.scenePending ?? ''}|${status?.textContent ?? ''}`;
+    const signature = `${Boolean(tab?.querySelector('.workspace-tab-busy'))}|${viewport?.dataset.scenePending ?? ''}|${status?.textContent ?? ''}`;
     if (!state.__graphIdleObservation || state.__graphIdleObservation.signature !== signature) {
       state.__graphIdleObservation = { signature, since: performance.now() };
     }
-    return !tab?.textContent?.includes('running')
+    return !tab?.querySelector('.workspace-tab-busy')
       && viewport?.dataset.scenePending === 'false'
       && status?.textContent?.includes('Ready') === true
       && performance.now() - state.__graphIdleObservation.since >= requiredQuietMs;
@@ -96,6 +96,9 @@ test.describe('GRAPHING-PRE-THREE-PERFORMANCE-CHECKPOINT1', () => {
     });
     await page.goto('/');
     await openGraph(page);
+    // A person clicks the row before typing; without that, moving the focus there is measured too.
+    await page.locator('math-field').last().click();
+    await expect(page.locator('math-field').last()).toBeFocused();
 
     const editorFeedbackMs = await page.locator('math-field').last().evaluate((element) => {
       const started = performance.now();
@@ -139,8 +142,8 @@ test.describe('GRAPHING-PRE-THREE-PERFORMANCE-CHECKPOINT1', () => {
           if (!preview && (root?.querySelectorAll('path').length ?? 0) >= 11) {
             preview = performance.now() - started;
           }
-          if (preview && tab?.textContent?.includes('running')) refinementStarted = true;
-          if (preview && refinementStarted && !tab?.textContent?.includes('running')) {
+          if (preview && tab?.querySelector('.workspace-tab-busy')) refinementStarted = true;
+          if (preview && refinementStarted && !tab?.querySelector('.workspace-tab-busy')) {
             observer.disconnect();
             resolve({ preview, settled: performance.now() - started });
           }
@@ -174,7 +177,7 @@ test.describe('GRAPHING-PRE-THREE-PERFORMANCE-CHECKPOINT1', () => {
       await page.mouse.wheel(0, index % 2 === 0 ? -48 : 36);
       if (index < 11) await page.waitForTimeout(95);
     }
-    await expect(page.getByRole('tab', { name: /Untitled Graph/ })).not.toContainText('running');
+    await expect(page.locator('.workspace-tab-busy')).toHaveCount(0);
     const timings = await readMetrics(page);
 
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
@@ -192,7 +195,7 @@ test.describe('GRAPHING-PRE-THREE-PERFORMANCE-CHECKPOINT1', () => {
     await cdp.send('HeapProfiler.collectGarbage');
     const finalHeapBytes = (await cdp.send('Runtime.getHeapUsage')).usedSize;
     await expect(page.locator('.graph-svg-geometry-canvas')).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: /running/ })).toHaveCount(0);
+    await expect(page.locator('.workspace-tab-busy')).toHaveCount(0);
 
     const evidence = {
       version: 1 as const,

@@ -33,6 +33,12 @@ describe('settings schema', () => {
     for (const broken of [undefined, null, 7, 'pi', [], { x: 'degrees' }]) expect(read(broken)).toEqual(DEFAULT_SETTINGS.graphAxes);
   });
 
+  it('remembers the space of a 3D graph and reads anything damaged as Studio (APP-FRAME1 F3b)', () => {
+    const read = (graphSpace: unknown) => settingsSchema.parse({ outputStyle: 'both', historyEnabled: true, graphSpace }).graphSpace;
+    for (const space of ['studio', 'day', 'evening', 'dark']) expect(read(space)).toBe(space);
+    for (const broken of [undefined, null, 7, 'night', {}]) expect(read(broken)).toBe('studio');
+  });
+
   it('preserves an explicit full SX1 payload', () => {
     const parsed = settingsSchema.parse({
       languageCode: 'en',

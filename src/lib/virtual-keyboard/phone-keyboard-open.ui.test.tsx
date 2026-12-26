@@ -195,6 +195,29 @@ describe('opening the phone keyboard', () => {
     expect(area.style.paddingBottom).toBe('12px');
   });
 
+  it('presses nothing that comes under the finger when the keyboard moves the page (APP-FRAME1)', async () => {
+    const { field } = await setUp(); const below = document.createElement('button'); const pressed = vi.fn(); below.addEventListener('click', pressed); document.body.append(below);
+    const click = (detail: number) => below.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+    fire(field, 'pointerdown'); fire(field, 'pointerup'); const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 1 }); below.dispatchEvent(down); expect(down.defaultPrevented).toBe(true);
+    click(1); expect(pressed).not.toHaveBeenCalled(); click(0); expect(pressed).toHaveBeenCalledTimes(1);
+    fire(below, 'pointerdown'); fire(below, 'pointerup'); click(1); expect(pressed).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts the first-time tip above the keys as part of the keyboard (APP-FRAME1)', async () => {
+    const { field } = await setUp(); const area = document.createElement('div'); area.style.overflowY = 'auto'; area.scrollBy = vi.fn() as unknown as typeof area.scrollBy; document.body.append(area); area.append(field);
+    const tip = document.createElement('div'); tip.className = 'rz-keyboard-tip'; Object.defineProperty(tip, 'offsetHeight', { value: 30 }); document.body.append(tip);
+    (keyboard() as Keyboard & { boundingRect: DOMRect }).boundingRect = new DOMRect(0, window.innerHeight - 282, 375, 282);
+    field.getBoundingClientRect = () => new DOMRect(0, window.innerHeight - 60, 300, 50); tap(field); expect(area.scrollBy).toHaveBeenLastCalledWith({ top: 310, behavior: 'instant' });
+  });
+
+  it('gives no room in a page that ends above the keys by itself (APP-FRAME1)', async () => {
+    const { field } = await setUp(); const area = document.createElement('div'); area.style.overflowY = 'auto'; area.scrollBy = vi.fn() as unknown as typeof area.scrollBy;
+    area.dataset.keyboardRoom = ''; document.body.append(area); area.append(field);
+    (keyboard() as Keyboard & { boundingRect: DOMRect }).boundingRect = new DOMRect(0, window.innerHeight - 282, 375, 282);
+    field.getBoundingClientRect = () => new DOMRect(0, window.innerHeight - 60, 300, 50);
+    tap(field); expect(keyboard().visible).toBe(true); expect(area.style.paddingBottom).toBe(''); expect(area.scrollBy).not.toHaveBeenCalled();
+  });
+
   // OFFLINE1 decision 30: the edit bar is typing too.
   it('treats the edit bar as part of the keyboard: a tap on it keeps the keyboard and the field\'s focus', async () => {
     const { field, KEYBOARD_CLOSE_MS } = await setUp();

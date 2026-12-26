@@ -147,7 +147,6 @@ function RibbonGroup({
   return (
     <section className={`notebook-ribbon-group ${className}`.trim()} aria-label={label}>
       <div className="notebook-ribbon-group-tools">{children}</div>
-      <span className="notebook-ribbon-group-label">{label}</span>
     </section>
   );
 }

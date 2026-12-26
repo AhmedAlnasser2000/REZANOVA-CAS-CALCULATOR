@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { openWorkspaceFromMenu } from './helpers';
+import { openTab } from './helpers';
 
 // GRAPHING-UI1: the Graph page fills the window at every size and zoom, its
 // menus close on an outside press, Escape or Tab, a press on the graph that
@@ -11,8 +11,7 @@ import { openWorkspaceFromMenu } from './helpers';
 
 async function openGraph(page: Page) {
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Graph' }).click();
+  await openTab(page, 'Graphing');
   await expect(page.getByTestId('graph-page')).toBeVisible();
 }
 
@@ -56,26 +55,28 @@ test.describe('GRAPHING-UI1 layout', () => {
         const layout = await page.evaluate(() => {
           const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
           const bar = document.querySelector<HTMLElement>('.graph-toolbar')!;
+          // Under 600 px the list is a sheet at the bottom and holds the status line (APP-FRAME1, F4).
+          const foot = innerWidth < 600 ? '.graph-sheet' : '.graph-page-footer';
           return {
             innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight,
-            footerBottom: rect('.graph-page-footer').bottom, pageRight: rect('[data-testid="graph-page"]').right,
-            footerHidden: getComputedStyle(document.querySelector('.graph-page-footer')!).display === 'none',
+            footerBottom: rect(foot).bottom, pageRight: rect('[data-testid="graph-page"]').right,
+            footerHidden: getComputedStyle(document.querySelector(foot)!).display === 'none',
             panelBottom: rect('.graph-viewport-panel').bottom + scrollY,
             panel: rect('.graph-viewport-panel'), toolbarOverflow: bar.scrollWidth - bar.clientWidth,
             sizeClass: document.querySelector<HTMLElement>('[data-testid="graph-page"]')!.dataset.sizeClass,
             drawer: document.querySelector('.graph-workbench')!.classList.contains('is-rail-drawer'),
           };
         });
-        // Material 3 classes on CSS pixels: the list docks from 840 px up and is a drawer below.
-        expect(layout.drawer).toBe(layout.innerWidth < 840);
+        // Material 3 classes on CSS pixels: the list docks from 840 px up, is a drawer below, and a sheet under 600 px.
+        expect(layout.drawer).toBe(layout.innerWidth >= 600 && layout.innerWidth < 840);
         expect(layout.sizeClass).toBe(layout.innerWidth < 600 ? 'compact' : layout.innerWidth < 840 ? 'medium'
           : layout.innerWidth < 1200 ? 'expanded' : layout.innerWidth < 1600 ? 'large' : 'extra-large');
         if (layout.innerHeight > 520) {
           expect(layout.footerBottom).toBeLessThanOrEqual(layout.innerHeight);
           expect(layout.scrollHeight).toBeLessThanOrEqual(layout.innerHeight);
         } else {
-          // Very short: the status bar makes room; past a 240 px minimum the window scrolls vertically only.
-          expect(layout.footerHidden).toBe(true);
+          // Very short: the status bar makes room, but for a sheet, which holds the list too; past a 240 px minimum the window scrolls vertically only.
+          expect(layout.footerHidden).toBe(layout.innerWidth >= 600);
           expect(layout.panelBottom).toBeLessThanOrEqual(layout.scrollHeight);
         }
         expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth);
@@ -94,7 +95,7 @@ test.describe('GRAPHING-UI1 layout', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await openGraph(page);
     await expect(page.getByTestId('graph-toolbar-more')).toHaveCount(0);
-    await page.setViewportSize({ width: 820, height: 760 });
+    await page.setViewportSize({ width: 640, height: 760 });
     await page.getByTestId('graph-toolbar-more').click();
     const menu = page.getByTestId('graph-toolbar-more-menu');
     await expect(menu.getByRole('button', { name: 'Grid & Axes' })).toBeVisible();
@@ -136,8 +137,9 @@ test('toolbar levels follow the width alone: monotonic, settling at every width,
     await page.getByRole('group', { name: 'Graph number domain' }).getByRole('button', { name: mode }).click();
     let previous = -1;
     const coarse: Array<{ width: number; level: number }> = [];
-    for (let width = 2000; width >= 560; width -= 40) {
+    for (let width = 2000; width >= 360; width -= 40) {
       const { level, changes } = await levelAt(width);
+      if (width === 560) previous = -1; // under 600 px Real, Complex and Both are one list, so more fits again
       expect(changes, `${mode} at ${width}px settled`).toBeLessThanOrEqual(1);
       expect(level, `${mode} at ${width}px`).toBeGreaterThanOrEqual(previous);
       coarse.push({ width, level });
@@ -145,11 +147,11 @@ test('toolbar levels follow the width alone: monotonic, settling at every width,
     }
     // Pixel by pixel across every threshold found, both directions.
     for (let index = 1; index < coarse.length; index += 1) {
-      if (coarse[index]!.level === coarse[index - 1]!.level) continue;
-      let last = -1;
+      if (coarse[index]!.level === coarse[index - 1]!.level || coarse[index]!.width === 560) continue;
+      let last = -1; await levelAt(coarse[index - 1]!.width); // a jump over 600 px changes the layout too
       for (let width = coarse[index - 1]!.width; width >= coarse[index]!.width; width -= 1) {
         const { level, changes } = await levelAt(width);
-        expect(changes).toBeLessThanOrEqual(1);
+        expect(changes, `${mode} at ${width}px settled`).toBeLessThanOrEqual(1);
         expect(level).toBeGreaterThanOrEqual(last);
         last = level;
       }
@@ -164,7 +166,9 @@ test('the status bar says what the graph shows, beside the name, and gives way i
   await expect(page.locator('.graph-toolbar')).toHaveAttribute('data-hidden-controls', '0');
   await page.getByRole('button', { name: '3D', exact: true }).click(); await expect(chip).toHaveText('Real · Three interactive');
   await page.getByRole('button', { name: 'Both', exact: true }).click(); await expect(chip).toHaveText('Real + Complex');
-  await page.getByRole('button', { name: 'Complex', exact: true }).click(); await expect(chip).toHaveText('Complex · mapping');
+  // Complex alone needs no chip: the map says there what is known about it.
+  await page.getByRole('button', { name: 'Complex', exact: true }).click(); await expect(chip).toHaveCount(0);
+  await page.getByRole('button', { name: 'Real', exact: true }).click(); await expect(chip).toBeVisible();
   await page.setViewportSize({ width: 1000, height: 700 }); await expect(chip).toBeHidden(); await expect(page.locator('.graph-footer-brand')).toBeVisible();
 });
 
@@ -290,7 +294,7 @@ test.describe('GRAPHING-UI1 resizing', () => {
 test('stacks the Both view in a compact window with its own remembered split', async ({ page }) => {
   await page.setViewportSize({ width: 560, height: 900 });
   await openGraph(page);
-  await page.getByRole('group', { name: 'Graph number domain' }).getByRole('button', { name: 'Both' }).click();
+  await page.getByTestId('graph-domain-menu').click(); await page.getByRole('menuitemradio', { name: 'Both', exact: true }).click();
   const panel = page.locator('.graph-viewport-panel.is-both.is-stacked');
   await expect(panel).toBeVisible();
   const real = page.locator('.graph-viewport-panel.is-both > .graph-viewport-host');
@@ -314,21 +318,16 @@ test('stacks the Both view in a compact window with its own remembered split', a
 
 test('closes the New Equation Example picker on an outside press and Escape', async ({ page }) => {
   await page.goto('/');
-  await openWorkspaceFromMenu(page, 'Equation');
+  await openTab(page, 'Equation');
   const workspace = page.getByTestId('new-equation-page');
-  // Two pickers share the class since W0B-1 part 1a (+ Declaration beside Example): take the Example one.
-  const picker = workspace.locator('details.ne-examples').filter({ has: page.locator('summary', { hasText: 'Example' }) });
-  const summary = picker.locator('summary');
-  await summary.click();
-  await expect(picker).toHaveAttribute('open', '');
-  // The native toggle event reaches React a moment after the attribute changes.
-  await page.waitForTimeout(150);
+  const button = workspace.getByRole('button', { name: /^Example/u }); const list = page.getByRole('menu', { name: 'Example' });
+  await button.click();
+  await expect(list).toBeVisible();
   await workspace.getByRole('heading', {name:'Equation', exact:true}).click();
-  await expect(picker).not.toHaveAttribute('open', '');
-  await summary.click();
-  await expect(picker).toHaveAttribute('open', '');
-  await page.waitForTimeout(150);
+  await expect(list).toHaveCount(0);
+  await button.click();
+  await expect(list).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(picker).not.toHaveAttribute('open', '');
-  await expect(summary).toBeFocused();
+  await expect(list).toHaveCount(0);
+  await expect(button).toBeFocused();
 });

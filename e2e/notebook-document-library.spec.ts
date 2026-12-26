@@ -2,12 +2,11 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { emulateUiScale } from './helpers';
+import { emulateUiScale, openTab } from './helpers';
 
 async function openBlankNotebook(page: Page) {
   await page.goto('/');
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Notebook' }).click();
+  await openTab(page, 'Notebook');
   await expect(page.getByLabel('Notebook rich document')).toBeVisible();
   await expect(page.getByText('Saved locally').first()).toBeVisible();
 }
@@ -46,8 +45,7 @@ test('Notebook library stays usable across desktop widths, scaling, contrast, an
   await page.keyboard.press('Control+S');
   await expect(page.getByText('Saved locally').first()).toBeVisible();
 
-  await page.getByTestId('workspace-tab-add-menu').click();
-  await page.getByRole('menuitem', { name: 'New Equation tab' }).click();
+  await openTab(page, 'Equation');
   await expect(page.getByTestId('notebook-page')).toBeHidden();
   await page.getByRole('tab', { name: /Durable Library Evidence/ }).click();
   await expect(title).toHaveValue('Durable Library Evidence');
