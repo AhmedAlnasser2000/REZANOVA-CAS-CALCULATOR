@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { choose, openTab } from './helpers';
+import { choose, expectNoNewTileWhileDragging, openTab } from './helpers';
 
 async function openGraph(page: Page) {
   await openTab(page, 'Graphing');
@@ -50,18 +50,22 @@ test.describe('Graph GPU complex domain colouring @gpu', () => {
       await page.evaluate(() => new Promise(requestAnimationFrame));
     }
     const drawsDuring = await page.evaluate(() => (window as unknown as { __gpuDraws: number[] }).__gpuDraws.length) - drawsBefore;
-    // Every gesture frame is a GPU draw; the CPU tile is not replaced mid-gesture.
+    // Every gesture frame is a GPU draw.
     expect(drawsDuring).toBeGreaterThanOrEqual(6);
-    expect(await canvas.getAttribute('data-tile-bounds')).toBe(tileBefore);
     await page.screenshot({ path: testInfo.outputPath('gpu-complex-mid-gesture.png') });
     await expect.poll(() => canvas.getAttribute('data-tile-bounds'), { timeout: 5_000 }).not.toBe(tileBefore);
+    await expectNoNewTileWhileDragging(page, canvas);
 
     // Trace reads the CPU evaluator at the exact point.
     await page.mouse.click(box.x + box.width * 0.75, box.y + box.height * 0.5);
     await expect(complex.locator('.graph-complex-trace')).toContainText('w ≈');
 
+    // Decimals draw too.
+    await enterExpression(page, String.raw`f(z)=0.5z+0.25i`);
+    await expect(chip).toHaveText('GPU'); await expect(page.locator('.graph-status')).toContainText('Ready');
+
     // An expression the CPU authority cannot evaluate is never GPU-drawn.
-    await enterExpression(page, String.raw`f(z)=z+0.5+0.25i`);
+    await enterExpression(page, String.raw`f(z)=z+\ln(0)`);
     await expect(chip).toHaveText('Standard rendering');
     await expect(chip).toHaveAttribute('title', /not supported by the complex evaluator/u);
     await expect(complex.locator('.graph-complex-trace')).toHaveCount(0);

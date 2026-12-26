@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { createComplexNumericEvaluator } from '../../symbolic-engine/equation/numeric/complex-sampling';
 import type { GraphExpressionIR, GraphRelationIR, GraphStopReason } from '../contracts';
-import { compileGraphComplexPlan } from '../evaluator/complex-plan';
 import type { GraphEvaluationResult, GraphExpressionEvaluator } from '../evaluator';
 import { complex } from '../../numeric/complex';
+import { graphComplexFunction } from './complex-function';
 import type { GraphImplicitClause } from './implicit';
 
 type ComplexLocus = Extract<GraphRelationIR, { kind: 'complex-locus' }>;
@@ -20,19 +19,10 @@ const UNDEFINED: GraphEvaluationResult = { status: 'non-finite', reason: 'domain
  * treated as undefined there rather than silently truncated.
  */
 function sideEvaluator(side: GraphExpressionIR, parameters: Readonly<Record<string, number>>): GraphExpressionEvaluator {
-  const fast = compileGraphComplexPlan(side.mathJson, parameters);
-  const evaluateAt = fast.ok
-    ? (x: number, y: number) => fast.plan.evaluate(complex(x, y))
-    : (() => {
-      const reference = createComplexNumericEvaluator({ expressionMathJson: side.mathJson, target: 'z', parameters: { ...parameters } });
-      return (x: number, y: number) => {
-        const result = reference.evaluateAt(complex(x, y));
-        return result.status === 'finite' ? result.value : null;
-      };
-    })();
+  const valueAt = graphComplexFunction(side.mathJson, parameters);
   return {
     evaluate(environment) {
-      const value = evaluateAt(environment.x ?? 0, environment.y ?? 0);
+      const value = valueAt(complex(environment.x ?? 0, environment.y ?? 0));
       if (!value || Math.abs(value.im) > 1e-9 * Math.max(1, Math.abs(value.re))) return UNDEFINED;
       return { status: 'finite', value: value.re };
     },

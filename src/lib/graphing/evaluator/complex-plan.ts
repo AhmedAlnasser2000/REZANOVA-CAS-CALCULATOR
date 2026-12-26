@@ -44,7 +44,8 @@ function exp(value: ComplexValue) {
   return complex(magnitude * Math.cos(value.im), magnitude * Math.sin(value.im));
 }
 function log(value: ComplexValue) {
-  return value.re === 0 && value.im === 0 ? null : complex(Math.log(complexAbs(value)), Math.atan2(value.im, value.re));
+  // On the branch cut the principal value has argument +π, also where rounding left the imaginary part at −0.
+  return value.re === 0 && value.im === 0 ? null : complex(Math.log(complexAbs(value)), Math.atan2(value.im + 0, value.re));
 }
 function sin(value: ComplexValue) {
   return complex(Math.sin(value.re) * Math.cosh(value.im), Math.cos(value.re) * Math.sinh(value.im));
@@ -142,12 +143,13 @@ function compileNode(node: unknown, parameters: Readonly<Record<string, number>>
     if (exponent !== null && Number.isInteger(exponent)) {
       return (z) => {
         const base = a!(z); if (!base) return null;
-        if (exponent < 0 && complexAbs(base) < EPSILON) return null;
-        return complexPowInteger(base, exponent);
+        // A negative power is a quotient: complexPowInteger throws near its pole.
+        return exponent < 0 ? divide(complex(1), complexPowInteger(base, -exponent)) : complexPowInteger(base, exponent);
       };
     }
     return (z) => {
       const base = a!(z); const power = b!(z); if (!base || !power) return null;
+      if (base.re === 0 && base.im === 0) return power.im === 0 && power.re > 0 ? complex(0) : null;
       const logged = log(base); return logged ? exp(complexMul(power, logged)) : null;
     };
   }

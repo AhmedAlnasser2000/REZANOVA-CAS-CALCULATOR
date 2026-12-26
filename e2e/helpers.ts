@@ -125,3 +125,11 @@ export function cosinePolynomial(n: number): { latex: string; text: string; degr
     .map(({ c, k }, i) => `${i === 0 ? '' : c < 0n ? ' - ' : ' + '}${(c === 1n || c === -1n) && k > 0 ? '' : c < 0n ? -c : c}${power(k)}`).join('');
   return { degree: m, latex: write(k => (k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`)), text: write(k => (k === 0 ? '' : k === 1 ? 'x' : `x^${k}`)) };
 }
+
+/** Drags the map: while the button is down its samples stay the old ones, moved along; after the release new ones come. */
+export async function expectNoNewTileWhileDragging(page: Page, canvas: Locator) {
+  const box = (await canvas.boundingBox())!; const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }; const before = await canvas.getAttribute('data-tile-bounds'); const view = await canvas.getAttribute('data-viewport');
+  await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 90, at.y + 30, { steps: 8 }); await page.waitForTimeout(600);
+  expect(await canvas.getAttribute('data-viewport')).not.toBe(view); expect(await canvas.getAttribute('data-tile-bounds')).toBe(before);
+  await page.mouse.up(); await expect.poll(() => canvas.getAttribute('data-tile-bounds'), { timeout: 5_000 }).not.toBe(before);
+}

@@ -22,4 +22,5 @@ Authored in the user's name with Claude as co-author. Branch `claude/app-frame1`
 
 - F1, the frame and the tabs: `78acecb34`.
 - F2, the clean look and one look for everything that opens: `bd39e88f0`.
-- F3, Graphing on a computer: the commit that carries this line.
+- F3, Graphing on a computer: `bf3d810c0`.
+- The colours of the 2×2 components, and complex maps computed with the compiled function: the commits after it.

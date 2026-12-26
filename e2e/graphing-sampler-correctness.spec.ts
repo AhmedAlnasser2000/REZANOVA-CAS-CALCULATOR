@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { expect, test, type Page } from '@playwright/test';
-import { openTab } from './helpers';
+import { expectNoNewTileWhileDragging, openTab } from './helpers';
 
 async function openGraph(page: Page) {
   await openTab(page, 'Graphing');
@@ -43,11 +43,10 @@ test.describe('Graph sampler correctness', () => {
     await page.screenshot({ path: testInfo.outputPath('complex-shifted-log-before.png') });
 
     await wheel(page, canvas, -60, 6);
-    // During the gesture the stale tile is re-placed; no new tile is committed.
-    expect(await canvas.getAttribute('data-tile-bounds')).toBe(before);
     await page.screenshot({ path: testInfo.outputPath('complex-shifted-log-mid-gesture.png') });
     await expect.poll(() => canvas.getAttribute('data-tile-bounds'), { timeout: 5_000 }).not.toBe(before);
     await page.screenshot({ path: testInfo.outputPath('complex-shifted-log-settled.png') });
+    await expectNoNewTileWhileDragging(page, canvas);
 
     await enterExpression(page, String.raw`f(z)=\ln(z^2+1)`);
     await expect(page.locator('.graph-complex-said').getByText('The graph could not determine the branch cuts. A cut may still be present.')).toBeVisible();

@@ -63,3 +63,15 @@ Left for F5: Firefox, the fresh-eyes test, planted faults, and speed against `ma
 Tests that changed with the design: the complex switch and its text are looked for in the toolbar and the status line, and Analyze beside the graph instead of over it. The spike test of `graphing-engine1` now also accepts the point's name, "Maximum", which F2's build shows there too.
 
 Left for F5: Firefox, the fresh-eyes test, planted faults, and speed against `main`.
+
+## After F3: the 2×2 colours and the slow complex maps (`runtime`)
+
+| Check | Result |
+| --- | --- |
+| Unit tests of Graphing (`src/lib/graphing`, `src/app/graphing`) and the Guide | pass |
+| Re f of (z³ − 1)/(z² + 1) near z = 5, windows 1400 to 1456 px wide | before: 20% to 49% of the colour range; now 43% in each |
+| The new browser test of the colours, on the graphics card and without it | passes; fails on F3's build, as it should |
+| The compiled function against the public evaluator, 45 functions at 204 points (cuts, axes, beside poles) | the same wherever both have a value, but for the sign on a branch cut at a negative zero, which was wrong in the compiled one |
+| Time until the picture shows, in the app | (z³ − 1)/(z² + 1): 6.3 s, now 0.17 s; √(z³ − 1): 4.0 s, now 0.19 s; 1/(z² + 1): 1.3 s, now 0.08 s |
+
+Found and fixed in the compiled function, which loci used already: a negative power threw an error beside its pole; ln had the wrong sign on its cut at a negative zero; a zero base with a positive fractional power had no value.
