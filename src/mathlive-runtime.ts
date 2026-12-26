@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { convertLatexToMarkup, MathfieldElement } from 'mathlive';
+import { numberKeyboardKeys } from './lib/mathlive-ext/adapter';
 import { trustedHtml } from './lib/security/trusted-types';
 
 export const MATHLIVE_SOUNDS_DIRECTORY = null;
@@ -27,6 +28,7 @@ export function configureMathLiveRuntime(
   // MathLive's documented hook for Trusted Types (TRUSTED-TYPES1 spec §4.1): the HTML it builds for a field
   // goes through our `rezanova-html` policy, which refuses anything that could run or load.
   target.createHTML = trustedHtml;
+  numberKeyboardKeys();
 }
 
 /**

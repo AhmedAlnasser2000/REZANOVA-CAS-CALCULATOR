@@ -96,6 +96,18 @@ test('a whole equation is typed from the first page, and Enter solves it and clo
   await expect(answer).toBeInViewport();
 });
 
+test('every key shows and types its own symbol, whatever numbers MathLive draws for its keys', async ({ page }) => {
+  // MathLive names its keys at random, and two could get one name: 4 on the 7 key. Here it always draws the same number.
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto('/');
+  await openKeyboard(page, 'new-equation-row-1');
+  const names = await page.locator('.ML__keyboard .MLK__layer .MLK__row > div').evaluateAll((keys) => keys.map((element) => element.id));
+  expect(names.length).toBeGreaterThan(100);
+  expect(new Set(names).size).toBe(names.length);
+  for (const label of ['7', '−', '4', 'x', '=', '9']) await tapKey(page, label);
+  expect(await latexOf(page, 'new-equation-row-1')).toBe('7-4x=9');
+});
+
 test('a long press reaches what a key hides, and the first-time tip then goes for good', async ({ page }, testInfo) => {
   await page.goto('/');
   await openKeyboard(page, 'new-equation-row-1');

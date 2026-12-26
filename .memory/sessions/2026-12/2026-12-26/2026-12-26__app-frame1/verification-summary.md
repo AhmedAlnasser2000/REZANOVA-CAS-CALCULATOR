@@ -209,5 +209,25 @@ The full set again, on the code of F9 joined with `main` (#186), before the push
 | All interface tests | pass (552, 4 skipped). One failed in a first run beside five other checks, when the camera's flight took longer than the test's second; alone it passes 6 of 6 |
 | All browser tests, in Chromium | 402 of 404 pass, with the speed test and the selection's colour. The other two are below |
 | Notebook PDF preview | the test typed 10 ms after a button that gives the focus back one frame later, so its "3" went into the footer (5 of 30 runs). It now waits for the focus: 60 of 60. The app is unchanged |
-| The phone keyboard's long press | not repaired here: a fault of the maths library, older than this milestone, see the completion report. The test fails when it strikes the "=" key |
+| The phone keyboard's long press | a fault of the maths library, older than this milestone; repaired in F10 |
+| The desktop app's Rust tests, lint, type check, 30 static checks | pass (86 Rust tests) |
+
+## F10: every key of the maths keyboard has its own symbol (`ui`)
+
+| Check | Result |
+| --- | --- |
+| Page openings on a phone with a key that shows another key's symbol | before: 27 of 800 (on `main`'s build 4 of 200). After: 0 of 400 |
+| What such a key types, pressed in the browser | what it shows: 7 typed 4, ÷ typed +, 5 typed ¬ |
+| The real library with the same number drawn for every key (new unit test) | alone: all three keys show "="; with the fix: 7, 4 and = |
+| The same on the phone's 117 keys in the browser (new test) | before: 5 names for 117 keys; after: 117 names, and 7−4x=9 is typed as pressed |
+| The version | `package.json`, the lock file and the installed package are 0.111.4 (new test) |
+| Security updates | not held back: Dependabot's source returns only listed versions for them, and our entry lists none (`ignore_condition.rb`, read 2026-12-26) |
+
+The full set on the final code, before the push:
+
+| Check | Result |
+| --- | --- |
+| All browser tests, in Chromium | pass (405) |
+| All unit tests | pass (1,843) |
+| All interface tests | pass (552, 4 skipped) |
 | The desktop app's Rust tests, lint, type check, 30 static checks | pass (86 Rust tests) |

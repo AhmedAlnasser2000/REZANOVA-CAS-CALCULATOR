@@ -51,6 +51,7 @@ Our own calls, told to the owner without objection: Ctrl+K opens the "+" list; a
 | F7 | Tabs that come back, and closed tabs that can be brought back (owner, 2026-12-26: before the pull request) | built |
 | F8 | A notebook keeps its last words when the page is left (owner, 2026-12-26: before the pull request) | built |
 | F9 | Graphing keeps up on a computer without a graphics card (owner, 2026-12-26: fix the two tests that failed on `main` too) | built |
+| F10 | Every key of the maths keyboard has its own symbol, and MathLive's version stays (owner, 2026-12-26) | built |
 
 ## 4. F1 as built
 
@@ -127,7 +128,7 @@ A tester who had not seen the work and a reviewer went over it. What they found 
 - **Speed.** Moving and zooming run at 60 pictures a second, as on `main`. On a processor slowed four times a picture takes 27 ms instead of 23, because the graph is a third larger; at the same size the two are equal.
 - **Tests** run in Firefox too: `phone-layout`, `app-frame`, `opens-at-its-control`, `graphing-frame`, `graphing-panels`, `graphing-spaces`. Three phone tests are left out there: the test tool cannot turn a phone page, drag with a finger or imitate a notch in Firefox.
 
-## 10. F6 to F9 as built
+## 10. F6 to F10 as built
 
 **F6, formulas with i and roots.** The tester found that w = (z − i)/(z + i) was refused. The cause was wider: Compute Engine's canonical form does not always keep a formula's value.
 
@@ -165,6 +166,12 @@ A tester who had not seen the work and a reviewer went over it. What they found 
 - **The first picture** (limit 150 ms, was 143 to 207). Half of its waiting was the scene's checksum, which sent every single character through the text encoder. ASCII is now read directly; the checksums are the same.
 - **Typing** (limit 50 ms, was 65 to 69). The app was not slow: the test typed into a row that nobody had clicked, so it also measured moving the focus there. It clicks the row first now (about 38 ms; 35 on `main`). No limit was changed.
 - The pictures of complex maps, and curves in the complex plane at rest, are drawn as before.
+
+**F10, keys that keep their symbol.** In about 1 of 30 page openings (27 of 800), a key of the on-screen maths keyboard showed and typed another key's symbol, such as 4 on the 7 key, or ∃ on the "=" key.
+
+- **The cause** is MathLive: it names each key by a random number out of 100,000 and does not look whether the number is taken. The newest version (0.111.4) still does this, and `main` had the fault too.
+- **The fix:** `numberKeyboardKeys` in `src/lib/mathlive-ext/adapter.ts` counts the keys instead. It replaces one inner function of MathLive, so a test on the real library fails if an update renames it, and also once MathLive has mended the fault itself.
+- **The version stays 0.111.4** until our own editor, REZ, replaces MathLive. Only a security fix raises it. The update robot already leaves it alone and still proposes security fixes; a test now holds the pin.
 
 ## 11. Rules
 

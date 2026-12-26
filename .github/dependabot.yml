@@ -51,7 +51,8 @@ updates:
       - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
-      # MathLive is frozen at its pinned version (AGENTS.md, the MathLive freeze).
+      # MathLive is frozen at its pinned version until our own editor, REZ, replaces it (AGENTS.md, the MathLive
+      # freeze). Only a security fix raises it: an entry with a name alone holds back ordinary updates, not those.
       - dependency-name: mathlive
       # A 0.x package whose "minor" updates break the build; raised by hand.
       - dependency-name: "@cortex-js/compute-engine"

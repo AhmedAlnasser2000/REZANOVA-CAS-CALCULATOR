@@ -10,7 +10,10 @@ import { describe, expect, it } from 'vitest';
  * every workspace (the Equation Phase 2 roadmap's E row), and new code uses it only through `MathEditor`. These are the
  * source files that import MathLive today. The list only shrinks: a file not on it fails the check, and so does a file
  * on it that no longer imports MathLive (remove it from the list in the same change).
+ *
+ * Its version is pinned exactly, and raised only where a security fix demands it (user decision 2026-12-26).
  */
+const PINNED = '0.111.4';
 const ALLOWED = [
   'src/app/new-equation/EquationRow.tsx',
   'src/app/new-equation/NewEquationPage.tsx',
@@ -57,6 +60,13 @@ describe('the MathLive freeze', () => {
 
   it('lets no new source file import MathLive (use MathEditor)', () => {
     expect(importing.filter(file => !ALLOWED.includes(file))).toEqual([]);
+  });
+
+  it('is pinned to one version, in package.json and in what is installed', () => {
+    const read = (file: string) => JSON.parse(readFileSync(path.join(ROOT, file), 'utf8'));
+    expect(read('package.json').dependencies.mathlive).toBe(PINNED);
+    expect(read('package-lock.json').packages['node_modules/mathlive'].version).toBe(PINNED);
+    expect(read('node_modules/mathlive/package.json').version).toBe(PINNED);
   });
 
   it('keeps the list exact, so it only shrinks', () => {

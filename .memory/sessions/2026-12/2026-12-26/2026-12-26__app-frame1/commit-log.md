@@ -31,4 +31,5 @@ Authored in the user's name with Claude as co-author. Branch `claude/app-frame1`
 - F5, the final checks and what they found: `1e130e7ad`.
 - F6, formulas with i and roots keep their value: `10653a74c`. F7, tabs that come back: `c33110be4`.
 - F8, a notebook keeps its last words: `1e7e65ef3`. The owner merged `main` (#186) on GitHub: `9c2a01301`.
-- F9, Graphing keeps up without a graphics card: the commit after it.
+- F9, Graphing keeps up without a graphics card: `de5454135`.
+- F10, every key of the maths keyboard has its own symbol, and MathLive's version stays: the commit after it.

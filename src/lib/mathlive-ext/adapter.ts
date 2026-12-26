@@ -67,3 +67,22 @@ export function takeFocusAtOnce(field: MathfieldElement): () => void {
     else delete (field as { focus?: unknown }).focus;
   };
 }
+
+// Keys with the same number (found in APP-FRAME1 F9, 2026-12-26): MathLive names each key of its on-screen keyboard by
+// a random number out of 100,000 and does not look whether another key has it. Two keys with one name show and type the
+// same symbol, for example 4 on the 7 key; with the phone's 117 keys that struck in 27 of 800 page openings. Counting
+// the keys gives each its own name. Checked on the real keyboard by `keyboard-keys.ui.test.ts`, which fails if MathLive
+// renames what this replaces.
+interface WithKeyRegistry { keycapRegistry?: Record<string, unknown>; registerKeycap?: (this: WithKeyRegistry, key: unknown) => string }
+
+/** Gives every key of MathLive's on-screen keyboard a name of its own; called once, before the keyboard is built. */
+export function numberKeyboardKeys(board = globalThis.window?.mathVirtualKeyboard as WithKeyRegistry | null | undefined): void {
+  // Inside a frame MathLive passes the keyboard's work on to the page around it, and there is nothing to name.
+  if (typeof board?.registerKeycap !== 'function') return;
+  let count = 0;
+  board.registerKeycap = function registerKeycap(key) {
+    count += 1; const id = `ML__k${count}`;
+    (this.keycapRegistry ??= {})[id] = key;
+    return id;
+  };
+}

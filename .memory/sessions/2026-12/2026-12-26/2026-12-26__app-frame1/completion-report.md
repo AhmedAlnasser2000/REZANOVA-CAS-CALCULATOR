@@ -30,6 +30,7 @@ The owner's request of 2026-12-25 ("a critical design issue that has lasted for 
 | F7 | Tabs that come back, and closed tabs that can be brought back | built |
 | F8 | A notebook keeps its last words when the page is left | built |
 | F9 | Graphing keeps up on a computer without a graphics card | built |
+| F10 | Every key of the maths keyboard has its own symbol, and MathLive's version stays | built |
 
 ## Seen by the tester, older than this milestone, not changed here
 
@@ -40,6 +41,6 @@ The owner decided on 2026-12-26: the first two before the pull request (F6 and F
 - **Done in F8. The last words typed in a notebook** less than a second before a reload were lost (found by F7's reviewer).
 - **History** stays empty after solving in Equation and Integration. This is known: Settings says that no workspace writes to it yet.
 - **Graphing:** typing `z=` shows Complex for a moment and moves the 2D and 3D buttons; labels of neighbouring asymptotes lie on one another (tan x); y = ax² still says "Enter an x-based expression to begin"; 1/z¹⁰ has no value near 0, because `src/lib/numeric/complex.ts` rounds parts below 1e-10 to 0; a quotient of degree 30 with long decimals takes 11 s in Analyze.
-- **Found in F9, not changed. A key of the maths keyboard can show and type another key's symbol,** for example "9" gives 6 or "=" gives ∃, until the page is opened again. MathLive gives each key a random number out of 100,000 and does not look whether it is taken (`registerKeycap`, 0.111.4, the newest). With the phone's 117 keys it struck in 27 of 800 page openings, on `main` as well.
+- **Done in F10. A key of the maths keyboard could show and type another key's symbol,** for example "9" gives 6 or "=" gives ∃, until the page is opened again. MathLive gives each key a random number out of 100,000 and does not look whether it is taken (`registerKeycap`, 0.111.4, the newest). With the phone's 117 keys it struck in 27 of 800 page openings, on `main` as well.
 - **Small ones:** a Notebook tab has no Rename; the details of an answer ("Evidence") show internal names.
 - **A matter of taste:** a placeholder looks as if it were selected; the words "SVG reference", "GPU" and "finding(s)"; Root and X Intercept are listed for the same point; Integration's buttons take four rows on a phone; Settings' content moves sideways between sections; the app has no light theme; a slider and a curve can share a colour; a double click does not rename a tab, and tabs cannot be reordered or duplicated.
