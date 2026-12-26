@@ -413,6 +413,8 @@ export function createGraphGpuFieldLayer(
       // Release the context now instead of at garbage collection: browsers cap
       // live WebGL contexts, and every 2D/3D switch or pane change makes one.
       if (!lost) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      // A browser may keep the canvas for a while; with one pixel it holds no memory.
+      canvas.width = 1; canvas.height = 1;
     },
   };
 }

@@ -129,7 +129,8 @@ export function ActiveSurfaceHost({
     setSettingsAt({ category: 'graphing', shown: false }); onOpenSettings();
   } }), [onOpenSettings, settings.graph3dControls]);
   const axisUnits = useMemo(() => ({ units: settings.graphAxes, onChange: (graphAxes: AxisUnits) => onPatchSettings({ graphAxes }) }), [onPatchSettings, settings.graphAxes]);
-  const graphSpace = useMemo(() => ({ last: settings.graphSpace, onChoose: (space: GraphSpaceV1) => onPatchSettings({ graphSpace: space }) }), [onPatchSettings, settings.graphSpace]);
+  const graphSpace = useMemo(() => ({ last: settings.graphSpace, onChoose: (space: GraphSpaceV1) => onPatchSettings({ graphSpace: space }),
+    horizonLine: settings.graphHorizonLine, onHorizonLine: (graphHorizonLine: boolean) => onPatchSettings({ graphHorizonLine }) }), [onPatchSettings, settings.graphHorizonLine, settings.graphSpace]);
   const pageSurfaceStyle = {
     '--math-scale': `${settings.mathScale / 100}`,
     '--result-scale': `${settings.resultScale / 100}`,

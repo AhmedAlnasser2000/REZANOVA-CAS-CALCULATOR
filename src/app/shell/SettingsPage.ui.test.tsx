@@ -159,6 +159,13 @@ describe('SettingsPage', () => {
     expect(await screen.findByTestId('graphics-diagnostics')).toBeInTheDocument();
   });
 
+  it('patches the light line at the horizon of 3D graphs from the Graphing category', () => {
+    const onPatch = vi.fn();
+    render(<SettingsPage settings={DEFAULT_SETTINGS} onPatch={onPatch} onClearHistory={vi.fn()} onResetCalculatorMemory={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('settings-category-graphing')); const line = screen.getByRole('switch', { name: /Light line at the horizon/u });
+    expect(line).not.toBeChecked(); fireEvent.click(line); expect(onPatch).toHaveBeenCalledExactlyOnceWith({ graphHorizonLine: true });
+  });
+
   it('patches the numbers of each graph axis from the Graphing category', () => {
     const onPatch = vi.fn();
     render(

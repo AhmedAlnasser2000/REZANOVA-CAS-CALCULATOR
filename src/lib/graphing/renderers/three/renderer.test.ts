@@ -2,11 +2,13 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Line2 } from 'three/addons/lines/Line2.js';
-import type { GraphCameraStateV1, GraphRendererSceneFrame, GraphSpaceV1 } from '../../contracts';
+import type { GraphCameraStateV1, GraphRendererFieldFrameV1, GraphRendererSceneFrame, GraphSpaceV1 } from '../../contracts';
 import { GRAPH_SPACES } from '../../spaces';
-import { GraphThreeRenderer } from './renderer';
+import { compileGraphExpression } from '../../evaluator';
+import { translateGraphRealPlan } from '../gpu/real-program';
+import { GraphThreeRenderer, surfaceResolution } from './renderer';
 import { EDGE_PIXELS } from './space';
 import { spaceColors } from './space-colors.test-support';
 
@@ -111,5 +113,55 @@ describe('the 3D renderer', () => {
     renderer.setCamera({ ...look, camera: { ...look.camera, position: { x: 1, y: -9, z: 9 } } }); expect(restyle).not.toHaveBeenCalled();
     renderer.setCamera({ ...look, selectedItemId: 'surface' }); renderer.setCamera({ ...look, selectedItemId: 'surface', wireframe: true });
     expect(restyle).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives a small picture fewer points than a large one, and as fine a surface', () => {
+    const phone = surfaceResolution(384, 0, { width: 390, height: 520 }); expect(phone).toBe(224); expect(surfaceResolution(384, 0, { width: 1440, height: 810 })).toBe(384);
+    // A small change of size keeps the grid; the coarser steps on a slow device stay in their order.
+    expect(surfaceResolution(384, 0, { width: 390, height: 540 })).toBe(phone); expect([0, 1, 2, 3, 4].map((level) => surfaceResolution(384, level, { width: 390, height: 520 }))).toEqual([224, 149, 112, 75, 56]);
+    expect(surfaceResolution(384, 0, { width: 120, height: 90 })).toBe(96); expect(surfaceResolution(384, 4, { width: 10, height: 10 })).toBe(32);
+  });
+});
+
+describe('a surface whose program the graphics card is still making', () => {
+  const frames: Array<() => void> = []; const next = () => frames.splice(0).forEach((run) => run());
+  beforeEach(() => { frames.length = 0; vi.stubGlobal('requestAnimationFrame', (run: () => void) => frames.push(run)); vi.stubGlobal('cancelAnimationFrame', () => { frames.length = 0; }); vi.stubGlobal('window', { devicePixelRatio: 1 }); });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function field(sourceRevision: number, factor: number) {
+    const compiled = compileGraphExpression({ planId: 'surface', sourceRevision, expression: { mathJson: ['Multiply', factor, 'x', 'y'], freeSymbols: ['x', 'y'] } }); if (!compiled.ok) throw new Error('no plan');
+    const program = translateGraphRealPlan(compiled.plan); if (!('kind' in program)) throw new Error(program.reason);
+    return { version: 1, items: [{ itemId: 'surface', route: 'real-surface', program, surface: { domain: { xMin: -3, xMax: 3, yMin: -3, yMax: 3 }, resolution: 96 } }], parameters: {} } as unknown as GraphRendererFieldFrameV1;
+  }
+  function onCard() {
+    const onFieldsReady = vi.fn(); const renderer = new GraphThreeRenderer({ onContextLost: vi.fn(), onContextRestored: vi.fn(), onFieldsReady }); const made = new Set<unknown>(); let lost = false;
+    const inside = renderer as unknown as { renderer: unknown; canvas: unknown; gpuSurfaceRoot: THREE.Group; itemObjects: Map<string, THREE.Object3D[]> };
+    inside.canvas = { dataset: {}, width: 0, height: 0 };
+    inside.renderer = { compile: vi.fn(), render: vi.fn(), resetState: vi.fn(), getPixelRatio: () => 1, setDrawingBufferSize: vi.fn(), setClearColor: vi.fn(), getContext: () => ({ isContextLost: () => lost }),
+      properties: { get: (material: unknown) => ({ currentProgram: { isReady: () => made.has(material) } }) } };
+    renderer.resize(WIDTH, HEIGHT, 1); renderer.setScene(frame());
+    const surfaces = () => inside.gpuSurfaceRoot.children as THREE.Mesh[]; const cpu = () => inside.itemObjects.get('surface')![0]!.visible;
+    return { renderer, onFieldsReady, surfaces, cpu, finish: () => surfaces().forEach((mesh) => made.add(mesh.material)), lose: (gone: boolean) => { lost = gone; } };
+  }
+
+  it('leaves the drawing before it in place until it is ready, then takes over once', () => {
+    const { renderer, onFieldsReady, surfaces, cpu, finish } = onCard(); renderer.setFieldFrame(field(1, 1)); next();
+    expect(surfaces().map((mesh) => mesh.visible)).toEqual([false]); expect(cpu()).toBe(true); expect(renderer.getFieldStatus().drawnItemIds).toEqual([]);
+    finish(); next(); expect(surfaces().map((mesh) => mesh.visible)).toEqual([true]); expect(cpu()).toBe(false); expect(renderer.getFieldStatus().drawnItemIds).toEqual(['surface']); expect(onFieldsReady).toHaveBeenCalledOnce(); expect(frames).toHaveLength(0);
+    // The next formula: its own coarse mesh is there first, so the old formula's surface goes with the old mesh.
+    const [old] = surfaces(); renderer.setFieldFrame(field(2, 2)); expect(old!.visible).toBe(true); expect(surfaces()).toHaveLength(2);
+    renderer.setScene(frame()); expect(surfaces()).not.toContain(old); expect(cpu()).toBe(true); finish(); next(); expect(surfaces().map((mesh) => mesh.visible)).toEqual([true]); expect(cpu()).toBe(false);
+  });
+
+  it('forgets a formula that was typed over, and one that came back needs no waiting', () => {
+    const { renderer, surfaces, finish } = onCard(); renderer.setFieldFrame(field(1, 1)); finish(); next(); const [first] = surfaces();
+    for (const revision of [2, 3, 4]) renderer.setFieldFrame(field(revision, revision)); expect(surfaces()).toHaveLength(2);
+    renderer.setFieldFrame(field(1, 1)); expect(surfaces()).toEqual([first]); expect(first!.visible).toBe(true); next(); expect(frames).toHaveLength(0);
+    renderer.setFieldFrame(field(5, 5)); renderer.setFieldFrame(null); expect(surfaces()).toEqual([]); next(); expect(frames).toHaveLength(0);
+  });
+
+  it('is still awaited after the browser took the context away and gave it back', () => {
+    const { renderer, surfaces, finish, lose } = onCard(); renderer.setFieldFrame(field(1, 1)); lose(true); next(); expect(frames).toHaveLength(0);
+    lose(false); renderer.handleContextRestored(); finish(); next(); expect(surfaces().map((mesh) => mesh.visible)).toEqual([true]);
   });
 });

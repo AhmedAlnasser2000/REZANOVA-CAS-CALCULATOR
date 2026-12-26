@@ -78,6 +78,11 @@ A setting named **Grid** with three strengths. It opens on Medium. Each value is
 
 **The space around a 3D graph** (owner, 2026-12-25 and 26; built by [APP-FRAME1](../app-shell/app-frame1-spec.md), F3b, its §7): Studio, Day, Evening or Dark, with an endless ground at height zero and a first view low enough to show the horizon. The backgrounds of §3 are for 2D.
 
+- **The horizon** (owner, 2026-12-27, from mock sheets; GRAPH3D-FIX1): the sky keeps its colour down to the ground, with no light strip. A thin dim line is a setting for who needs one ("Light line at the horizon", off at first), for all 3D graphs.
+- **While a formula is typed in 3D** the view stays in 3D; a complex map opens Complex when its row is finished (Enter, or leaving it). In 2D the view follows when typing rests for half a second.
+- **One graphics context** serves all 3D views, one after the other. Three.js never lets go of a renderer that has drawn a lit surface, so a context per view fills a phone's memory. New 3D code takes its context from `renderers/three/stage.ts`.
+- **A notch of the wheel** is spread over about 0.1 s, and the point in the hand stays under the pointer while moving and zooming at once.
+
 - **Frame:** no gaps or cards, 1 px dividers; toolbar 44 px, status line 26 px. Built with [APP-FRAME1](../app-shell/app-frame1-spec.md) (F3), tab strip included: at 1440 × 810 the graph went from 45% to 67% of the window.
 - **Rows:** at least 48 px; the eye and "⋯" on hover, focus or selection, and always on touch.
 - **Surface:** the curve's own colour; satin is roughness 0.38 with reflections at 0.12. The floor stands at the bottom of the view box, with numbers on the nearest edges.

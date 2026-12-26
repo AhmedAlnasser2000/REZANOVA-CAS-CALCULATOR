@@ -86,7 +86,6 @@ export function useGraphWorkspaceController({
   const [blankItemId, setBlankItemId] = useState(() => `${workspaceContext.workspaceInstanceId}.item.${firstFreeItem}`);
   const [historyAvailability, setHistoryAvailability] = useState({ canRedo: false, canUndo: false });
   const sessionRef = useRef(session);
-  const { applyAutoView, autoViewNotice, dismissAutoView, markManualView } = useGraphViewAutoSwitch();
   const [results] = useState(() => createGraphSampleResults<GraphSampleResultV6>(releaseGraphSampleResultBuffers));
   // Only an accepted sample of this exact input can survive a failed refinement.
   const drawnKey = useRef<string | null>(null);
@@ -168,6 +167,9 @@ export function useGraphWorkspaceController({
     setSession(next);
     persistSoon(next, immediate);
   }, [persistSoon]);
+  const { applyAutoView, autoViewNotice, dismissAutoView, finishAutoView, markManualView, waitWithAutoView } = useGraphViewAutoSwitch({
+    commit: commitSession, read: useCallback(() => sessionRef.current, []),
+  });
 
   const selectItem = useCallback((itemId: string | null) => {
     activeSamplingItemIdRef.current = itemId;
@@ -189,10 +191,11 @@ export function useGraphWorkspaceController({
   }, [publishHistoryAvailability]);
 
   const endTypingTransaction = useCallback(() => {
+    finishAutoView();
     if (!historyRef.current.typingItemId) return;
     historyRef.current.typingItemId = null;
     publishHistoryAvailability();
-  }, [publishHistoryAvailability]);
+  }, [finishAutoView, publishHistoryAvailability]);
 
   const nextItemId = useCallback(() => {
     const id = `${workspaceContext.workspaceInstanceId}.item.${itemSequenceRef.current}`;
@@ -216,13 +219,14 @@ export function useGraphWorkspaceController({
       previous,
     });
     const document = replaceGraphDocumentItem(current.document, item);
-    const next = applyAutoView(current, {
+    waitWithAutoView(current);
+    const next = {
       ...current,
       document,
       surface: previous?.kind === 'parameter' || item.kind === 'parameter'
         ? { ...current.surface, parameterRevision: current.surface.parameterRevision + 1 }
         : current.surface,
-    });
+    };
     if (!previous && itemId === blankItemId && sourceLatex.trim()) {
       setBlankItemId(nextItemId());
     }
@@ -235,7 +239,7 @@ export function useGraphWorkspaceController({
     });
     setStatus({ kind: 'editing', label: 'Updating graph…' });
     commitSession(next);
-  }, [applyAutoView, blankItemId, commitSession, nextItemId, pushHistory]);
+  }, [blankItemId, commitSession, nextItemId, pushHistory, waitWithAutoView]);
 
   const removeItem = useCallback((itemId: string) => {
     const current = sessionRef.current;

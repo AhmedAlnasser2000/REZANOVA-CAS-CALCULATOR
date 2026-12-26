@@ -243,7 +243,7 @@ export default function GraphWorkspacePage({
   const visibleCount = controller.session.document.items.filter((item) => item.kind !== 'note' && item.visible).length;
   // A graph first seen in 3D takes the space the person chose last, and keeps it.
   const { appearance, panes, viewPolicy } = controller.session.surface; const { settleSpace } = controller;
-  const { last: lastSpace } = useContext(GraphSpaceContext); const space = appearance.space ?? lastSpace;
+  const { horizonLine, last: lastSpace } = useContext(GraphSpaceContext); const space = appearance.space ?? lastSpace;
   const spatial = viewPolicy.mode !== 'complex' && panes.real.dimension === '3d';
   useEffect(() => { if (spatial) settleSpace(space); }, [settleSpace, space, spatial]);
   const rowAppearance = useMemo(() => ({ ...appearance, space: spatial ? space : null }), [appearance, space, spatial]);
@@ -251,13 +251,13 @@ export default function GraphWorkspacePage({
     version: 2 as const,
     contentRevision: controller.session.document.contentRevision,
     theme: appearance.theme,
-    space, spaceColors: graphSpaceColors(space),
+    space, spaceColors: graphSpaceColors(space, horizonLine),
     colorVisionMode: appearance.colorVisionMode,
     items: graphPresentationFrameItems(controller.session.document.items),
   }), [
     controller.session.document.contentRevision,
     controller.session.document.items,
-    appearance, space,
+    appearance, horizonLine, space,
   ]);
   const piecewiseEvidenceByItem = useMemo(() => new Map((controller.sampleResult?.itemEvidence ?? [])
     .flatMap((evidence) => evidence.piecewiseCondition ? [[evidence.itemId, evidence.piecewiseCondition] as const] : [])),

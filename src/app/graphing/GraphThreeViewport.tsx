@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { House, Move } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Dropdown } from '../../components/Dropdown';
 import {
   createGraphThreeRenderer,
@@ -23,6 +23,7 @@ import { PTX_LABEL_DIGITS, PTX_OPEN_DIGITS } from './ptx/ptx-number-text';
 import { AxisBalls, type AxisBallsHandle } from './three-controls/AxisBalls';
 import { placeBeside, type Box } from './three-controls/label-place';
 import { useGraphThreeControls, useKeyboardLayout, walkHint } from './three-controls/controls-context';
+import { SavedViews } from './three-controls/saved-views';
 import { useSurfacePicking, type PickedPoint } from './three-controls/useSurfacePicking';
 import { ThreeViewController } from './three-controls/view-controller';
 import { cameraOfView, drawnCamera, project, viewOfCamera, type Vec, type View } from './three-controls/view-camera';
@@ -50,7 +51,6 @@ type Props = {
 };
 
 const calmly = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sameCamera = (left: GraphCameraStateV1, right: GraphCameraStateV1) => left === right || JSON.stringify(left) === JSON.stringify(right);
 const putAt = (mark: HTMLElement, { x, y }: { x: number; y: number }) => { mark.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`; };
 const NO_NUMBER = 'No number here. The drawing may join two sides of a break.';
 /** The camera of a new graph, which nobody has moved yet. */
@@ -96,7 +96,7 @@ export function GraphThreeViewport({
   const nothing = missed?.on === picking ? missed : null; const labelled = point?.place ?? nothing?.place ?? null;
 
   // The view moves outside React: it is drawn as it moves and saved when it rests.
-  const savedCamera = useRef(view.camera3d);
+  const [saved] = useState(() => new SavedViews(view.camera3d));
   const [controller] = useState(() => new ThreeViewController(viewOfCamera(view.camera3d)));
   /** Puts the label and the dot where the point is in the picture. */
   const placeLabel = useCallback((now: View) => {
@@ -125,7 +125,7 @@ export function GraphThreeViewport({
         ballsRef.current?.show(now); setFlat(now.flat); placeLabel(now);
         const turning = about !== null && controls.feel.dot; mark?.classList.toggle('is-shown', turning); if (mark && turning) putAt(mark, project(now, about, size));
       },
-      rest: (now) => { savedCamera.current = cameraOfView(now); onViewChange({ camera3d: savedCamera.current }); },
+      rest: (now) => onViewChange({ camera3d: saved.send(cameraOfView(now)) }),
       read: (x, y) => {
         const met = meet(controller.view, x, y); const read = met && picking.read(controller.view, size, met, x, y); const shown = read && picking.show(read);
         const none = met?.surface && !read; setMissed(none ? { place: picking.placeAt(controller.view, size, met, x, y), on: picking } : null);
@@ -133,24 +133,25 @@ export function GraphThreeViewport({
       },
       clear: () => { setPicked(null); setMissed(null); setSaid(''); }, walking: setWalking,
     });
-  }, [controller, controls, onSelectItem, onViewChange, picking, placeLabel, point, selectedItemId, size, stretch, wireframe]);
+  }, [controller, controls, onSelectItem, onViewChange, picking, placeLabel, point, saved, selectedItemId, size, stretch, wireframe]);
   useLayoutEffect(() => { placeLabel(controller.view); }, [controller, open, placeLabel]);
   // What the camera's drawing depends on; everything else draws itself.
   useLayoutEffect(() => { controller.refresh(); }, [controller, ready, selectedItemId, size, stretch, wireframe]);
   useLayoutEffect(() => (hostRef.current ? controller.connect(hostRef.current) : undefined), [controller]);
 
   // A view that did not come from here: a loaded graph, an undo.
-  useEffect(() => {
-    if (sameCamera(view.camera3d, savedCamera.current)) return;
-    savedCamera.current = view.camera3d; controller.adopt(viewOfCamera(view.camera3d));
-  }, [controller, view.camera3d]);
-  // A new graph opens with all of it in view. The first surface decides the view that is kept; the floor alone does not.
+  useLayoutEffect(() => { if (saved.isNews(view.camera3d)) controller.adopt(viewOfCamera(view.camera3d)); }, [controller, saved, view.camera3d]);
+  // A new graph opens with all of it in view, from the first picture on: before the drawing arrives, the floor decides.
+  // The first surface decides the view that is kept; the floor alone does not.
   const hasSurface = Boolean(scene?.surfaceMeshes.length);
-  useEffect(() => {
-    if (!ready || !scene || !untouched(view.camera3d)) return;
-    controller.open(viewOfCamera(view.camera3d), hasSurface);
+  useLayoutEffect(() => {
+    if (untouched(view.camera3d)) controller.open(viewOfCamera(view.camera3d), ready && hasSurface);
   }, [controller, hasSurface, ready, scene, size, view.camera3d]);
 
+  const readFieldStatus = useCallback(() => {
+    const next = rendererRef.current?.getFieldStatus?.() ?? { drawnItemIds: [], failures: {} };
+    setFieldStatus((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+  }, []);
   useLayoutEffect(() => {
     let cancelled = false;
     const host = rendererHostRef.current;
@@ -158,6 +159,7 @@ export function GraphThreeViewport({
     void createGraphThreeRenderer({
       onContextLost: () => onFallbackChange('context-lost'),
       onContextRestored: () => onFallbackChange(null),
+      onFieldsReady: readFieldStatus,
     }).then((renderer) => {
       if (cancelled) { renderer.dispose(); return; }
       try {
@@ -175,7 +177,7 @@ export function GraphThreeViewport({
       rendererRef.current?.dispose();
       rendererRef.current = null;
     };
-  }, [onFallbackChange]);
+  }, [onFallbackChange, readFieldStatus]);
 
   useLayoutEffect(() => {
     const host = hostRef.current;
@@ -228,10 +230,8 @@ export function GraphThreeViewport({
     const renderer = rendererRef.current;
     if (!renderer || !ready || typeof renderer.setFieldFrame !== 'function') return;
     renderer.setFieldFrame(surfaceFrame);
-    const next = renderer.getFieldStatus?.() ?? { drawnItemIds: [], failures: {} };
-    queueMicrotask(() => setFieldStatus((current) => (
-      JSON.stringify(current) === JSON.stringify(next) ? current : next)));
-  }, [ready, scene, surfaceFrame]);
+    queueMicrotask(readFieldStatus);
+  }, [readFieldStatus, ready, scene, surfaceFrame]);
 
   /** Height stretches the drawing about the floor; the middle of the picture stays at the same place of the graph. */
   const changeHeight = useCallback((next: number) => {
@@ -239,8 +239,8 @@ export function GraphThreeViewport({
     controller.adopt(moved);
     // The floor alone has no view to keep yet: the first surface still opens whole.
     if (!hasSurface && untouched(view.camera3d)) { onViewChange({ verticalExaggeration: next }); return; }
-    savedCamera.current = cameraOfView(moved); onViewChange({ verticalExaggeration: next, camera3d: savedCamera.current });
-  }, [controller, hasSurface, onViewChange, stretch, view.camera3d]);
+    onViewChange({ verticalExaggeration: next, camera3d: saved.send(cameraOfView(moved)) });
+  }, [controller, hasSurface, onViewChange, saved, stretch, view.camera3d]);
   const focus = () => hostRef.current?.focus({ preventScroll: true });
 
   const gpuSurfaces = fieldStatus.drawnItemIds.length;
