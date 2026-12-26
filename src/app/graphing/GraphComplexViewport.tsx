@@ -29,6 +29,7 @@ import {
   complexPlaneRootAt, complexPlaneRootText, paintArgandPlane, paintComplexPlaneItems, paintPtxDots, paintPtxMarker,
   type GraphComplexPlaneItem, type GraphComplexPlanePath, type GraphComplexPlaneRegion, type GraphComplexPlaneRoot,
 } from './graph-complex-plane';
+import { complexComponentColor, complexTypicalSize } from './graph-complex-components';
 import { complexMapStatus, complexStatusLine } from './graph-complex-status';
 
 /** A locus or root item for the complex plane: its sampled geometry, or the equation to solve. */
@@ -57,19 +58,13 @@ type Trace = { zRe: number; zIm: number; wRe: number; wIm: number; magnitude: nu
 
 const COMPONENT_LABELS = ['Re f', 'Im f', '|f|', 'arg f'];
 
-function scalarColor(value: number, scale: number, phase = false) {
+function phaseWheelColor(value: number) {
   if (!Number.isFinite(value)) return [8, 17, 20, 255] as const;
-  if (phase) {
-    const normalized = (value / (Math.PI * 2) + 1) % 1;
-    const angle = normalized * Math.PI * 2;
-    return [Math.round((Math.cos(angle) + 1) * 127.5),
-      Math.round((Math.cos(angle - 2.094) + 1) * 127.5),
-      Math.round((Math.cos(angle + 2.094) + 1) * 127.5), 255] as const;
-  }
-  const normalized = Math.max(-1, Math.min(1, value / Math.max(1e-6, scale)));
-  return normalized >= 0
-    ? [Math.round(40 + normalized * 215), Math.round(70 + normalized * 120), Math.round(110 - normalized * 70), 255] as const
-    : [Math.round(40 - normalized * 50), Math.round(70 - normalized * 100), Math.round(110 - normalized * 145), 255] as const;
+  const normalized = (value / (Math.PI * 2) + 1) % 1;
+  const angle = normalized * Math.PI * 2;
+  return [Math.round((Math.cos(angle) + 1) * 127.5),
+    Math.round((Math.cos(angle - 2.094) + 1) * 127.5),
+    Math.round((Math.cos(angle + 2.094) + 1) * 127.5), 255] as const;
 }
 
 function accessiblePhaseColor(phase: number, magnitude: number) {
@@ -81,7 +76,7 @@ function accessiblePhaseColor(phase: number, magnitude: number) {
 }
 
 /** Rasterizes a tile once per tile/mode/palette; gestures only re-place it. */
-function buildTileImages(tile: GraphComplexDomainTileRuntimeV1, mode: GraphComplexDisplayModeV1,
+function buildTileImages(tile: GraphComplexDomainTileRuntimeV1, typicalSize: number, mode: GraphComplexDisplayModeV1,
   colorVisionMode: 'standard' | 'color-vision-friendly'): TileImage[] {
   const image = (pixels: Uint8ClampedArray<ArrayBuffer>, label: string | null): TileImage => {
     const canvas = document.createElement('canvas'); canvas.width = tile.width; canvas.height = tile.height;
@@ -99,12 +94,9 @@ function buildTileImages(tile: GraphComplexDomainTileRuntimeV1, mode: GraphCompl
   }
   return COMPONENT_LABELS.map((label, component) => {
     const pixels = new Uint8ClampedArray(tile.rgba.length);
-    let scale = 1;
-    if (component < 3) for (let offset = component; offset < tile.values.length; offset += 4) {
-      if (Number.isFinite(tile.values[offset])) scale = Math.max(scale, Math.abs(tile.values[offset]!));
-    }
     for (let pixel = 0; pixel < tile.width * tile.height; pixel += 1) {
-      pixels.set(scalarColor(tile.values[pixel * 4 + component]!, scale, component === 3), pixel * 4);
+      const value = tile.values[pixel * 4 + component]!;
+      pixels.set(component === 3 ? phaseWheelColor(value) : complexComponentColor(value, typicalSize), pixel * 4);
     }
     return image(pixels, label);
   });
@@ -210,28 +202,17 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering,
   const [rootReadout, setRootReadout] = useState<string | null>(null);
   // Root points come from the solver the worker samples with, so labels and dots always agree.
   const [solvedRoots, setSolvedRoots] = useState<ReadonlyMap<string, GraphComplexPlaneRoot[]>>(new Map());
-  const images = useMemo(() => (tile ? buildTileImages(tile, displayMode, colorVisionMode) : []),
-    [colorVisionMode, displayMode, tile]);
+  const typicalSize = useMemo(() => (tile ? complexTypicalSize(tile.values) : 1), [tile]);
+  const images = useMemo(() => (tile ? buildTileImages(tile, typicalSize, displayMode, colorVisionMode) : []),
+    [colorVisionMode, displayMode, tile, typicalSize]);
   const item = tile ? document.items.find((entry) => entry.itemId === tile.itemId) : undefined;
   const mathJson = item?.kind === 'relation' && item.relation.kind === 'complex-mapping' ? item.relation.expression.mathJson : null;
   const parameters = useMemo(() => graphParameterEnvironment(document), [document]);
   const motion = useGraphMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const tileFacts = useMemo(() => {
-    const scale: [number, number, number] = [1, 1, 1];
-    let finite = false;
-    if (tile) for (let offset = 0; offset < tile.values.length; offset += 4) {
-      const re = tile.values[offset]!;
-      if (!Number.isFinite(re)) continue;
-      finite = true;
-      scale[0] = Math.max(scale[0], Math.abs(re));
-      scale[1] = Math.max(scale[1], Math.abs(tile.values[offset + 1]!));
-      scale[2] = Math.max(scale[2], Math.abs(tile.values[offset + 2]!));
-    }
-    return { scale, finite };
-  }, [tile]);
+  const cpuSupported = useMemo(() => (tile ? tile.values.some((value, index) => index % 4 === 0 && Number.isFinite(value)) : null), [tile]);
   const { canvasRef: gpuCanvasRef, draw: gpuDraw, status: gpuStatus } = useGraphComplexGpu({
-    colorVisionMode, componentScale: tileFacts.scale, cpuSupported: tile ? tileFacts.finite : null, displayMode,
+    colorVisionMode, typicalSize, cpuSupported, displayMode,
     enabled: gpuRendering === 'auto', mathJson, parameters,
     programKey: tile?.itemId ?? 'complex', readLiveValues: motion?.values,
   });

@@ -8,15 +8,16 @@ import type { GraphGpuShading } from './field-layer';
 // and the viewport's accessible/scalar palettes) so switching renderers never
 // changes what a colour means. Uniforms:
 //   uMode 0 = domain colouring, 1 = components; uPalette 0 = standard,
-//   1 = colour-vision-friendly; uComponentScale = (|Re|max, |Im|max, |f|max)
-//   from the last CPU tile (display normalisation only).
+//   1 = colour-vision-friendly; uTypicalSize = the median of |f| over the
+//   last CPU tile (display normalisation only; the rule and its source are in
+//   `src/app/graphing/graph-complex-components.ts`).
 
 export const GRAPH_GPU_COMPLEX_SHADING: GraphGpuShading = {
   id: 'complex-domain-v1',
   declarations: `
 uniform int uMode;
 uniform int uPalette;
-uniform vec3 uComponentScale;
+uniform float uTypicalSize;
 `,
   body: `
   vec2 unit = gl_FragCoord.xy / uSize;
@@ -56,8 +57,8 @@ uniform vec3 uComponentScale;
     outColor = vec4((cos(vec3(angle, angle - 2.094, angle + 2.094)) + 1.0) * 127.5 / 255.0, 1.0);
     return;
   }
-  float scale = max(1e-6, quadrant == 0 ? uComponentScale.x : quadrant == 1 ? uComponentScale.y : uComponentScale.z);
-  float n = clamp(value / scale, -1.0, 1.0);
+  float typical = max(uTypicalSize, 1.2e-38);
+  float n = sign(value) * (1.0 - typical / (abs(value) + typical));
   vec3 color = n >= 0.0
     ? vec3(40.0 + n * 215.0, 70.0 + n * 120.0, 110.0 - n * 70.0)
     : vec3(40.0 - n * 50.0, 70.0 - n * 100.0, 110.0 - n * 145.0);

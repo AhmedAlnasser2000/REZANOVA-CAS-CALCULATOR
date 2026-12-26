@@ -1029,9 +1029,7 @@ test.describe('GRAPHING-MINIMUM-VISIBLE1', () => {
     await expect.poll(async () => (await overlay.boundingBox())?.width ?? 0).toBeGreaterThan(overlayWidth + 40);
 
     await page.setViewportSize({ width: 760, height: 800 });
-    const narrowOverlay = await overlay.boundingBox();
-    expect(narrowOverlay?.x).toBeGreaterThanOrEqual(0);
-    expect((narrowOverlay?.x ?? 0) + (narrowOverlay?.width ?? 0)).toBeLessThanOrEqual(760);
+    await expect.poll(async () => { const box = (await overlay.boundingBox())!; return box.x >= 0 && box.x + box.width <= 760; }).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('graphing-move24-analyze-overlay-760x800.png'), fullPage: true });
     expect(consoleErrors).toEqual([]);
   });

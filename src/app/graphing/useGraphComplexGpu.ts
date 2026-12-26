@@ -25,9 +25,8 @@ const OFF: GraphComplexRendererStatus = { renderer: 'cpu', reason: 'GPU renderin
  * float32-unsafe zoom, expression the CPU evaluator cannot evaluate) returns
  * a visible reason and leaves drawing to the CPU tile.
  */
-export function useGraphComplexGpu({ colorVisionMode, componentScale, cpuSupported, displayMode, enabled, mathJson, parameters, programKey, readLiveValues }: {
+export function useGraphComplexGpu({ colorVisionMode, cpuSupported, displayMode, enabled, mathJson, parameters, programKey, readLiveValues, typicalSize }: {
   colorVisionMode: 'standard' | 'color-vision-friendly';
-  componentScale: readonly [number, number, number];
   /** null until the first CPU tile arrives. */
   cpuSupported: boolean | null;
   displayMode: GraphComplexDisplayModeV1;
@@ -37,6 +36,8 @@ export function useGraphComplexGpu({ colorVisionMode, componentScale, cpuSupport
   /** Values of sliders that are moving right now (the live lane); they replace the saved ones in the uniforms. */
   readLiveValues?: () => Readonly<Record<string, number>> | null;
   programKey: string;
+  /** The typical size of f in the view, which sets the colours of the component pictures. */
+  typicalSize: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [gpu, setGpu] = useState<GraphGpuModule | null>(null);
@@ -116,12 +117,12 @@ export function useGraphComplexGpu({ colorVisionMode, componentScale, cpuSupport
       viewport: live,
       parameters: program.parameterNames.map((name) => readLiveValues?.()?.[name] ?? parameters[name] ?? 0),
       integers: { uMode: displayMode === 'components' ? 1 : 0, uPalette: colorVisionMode === 'color-vision-friendly' ? 1 : 0 },
-      extra: { uComponentScale: componentScale },
+      extra: { uTypicalSize: typicalSize },
     }, { width, height });
     layer.endFrame();
     if (!drawn) setDrawFailure({ key: program.key, reason: layer.lastError ?? 'unknown' });
     return drawn;
-  }, [baseStatus.renderer, colorVisionMode, componentScale, displayMode, gpu, layer, parameters, preciseMode, program, readLiveValues]);
+  }, [baseStatus.renderer, colorVisionMode, displayMode, gpu, layer, parameters, preciseMode, program, readLiveValues, typicalSize]);
 
   return { canvasRef, draw, status };
 }
