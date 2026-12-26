@@ -31,7 +31,7 @@ use crate::core::execution::{Code, EqError, Res, Stop};
 use crate::core::parameters::cover_cases::{Coverage, covers};
 use crate::core::parameters::mpoly::fraction_of;
 use crate::core::parameters::prove_case::{Shape, prove, shape_of};
-use crate::core::parameters::prover::{Held, can_hold, written};
+use crate::core::parameters::prover::{Held, look_inside, written};
 use crate::core::parameters::solve::decide_parametric_problem;
 use crate::core::parameters::specialize::{Specialized, canonical, decide_at, instantiate};
 use crate::core::periodic::rectangular::complex_bounds;
@@ -347,7 +347,7 @@ impl Checker<'_> {
             if right.contains(&i) {
                 continue;
             }
-            match can_hold(store, &c.conditions, self.problem.domain)? {
+            match look_inside(store, &c.conditions, self.problem.domain)? {
                 Held::Never => {}
                 Held::At(values) => {
                     let values = self.with_free_letters(store, values)?;

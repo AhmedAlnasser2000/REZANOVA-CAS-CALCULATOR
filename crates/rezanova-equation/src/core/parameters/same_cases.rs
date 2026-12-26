@@ -13,7 +13,7 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::integer::{igcd, imul, iquot};
 use crate::core::algebra::rational::{Rational, r_divide, r_from_integer, r_multiply, rational};
 use crate::core::execution::{Code, EqError, Res};
-use crate::core::parameters::prover::{Held, Implied, all_hold, can_hold, implies, needs, written};
+use crate::core::parameters::prover::{Held, Implied, all_hold, can_hold, implies, look_inside, needs, written};
 use crate::core::parameters::specialize::instantiate;
 use crate::core::parameters::surd::Under;
 use crate::core::parameters::verify::{Values, same_set};
@@ -174,7 +174,7 @@ impl Compared<'_> {
         for case in self.kept {
             let mut with = self.given.clone();
             with.extend(case.conditions.iter().copied());
-            let compared = match can_hold(store, &with, self.domain)? {
+            let compared = match look_inside(store, &with, self.domain)? {
                 Held::Never => true,
                 Held::At(at) => self.compare_at(store, &at)?,
                 Held::Unknown => false,

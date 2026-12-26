@@ -90,7 +90,7 @@ Decided after task 4 (2026-12-25, in plan mode; the plan of task 5 is approved w
 
 29. **Formulas with the unknown under a root go to W3b** ("W3b (Recommended)"): T = 2π√(L/g) for g, f = 1/(2π√(LC)) for C, and A = πr√(r² + h²) for h. They are refused with letters alone too, and W3b must answer them by name. Not chosen: the simplest shape, one root around a fraction or polynomial, before task 5.
 30. **Constants in systems without letters go to W3b** ("W3b"): x² + y² = π² with x + y = 1, and x² + y² ≤ π. They join the five problems of decision 27. Not chosen: letting task 4's route take them now.
-31. **A slow problem keeps its answer** ("Keep the answer (Recommended)"): (z + a)/(z + b) + (z + c)/(z + d) = e, with e as Euler's number, is shown as not checked, with the reason. Not chosen: withdrawing such an answer.
+31. **A slow problem keeps its answer** ("Keep the answer (Recommended)"): (z + a)/(z + b) + (z + c)/(z + d) = e, with e as Euler's number, is shown as not checked, with the reason. Not chosen: withdrawing such an answer. Since decision 37 it is tested.
 32. **The pull request is opened once the owner has approved the list of changed answers and all checks pass** ("Open it after I approve (Recommended)"). The owner merges it.
 
 **Added on 2026-12-25, with the list for approval** (the dossier's `approval-list.md`; the owner reads it before anything is recorded):
@@ -109,6 +109,8 @@ Decided after task 4 (2026-12-25, in plan mode; the plan of task 5 is approved w
     8. An unknown that can take any value is not always named ("u = 0" for u and t).
     9. Conditions that are products are multiplied out: bc − bd − cd + d² = 0 for (b − d)(c − d) = 0.
     10. A boundary where two solutions meet gets a case of its own (decision 34).
+37. **L879 is signed off, and the checker is fixed for it** (owner, 2026-12-25: "Option 1 but when we fix the checker for it so it doesn't leak silently"). The checker found no letter values where the discriminant is negative: its search tries 300 combinations, most with nearly equal letters, and the simplest one there is a = 2, b = 1, c = −2, d = −1. Before it calls a case not checked, the checker now tries every combination of the simple values, up to 10,000 and 50 million units of work. L879 is **tested** in all eight cases; a wrong answer put in any one of them is refused in seven and not checked in the eighth (the double root, where values beside e itself are not found). The solver keeps its short search. No recorded answer had this reason but L879.
+38. **`main` comes into `claude/w3a` later** (owner). On 2026-12-25 the owner chose that `main` is merged into the branch, never the other way, and everything replayed on the joined code ("I bring main in (Recommended)"). On 2026-12-26: "don't pull main yet because there is an important change going to happen soon". The gate's checks run on the branch alone until then, and once more on the joined code.
 
 ## 3. What you will see
 
@@ -208,7 +210,7 @@ One pull request, pushed after each task. **Every new method below runs only whe
   - A sign of the constants alone has a limit of 100 million units of work (signs that are not zero took under a million); past it the problem is refused with "whether an expression in the constants alone is zero", instead of running to the work limit (agent's call). (sin²1 + cos²1 − 1)x = a is refused this way in under a second; the run to the limit took 49.
   - A real root of A·yⁿ + B, where A holds only constants, is an n-th root and not a numbered root: the radius of a sphere is ∛(3V/(4π)), and Kepler's third law gives r the same way. With letters alone A may be zero, and the numbered root stays.
   - The checker's box starts at 8 bits and doubles at most three times. Rows with the unknown inside a function are checked by EQUATION-TIDY2's unfolding on the same box. Where no box is proven, the answer is tested inside each case: rows without functions at values with the constants near theirs, others on the problem itself, also at numbers such as a = 1/π.
-  - Limits (agent's calls): 1,000 million units of work for the decision with the constants as letters, 200 million for each test. Past the first the problem keeps the quick refusal it had (the general quartic with e read as Euler's number); past the second the answer is shown as not checked.
+  - Limits (agent's calls): 1,000 million units of work for the decision with the constants as letters, 200 million for each test. Past the first the problem keeps the quick refusal it had (the general quartic with e read as Euler's number); past the second the answer is shown as not checked. Where the short search finds no letter values inside a case, the checker looks further (decision 37).
   - The page writes each factor of a divisor on its own: X/(2πL), not X/(2(πL)).
 
 ### Task 5: tests, recorded answers, Guide and records

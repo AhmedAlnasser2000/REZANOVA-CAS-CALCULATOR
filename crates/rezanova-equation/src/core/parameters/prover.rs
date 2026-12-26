@@ -69,6 +69,9 @@ pub enum Implied {
 const EXAMPLE_CAP: u64 = 5_000_000;
 /// The examples tried.
 const TRIES: usize = 300;
+/// The work and the examples of the checker's longer search.
+const LOOK_CAP: u64 = 50_000_000;
+const LOOKS: usize = 10_000;
 /// The work one basis over ℂ may take.
 const IDEAL_CAP: u64 = 5_000_000;
 /// The work one decomposition may take.
@@ -112,13 +115,7 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
     let mut own: Vec<Vec<Condition>> = Vec::with_capacity(table.letters.len());
     let mut signs: Vec<Vec<Sign>> = Vec::with_capacity(table.letters.len());
     for letter in table.letters.clone() {
-        let mut alone = Vec::new();
-        for (c, e) in conditions.iter().zip(&exprs) {
-            let f = store.free_symbols(&[*e])?;
-            if f.len() == 1 && f[0] == letter {
-                alone.push(*c);
-            }
-        }
+        let alone = conditions_on(store, conditions, &exprs, &letter)?;
         let can = letter_signs(store, &letter, &alone, domain)?;
         if can.is_empty() {
             return Ok(Held::Never);
@@ -161,7 +158,9 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
             other => other,
         });
     }
-    if let Some(Some(values)) = store.capped(EXAMPLE_CAP, |s| example(s, conditions, &letters, &own, domain))? {
+    if let Some(Some(values)) =
+        store.capped(EXAMPLE_CAP, |s| example(s, conditions, &letters, &own, domain, choices))?
+    {
         return Ok(Held::At(values));
     }
     if let Some(held) = by_names(store, conditions, domain)? {
@@ -186,6 +185,46 @@ pub fn can_hold(store: &mut ExpressionStore, conditions: &[Condition], domain: D
         }
         Some(None) | None => Held::Unknown,
     })
+}
+
+/// As [`can_hold`], looking further for values where that has no answer: every combination of the simple ones, from the
+/// front of their lists. The checker asks it before it calls a case not checked (W3a decision 37); the solver, which asks
+/// many more questions, does not.
+pub fn look_inside(store: &mut ExpressionStore, conditions: &[Condition], domain: Domain) -> Res<Held> {
+    let held = can_hold(store, conditions, domain)?;
+    if !matches!(held, Held::Unknown) {
+        return Ok(held);
+    }
+    let mut exprs = Vec::with_capacity(conditions.len());
+    for c in conditions {
+        exprs.push(expression_of(store, c)?);
+    }
+    let letters = store.free_symbols(&exprs)?;
+    let mut own = Vec::with_capacity(letters.len());
+    for letter in &letters {
+        own.push(conditions_on(store, conditions, &exprs, letter)?);
+    }
+    let found = store.capped(LOOK_CAP, |s| {
+        example(s, conditions, &letters, &own, domain, combinations)
+    })?;
+    Ok(found.flatten().map_or(Held::Unknown, Held::At))
+}
+
+/// The conditions, written as `exprs`, on this letter alone.
+fn conditions_on(
+    store: &mut ExpressionStore,
+    conditions: &[Condition],
+    exprs: &[ExprId],
+    letter: &str,
+) -> Res<Vec<Condition>> {
+    let mut alone = Vec::new();
+    for (c, e) in conditions.iter().zip(exprs) {
+        let f = store.free_symbols(&[*e])?;
+        if f.len() == 1 && f[0] == letter {
+            alone.push(*c);
+        }
+    }
+    Ok(alone)
 }
 
 /// Whether the conditions can hold, read with names for their functions and roots; `None` without any.
@@ -481,14 +520,15 @@ const SIMPLE: [(i64, i64); 9] = [
     (5, 1),
 ];
 
-/// Exact values at which every condition holds, or `None` where the fixed list of tries holds none. An equation fixes
-/// one of its letters from the others.
+/// Exact values at which every condition holds, or `None` where the fixed list of tries, `order`, holds none. An
+/// equation fixes one of its letters from the others.
 fn example(
     store: &mut ExpressionStore,
     conditions: &[Condition],
     letters: &[String],
     own: &[Vec<Condition>],
     domain: Domain,
+    order: fn(&[usize]) -> Vec<Vec<usize>>,
 ) -> Res<Option<Values>> {
     let fixed = dependents(store, conditions, letters, own)?;
     // Each free letter's values: the simple rationals its own conditions allow, then the exact samples they allow.
@@ -514,7 +554,7 @@ fn example(
         }
         free.push((letter.clone(), allowed));
     }
-    for choice in choices(&free.iter().map(|(_, v)| v.len()).collect::<Vec<_>>(), TRIES) {
+    for choice in order(&free.iter().map(|(_, v)| v.len()).collect::<Vec<_>>()) {
         store.ctx.tick(1)?;
         let mut values: Values = free.iter().zip(&choice).map(|((l, v), i)| (l.clone(), v[*i])).collect();
         let mut solved = true;
@@ -749,18 +789,18 @@ fn never_over_c(store: &mut ExpressionStore, conditions: &[Condition], letters: 
 }
 
 /// Index choices for lists of the given lengths: every list at the same index first, then those with one list moved,
-/// then two, at most `max`.
-fn choices(lengths: &[usize], max: usize) -> Vec<Vec<usize>> {
+/// then two, at most [`TRIES`].
+fn choices(lengths: &[usize]) -> Vec<Vec<usize>> {
     let most = lengths.iter().copied().max().unwrap_or(0);
     let even: Vec<Vec<usize>> = (0..most.max(1))
         .map(|k| lengths.iter().map(|n| k.min(n - 1)).collect())
         .collect();
     let mut out: Vec<Vec<usize>> = Vec::new();
     let add = |c: Vec<usize>, out: &mut Vec<Vec<usize>>| {
-        if out.len() < max && !out.contains(&c) {
+        if out.len() < TRIES && !out.contains(&c) {
             out.push(c);
         }
-        out.len() < max
+        out.len() < TRIES
     };
     for c in &even {
         add(c.clone(), &mut out);
@@ -846,4 +886,31 @@ fn rounded(b: &Bounds) -> String {
     };
     let millionths = &(&doubled + &half) / &(&b.lo.den * &BigInt::from(2));
     format!("{:.6}", number_of(&millionths) / 1e6)
+}
+
+/// All index choices for lists of the given lengths, by the sum of the indices, at most [`LOOKS`].
+fn combinations(lengths: &[usize]) -> Vec<Vec<usize>> {
+    let most: usize = lengths.iter().map(|n| n - 1).sum();
+    let mut out = Vec::new();
+    for sum in 0..=most {
+        // The first choice of this sum fills the lists from the last; each next one moves a step to the front.
+        let mut open = vec![(Vec::new(), sum)];
+        while let Some((start, left)) = open.pop() {
+            if start.len() == lengths.len() {
+                if out.len() == LOOKS {
+                    return out;
+                }
+                out.push(start);
+                continue;
+            }
+            let i = start.len();
+            let after: usize = lengths[i + 1..].iter().map(|n| n - 1).sum();
+            for v in (left.saturating_sub(after)..=left.min(lengths[i] - 1)).rev() {
+                let mut next = start.clone();
+                next.push(v);
+                open.push((next, left - v));
+            }
+        }
+    }
+    out
 }

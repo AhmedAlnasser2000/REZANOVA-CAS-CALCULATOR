@@ -22,7 +22,7 @@ use crate::core::unfold::{Verdict, check_where, unknown_in_functions};
 use super::beside_constants::{FIRST_BITS, decide_beside_constants};
 use super::constant_letters::{General, Letters, general, map_exprs, pins};
 use super::given::given_letters;
-use super::prover::{Held, can_hold};
+use super::prover::{Held, look_inside};
 use super::verify::{Values, agrees_at_each, cases_of, same_again, tested_inside, verify_parametric_outcome_with};
 
 /// The boxes tried: each wrong point found in one doubles the bits of the next.
@@ -112,7 +112,7 @@ fn samples(
     let mut out = Vec::with_capacity(cases.len());
     for (case, read) in cases.iter().zip(read) {
         let near: Vec<Condition> = pins.iter().chain(&read.conditions).copied().collect();
-        let found = match can_hold(store, &near, problem.domain)? {
+        let found = match look_inside(store, &near, problem.domain)? {
             Held::Never => {
                 out.push(None);
                 continue;

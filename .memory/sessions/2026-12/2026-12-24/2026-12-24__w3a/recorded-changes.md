@@ -724,7 +724,7 @@ z = e^(bln(10)) - a
 ### L879/real (and its page copy): `\frac{z+a}{z+b}+\frac{z+c}{z+d}=e`, for z
 
 ```
-not checked: the search finds no exact values in two of its eight cases
+tested, in all eight cases (not checked until decision 37); the complete answer is in l879.md
 ```
 
 ### L974/real (and its page copy): `x=2\pi k`, for x

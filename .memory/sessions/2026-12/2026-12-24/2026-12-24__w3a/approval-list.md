@@ -13,7 +13,7 @@
 
 ## What you decide
 
-**Your answers (2026-12-25):** approved, with a hold on L879 until you have read its complete answer, `l879.md` (1); W3b (2); W5 (3). The response is `approval-response.md`.
+**Your answers (2026-12-25):** approved, with a hold on L879 until you have read its complete answer, `l879.md` (1); W3b (2); W5 (3). The response is `approval-response.md`. L879 is signed off, with the checker fixed for it (decision 37).
 
 **1. The list itself.** Do you approve Parts 1 to 4?
 - 10 answers change, all proven before and after (Part 1).
@@ -747,11 +747,7 @@ If a ≠ -m^5:
 z = e^(bln(10)) - a
 ```
 
-- `\frac{z+a}{z+b}+\frac{z+c}{z+d}=e`, for z (L879/real): not checked
-
-```
-The answer is shown as "Not checked": no exact value of the letters was found inside a case.
-```
+- `\frac{z+a}{z+b}+\frac{z+c}{z+d}=e`, for z (L879/real): tested (it was "not checked" when you read this list; the checker is fixed, decision 37). The complete answer is in `l879.md`.
 
 - `x=2\pi k`, for x (L974/real): proven
 

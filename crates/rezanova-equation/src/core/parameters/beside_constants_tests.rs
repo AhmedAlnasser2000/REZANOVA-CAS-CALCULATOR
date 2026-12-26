@@ -355,3 +355,42 @@ fn a_problem_past_the_limit_keeps_its_refusal() {
         "{outcome:?}"
     );
 }
+
+/// (z+a)/(z+b) + (z+c)/(z+d) = e, for z: with four letters its answer is not proven but tested, at values inside each
+/// case (W3a decision 37: it was not checked, for want of values where the discriminant is negative). A solution
+/// claimed there fails the check.
+#[test]
+#[ignore = "heavy unoptimised: runs optimised in the vectors lane (tools/run-rust-core.mjs)"]
+fn four_letters_beside_e_are_tested_inside_each_case() {
+    let json = r#"["Equal",["Add",["Divide",["Add","z","a"],["Add","z","b"]],["Divide",["Add","z","c"],["Add","z","d"]]],"ExponentialE"]"#;
+    let mut d = decided(json, &["z"]);
+    let found = verify_equation_outcome(&mut d.s, &d.problem, &d.outcome).unwrap();
+    assert_eq!(found, Evidence::Tested);
+    let EquationOutcome::Solved { set, .. } = &mut d.outcome else {
+        panic!("not solved");
+    };
+    let SolutionSet::CaseTree(cases) = set else {
+        panic!("cases");
+    };
+    // The case below the discriminant gets the double root's value, which is no solution there.
+    let double = cases
+        .iter()
+        .find(|c| {
+            c.conditions.iter().filter(|k| k.kind == ConditionKind::Nonzero).count() == 2
+                && matches!(&c.set, SolutionSet::Finite { points, .. } if points.len() == 1)
+                && c.conditions.len() == 3
+        })
+        .expect("the double root's case")
+        .set
+        .clone();
+    let empty = cases
+        .iter_mut()
+        .find(|c| {
+            c.conditions.iter().any(|k| k.kind == ConditionKind::Positive)
+                && matches!(&c.set, SolutionSet::Finite { points, .. } if points.is_empty())
+        })
+        .expect("the case below the discriminant");
+    empty.set = double;
+    let wrong = verify_equation_outcome(&mut d.s, &d.problem, &d.outcome).unwrap_err();
+    assert_eq!(wrong.code, Code::VerificationFailed, "{wrong:?}");
+}
