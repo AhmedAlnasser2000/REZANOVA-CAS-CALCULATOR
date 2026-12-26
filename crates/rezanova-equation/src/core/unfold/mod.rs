@@ -61,14 +61,33 @@ pub fn unknown_in_functions(store: &mut ExpressionStore, problem: &RelationProbl
 
 /// Unfolds the problem and compares.
 pub fn check(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<Verdict> {
-    let tried = store.capped(UNFOLD_CAP, |s| match compared(s, problem, outcome) {
+    match cases_of(outcome, &problem.targets) {
+        Ok(cases) => check_where(store, problem, &cases, &[]),
+        Err(e) => Ok(Verdict::Open(e.reason)),
+    }
+}
+
+/// Unfolds the problem and compares it with `cases`. The other values of the letters are those of `elsewhere`, which
+/// are not compared (W3a task 4: letters that stand for constants, away from them).
+pub fn check_where(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    cases: &[Case],
+    elsewhere: &[Case],
+) -> Res<Verdict> {
+    let tried = store.capped(UNFOLD_CAP, |s| match compared(s, problem, cases, elsewhere) {
         Err(e) if !matches!(e.code, Code::Resource(_)) => Ok(Verdict::Open(e.reason)),
         other => other,
     })?;
     Ok(tried.unwrap_or(Verdict::Open("the work limit")))
 }
 
-fn compared(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<Verdict> {
+fn compared(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    cases: &[Case],
+    elsewhere: &[Case],
+) -> Res<Verdict> {
     let ([r], [x]) = (problem.relations.as_slice(), problem.targets.as_slice()) else {
         return Ok(Verdict::Open("more than one row or unknown"));
     };
@@ -88,7 +107,7 @@ fn compared(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &Eq
     needs.extend(more);
     let e = store.sub(r.lhs, r.rhs)?;
     if problem.domain != Domain::Real {
-        return over_c(store, e, &needs, x, outcome);
+        return over_c(store, e, &needs, x, cases);
     }
     let mut parts = Vec::new();
     if r.op == Op::Eq {
@@ -110,12 +129,12 @@ fn compared(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &Eq
             letters: Vec::new(),
         }));
     }
-    let cases = cases_of(outcome, &problem.targets)?;
-    if !everywhere(store, &cases, problem.domain)? {
+    let all: Vec<Case> = elsewhere.iter().chain(cases).cloned().collect();
+    if !everywhere(store, &all, problem.domain)? {
         return Ok(Verdict::Open("the cases are not shown to cover everything"));
     }
     let asked = Asked { e, op: r.op, x };
-    for case in &cases {
+    for case in cases {
         match same_there(store, case, &parts, asked, problem.domain)? {
             Verdict::Proven => {}
             other => return Ok(other),
@@ -129,18 +148,11 @@ fn compared(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &Eq
 }
 
 /// The same over ℂ, for one list of values without conditions.
-fn over_c(
-    store: &mut ExpressionStore,
-    e: ExprId,
-    needs: &[Condition],
-    x: &str,
-    outcome: &EquationOutcome,
-) -> Res<Verdict> {
+fn over_c(store: &mut ExpressionStore, e: ExprId, needs: &[Condition], x: &str, cases: &[Case]) -> Res<Verdict> {
     let Some(branches) = complex::unfold(store, e, needs, x)? else {
         return Ok(Verdict::Open("a step that is not in the table over ℂ"));
     };
-    let cases = cases_of(outcome, &[x.to_string()])?;
-    let [case] = cases.as_slice() else {
+    let [case] = cases else {
         return Ok(Verdict::Open("cases over ℂ"));
     };
     if !case.conditions.is_empty() {

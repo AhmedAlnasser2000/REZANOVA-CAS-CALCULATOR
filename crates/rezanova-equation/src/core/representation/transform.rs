@@ -151,6 +151,12 @@ pub struct ProofLog {
     pub recipe: Option<std::sync::Arc<Vec<crate::core::systems::signature::Step>>>,
     /// W2e step 4 (decisions 88, 95): a decomposed answer's split claim, which the verifier replays; in memory only.
     pub split: Option<std::sync::Arc<crate::core::systems::positive::SplitClaim>>,
+    /// W3a task 1: a system with parameters that the decomposition decided, which the decomposition's own verifier
+    /// checks (it proves any answer of such a problem, so the mark only picks the verifier); in memory only.
+    pub by_cad: bool,
+    /// W3a task 4: an answer decided with the problem's constants as letters and put back at their values, which the
+    /// checker of constants beside letters proves; in memory only.
+    pub beside_constants: bool,
 }
 
 /// A step: its record and its output problems.
@@ -227,6 +233,8 @@ impl ProofLogBuilder {
             rur: None,
             recipe: None,
             split: None,
+            by_cad: false,
+            beside_constants: false,
         }
     }
 }

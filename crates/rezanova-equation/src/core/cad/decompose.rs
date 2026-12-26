@@ -731,6 +731,15 @@ pub fn decompose_beside(store: &mut ExpressionStore, problem: &CadProblem, besid
     decompose_profiled(store, problem, false, Some(beside))
 }
 
+/// [`decompose_beside`] lifted in full: every cell, no early truth (W3a task 3, the root-counting polynomials).
+pub fn decompose_beside_in_full(
+    store: &mut ExpressionStore,
+    problem: &CadProblem,
+    beside: &Beside,
+) -> Res<Decomposition> {
+    decompose_profiled(store, problem, true, Some(beside))
+}
+
 fn decompose_profiled(
     store: &mut ExpressionStore,
     problem: &CadProblem,

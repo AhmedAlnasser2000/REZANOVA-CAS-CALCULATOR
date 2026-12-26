@@ -284,12 +284,6 @@ fn over_c_a_lone_root_set_is_the_set_itself() {
     assert!(!sets.iter().any(|s| matches!(s, SolutionSet::Union(u) if u.len() < 2)));
 }
 
-#[test]
-fn constants_with_parameters_stay_with_their_owners() {
-    let mut r = setup(r#"["Equal",["Multiply","Pi","x"],"a"]"#);
-    assert!(describe(&mut r.s, &r.outcome).starts_with("incomplete-implementation: EQUATION-PARAMETERS1"));
-}
-
 // ---- parameters.test.ts: the verifier rejects tampering ----
 
 #[test]

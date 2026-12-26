@@ -628,3 +628,49 @@ fn a_polynomial_is_multiplied_out_where_that_is_shorter() {
     let gone = r#"["Add",["Multiply","b",["Subtract",["Ln","a"],1]],["Multiply",-1,"b",["Ln","a"]]]"#;
     value(&[], gone, gone);
 }
+
+/// A whole power of a root where the root is defined: (√u)² is u, also after a number came out of the root, and
+/// inside another root. Where the root is not known to be defined it stays.
+#[test]
+fn a_square_of_a_root_is_its_radicand_where_the_root_is_defined() {
+    let negative_a: &[C] = &[(Positive, r#"["Multiply",-1,"a"]"#)];
+    let root_4a = r#"["Power",["Multiply",-4,"a"],["Rational",1,2]]"#;
+    value(
+        negative_a,
+        &format!(r#"["Power",{root_4a},2]"#),
+        r#"["Multiply",-4,"a"]"#,
+    );
+    let root_a = r#"["Power",["Multiply",-1,"a"],["Rational",1,2]]"#;
+    let inner = format!(r#"["Add",["Multiply",-4,"a"],["Multiply",-3,["Power",{root_a},2]]]"#);
+    value(negative_a, &format!(r#"["Power",{inner},["Rational",1,2]]"#), root_a);
+    let mut s = store();
+    let e = read(&mut s, &format!(r#"["Power",{root_a},2]"#));
+    let once = shorter_value(&mut s, e, &Under::new(&[], Domain::Real, &[])).unwrap();
+    assert_eq!(once, e, "(√(−a))² is not −a where a > 0: {}", written(&s, once));
+}
+
+/// One sign for one polynomial: m ≥ 0 and m ≠ 0 become m > 0, and m ≤ 0 with m ≠ 0 becomes m < 0.
+#[test]
+fn a_sign_and_a_nonzero_on_one_polynomial_are_one_sign() {
+    for (sign, expected) in [
+        (r#""m""#, r#""m""#),
+        (r#"["Multiply",-1,"m"]"#, r#"["Multiply",-1,"m"]"#),
+    ] {
+        let mut s = store();
+        let given = [
+            condition(&mut s, (Nonnegative, sign)),
+            condition(&mut s, (Nonzero, r#""m""#)),
+        ];
+        let x = read(&mut s, r#""x""#);
+        let case = Case {
+            conditions: given.to_vec(),
+            set: SolutionSet::Finite {
+                variables: vec!["x".into()],
+                points: vec![vec![PointValue::Expression(x)]],
+            },
+        };
+        let new = shorter_cases(&mut s, Domain::Real, &[], &[case]).unwrap();
+        let positive = condition(&mut s, (Positive, expected));
+        assert_eq!(new.cases[0].conditions, vec![positive]);
+    }
+}

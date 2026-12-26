@@ -42,7 +42,7 @@ pub enum Code {
 }
 
 /// The error of a stop.
-fn stopped(stop: Stop) -> EqError {
+pub(crate) fn stopped(stop: Stop) -> EqError {
     EqError {
         code: Code::Resource(stop),
         reason: match stop {

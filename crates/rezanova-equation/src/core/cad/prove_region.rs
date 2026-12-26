@@ -30,9 +30,10 @@ use crate::core::cad::answer_polys::{AnswerPolys, Function};
 use crate::core::cad::atoms::cad_problem;
 use crate::core::cad::decompose::{Beside, CadCell, decompose_beside, sector_sample};
 use crate::core::cad::fiber::sign_exact;
+use crate::core::cad::letter_order::{letter_order, letter_order_with};
 use crate::core::cad::recursive::{RPoly, coefficient, degree, is_zero, raise};
 use crate::core::cad::verify::{
-    Env, compare_end, conditions_hold, end_at, exact_end, permutations, rows_hold, value_expression,
+    Env, compare_end, conditions_hold, end_at, exact_end, permutations, rows_hold_at, value_expression,
 };
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::parameters::prover::written;
@@ -45,8 +46,12 @@ use crate::core::representation::solution_set::{
     Endpoint, PointValue, RegionCell, SolutionSet, set_key, value_expression as point_expression,
 };
 
-/// The work one proof may take, before the answer is tested instead. x³ + ax² + bx + c = 0 takes 3 million.
-const PROOF_CAP: u64 = 40_000_000;
+/// The work one proof may take, before the answer is tested instead. x³ + ax² + bx + c = 0 takes 3 million; the four
+/// cases of x³ − ax² + bx − 1 take between 80 and 150 million (owner's choice, 2026-12-25).
+const PROOF_CAP: u64 = 150_000_000;
+
+/// The work the ranking of the letters' orders with the answer's polynomials may take, beside the proof's own.
+const RANK_CAP: u64 = 20_000_000;
 
 /// One end of a claimed cell.
 struct End {
@@ -213,23 +218,34 @@ impl<'a> Answer<'a> {
         };
         let mut cases = Vec::with_capacity(list.len());
         for (conditions, set) in list {
-            let Some(given) = read_given(store, &mut polys, names, conditions, 0)? else {
+            // A case that fixes every letter and has one solution is one point too (x³ − ax² + bx − 1 at a = b = 3).
+            let values = match set {
+                SolutionSet::Finite { variables, points } if outer > 0 && split == outer && points.len() == 1 => {
+                    let value = |name: &String| variables.iter().position(|v| v == name).map(|i| points[0][i].clone());
+                    point_of(store, names, split, &conditions, &value)?
+                }
+                _ => None,
+            };
+            let before = polys.all.len();
+            let Some(mut given) = read_given(store, &mut polys, names, conditions, 0)? else {
                 return Ok(None);
             };
             if given.iter().any(|g| g.depth > outer) {
                 return Ok(None);
             }
             let claim = if let Some((cells, all_but)) = cells_of(set).filter(|_| split == outer) {
-                let Some(parts) = parts_of(store, &mut polys, cells, outer)? else {
+                let Some(mut parts) = parts_of(store, &mut polys, cells, outer)? else {
                     return Ok(None);
                 };
+                let point = values.map(|values| {
+                    given.iter_mut().for_each(|g| g.function.clear());
+                    forget(&mut parts);
+                    let polys = polys.all.split_off(before);
+                    Single { values, polys }
+                });
                 let given = Vec::new();
                 Claim {
-                    pieces: vec![Piece {
-                        given,
-                        parts,
-                        point: None,
-                    }],
+                    pieces: vec![Piece { given, parts, point }],
                     all_but,
                 }
             } else {
@@ -778,7 +794,12 @@ impl<'a> Walk<'a> {
     /// rows are false is a failure.
     fn apart(&self, store: &mut ExpressionStore, problem: &RelationProblem, root: &CadCell) -> Res<Vec<&'a Single>> {
         let mut out = Vec::new();
-        for piece in self.answer.cases.iter().flat_map(|c| &c.claim.pieces) {
+        let pieces = self
+            .answer
+            .cases
+            .iter()
+            .flat_map(|c| c.claim.pieces.iter().map(move |p| (c, p)));
+        for (case, piece) in pieces {
             let Some(single) = &piece.point else { continue };
             let (mut cell, mut at) = (Some(root), Vec::with_capacity(single.values.len()));
             for e in &single.values {
@@ -807,13 +828,9 @@ impl<'a> Walk<'a> {
             out.push(single);
             if at.len() == single.values.len() {
                 let env = self.values(store, &at, at.len())?;
-                let own: Vec<Condition> = piece.given.iter().map(|g| g.condition).collect();
-                if conditions_hold(store, &own, &env)? {
-                    let place = |t: &String| self.answer.names.iter().position(|n| n == t).expect("an unknown");
-                    let values: Vec<ExactValue> = problem.targets.iter().map(|t| at[place(t)].clone()).collect();
-                    if !rows_hold(store, problem, &values)? {
-                        return self.refute(store, &at, "the answer holds a point where the rows are false");
-                    }
+                let own: Vec<Condition> = case.given.iter().chain(&piece.given).map(|g| g.condition).collect();
+                if conditions_hold(store, &own, &env)? && !rows_hold_at(store, problem, &env)? {
+                    return self.refute(store, &at, "the answer holds a point where the rows are false");
                 }
             }
         }
@@ -892,18 +909,23 @@ pub fn prove(store: &mut ExpressionStore, problem: &RelationProblem, claimed: &S
     if problem.domain != Domain::Real || problem.targets.is_empty() {
         return Ok(false);
     }
-    let mut names = problem.parameters.clone();
-    let split = match system_order(store, problem, claimed)? {
-        Order::Given => {
-            names.extend(problem.targets.iter().cloned());
-            problem.parameters.len()
-        }
-        Order::Own(order, reach) => {
-            names.extend(order);
-            problem.parameters.len() + reach
-        }
+    let (tail, split) = match system_order(store, problem, claimed)? {
+        Order::Given => (problem.targets.clone(), problem.parameters.len()),
+        Order::Own(order, reach) => (order, problem.parameters.len() + reach),
         Order::None => return Ok(false),
     };
+    // The letters in the order of their polynomials, never their names (W3a, owner's decision 17), ranked by the
+    // projection the proof starts from: the rows and the answer's own polynomials.
+    let mut beside = |s: &mut ExpressionStore, names: &[String], n: usize| -> Res<Option<Vec<RPoly>>> {
+        Ok(Answer::read(s, problem, (names, split), claimed)?
+            .map(|(_, polys)| polys.all.iter().map(|p| raise(p, names.len(), n)).collect()))
+    };
+    // The ranking has a cap of its own; where it stops there, the rows alone rank the orders, still never the names.
+    let mut names = match store.capped(RANK_CAP, |s| letter_order_with(s, problem, &tail, &mut beside))? {
+        Some(order) => order,
+        None => letter_order(store, problem, &tail)?,
+    };
+    names.extend(tail);
     match store.capped(PROOF_CAP, |s| prove_within(s, problem, claimed, (&names, split))) {
         Ok(r) => Ok(r == Some(true)),
         Err(e) if e.code == Code::NotChecked => Ok(false),

@@ -54,6 +54,12 @@ fn shorter_parts(store: &mut ExpressionStore, e: ExprId, case: &Under) -> Res<Ex
     for n in store.postorder(&[e])? {
         store.ctx.tick(1)?;
         let plain = rebuilt(store, n, &by)?;
+        if let Node::Pow { base, exponent } = store.node(n).clone()
+            && let Some(next) = power_of_root(store, n, by[&base], exponent, case)?
+        {
+            by.insert(n, next);
+            continue;
+        }
         // The root of a number times a sum: the store writes ∛(a/34) as ∛a·∛(1/34), and this keeps it whole.
         if let Node::Pow { base, exponent } = store.node(n).clone()
             && !matches!(store.node(plain), Node::Pow { .. })
@@ -165,6 +171,50 @@ pub fn common_number(store: &mut ExpressionStore, terms: &[ExprId]) -> Res<Optio
         sum.push(store.mul(&[k, rest])?);
     }
     Ok(Some((c, store.add(&sum)?)))
+}
+
+/// A whole power of roots taken where the roots are defined: (√u)² is u and (2√u)² is 4u. `base` is the tidied base
+/// of `original`, a number, a root or a product of them; `None` when no root's power becomes whole.
+fn power_of_root(
+    store: &mut ExpressionStore,
+    original: ExprId,
+    base: ExprId,
+    exponent: ExprId,
+    case: &Under,
+) -> Res<Option<ExprId>> {
+    let Some(m) = store.number_value(exponent).cloned() else {
+        return Ok(None);
+    };
+    if !m.den.is_one() {
+        return Ok(None);
+    }
+    let factors = match store.node(base).clone() {
+        Node::Mul(args) => args,
+        _ => vec![base],
+    };
+    let mut out = Vec::with_capacity(factors.len());
+    let mut whole = false;
+    for f in factors {
+        let (u, q) = match store.node(f).clone() {
+            Node::Pow {
+                base: u,
+                exponent: inner,
+            } => match store.number_value(inner).cloned() {
+                Some(q) if !q.den.is_one() => (u, q),
+                _ => (f, Rational::integer(BigInt::ONE)),
+            },
+            Node::Number(_) => (f, Rational::integer(BigInt::ONE)),
+            _ => return Ok(None),
+        };
+        let k = r_multiply(&mut store.ctx, &q, &m)?;
+        whole = whole || !q.den.is_one() && k.den.is_one();
+        let k = store.number(k)?;
+        out.push(store.pow(u, k)?);
+    }
+    if !whole || case.defined(store, original)? != Some(true) {
+        return Ok(None);
+    }
+    Ok(Some(store.mul(&out)?))
 }
 
 /// base^exponent with numbers taken out of a root.

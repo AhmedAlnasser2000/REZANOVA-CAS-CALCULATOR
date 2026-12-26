@@ -10,7 +10,7 @@ use crate::core::decide::{decide_equation, verify_equation_outcome};
 use crate::core::evidence::Evidence;
 use crate::core::execution::Ctx;
 use crate::core::parameters::assume::{assume_outcome, assumption_condition, verify_assumed_outcome};
-use crate::core::parameters::prover::{Held, Implied, all_hold, can_hold, implies, needs, written};
+use crate::core::parameters::prover::{Held, Implied, all_hold, can_hold, implies, look_inside, needs, written};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::mathjson::read_relations;
 use crate::core::representation::relation::{Condition, Domain, canonical_relation, condition_negation};
@@ -121,6 +121,37 @@ fn the_decomposition_answers_what_signs_and_examples_do_not() {
     // a² + b² = 7 is linear in neither letter: the decomposition gives the point.
     let e = r#"["Equal",["Add",["Power","a",2],["Power","b",2]],7]"#;
     assert_ne!(held(&[e, r#"["Greater","a","b"]"#]), "never");
+}
+
+/// Where (z+a)/(z+b) + (z+c)/(z+d) = k has no real solution for k near e: no two of the letters are equal at the simplest
+/// values, (2, 1, −2, −1), which the solver's short search does not reach and the checker's does.
+#[test]
+fn the_checker_looks_further_for_values_than_the_solver() {
+    let square = r#"["Power",["Subtract",["Add","a","b","c","d"],["Multiply","k",["Add","b","d"]]],2]"#;
+    let product = r#"["Subtract",["Add",["Multiply","a","d"],["Multiply","b","c"]],["Multiply","k","b","d"]]"#;
+    let below = format!(r#"["Less",["Subtract",{square},["Multiply",4,["Subtract",2,"k"],{product}]],0]"#);
+    let apart = r#"["NotEqual",["Multiply",["Subtract","b","d"],["Subtract","c","d"]],0]"#;
+    let other = r#"["NotEqual",["Multiply",["Subtract","a","b"],["Subtract","b","d"]],0]"#;
+    let near = [
+        r#"["Greater","k",["Rational",271,100]]"#,
+        r#"["Less","k",["Rational",272,100]]"#,
+    ];
+    let list = [&below, apart, other, near[0], near[1]];
+    assert_eq!(held(&list), "unknown");
+    let mut s = store();
+    let cs = conditions(&mut s, &list);
+    let Held::At(v) = look_inside(&mut s, &cs, Domain::Real).unwrap() else {
+        panic!("no values found");
+    };
+    assert_eq!(all_hold(&mut s, &cs, &v, Domain::Real).unwrap(), Some(true));
+    // What cannot hold stays so.
+    let never = [
+        r#"["Greater","a",0]"#,
+        r#"["Greater","b",0]"#,
+        r#"["Less",["Multiply","a","b"],0]"#,
+    ];
+    let cs = conditions(&mut s, &never);
+    assert!(matches!(look_inside(&mut s, &cs, Domain::Real).unwrap(), Held::Never));
 }
 
 #[test]

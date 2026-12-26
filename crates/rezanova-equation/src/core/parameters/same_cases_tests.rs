@@ -318,3 +318,39 @@ fn a_root_of_a_polynomial_is_read_multiplied_out() {
     let whole = r#"["Sqrt",["Add",["Power",["Add","a",1],2],1]]"#;
     assert!(!over(Domain::Real, gap, whole));
 }
+
+/// Values are compared where they are defined: there 0·u is 0 and (√u)² is u, as the store does not write them, and
+/// like terms that cancel leave no 0·u behind. Where a value may not be defined the comparison still refuses.
+#[test]
+fn values_are_compared_where_they_are_defined() {
+    let check = |known: &[C], a: &str, b: &str| -> bool {
+        let mut s = store();
+        let known = conditions(&mut s, known);
+        let (a, b) = (read(&mut s, a), read(&mut s, b));
+        super::same_value(&mut s, Domain::Real, &known, a, b).unwrap()
+    };
+    let zero_over_a = r#"["Multiply",0,["Power","a",-1]]"#;
+    let c_zero_a_not_c: &[C] = &[(Equal, r#""c""#), (NotEqual, r#"["Add","a",["Multiply",-1,"c"]]"#)];
+    let y =
+        format!(r#"["Multiply",-1,["Power",["Add",1,["Multiply",-1,["Power",{zero_over_a},2]]],["Rational",1,2]]]"#);
+    assert!(check(c_zero_a_not_c, &y, "-1"));
+    assert!(check(&[(Nonzero, r#""a""#)], zero_over_a, "0"));
+    assert!(!check(&[], zero_over_a, "0"), "0/a is not 0 where a = 0");
+    let negative_a: &[C] = &[(Positive, r#"["Multiply",-1,"a"]"#)];
+    let root_a = r#"["Power",["Multiply",-1,"a"],["Rational",1,2]]"#;
+    let nested =
+        format!(r#"["Power",["Add",["Multiply",-4,"a"],["Multiply",-3,["Power",{root_a},2]]],["Rational",1,2]]"#);
+    assert!(check(negative_a, &nested, root_a));
+    let square = format!(r#"["Power",{root_a},2]"#);
+    assert!(
+        !check(&[(Positive, r#""a""#)], &square, r#"["Multiply",-1,"a"]"#),
+        "(√(−a))² has no value where a > 0"
+    );
+    let cancelled =
+        format!(r#"["Add",["Multiply",["Rational",1,2],{root_a}],["Multiply",["Rational",-1,2],{root_a}]]"#);
+    assert!(check(negative_a, &cancelled, "0"));
+    assert!(
+        !check(&[], &cancelled, "0"),
+        "√(−a)/2 − √(−a)/2 has no value where a > 0"
+    );
+}

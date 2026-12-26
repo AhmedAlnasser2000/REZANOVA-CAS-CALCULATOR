@@ -188,7 +188,8 @@ fn linear_with_several_parameters() {
 
 #[test]
 fn systems_name_the_owners_of_what_they_do_not_decide() {
-    let t = setup(r#"["And",["Equal",["Power","x",2],"a"],["Equal","x","y"]]"#).text();
+    // Over ℝ the decomposition decides a nonlinear system with parameters (W3a task 1); over ℂ it is still refused.
+    let t = setup_with(store(), XX_A_XY, &["x", "y"], Domain::Complex).text();
     assert!(
         t.starts_with("incomplete-implementation: EQUATION-SYSTEMS1: a nonlinear system with parameters"),
         "{t}"
@@ -203,6 +204,66 @@ fn systems_name_the_owners_of_what_they_do_not_decide() {
         t.starts_with("incomplete-implementation: EQUATION-SYSTEMS1: kernels of the targets with parameters"),
         "{t}"
     );
+}
+
+/// x² = a, x = y.
+const XX_A_XY: &str = r#"["And",["Equal",["Power","x",2],"a"],["Equal","x","y"]]"#;
+
+/// W3a task 1: over ℝ a nonlinear system with parameters goes to the decomposition, with the parameters as its outer
+/// levels; the decomposition's verifier proves the answer, and it holds at values of every case.
+#[test]
+fn a_nonlinear_system_with_parameters_is_decided_by_the_decomposition() {
+    let (mut r, text) = run_in(XX_A_XY, &["x", "y"], Domain::Real);
+    let (_, proof) = solved(&r.outcome);
+    assert!(proof.by_cad, "{text}");
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 0)]), "{(0, 0)}");
+    assert_eq!(r.at(&[("a", -1)]), "{}");
+    assert_eq!(r.at(&[("a", 4)]), "{(-2, -2), (2, 2)}");
+    // A wrong answer reaches the decomposition's verifier as well and fails there.
+    let wrong = match &r.outcome {
+        EquationOutcome::Solved { proof, .. } => EquationOutcome::Empty { proof: proof.clone() },
+        other => panic!("not solved: {other:?}"),
+    };
+    assert!(r.verify(&wrong).is_err());
+}
+
+/// W3a task 2: a·x = y², y² = 1. x is linear with the letter a as its coefficient: where a ≠ 0, x = y²/a; where a = 0 the
+/// row is y² = 0, which y² = 1 contradicts.
+const AX_YY: &str = r#"["And",["Equal",["Multiply","a","x"],["Power","y",2]],["Equal",["Power","y",2],1]]"#;
+
+#[test]
+fn linear_unknowns_go_first_and_a_branch_without_its_coefficient_condition_is_refuted() {
+    let (mut r, text) = run_in(AX_YY, &["x", "y"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 0)]), "{}", "{text}");
+    assert_eq!(r.at(&[("a", 2)]), "{(1/2, -1), (1/2, 1)}", "{text}");
+    // Planted: the branch a ≠ 0 claimed for every a.
+    let one = r.s.integer(1).unwrap();
+    let a = r.s.symbol("a").unwrap();
+    let inverse = r.s.div(one, a).unwrap();
+    let points = [1, -1]
+        .into_iter()
+        .map(|v| {
+            vec![
+                PointValue::Expression(inverse),
+                PointValue::Rational(rational(&mut r.s.ctx, BigInt::from(v), BigInt::ONE).unwrap()),
+            ]
+        })
+        .collect();
+    let planted = match &r.outcome {
+        EquationOutcome::Solved { proof, .. } => EquationOutcome::Solved {
+            set: SolutionSet::Finite {
+                variables: vec!["x".into(), "y".into()],
+                points,
+            },
+            proof: proof.clone(),
+        },
+        other => panic!("not solved: {other:?}"),
+    };
+    assert!(r.verify(&planted).is_err(), "{text}");
 }
 
 #[test]
@@ -879,4 +940,320 @@ fn unequal_rows_are_proven_by_their_factors() {
             }
         }
     }
+}
+
+/// W3a task 2: x + y = s, xy = p is symmetric: x and y are the roots of T² − sT + p, in both orders.
+#[test]
+fn symmetric_unknowns_are_the_roots_of_one_polynomial() {
+    let json = r#"["And",["Equal",["Add","x","y"],"s"],["Equal",["Multiply","x","y"],"p"]]"#;
+    let (mut r, text) = run_in(json, &["x", "y"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("s", 2), ("p", 1)]), "{(1, 1)}", "{text}");
+    assert_eq!(r.at(&[("s", 3), ("p", 2)]), "{(1, 2), (2, 1)}", "{text}");
+    assert_eq!(r.at(&[("s", 0), ("p", 1)]), "{}", "{text}");
+    let direct = crate::core::systems::symmetric::decide_by_symmetry(&mut r.s, &r.problem).unwrap();
+    assert!(direct.is_some(), "{text}");
+}
+
+/// W3a task 2: x + y = 1, x² + y² = a. T² − T + (1 − a)/2 has its two root formulas on a ≥ 1/2, meeting at a = 1/2; both
+/// orders are taken there too (a point on the boundary once counted each formula as a double root, and the checker
+/// caught the empty answer).
+#[test]
+fn symmetric_unknowns_with_root_formulas_that_meet() {
+    let json = r#"["And",["Equal",["Add","x","y"],1],["Equal",["Add",["Power","x",2],["Power","y",2]],"a"]]"#;
+    let (mut r, text) = run_in(json, &["x", "y"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 1)]), "{(0, 1), (1, 0)}", "{text}");
+    assert_eq!(r.at(&[("a", 5)]), "{(-1, 2), (2, -1)}", "{text}");
+    assert_eq!(r.at(&[("a", 0)]), "{}", "{text}");
+}
+
+/// W3a task 3: x³ + ax + b and x³ + bx + a have conditions as signs of 4a³ + 27b² (and 4b³ + 27a²): four cases each,
+/// proven, whatever the letters are called (the second was refused: a bound of degree 3 in the other letter).
+#[test]
+fn conditions_on_two_letters_are_signs_and_letter_names_do_not_decide() {
+    for (json, swap) in [
+        (r#"["Equal",["Add",["Power","x",3],["Multiply","a","x"],"b"],0]"#, false),
+        (r#"["Equal",["Add",["Power","x",3],["Multiply","b","x"],"a"],0]"#, true),
+    ] {
+        let (mut r, text) = run_in(json, &["x"], Domain::Real);
+        let o = r.outcome.clone();
+        assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+        let EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            ..
+        } = &r.outcome
+        else {
+            panic!("not a case tree: {text}");
+        };
+        assert_eq!(cases.len(), 4, "{text}");
+        let at = |a: i64, b: i64| {
+            if swap {
+                [("a", b), ("b", a)]
+            } else {
+                [("a", a), ("b", b)]
+            }
+        };
+        assert_eq!(r.at(&at(-3, 2)), "{-2, 1}", "{text}");
+        assert_eq!(r.at(&at(0, 0)), "{0}", "{text}");
+        assert_eq!(r.at(&at(-1, 0)), "{-1, 0, 1}", "{text}");
+        assert_eq!(r.at(&at(1, 0)), "{0}", "{text}");
+    }
+}
+
+/// A cell of the letters inside a merged region is a cell of its own (W3a task 3). For x³ − ax² + bx − 1 the region
+/// with one real root covers a = b = 3, where the cubic is (x − 1)³ and the discriminant vanishes; the walk once read
+/// the cells of a neighbouring stack there and missed it, and the answer's boundary case failed its check. Today's
+/// bounds refuse this cubic; the root-counting polynomials (the subresultants of f and f′) answer it in four cases, and
+/// the checker proves them within its work cap of 150 million (owner's choice, 2026-12-25).
+#[test]
+fn a_triple_point_inside_a_merged_region_is_a_cell_of_its_own() {
+    let json =
+        r#"["Equal",["Add",["Power","x",3],["Negate",["Multiply","a",["Power","x",2]]],["Multiply","b","x"],-1],0]"#;
+    let mut r = setup_with(store(), json, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    let evidence = r.verify(&o).unwrap();
+    let text = r.text();
+    assert_eq!(evidence, Evidence::Proven, "{text}");
+    let EquationOutcome::Solved {
+        set: SolutionSet::CaseTree(cases),
+        ..
+    } = &r.outcome
+    else {
+        panic!("not a case tree: {text}");
+    };
+    assert_eq!(cases.len(), 4, "{text}");
+    let mut at = |a: i64, b: i64| r.at(&[("a", a), ("b", b)]);
+    assert_eq!(at(3, 3), "{1}", "{text}");
+    assert_eq!(at(0, 0), "{1}", "{text}");
+    assert_eq!(at(1, 1), "{1}", "{text}");
+    assert_eq!(at(-1, -1), "{-1, 1}", "{text}");
+    assert_eq!(at(5, 5), "{≈0.267949, 1, ≈3.732051}", "{text}");
+    assert_eq!(at(0, -3), "{≈-1.532089, ≈-0.347296, ≈1.879385}", "{text}");
+}
+
+/// W3a tasks 2 and 3: Vieta's system x + y + z = a, xy + yz + zx = b, xyz = c. Its unknowns are the roots of
+/// T³ − aT² + bT − c, decided with sign conditions: three roots in every order where the discriminant is positive; the
+/// double root d = (ab − 9c)/(2(a² − 3b)) and the simple root a − 2d where it vanishes and b ≠ a²/3; the triple root a/3
+/// where b = a²/3 and c = a³/27 (design §3). The checker's second decomposition agrees at every cell; its proof of six
+/// variables stops at the proof's own work cap, so the evidence is "tested" (recorded for the owner's list).
+#[test]
+fn vieta_system_by_the_roots_of_one_cubic() {
+    let json = r#"["And",["Equal",["Add","x","y","z"],"a"],["Equal",["Add",["Multiply","x","y"],["Multiply","y","z"],["Multiply","x","z"]],"b"],["Equal",["Multiply","x","y","z"],"c"]]"#;
+    let (mut r, text) = run_in(json, &["x", "y", "z"], Domain::Real);
+    let o = r.outcome.clone();
+    let evidence = r.verify(&o).unwrap();
+    assert!(
+        matches!(evidence, Evidence::Proven | Evidence::Tested),
+        "{evidence:?}: {text}"
+    );
+    let EquationOutcome::Solved {
+        set: SolutionSet::CaseTree(cases),
+        ..
+    } = &r.outcome
+    else {
+        panic!("not a case tree: {text}");
+    };
+    assert_eq!(cases.len(), 4, "{text}");
+    let mut at = |a: i64, b: i64, c: i64| r.at(&[("a", a), ("b", b), ("c", c)]);
+    assert_eq!(
+        at(6, 11, 6),
+        "{(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)}",
+        "{text}"
+    );
+    assert_eq!(at(4, 5, 2), "{(1, 1, 2), (1, 2, 1), (2, 1, 1)}", "{text}");
+    assert_eq!(at(3, 3, 1), "{(1, 1, 1)}", "{text}");
+    assert_eq!(at(0, 0, 0), "{(0, 0, 0)}", "{text}");
+    assert_eq!(at(0, 1, 0), "{}", "{text}");
+}
+
+/// A case whose equations are powers still gives its values: where every root meets, the discriminant is a square in
+/// the letters. x³ − ax² + bx − c = 0 has the root a/3 where b = a²/3 and (27c − a³)² = 0, and x³ − ax² + bx − 1 = 0
+/// the root 1 where b = a²/3 and (a³ − 27)² = 0; both were shown as "the smallest real root of …" (found while the
+/// benchmark was written).
+#[test]
+fn a_triple_root_is_a_value_in_one_unknown_too() {
+    for (last, at, want) in [
+        (r#""c""#, [("a", 3), ("b", 3), ("c", 1)], "{1}"),
+        ("1", [("a", 3), ("b", 3), ("c", 0)], "{1}"),
+    ] {
+        let json = format!(
+            r#"["Equal",["Add",["Power","x",3],["Negate",["Multiply","a",["Power","x",2]]],["Multiply","b","x"],["Negate",{last}]],0]"#
+        );
+        let mut r = setup_with(store(), &json, &["x"], Domain::Real);
+        let o = r.outcome.clone();
+        assert_eq!(r.verify(&o).unwrap(), Evidence::Proven);
+        let text = r.text();
+        let EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            ..
+        } = &r.outcome
+        else {
+            panic!("not a case tree: {text}");
+        };
+        let values = cases.iter().filter(|c| {
+            matches!(&c.set, SolutionSet::Finite { points, .. }
+                if points.len() == 1 && !matches!(points[0][0], PointValue::Root(_)))
+        });
+        assert_eq!(values.count(), 1, "{text}");
+        assert_eq!(r.at(&at), want, "{text}");
+    }
+}
+
+/// The names of the letters do not decide (W3a, owner's decision 17). x³ + ax² + bx + c = 0, and the same problem with
+/// its letters reversed (a³ + xa² + ca + b = 0 for a), were answered and refused, then answered and only tested: the
+/// decomposition took the letters alphabetically, and in the order b, c, x the leading coefficient −4b split at b = 0.
+/// The letters now take the order of their polynomials, in the solver for the problems only W3a answers and always in
+/// the checker: both give the same four cases, and both are proven.
+#[test]
+fn reversed_letters_give_the_same_cases_and_the_same_proof() {
+    let original = r#"["Equal",["Add",["Power","x",3],["Multiply","a",["Power","x",2]],["Multiply","b","x"],"c"],0]"#;
+    let reversed = r#"["Equal",["Add",["Power","a",3],["Multiply","x",["Power","a",2]],["Multiply","c","a"],"b"],0]"#;
+    for (json, target) in [(original, "x"), (reversed, "a")] {
+        let mut r = setup_with(store(), json, &[target], Domain::Real);
+        let o = r.outcome.clone();
+        let evidence = r.verify(&o).unwrap();
+        let text = r.text();
+        assert_eq!(evidence, Evidence::Proven, "{text}");
+        let EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            ..
+        } = &r.outcome
+        else {
+            panic!("not a case tree: {text}");
+        };
+        assert_eq!(cases.len(), 4, "{text}");
+    }
+}
+
+/// A case's own copy of the branch condition g = 0 is said once: ax + by = c beside the circle had both −b = 0 and
+/// b = 0 in one case.
+#[test]
+fn a_branch_condition_is_not_said_twice() {
+    let json = r#"["And",["Equal",["Add",["Multiply","a","x"],["Multiply","b","y"]],"c"],["Equal",["Add",["Power","x",2],["Power","y",2]],1]]"#;
+    let mut r = setup_with(store(), json, &["x", "y"], Domain::Real);
+    let text = r.text();
+    let EquationOutcome::Solved {
+        set: SolutionSet::CaseTree(cases),
+        ..
+    } = r.outcome.clone()
+    else {
+        panic!("not a case tree: {text}");
+    };
+    for case in &cases {
+        let mut differences = Vec::new();
+        for c in &case.conditions {
+            let d = match c.other {
+                Some(o) => r.s.sub(c.expr, o).unwrap(),
+                None => c.expr,
+            };
+            let minus = r.s.neg(d).unwrap();
+            assert!(
+                !differences.contains(&d) && !differences.contains(&minus),
+                "a condition twice in one case: {text}"
+            );
+            differences.push(d);
+        }
+    }
+}
+
+/// Where the best letter order refuses, the next one is tried (owner, 2026-12-25): x⁴ − x² + ax + b is answered in
+/// the order (a, b) although (b, a) ranks first and refuses; with its letters renamed it is answered the same way.
+#[test]
+fn the_next_letter_order_is_tried_where_the_best_refuses() {
+    let original = r#"["Equal",["Add",["Power","x",4],["Multiply",-1,["Power","x",2]],["Multiply","a","x"],"b"],0]"#;
+    let renamed = r#"["Equal",["Add",["Power","x",4],["Multiply",-1,["Power","x",2]],["Multiply","b","x"],"a"],0]"#;
+    let mut counts = Vec::new();
+    for json in [original, renamed] {
+        let mut r = setup_with(store(), json, &["x"], Domain::Real);
+        let text = r.text();
+        let EquationOutcome::Solved {
+            set: SolutionSet::CaseTree(cases),
+            ..
+        } = &r.outcome
+        else {
+            panic!("not answered: {text}");
+        };
+        counts.push(cases.len());
+    }
+    assert_eq!(counts[0], counts[1], "renaming the letters changed the number of cases");
+}
+
+/// The double-root formula of S₁ is used only on f's discriminant. x³ − 3x + a = 0 ∧ x > b in the order (b, a) has
+/// the boundary b³ − 3b + a = 0, where the three roots stay distinct; the formula put there was refuted by the checker.
+/// Now the order (b, a) answers it with signs, and it is proven.
+#[test]
+fn a_boundary_that_is_not_the_discriminant_keeps_numbered_roots() {
+    let json = r#"["And",["Equal",["Add",["Power","x",3],["Multiply",-3,"x"],"a"],0],["Greater","x","b"]]"#;
+    let (mut r, text) = run_in(json, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    // a = 2: (x − 1)²(x + 2); a = −2: (x + 1)²(x − 2).
+    assert_eq!(r.at(&[("a", 2), ("b", 0)]), "{1}", "{text}");
+    assert_eq!(r.at(&[("a", 2), ("b", -3)]), "{-2, 1}", "{text}");
+    assert_eq!(r.at(&[("a", -2), ("b", -3)]), "{-1, 2}", "{text}");
+    assert_eq!(r.at(&[("a", -2), ("b", 2)]), "{}", "{text}");
+}
+
+/// Hidden linear equations (decision 13): no row is linear in an unknown, but the certified basis in a block order,
+/// unknowns before letters, holds a⁴x − b⁴ for x² = a⁴, x³ = b⁴ (and the polar line ax + by = 1 for the circle with
+/// x² + y² = ax + by). The branch a = 0 keeps every row (`literature/hidden-linear-block.md`), and a family of
+/// solutions inside it stays (E5).
+#[test]
+fn hidden_linear_equations_come_from_a_block_order_basis() {
+    let json = r#"["And",["Equal",["Power","x",2],["Power","a",4]],["Equal",["Power","x",3],["Power","b",4]]]"#;
+    let (mut r, text) = run_in(json, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 4), ("b", 8)]), "{16}", "{text}");
+    assert_eq!(r.at(&[("a", 2), ("b", 3)]), "{}", "{text}");
+    assert_eq!(r.at(&[("a", 0), ("b", 0)]), "{0}", "{text}");
+    assert_eq!(r.at(&[("a", 0), ("b", 1)]), "{}", "{text}");
+    // x² = a⁴, ax³ = ab⁴: the basis holds a⁵x − ab⁴, and the line a = 0, x = 0 lies inside its branch a = 0. Dividing
+    // the element by a would lose it.
+    let family = r#"["And",["Equal",["Power","x",2],["Power","a",4]],["Equal",["Multiply","a",["Power","x",3]],["Multiply","a",["Power","b",4]]]]"#;
+    let (mut r, text) = run_in(family, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    assert_eq!(r.at(&[("a", 0), ("b", 1)]), "{0}", "{text}");
+    assert_eq!(r.at(&[("a", 1), ("b", 1)]), "{1}", "{text}");
+    assert_eq!(r.at(&[("a", 1), ("b", 2)]), "{}", "{text}");
+    let circle = r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],1],["Equal",["Add",["Power","x",2],["Power","y",2]],["Add",["Multiply","a","x"],["Multiply","b","y"]]]]"#;
+    let (mut r, text) = run_in(circle, &["x", "y"], Domain::Real);
+    let o = r.outcome.clone();
+    assert!(
+        matches!(r.verify(&o).unwrap(), Evidence::Proven | Evidence::Tested),
+        "{text}"
+    );
+    assert_eq!(r.at(&[("a", 1), ("b", 0)]), "{(1, 0)}", "{text}");
+    assert_eq!(r.at(&[("a", 0), ("b", 0)]), "{}", "{text}");
+}
+
+/// Signs of the decomposition's polynomials cannot tell every two answers of x³ − 3a²x + 2a³ − 1 = 0 ∧ x > b apart, in
+/// either order of its letters (`literature/numbered-roots.md`: (a, b) = (1, 2) has no solution, (2, 3/2) has two, with
+/// the same signs on every candidate). Brown's derivatives (owner's decision 24) add b − a and b + a, and the answer is
+/// ten sign cases, proven.
+#[test]
+fn derivatives_tell_apart_what_the_projection_cannot() {
+    let json = r#"["And",["Equal",["Add",["Power","x",3],["Multiply",-3,["Power","a",2],"x"],["Multiply",2,["Power","a",3]],-1],0],["Greater","x","b"]]"#;
+    let (mut r, text) = run_in(json, &["x"], Domain::Real);
+    let o = r.outcome.clone();
+    assert_eq!(r.verify(&o).unwrap(), Evidence::Proven, "{text}");
+    let EquationOutcome::Solved {
+        set: SolutionSet::CaseTree(cases),
+        ..
+    } = &r.outcome
+    else {
+        panic!("not a case tree: {text}");
+    };
+    assert_eq!(cases.len(), 10, "{text}");
+    let mut at = |a: i64, b: i64| r.at(&[("a", a), ("b", b)]);
+    assert_eq!(at(1, 2), "{}", "{text}");
+    assert_eq!(at(2, 1), "{≈1.576535, ≈2.395426}", "{text}");
+    assert_eq!(at(0, 0), "{1}", "{text}");
+    assert_eq!(at(1, -2), "{≈-1.879385, ≈0.347296, ≈1.532089}", "{text}");
+    assert_eq!(at(-1, 0), "{≈2.103803}", "{text}");
+    assert_eq!(at(1, 1), "{≈1.532089}", "{text}");
 }

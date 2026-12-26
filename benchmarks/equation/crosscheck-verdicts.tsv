@@ -366,6 +366,82 @@ w3-par-006	sympy	b95f4e807109	cannot	auto: not an answer
 w3-par-007	sympy	be82695639e6	cannot	auto: not an answer
 w3-par-008	sympy	892028106620	cannot	auto: not an answer
 w3-par-012	sympy	30e05bc1e785	cannot	auto: not an answer
+w3-par-015	giac	e848c3458188	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-015	sympy	07414fb6a4e8	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-015	maxima	f36c1b2e732f	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-016	giac	21462751f696	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-016	sympy	b3a812b65414	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-016	maxima	7400fb1a6343	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-017	giac	2779097bc42f	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-017	sympy	b100ff1d0c0f	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-017	maxima	28812c6a1998	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-018	giac	704b6ec47cea	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-018	sympy	23c6cb7fb888	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-018	maxima	d4c2556209a7	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-019	giac	30645f6ed2b5	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-019	sympy	11efb9bc0978	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-019	maxima	e3e9f424ad0a	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-020	giac	910a831db5be	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-020	sympy	970c496429b2	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-020	maxima	3c062321ed02	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-021	giac	4f53cda18c2b	partial	no solution, which holds unless a⁶ = b⁴
+w3-par-021	sympy	4f53cda18c2b	partial	no solution, which holds unless a⁶ = b⁴
+w3-par-021	maxima	61f2a5db4c8a	partial	no solution, which holds unless a⁶ = b⁴
+w3-par-022	giac	4f53cda18c2b	cannot	an empty list for a problem that has solutions
+w3-par-022	sympy	e3b0c44298fc	cannot	stopped at the time limit
+w3-par-022	maxima	e3b0c44298fc	cannot	stopped at the time limit
+w3-par-023	giac	f5e719fb5899	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-023	sympy	0d4104fbe81d	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-023	maxima	4fec796b3748	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-024	giac	66166db76fe0	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-024	sympy	f6f914b17d3c	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-024	maxima	bb76ac19953e	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-025	giac	5a554038d155	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-025	sympy	6923a6c97321	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-025	maxima	397c75d21432	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-026	giac	4f53cda18c2b	cannot	an empty list for a problem that has solutions
+w3-par-026	sympy	680378c30cf3	partial	Cardano's formula, equal to the hand answer at one choice of letters; no cases
+w3-par-026	maxima	c6d349c29892	partial	Cardano's formula, equal to the hand answer at one choice of letters; no cases
+w3-par-027	giac	4f53cda18c2b	cannot	an empty list for a problem that has solutions
+w3-par-027	sympy	ead133410308	cannot	the equation returned
+w3-par-027	maxima	7811d548af73	cannot	the equation returned
+w3-par-028	giac	8fa493fc5858	partial	(−a)^(1/5), without x ≠ m
+w3-par-028	sympy	5464860df908	agree	the real fifth root without m
+w3-par-028	maxima	d01c4524258d	partial	the five complex roots with their conditions
+w3-par-029	giac	4f53cda18c2b	cannot	an empty list for a problem that has solutions
+w3-par-029	sympy	89db3700fad7	partial	Cardano's formula, equal to the hand answer at one choice of letters; no cases
+w3-par-029	maxima	5f55d80d6950	partial	Cardano's formula, equal to the hand answer at one choice of letters; no cases
+w3-par-030	giac	d7baae36583f	cannot	it warns that solutions may be missed
+w3-par-030	sympy	79cf9321d4ad	cannot	an error
+w3-par-030	qepcad	54d979d6373e	cannot	the problem returned
+w3-par-031	giac	46b47e85f7db	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-031	sympy	80b43781610d	agree	the real ones of the two roots
+w3-par-031	maxima	11a1273c28b6	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-032	giac	88a223915e51	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-032	sympy	f1f3a3181acd	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-032	maxima	7cb110507fd8	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-033	giac	12f667589ed0	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-033	sympy	0f7c37aa9863	agree	the real ones of the two roots
+w3-par-033	maxima	82fc8a8a4e53	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-034	giac	8c63a25026fe	agree	
+w3-par-034	sympy	9be427c40700	agree	
+w3-par-034	maxima	c87b9a06c6e0	agree	with two values that are not real
+w3-par-035	giac	afcc4a975fdf	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-035	sympy	6e27c6579933	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-035	maxima	78fdfbab541d	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-036	giac	a1547b51f7ee	partial	the general formulas, equal to the hand answer at one choice of letters; no special cases
+w3-par-036	sympy	5182674d124f	agree	gT²/(4π²) for T ≥ 0
+w3-par-036	maxima	5ca1a040a774	partial	gT²/(4π²), without g ≠ 0
+w3-par-037	giac	edbb843e1125	partial	one turn only, without |a| ≤ 1
+w3-par-037	sympy	52edacfe7cbd	agree	both families where −1 ≤ a ≤ 1
+w3-par-037	maxima	ffe3d8bfd5df	partial	complex logarithms, without |a| ≤ 1
+w3-par-038	giac	73cd10631caf	cannot	unable to solve
+w3-par-038	sympy	598910090587	cannot	an error
+w3-par-039	giac	7ac2a4fdb44e	agree	
+w3-par-039	sympy	69f533556c02	agree	
+w3-par-040	giac	b6da59a90b21	disagree	"infinity": it divides by ln 4 − 2 ln 2, which is 0
+w3-par-040	sympy	28361d5c72dc	disagree	it divides by ln 4 − 2 ln 2, which is 0
+w3-par-040	maxima	5a3a537eaed9	disagree	it divides by ln 4 − 2 ln 2, which is 0
 w3-ineq-001	giac	f51e04c8a2a3	cannot	auto: not an answer
 w3-ineq-001	sympy	b360f38bded3	cannot	auto: not an answer
 w3-ineq-002	sympy	e45ed97e1e39	cannot	auto: not an answer

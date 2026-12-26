@@ -21,7 +21,7 @@ use crate::core::insertion::InsertionMap;
 use crate::core::representation::evaluate::{EvaluationDomain, ExactValue, normalize_value};
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{ConditionKind, Op, RelationProblem};
-use crate::core::representation::solution_set::{Endpoint, PointValue, SolutionSet, value_key};
+use crate::core::representation::solution_set::{Endpoint, Interval, PointValue, SolutionSet, value_key};
 
 use super::algebraic_coefficients::{norm_polynomial, sign_at, vanishes_at};
 use super::number_field_zeros::{number_field_zeros, several_generator_zeros};
@@ -473,44 +473,58 @@ fn decide_complex(store: &mut ExpressionStore, atoms: &[Atom], variable: &str) -
 }
 
 fn with_forms(store: &mut ExpressionStore, set: SolutionSet) -> Res<SolutionSet> {
-    let point = |store: &mut ExpressionStore, p: Vec<PointValue>| -> Res<Vec<PointValue>> {
-        p.iter().map(|v| attach_form(store, v)).collect()
-    };
-    let end = |store: &mut ExpressionStore, e: Endpoint| -> Res<Endpoint> {
-        Ok(match e {
-            Endpoint::Value(v) => Endpoint::Value(attach_form(store, &v)?),
-            other => other,
-        })
+    map_values(store, set, &mut |s, v| attach_form(s, v))
+}
+
+/// A transform of every value of a set.
+type MapValue<'a> = dyn FnMut(&mut ExpressionStore, &PointValue) -> Res<PointValue> + 'a;
+
+/// Points, intervals or a periodic set with `f` applied to each value; any other set as it is.
+pub(crate) fn map_values(store: &mut ExpressionStore, set: SolutionSet, f: &mut MapValue) -> Res<SolutionSet> {
+    let mut points_of = |store: &mut ExpressionStore, points: Vec<Vec<PointValue>>| -> Res<Vec<Vec<PointValue>>> {
+        let mut out = Vec::with_capacity(points.len());
+        for p in points {
+            out.push(p.iter().map(|v| f(store, v)).collect::<Res<Vec<_>>>()?);
+        }
+        Ok(out)
     };
     Ok(match set {
-        SolutionSet::Finite { variables, points } => {
-            let mut out = Vec::with_capacity(points.len());
-            for p in points {
-                out.push(point(store, p)?);
+        SolutionSet::Finite { variables, points } => SolutionSet::Finite {
+            variables,
+            points: points_of(store, points)?,
+        },
+        SolutionSet::Cofinite { variables, except } => SolutionSet::Cofinite {
+            variables,
+            except: points_of(store, except)?,
+        },
+        SolutionSet::Intervals {
+            variables,
+            mut intervals,
+        } => {
+            for i in &mut intervals {
+                map_ends(store, i, f)?;
             }
-            SolutionSet::Finite { variables, points: out }
+            SolutionSet::Intervals { variables, intervals }
         }
-        SolutionSet::Cofinite { variables, except } => {
-            let mut out = Vec::with_capacity(except.len());
-            for p in except {
-                out.push(point(store, p)?);
+        SolutionSet::PeriodicSet(mut p) => {
+            p.period = f(store, &p.period)?;
+            map_ends(store, &mut p.range, f)?;
+            for i in &mut p.components {
+                map_ends(store, i, f)?;
             }
-            SolutionSet::Cofinite { variables, except: out }
-        }
-        SolutionSet::Intervals { variables, intervals } => {
-            let mut out = Vec::with_capacity(intervals.len());
-            for mut i in intervals {
-                i.lo = end(store, i.lo)?;
-                i.hi = end(store, i.hi)?;
-                out.push(i);
-            }
-            SolutionSet::Intervals {
-                variables,
-                intervals: out,
-            }
+            SolutionSet::PeriodicSet(p)
         }
         other => other,
     })
+}
+
+fn map_ends(store: &mut ExpressionStore, i: &mut Interval, f: &mut MapValue) -> Res<()> {
+    for end in [&mut i.lo, &mut i.hi] {
+        if let Endpoint::Value(v) = end {
+            *v = f(store, v)?;
+        }
+    }
+    Ok(())
 }
 
 /// Decide a leaf problem in one target (relations and conditions as atoms).
