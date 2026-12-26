@@ -18,11 +18,13 @@ use crate::core::execution::{Code, EqError, Res};
 use crate::core::generators::solve::decide_generator_problem;
 use crate::core::generators::verify::verify_generator_outcome;
 use crate::core::logic::decide::{decide_formulas, verify_formula_outcome};
+use crate::core::parameters::beside_constants::decide_beside_constants;
 use crate::core::parameters::constants::{
     decide_constant_problem, has_transcendental_constants, problem_roots, verify_constant_outcome,
 };
 use crate::core::parameters::solve::decide_parametric_problem;
 use crate::core::parameters::verify::verify_parametric_outcome;
+use crate::core::parameters::verify_beside_constants::verify_beside_constants;
 use crate::core::periodic::complex_verify::verify_complex_outcome;
 use crate::core::real_restriction::{decide_real_restriction, verify_real_restriction};
 use crate::core::representation::expression::{Constant, ExprId, ExpressionStore, Func, Node};
@@ -168,6 +170,17 @@ pub fn decide_equation(store: &mut ExpressionStore, problem: &RelationProblem) -
 }
 
 fn route(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
+    let outcome = by_route(store, problem)?;
+    // W3a task 4: a refused problem with constants beside its letters is decided with the constants as letters.
+    if matches!(outcome, EquationOutcome::IncompleteImplementation(_))
+        && let Some(found) = decide_beside_constants(store, problem)?
+    {
+        return Ok(found);
+    }
+    Ok(outcome)
+}
+
+fn by_route(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
     let mut decide = decide_equation;
     match route_of(store, problem)? {
         // Real mode restricts the unknown, not the constants: decided over ℂ, then intersected with ℝ.
@@ -216,6 +229,11 @@ fn joined(found: Evidence, unfolded: Verdict) -> Res<Evidence> {
 /// `verifyEquationOutcome`: the verifier of the slice that owns the problem, chosen by TypeScript's checks in its
 /// order.
 fn verify_by_route(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<Evidence> {
+    if let EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } = outcome
+        && proof.beside_constants
+    {
+        return verify_beside_constants(store, problem, outcome);
+    }
     let mut decide = decide_equation;
     let mut verify = verify_equation_outcome;
     if problem.domain == Domain::Real && has_imaginary_unit(store, problem)? {

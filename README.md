@@ -179,7 +179,7 @@ Export to PDF, editable Word or offline Web. Some formatting is approximated in 
 
 ## Guide and app controls
 
-Open **Guide** from the menu or a workspace help link. Search for a task or symbol, follow the steps, then expand the mathematical explanation. Worked examples connect the reference to Equation, Graphing and New Integration. Guide also covers mathematical input, Notebook, Settings, History and troubleshooting.
+Open **Guide** from the Menu. Search for a task or symbol, follow the steps, then expand the mathematical explanation. Worked examples connect the reference to Equation, Graphing and New Integration. Guide also covers mathematical input, Notebook, Settings, History and troubleshooting.
 
 **Settings** includes contrast, notation and Notebook preferences. For UI scale, use desktop controls or browser zoom. **History** lets you search, filter and inspect existing records. A restored input draft is separate from History. Save important results and derivations explicitly.
 

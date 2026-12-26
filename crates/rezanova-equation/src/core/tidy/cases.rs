@@ -43,6 +43,7 @@ impl Beside<'_> {
             if !self.one_by_one(store, &mut conditions)? || !self.with_own_equations(store, &mut conditions)? {
                 return Ok(None);
             }
+            joined_signs(store, &mut conditions)?;
             conditions = needed(store, &conditions, self.given, self.domain)?;
             if format!("{conditions:?}") == format!("{before:?}") {
                 break;
@@ -103,7 +104,17 @@ impl Beside<'_> {
                         continue;
                     }
                     let old = expression_of(store, &c)?;
-                    let e = store.substitute(old, &by)?;
+                    // An equation stored as 0 = X is X = 0: X, not 0 − X, so no −(…) is carried into the result.
+                    let side = match c.other {
+                        Some(o)
+                            if matches!(c.kind, ConditionKind::Equal | ConditionKind::NotEqual)
+                                && store.number_value(c.expr).is_some_and(|v| v.num.is_zero()) =>
+                        {
+                            o
+                        }
+                        _ => old,
+                    };
+                    let e = store.substitute(side, &by)?;
                     let new = match c.kind {
                         ConditionKind::Equal | ConditionKind::NotEqual => {
                             Condition::binary(c.kind, e, store.integer(0)?)
@@ -127,6 +138,35 @@ impl Beside<'_> {
             }
         }
         Ok(true)
+    }
+}
+
+/// One sign for one polynomial: p ≥ 0 beside p ≠ 0 is p > 0, and p ≤ 0 beside it is p < 0 (owner's word on clutter,
+/// 2026-12-25: "m ≠ 0 and m ≥ 0" reads "m > 0").
+fn joined_signs(store: &mut ExpressionStore, conditions: &mut Vec<Condition>) -> Res<()> {
+    loop {
+        let mut pair = None;
+        'find: for (i, c) in conditions.iter().enumerate() {
+            if c.kind != ConditionKind::Nonnegative {
+                continue;
+            }
+            let minus = store.neg(c.expr)?;
+            for (j, k) in conditions.iter().enumerate() {
+                if !matches!(k.kind, ConditionKind::Nonzero | ConditionKind::NotEqual) {
+                    continue;
+                }
+                let d = expression_of(store, k)?;
+                if d == c.expr || d == minus {
+                    pair = Some((i, j));
+                    break 'find;
+                }
+            }
+        }
+        let Some((i, j)) = pair else {
+            return Ok(());
+        };
+        conditions[i] = Condition::unary(ConditionKind::Positive, conditions[i].expr);
+        conditions.remove(j);
     }
 }
 

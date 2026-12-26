@@ -7,11 +7,14 @@
 pub mod answer_polys;
 pub mod atoms;
 pub mod cases;
+pub mod conditions;
 pub mod decompose;
+pub mod derivatives;
 pub mod feasible;
 pub mod fiber;
 pub mod field_roots;
 pub mod homogeneous;
+pub mod letter_order;
 pub mod locate;
 pub mod projection;
 pub mod prove_region;

@@ -295,6 +295,9 @@ pub struct ExpressionStore {
     pub(crate) isolated: BTreeMap<ExprId, Bounds>,
     /// Per-store memos of pure facts (TypeScript's WeakMap caches keyed by the store).
     pub(crate) memo: Memo,
+    /// While positive, the decomposition's cases on two or more letters keep their bounds instead of sign conditions
+    /// (W3a: the outer-power step's inner problems, owner's decision of 2026-12-25).
+    pub(crate) bounds_only: u32,
 }
 
 /// Per-store memos: each maps a node to a fact about its value, which never changes.
@@ -323,6 +326,7 @@ impl ExpressionStore {
             enclosures: BTreeMap::new(),
             isolated: BTreeMap::new(),
             memo: Memo::default(),
+            bounds_only: 0,
         }
     }
 
