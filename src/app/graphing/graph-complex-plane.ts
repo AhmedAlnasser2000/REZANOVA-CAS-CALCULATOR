@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { ptxMultiplicityText } from './ptx/ptx-number-text';
 import type { GraphViewportV1 } from '../../lib/graphing';
 
 // Drawing for the Complex pane's own geometry: the Argand plane (grid and
@@ -144,7 +145,7 @@ function formatPart(value: number) {
 
 /** "z = −1/2 + √13/2" or "z ≈ 0.693 + 6.28i". */
 export function complexPlaneRootText(root: GraphComplexPlaneRoot) {
-  const multiplicity = root.multiplicity > 1 ? ` · multiplicity ${root.multiplicity}` : '';
+  const multiplicity = ptxMultiplicityText(root.multiplicity);
   if (root.exact && root.label) return `z = ${root.label}${multiplicity}`;
   const im = formatPart(Math.abs(root.im));
   return `z ≈ ${formatPart(root.re).replace('-', '−')} ${root.im < 0 && im !== '0' ? '−' : '+'} ${im}i${multiplicity}`;

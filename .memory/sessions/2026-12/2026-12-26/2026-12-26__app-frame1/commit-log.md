@@ -24,4 +24,5 @@ Authored in the user's name with Claude as co-author. Branch `claude/app-frame1`
 - F2, the clean look and one look for everything that opens: `bd39e88f0`.
 - F3, Graphing on a computer: `bf3d810c0`.
 - The colours of the 2×2 components: `f8aa3817a`. Complex maps computed with the compiled function: `95c277111`.
-- The inverse functions, and Analyze on the compiled function: the commit after them.
+- The inverse functions, and Analyze on the compiled function: `b2097675b`.
+- Every zero and pole of a quotient of polynomials, once: the commit after it.

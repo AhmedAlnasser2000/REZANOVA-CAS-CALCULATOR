@@ -2,13 +2,13 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { findComplexNewtonCandidates } from '../../symbolic-engine/equation/numeric/complex-sampling';
-import { complex, complexAbs, complexAdd, complexDiv, complexMul, complexSub, type ComplexValue } from '../../numeric/complex';
+import { complexAbs, type ComplexValue } from '../../numeric/complex';
 import type { GraphExpressionIR, GraphViewportV1 } from '../contracts';
 import { isNonHolomorphicInZ } from '../parser/complex-relation';
 import { graphComplexEvaluator } from './complex-function';
 import { findGraphPlaneRoots } from './complex-plane-newton';
 import {
-  deflateExact, exactGraphPolynomial, G0, gDiv, gIsZero, gNeg, gToComplex, qIsZero, qMul, qSub, qToNumber, qAdd, qDiv,
+  coprimeFactors, deflateExact, exactGraphPolynomial, G0, gDiv, gIsZero, gNeg, gToComplex, qIsZero, qMul, qSub, qToNumber, qAdd, qDiv,
   rational, Q0, Q1, type GraphExactPolynomial, type GraphGaussian, type GraphRational,
 } from './complex-polynomial';
 
@@ -28,6 +28,8 @@ export type GraphComplexRoot = {
   multiplicity: number;
   /** A real exact root in closed form (rational or a quadratic surd), for exact answers. */
   form?: GraphExactRealForm;
+  /** The exact real and imaginary parts in closed form, where both have one. */
+  parts?: { re: GraphExactRealForm; im: GraphExactRealForm };
 };
 
 export type GraphExactRealForm = { latex: string; mathJson: number | unknown[] };
@@ -73,8 +75,8 @@ function rationalForm(value: GraphRational): GraphExactRealForm | null {
 
 function exactRoot(value: GraphGaussian, label = formatGaussian(value)): GraphComplexRoot {
   const point = gToComplex(value);
-  const form = qIsZero(value.im) ? rationalForm(value.re) : null;
-  return { re: point.re, im: point.im, exact: true, label, multiplicity: 1, ...(form ? { form } : {}) };
+  const re = rationalForm(value.re); const im = rationalForm(value.im);
+  return { re: point.re, im: point.im, exact: true, label, multiplicity: 1, ...(re && qIsZero(value.im) ? { form: re } : {}), ...(re && im ? { parts: { re, im } } : {}) };
 }
 
 /** center ± scale·√m as MathJSON and LaTeX. */
@@ -153,6 +155,8 @@ function binomialRoots(n: number, c: GraphGaussian): GraphComplexRoot[] | null {
     let angle = qDiv(qAdd(turns, rational(2n * BigInt(k))), rational(BigInt(n)));
     while (qToNumber(angle) > 1) angle = qSub(angle, rational(2n));
     while (qToNumber(angle) <= -1) angle = qAdd(angle, rational(2n));
+    // On an axis, a rational size gives exact parts.
+    const onAxis = numeratorRoot !== null && denominatorRoot !== null && (angle.d === 1n || angle.d === 2n) ? rational(angle.n === -1n ? -numeratorRoot : numeratorRoot, denominatorRoot) : null;
     const theta = qToNumber(angle) * Math.PI;
     const exponential = qIsZero(angle) ? '' : angle.n === 1n && angle.d === 1n ? 'neg'
       : `e^(${angle.n === 1n ? '' : angle.n === -1n ? MINUS : formatRational(rational(angle.n))}πi${angle.d === 1n ? '' : `/${angle.d}`})`;
@@ -160,6 +164,7 @@ function binomialRoots(n: number, c: GraphGaussian): GraphComplexRoot[] | null {
     const label = exponential === '' ? magnitudeText : exponential === 'neg' ? `${MINUS}${magnitudeText}`
       : quarter !== null ? `${quarter}${magnitudeText === '1' ? '' : magnitudeText}i`
         : magnitudeText === '1' ? exponential : `${magnitudeText}·${exponential}`;
+    if (onAxis) return exactRoot(angle.d === 2n ? { re: Q0, im: onAxis } : { re: qIsZero(angle) ? onAxis : qSub(Q0, onAxis), im: Q0 }, label);
     return { re: radius * Math.cos(theta), im: radius * Math.sin(theta), exact: true, label, multiplicity: 1 };
   });
 }
@@ -190,6 +195,7 @@ function quadraticRoots(poly: GraphExactPolynomial): GraphComplexRoot[] | null {
   const term = negative ? `${surd.includes('/') ? `(${surd})` : surd}i` : surd;
   return ([1, -1] as const).map((sign) => {
     const form = negative ? null : surdForm(center, absScale, split.m, sign);
+    const [re, im] = negative ? [rationalForm(center), surdForm(Q0, absScale, split.m, sign)] : [form, rationalForm(Q0)];
     return {
       re: qToNumber(center) + (negative ? 0 : sign * offsetValue),
       im: negative ? sign * offsetValue : 0,
@@ -197,54 +203,60 @@ function quadraticRoots(poly: GraphExactPolynomial): GraphComplexRoot[] | null {
       label: centerText ? `${centerText} ${sign > 0 ? '+' : MINUS} ${term}` : `${sign > 0 ? '' : MINUS}${term}`,
       multiplicity: 1,
       ...(form ? { form } : {}),
+      ...(re && im ? { parts: { re, im } } : {}),
     };
   });
 }
 
-function evaluatePolynomial(coefficients: ComplexValue[], z: ComplexValue) {
-  let value = complex(0); let derivative = complex(0);
-  for (let index = coefficients.length - 1; index >= 0; index -= 1) {
-    derivative = complexAdd(complexMul(derivative, z), value);
-    value = complexAdd(complexMul(value, z), coefficients[index]!);
-  }
-  return { value, derivative };
+/**
+ * Bini's starting points ("Numerical computation of polynomial zeros by means of Aberth's method", 1996): each edge of
+ * the upper hull of the points (k, ln |a_k|) gives a circle near which as many roots lie as the edge is long.
+ */
+function startingPoints(sizes: number[]): ComplexValue[] {
+  const hull: number[] = []; const height = sizes.map(Math.log);
+  const slope = (from: number, to: number) => (height[to]! - height[from]!) / (to - from);
+  height.forEach((value, k) => {
+    if (value === Number.NEGATIVE_INFINITY) return;
+    while (hull.length > 1 && slope(hull.at(-2)!, hull.at(-1)!) <= slope(hull.at(-1)!, k)) hull.pop();
+    hull.push(k);
+  });
+  return hull.slice(1).flatMap((to, edge) => {
+    const from = hull[edge]!; const count = to - from; const radius = Math.exp(-slope(from, to));
+    return Array.from({ length: count }, (_, k) => { const angle = 2 * Math.PI * (k / count + edge / sizes.length) + 0.7; return { re: radius * Math.cos(angle), im: radius * Math.sin(angle) }; });
+  });
 }
 
-/** All roots of a numeric polynomial by Aberth–Ehrlich iteration, polished by Newton. */
+/** All roots of a numeric polynomial without repeated roots, by Aberth–Ehrlich iteration. In plain numbers: the shared
+ * complex operations round parts below 1e-10 to 0 and refuse small divisors, which roots close together have. */
 function aberthRoots(coefficients: ComplexValue[]): ComplexValue[] {
   const degree = coefficients.length - 1;
   if (degree < 1) return [];
-  const leading = coefficients[degree]!;
-  const monic = coefficients.map((coefficient) => complexDiv(coefficient, leading));
-  const bound = 1 + Math.max(...monic.slice(0, degree).map(complexAbs));
-  const roots = Array.from({ length: degree }, (_, k) => complex(
-    bound * Math.cos(2 * Math.PI * k / degree + 0.4), bound * Math.sin(2 * Math.PI * k / degree + 0.4)));
+  const times = (a: ComplexValue, b: ComplexValue) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+  const over = (a: ComplexValue, b: ComplexValue) => { const size = b.re * b.re + b.im * b.im; return { re: (a.re * b.re + a.im * b.im) / size, im: (a.im * b.re - a.re * b.im) / size }; };
+  const monic = coefficients.map((coefficient) => over(coefficient, coefficients[degree]!));
+  const roots = startingPoints(monic.map(complexAbs));
   for (let iteration = 0; iteration < 600; iteration += 1) {
     let largestStep = 0;
     for (let k = 0; k < degree; k += 1) {
-      const { value, derivative } = evaluatePolynomial(monic, roots[k]!);
-      if (complexAbs(derivative) === 0) continue;
-      const ratio = complexDiv(value, derivative);
-      let sum = complex(0);
-      for (let j = 0; j < degree; j += 1) if (j !== k) sum = complexAdd(sum, complexDiv(complex(1), complexSub(roots[k]!, roots[j]!)));
-      const step = complexDiv(ratio, complexSub(complex(1), complexMul(ratio, sum)));
+      const z = roots[k]!;
+      let value = { re: 0, im: 0 }; let derivative = { re: 0, im: 0 };
+      for (let index = degree; index >= 0; index -= 1) {
+        derivative = times(derivative, z); derivative.re += value.re; derivative.im += value.im;
+        value = times(value, z); value.re += monic[index]!.re; value.im += monic[index]!.im;
+      }
+      const ratio = over(value, derivative); const sum = { re: 0, im: 0 };
+      for (let j = 0; j < degree; j += 1) if (j !== k) {
+        const away = over({ re: 1, im: 0 }, { re: z.re - roots[j]!.re, im: z.im - roots[j]!.im }); sum.re += away.re; sum.im += away.im;
+      }
+      const shared = times(ratio, sum); const step = over(ratio, { re: 1 - shared.re, im: -shared.im });
       if (!Number.isFinite(step.re) || !Number.isFinite(step.im)) continue;
-      roots[k] = complexSub(roots[k]!, step);
+      roots[k] = { re: z.re - step.re, im: z.im - step.im };
       largestStep = Math.max(largestStep, complexAbs(step) / (1 + complexAbs(roots[k]!)));
     }
     if (largestStep < 1e-15) break;
   }
-  return roots;
-}
-
-function mergeMultiplicities(roots: GraphComplexRoot[]) {
-  const merged: GraphComplexRoot[] = [];
-  for (const root of roots) {
-    const same = merged.find((other) => Math.hypot(other.re - root.re, other.im - root.im) <= 1e-7 * (1 + Math.hypot(root.re, root.im))
-      && other.exact === root.exact && other.label === root.label);
-    if (same) same.multiplicity += 1; else merged.push({ ...root });
-  }
-  return merged;
+  // A part that is only rounding beside the other one is 0.
+  return roots.map(({ re, im }) => { const least = 1e-14 * Math.hypot(re, im); return { re: Math.abs(re) < least ? 0 : re, im: Math.abs(im) < least ? 0 : im }; });
 }
 
 /** z^n = c for a polynomial whose only terms are z^n and a constant. */
@@ -256,8 +268,8 @@ function binomialOf(poly: GraphExactPolynomial) {
   return binomialRoots(degree, gDiv(gNeg(poly[0]!), poly[degree]!));
 }
 
-/** Exact roots of an exact polynomial where it splits, numeric roots for what is left. */
-function polynomialRoots(poly: GraphExactPolynomial): GraphComplexRoot[] {
+/** The roots of an exact polynomial without repeated roots: exact where it splits, numeric for what is left. */
+export function polynomialRoots(poly: GraphExactPolynomial): GraphComplexRoot[] {
   let rest = poly.slice();
   const roots: GraphComplexRoot[] = [];
   while (rest.length > 1 && gIsZero(rest[0]!)) { roots.push(exactRoot(G0)); rest = rest.slice(1); }
@@ -288,7 +300,7 @@ function polynomialRoots(poly: GraphExactPolynomial): GraphComplexRoot[] {
   return [...roots, ...numeric.map((value) => ({ re: value.re, im: value.im, exact: false, label: null, multiplicity: 1 }))];
 }
 
-function substituteParameters(node: unknown, parameters: Readonly<Record<string, number>>): unknown {
+export function substituteParameters(node: unknown, parameters: Readonly<Record<string, number>>): unknown {
   if (typeof node === 'string' && node in parameters) return parameters[node];
   return Array.isArray(node) ? node.map((child, index) => (index === 0 ? child : substituteParameters(child, parameters))) : node;
 }
@@ -307,8 +319,10 @@ export function solveGraphComplexRoots(input: {
   const factors = rightIsZero && Array.isArray(substituted) && substituted[0] === 'Multiply' ? substituted.slice(1) : [substituted];
   const polynomials = factors.map((factor) => exactGraphPolynomial(factor));
   if (polynomials.every((poly): poly is GraphExactPolynomial => poly !== null && poly.length > 0)) {
-    const roots = polynomials.flatMap((poly) => (poly.length > 1 ? polynomialRoots(poly) : []));
-    return { roots: mergeMultiplicities(roots), complete: true, degree: roots.length };
+    // Factors that share no root and repeat none, so that a root's count is its factor's power.
+    const roots = polynomials.some((poly) => poly.length === 1 && gIsZero(poly[0]!)) ? []
+      : coprimeFactors(polynomials.map((poly) => ({ poly, power: 1 }))).flatMap(({ poly, power }) => polynomialRoots(poly).map((root) => ({ ...root, multiplicity: power })));
+    return { roots, complete: true, degree: roots.reduce((sum, { multiplicity }) => sum + multiplicity, 0) };
   }
   const evaluator = graphComplexEvaluator(zeroForm, input.parameters);
   const { xMin, xMax, yMin, yMax } = input.viewport;

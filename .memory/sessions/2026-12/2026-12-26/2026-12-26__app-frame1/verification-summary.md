@@ -88,4 +88,18 @@ Found and fixed in the compiled function, which loci used already: a negative po
 | Analyze's search for zeros, before and now | (z³ − 1)/(z² + 1): 8.4 s, now 4 ms; 0.5z² + 0.3: none, now both |
 | Type check, eslint, stylelint, dead code, file sizes, license headers, graph contracts, compartment boundaries, memory protocol, whitespace | pass |
 
-Open: Analyze's search starts from 57 points. It misses zeros of some maps (13 of the 20 of z²⁰ − 1; it says so in the count it proves), and lists a multiple zero many times ((z − 1)³(z + 2)² has 2 zeros and gets 28 entries). It did so before.
+## After F3: every zero and pole of a quotient of polynomials (`runtime`)
+
+| Check | Result |
+| --- | --- |
+| (z − 1)³(z + 2)², z²⁰ − 1 in Analyze | before: 28 entries for 2 zeros, and 13 of 20; now 2 with multiplicity 3 and 2, and all 20 |
+| 17 formulas, degree up to 60, with repeated, shared and close factors | every root in a proved disc of radius at most 1.6e-14, or exact; 0.1 to 55 ms, 0.4 s for a dense one of degree 60 |
+| (z − 1)(z − 2)…(z − 20) + 0.001, whose coefficients do not fit a double | all 20 roots proved |
+| (z³ − z − 1)² = 0 as an equation | before: an error; now 3 roots, each with multiplicity 2 |
+| Unit tests (`src/lib/graphing`, `src/app/graphing`, `src/lib/guide`) and interface tests of Graphing | pass (826 and 76 tests) |
+| ptx, ptx2, ptx3, complex-loci, gpu-complex, gpu-parity, frame, panels, guide-reference3, minimum-visible, engine1, consistency (Chromium) | pass, but for the editor's selection colour (`graphing-minimum-visible`), which fails on `main` too |
+| Type check, eslint, stylelint, dead code, file sizes, license headers, colour literals, graph contracts, compartment boundaries, memory protocol, whitespace | pass |
+
+Test that changed: in `graphing-ptx2`, the readout of the zero at 1 is "z = 1", exact, where it was "z = 1.00000 + 0.00000i".
+
+Open: maps that are not quotients of polynomials keep the search from 57 points: it finds 21 of the 86 zeros of sin(z²) in the first view, and the proved total says so. Its own step, right after F3b (the owner's decision).

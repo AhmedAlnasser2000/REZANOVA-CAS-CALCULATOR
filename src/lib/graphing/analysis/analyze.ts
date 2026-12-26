@@ -20,6 +20,7 @@ import type {
 } from '../contracts';
 import { graphComplexBranchGeometry } from '../sampling/complex-branch-geometry';
 import { graphComplexEvaluator } from '../sampling/complex-function';
+import { graphRationalPoints, type GraphRationalPoint } from '../sampling/complex-rational';
 import { solveGraphComplexRoots } from '../sampling/complex-roots';
 import { graphExactRootNear, graphExactVertex, graphValueAt } from './known-value';
 import { buildGraphAnalysisCanonicalResult, graphAnalysisExactForm, graphAnalysisExactValue, graphStretchEvidence } from './result-document';
@@ -93,6 +94,40 @@ function exactZeroAtOrigin(node: unknown): boolean {
 /** The features an unfocused item contributes: none of its own (it is still intersected with focused items). */
 const NO_FEATURES = new Set<GraphAnalysisFeature>();
 
+/** The zeros and poles of a quotient of polynomials that lie in the region: each once, with how often it counts, and all of them. */
+function analyzeRationalMapping(request: GraphAnalysisRequestV1, itemId: string, points: GraphRationalPoint[],
+  region: { reMin: number; reMax: number; imMin: number; imMax: number }, requested: Set<GraphAnalysisFeature>, serial: () => number) {
+  const inside = points.filter(({ root }) => root.re >= region.reMin && root.re <= region.reMax && root.im >= region.imMin && root.im <= region.imMax);
+  const findings = inside.flatMap(({ root, order, radius, real }) => {
+    const feature = order > 0 ? 'complex-zero' as const : 'complex-pole' as const; const multiplicity = Math.abs(order);
+    if (!requested.has(feature)) return [];
+    const exactly = root.parts !== undefined;
+    return [evidence(request, feature, [itemId], exactly ? 'exact-proved' : radius === null ? 'numeric-validated' : 'interval-proved', serial(), {
+      coordinates: exactly ? { x: exact(root.re, root.parts!.re), y: exact(root.im, root.parts!.im) }
+        : { ...complexPoint(root, radius ?? 1e-9), ...(real ? { y: exact(0) } : {}) },
+      ...(multiplicity > 1 ? { detail: { multiplicity } } : {}),
+      basis: { source: exactly ? 'graph-symbolic' : 'numeric-validator',
+        validator: `${exactly ? 'exact root' : radius === null ? 'root found by Aberth iteration' : 'the only root in a disc round this point'} of a factor without repeated roots${multiplicity > 1 ? `, which counts ${multiplicity} times` : ''}` },
+    })];
+  });
+  // Proved when no disc crosses the region's edge.
+  const clear = points.every(({ root, radius }) => radius !== null && (radius === 0 || [root.re - region.reMin, region.reMax - root.re, root.im - region.imMin, region.imMax - root.im]
+    .every((distance) => Math.abs(distance) > radius)));
+  if (requested.has('complex-zero') && clear) {
+    const total = (sign: 1 | -1) => inside.reduce((sum, { order }) => sum + Math.max(0, sign * order), 0);
+    findings.push(countEvidence(request, itemId, { zeros: total(1), poles: total(-1) }, region, 'exact factors', '', serial));
+  }
+  return findings;
+}
+
+function countEvidence(request: GraphAnalysisRequestV1, itemId: string, counted: { zeros: number; poles: number },
+  region: { reMin: number; reMax: number; imMin: number; imMax: number }, method: string, note: string, serial: () => number) {
+  return evidence(request, 'complex-zero', [itemId], 'interval-proved', serial(), {
+    relationValue: exact(counted.zeros), detail: { counted: { zeros: counted.zeros, poles: counted.poles } },
+    basis: { source: 'numeric-validator', validator: `${method}: exactly ${counted.zeros} zero${counted.zeros === 1 ? '' : 's'} and ${counted.poles} pole${counted.poles === 1 ? '' : 's'} in [${region.reMin}, ${region.reMax}] × [${region.imMin}, ${region.imMax}], counted with multiplicity${note}` },
+  });
+}
+
 function analyzeComplexMapping(input: {
   request: GraphAnalysisRequestV1;
   item: Extract<GraphClassifiedItemSnapshotV2, { kind: 'relation' }>;
@@ -107,8 +142,11 @@ function analyzeComplexMapping(input: {
     imMin: input.request.numericWindow?.yMin ?? -10, imMax: input.request.numericWindow?.yMax ?? 10,
   };
   const expression = input.relation.expression.mathJson;
-  const evaluator = graphComplexEvaluator(expression, input.request.parameterEnvironment);
-  if (input.requested.has('complex-zero')) {
+  const rational = input.requested.has('complex-zero') || input.requested.has('complex-pole')
+    ? graphRationalPoints(expression, input.request.parameterEnvironment) : null;
+  if (rational) findings.push(...analyzeRationalMapping(input.request, input.item.itemId, rational, region, input.requested, input.serial));
+  if (!rational && input.requested.has('complex-zero')) {
+    const evaluator = graphComplexEvaluator(expression, input.request.parameterEnvironment);
     const originIsExact = exactZeroAtOrigin(expression) && region.reMin <= 0 && region.reMax >= 0
       && region.imMin <= 0 && region.imMax >= 0;
     if (originIsExact) findings.push(evidence(input.request, 'complex-zero', [input.item.itemId], 'exact-proved', input.serial(), {
@@ -137,11 +175,8 @@ function analyzeComplexMapping(input: {
     }
     const counted = f && enclose && encloseInverse ? ptxCountZerosAndPoles(f, enclose, encloseInverse, region) : null;
     if (counted) {
-      const regionText = `[${region.reMin}, ${region.reMax}] × [${region.imMin}, ${region.imMax}]`;
-      findings.push(evidence(input.request, 'complex-zero', [input.item.itemId], 'interval-proved', input.serial(), {
-        relationValue: exact(counted.zeros),
-        basis: { source: 'numeric-validator', validator: `argument principle: exactly ${counted.zeros} zero${counted.zeros === 1 ? '' : 's'} and ${counted.poles} pole${counted.poles === 1 ? '' : 's'} in ${regionText}, counted with multiplicity${multiplicityFound < counted.zeros ? ` (${multiplicityFound} located)` : ''}` },
-      }));
+      findings.push(countEvidence(input.request, input.item.itemId, counted, region, 'argument principle',
+        multiplicityFound < counted.zeros ? ` (${multiplicityFound} located)` : '', input.serial));
     } else {
       findings.push(evidence(input.request, 'complex-zero', [input.item.itemId], 'inconclusive', input.serial(), {
         basis: { source: 'numeric-validator', validator: `bounded search region [${region.reMin}, ${region.reMax}] × [${region.imMin}, ${region.imMax}]` },
@@ -150,7 +185,7 @@ function analyzeComplexMapping(input: {
     }
   }
   const poleExpression = complexPoleExpression(expression);
-  if (input.requested.has('complex-pole')) {
+  if (!rational && input.requested.has('complex-pole')) {
     if (poleExpression === 'z' && region.reMin <= 0 && region.reMax >= 0 && region.imMin <= 0 && region.imMax >= 0) {
       findings.push(evidence(input.request, 'complex-pole', [input.item.itemId], 'exact-proved', input.serial(), {
         coordinates: complexPoint({ re: 0, im: 0 }),

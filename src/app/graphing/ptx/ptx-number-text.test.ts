@@ -79,6 +79,8 @@ describe('how a number says how well it is known', () => {
     expect(ptxShownComplex('z', proved(0.5, 1e-15), proved(Math.sqrt(3) / 2, 1e-15))).toBe('z = 0.500000 + 0.866025…i');
     expect(ptxShownComplex('z', exact(0), exact(-1))).toBe('z = −i');
     expect(ptxShownComplex('z', exact(3), exact(0))).toBe('z = 3');
+    // A fraction before i stands in brackets: √3/2i would read as √3/(2i).
+    expect(ptxShownComplex('z', { value: -0.5, status: 'exact' }, { value: -Math.sqrt(3) / 2, status: 'exact', text: '−√3/2' })).toBe('z = −0.5 − (√3/2)i');
   });
 
   it('reads a finding: exact form, proved bound, or neither', () => {

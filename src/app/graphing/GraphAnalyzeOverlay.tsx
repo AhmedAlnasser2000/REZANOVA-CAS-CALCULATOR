@@ -43,6 +43,12 @@ function boundaryText(entry: GraphAnalysisEvidenceV1) {
     boundary.value !== undefined ? `value ${short(boundary.value)}` : null].filter(Boolean).join(' · ');
   return { title, sides };
 }
+/** The card of a proved count: "2 zeros and 1 pole in this view" with "counted with multiplicity" beneath. */
+function countText(entry: GraphAnalysisEvidenceV1) {
+  const counted = entry.detail?.counted; if (!counted) return null;
+  const several = (count: number, name: string) => `${count} ${name}${count === 1 ? '' : 's'}`;
+  return `${several(counted.zeros, 'zero')} and ${several(counted.poles, 'pole')} in this view`;
+}
 function label(feature: string) { return feature.split('-').map((word) => word[0]?.toUpperCase() + word.slice(1)).join(' '); }
 
 /** A finding of a complex map: its coordinates are the real and imaginary parts of z. */
@@ -152,19 +158,21 @@ export function GraphAnalyzeOverlay({
               {entry.detail?.interval || entry.detail?.shared ? <div><strong>{stretchText(entry)}</strong><span>{entry.feature === 'root'
                 ? 'every point here is a root' : 'every point here is on both curves'}</span></div>
                 : boundaryText(entry) ? <div><strong>{boundaryText(entry)!.title}</strong><span>{boundaryText(entry)!.sides}</span></div>
+                : countText(entry) ? <div><strong>{countText(entry)}</strong><span>counted with multiplicity</span></div>
                 : <div><strong>{asymptoteEquation(entry) ?? complexCoordinate ?? (entry.coordinates?.x ? coordinateText('x', entry.coordinates.x, entry.level) : label(entry.feature))}</strong>
+                  {entry.detail?.multiplicity ? <span>multiplicity {entry.detail.multiplicity}</span> : null}
                   {!asymptoteEquation(entry) && !complexCoordinate && entry.coordinates?.y ? <span>{coordinateText('y', entry.coordinates.y, entry.level)}</span> : null}</div>}
               {entry.coordinates?.z ? <span className="graph-feature-z">{coordinateText('z', entry.coordinates.z, entry.level)}</span> : null}
               {/* Proof is quiet: only a finding that is not proved says so. */}
               {entry.level === 'exact-proved' || entry.level === 'interval-proved' ? null
                 : <span className="graph-feature-doubt">{LEVEL_WORDS[entry.level]}</span>}
-              <div className="graph-feature-actions">
+              {countText(entry) ? null : <div className="graph-feature-actions">
                 <button disabled={!entry.coordinates} onClick={() => onRecenter(entry)} type="button"><LocateFixed size={14} /> Recenter</button>
                 <button disabled={!mayPin || !entry.coordinates} onClick={() => onPin(entry)}
                   title={mayPin ? undefined : 'Only exact, proved or numerically checked findings can be pinned.'} type="button">
                   {pinnedNow ? <PinOff size={14} /> : <Pin size={14} />} {pinnedNow ? 'Unpin' : 'Pin'}
                 </button>
-              </div>
+              </div>}
             </article>;
           })}
         </section>)}

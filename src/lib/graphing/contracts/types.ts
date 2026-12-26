@@ -904,6 +904,10 @@ export type GraphAnalysisEvidenceV1 = {
     kind?: 'highest' | 'lowest' | 'leftmost' | 'rightmost' | 'start' | 'end' | 'maximum' | 'minimum';
     included?: boolean;
     parameter?: { symbol: string; value: number };
+    /** How often a zero or pole of a complex map counts, when more than once. */
+    multiplicity?: number;
+    /** A proved count instead of a point: how many zeros and poles the region has, each as often as it counts. */
+    counted?: { zeros: number; poles: number };
     /**
      * A stretch rather than a point: a root found on a whole interval (the
      * curve lies on the x-axis there) or an intersection where two curves lie

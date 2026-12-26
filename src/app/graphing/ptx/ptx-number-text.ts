@@ -122,10 +122,13 @@ export function ptxShownComplex(name: string, re: PtxShown, im: PtxShown, digits
   const relation = approximate ? '≈' : '=';
   const imaginaryText = bare(imaginary!);
   if (imaginaryText === '0') return `${name} ${relation} ${bare(real!)}`;
-  const i = `${imaginaryText === '1' ? '' : imaginaryText}i`;
+  const i = `${imaginaryText === '1' ? '' : imaginaryText.includes('/') ? `(${imaginaryText})` : imaginaryText}i`;
   if (bare(real!) === '0') return `${name} ${relation} ${im.value < 0 ? MINUS : ''}${i}`;
   return `${name} ${relation} ${bare(real!)} ${im.value < 0 ? MINUS : '+'} ${i}`;
 }
+
+/** " · multiplicity 3" for a zero or pole that counts three times; nothing for one that counts once. */
+export const ptxMultiplicityText = (multiplicity: number | undefined) => (multiplicity !== undefined && multiplicity > 1 ? ` · multiplicity ${multiplicity}` : '');
 
 /** An exact value as read: \frac{1}{2} → 1/2, 2\sqrt{3} → 2√3 (roots first, so \frac{\sqrt{13}}{2} → √13/2). */
 export function ptxExactLatexText(latex: string) {

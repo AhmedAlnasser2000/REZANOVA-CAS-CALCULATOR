@@ -22,7 +22,7 @@ import { useGraphComplexGpu } from './useGraphComplexGpu';
 import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphComplexLocusGpu } from './useGraphComplexLocusGpu';
 import { ptxComplexReadout, ptxComplexTracePoint, ptxNearBranchCut, type PtxComplexTrace } from './ptx/ptx-complex-trace';
-import { ptxShortestDecimal, ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx/ptx-number-text';
+import { ptxMultiplicityText, ptxShortestDecimal, ptxShownAt, ptxShownComplex, ptxShownEquation, type PtxShown } from './ptx/ptx-number-text';
 import { usePtxComplexTrace, type PtxPaneFrame, type PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { PtxDot } from './ptx/usePtxPointsOfInterest';
 import {
@@ -376,7 +376,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering,
     // A z-map's zeros and poles (dots and rings) read out like roots when the pointer is on them.
     const dot = root || (displayMode === 'components' && tile) ? null : complexDots.find((candidate) => Math.hypot(
       (candidate.x - re) / (live.xMax - live.xMin) * bounds.width, (candidate.y - im) / (live.yMax - live.yMin) * bounds.height) <= 8);
-    const dotText = dot ? `${dot.feature === 'complex-pole' ? 'Pole' : dot.feature === 'complex-zero' ? 'Zero' : 'Intersection'} · ${ptxShownComplex('z', dot.shown?.x ?? ptxShownAt(dot.x, dot.level, dot.errorBound), dot.shown?.y ?? ptxShownAt(dot.y, dot.level, dot.errorBound))}` : null;
+    const dotText = dot ? `${dot.feature === 'complex-pole' ? 'Pole' : dot.feature === 'complex-zero' ? 'Zero' : 'Intersection'} · ${ptxShownComplex('z', dot.shown?.x ?? ptxShownAt(dot.x, dot.level, dot.errorBound), dot.shown?.y ?? ptxShownAt(dot.y, dot.level, dot.errorBound))}${ptxMultiplicityText(dot.detail?.multiplicity)}` : null;
     setRootReadout(root ? complexPlaneRootText(root) : dotText);
     return root !== null || dot !== undefined && dot !== null;
   };

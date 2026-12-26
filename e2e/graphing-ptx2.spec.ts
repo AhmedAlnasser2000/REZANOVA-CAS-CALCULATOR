@@ -84,7 +84,7 @@ test.describe('PTX2', () => {
     await page.keyboard.press('Escape');
     const zero = await complexPoint(page, 1, 0);
     await page.mouse.move(zero.x, zero.y);
-    await expect(page.getByTestId('graph-complex-root-readout')).toHaveText('Zero · z = 1.00000 + 0.00000i');
+    await expect(page.getByTestId('graph-complex-root-readout')).toHaveText('Zero · z = 1');
     const pole = await complexPoint(page, 0, 0);
     await page.mouse.move(pole.x, pole.y);
     await expect(page.getByTestId('graph-complex-root-readout')).toHaveText('Pole · z = 0');
