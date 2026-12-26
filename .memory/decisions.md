@@ -5575,3 +5575,10 @@
     - Phone typing and the drawing of mathematics are prototyped first, being the hardest parts.
     - Each workspace says early what it needs of the editor.
     - Publishing a format needs a specification, a version promise, examples, a test set, and converters from LaTeX and MathJSON.
+
+- 2026-12-26 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] RELEASE4, optional updates in the desktop app (owner). Design: `docs/architecture/app-shell/release4-updater-spec.md`.
+    - The updater is part of RELEASE4 (v0.4.0). An update is optional: nothing is downloaded or installed without a click.
+    - The app checks for a new version at start, with a switch in Settings that turns it off.
+    - The AppImage updates itself. deb and rpm open the download page.
+    - The key that signs updates is made and kept by the owner; no agent sees it. It can also be put in GitHub's secrets and removed again. While it is there, whoever takes over the GitHub account could sign an update.
+    - The design is approved; building waits for the owner's go. Tagging and releasing v0.4.0 wait for their own go, as before.
