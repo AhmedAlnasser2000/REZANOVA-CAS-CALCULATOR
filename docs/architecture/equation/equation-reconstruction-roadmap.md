@@ -446,6 +446,9 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | E8 | Equations whose unknown is a function, such as f(x + y) = f(x) + f(y). No general method exists, and the answer depends on what f may be (continuous, a polynomial, any function), so the row must say it. Only kinds with a complete method are answered; the rest is a typed refusal | Phase 3 (user decision, 2026-12-26) |
 | E9 | Piecewise definitions typed in a row, such as f(x) = {x < 0: −x, x}. The typed form is planned for Graphing ([input language](../input/math-input-language-spec.md) §16.3); solving with it is Equation's | Phase 3 (user decision, 2026-12-26) |
 | E10 | Sums and products with an unknown limit, such as 1 + 2 + … + n = 55. Needs W6's recurrences for closed forms and whole-number unknowns (E4). Sums of floors stay with E5's T5 | Phase 3 (user decision, 2026-12-26) |
+| T1 | Scaling letters away: ax² + bx + c = 0 with x = (b/a)y is y² + y + ac/b² = 0, with b = 0 apart. Found by a Hermite normal form of the exponents (Hubert and Labahn) | Phase 2, a trial in W3c (user decision, 2026-12-29) |
+| T2 | Half-angle, t = tan(θ/2), for systems with several angles (robot arms), as it is used for one unknown today | Phase 2, W5 (user decision, 2026-12-29) |
+| T3 | Changes of variable for ODEs: t = ln x (Euler–Cauchy), v = y¹⁻ⁿ (Bernoulli), the Riccati substitution, the Laplace transform, Lie symmetries (a search; its failure proves nothing) | Phase 2, W6; Phase 3 uses the Laplace transform again where it applies (user decision, 2026-12-29) |
 
 ## Attribution
 

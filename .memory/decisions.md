@@ -5599,3 +5599,5 @@
   - **Whole-number equations** (E4) come from Phase 3 to after History.
   - **Recurrences** come in a first half of W6, which does not wait for Integration.
   - The first three stand after W5 and before SLOWRUNS1, because SLOWRUNS1 follows every change to the solving machinery.
+
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Three transformations join Equation's plan (owner: "yes", and "i am also talking for pahse 3 where relevant"): scaling letters away (a trial in W3c), half-angle for systems of angles (W5), and changes of variable for ODEs with the Laplace transform and Lie symmetries (W6). Ledger T1 to T3. Phase 3 uses them where they apply; more for Phase 3 are under discussion.
