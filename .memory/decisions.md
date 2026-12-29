@@ -5622,3 +5622,8 @@
   - `AGENTS.md`'s sharing rule now names five shared things. The crate's session starts with a study, and the owner approves its roadmap before any code.
   - **The agent's proposals and estimates, not decisions:** the crate's contents, size and order, and the gate counts after 9A.
   - Recorded in: `docs/architecture/special-functions/special-functions-handoff.md`, `.memory/research/architecture/special-functions-findings-2026-12.md`, `AGENTS.md`, the Integration roadmap, the 9A specification (decision 7) and the open questions.
+
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation and the special functions crate (owner: "yes move them and dont worry, we will build and finish them (refering to the primes, numerics, bigint, and special functions) before we even come to W6"):
+  - **Equation's plans for holonomic functions, pFq, Meijer G and proven function values move to the crate** (ledger S1 to S5 and S7). Its older list of functions sets no scope.
+  - **Equation keeps** solving, inverting functions, starting values and cases, and showing the answer (S8, S9, today's Lambert W).
+  - **The four shared crates are finished before W6 begins.**

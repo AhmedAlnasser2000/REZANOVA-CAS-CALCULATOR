@@ -1,7 +1,7 @@
 # Special Functions Priority (Phase 3)
 
 Date: 2026-10-14
-Status: recorded for Phase 3 by user decision. Nothing here is implemented yet; see the Phase 2 and Phase 3 items (S1–S9) in the [roadmap](equation-reconstruction-roadmap.md).
+Status: **replaced on 2026-12-29 (owner):** special functions come from the [shared crate](../special-functions/special-functions-handoff.md), and this list sets no scope. Kept as history. Before: recorded for Phase 3 by user decision. Nothing here is implemented yet; see the Phase 2 and Phase 3 items (S1–S9) in the [roadmap](equation-reconstruction-roadmap.md).
 
 ## How many functions
 
