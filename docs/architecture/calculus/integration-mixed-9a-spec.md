@@ -1,7 +1,7 @@
 # Integration stage 9A: mixed towers
 
-**Status (2026-12-23):** plan approved by the owner; C0 (these records) built on `claude/integration-9a` from `main`
-`33591108d`; G0a (the study before the outside review) is under way. No engine code yet. Dossier:
+**Status (2026-12-29):** the plan is approved by the owner (2026-12-23). Part 1 is on `main`: C0, G0a, G0b, G1 and G2a–G2c
+(#182, merged 2026-12-25). G3 is next. Dossier:
 `.memory/sessions/2026-12/2026-12-23/2026-12-23__integration-9a/`. Papers and reading notes (`literature-notes.md`)
 stay in the branch's git-ignored `.task_tmp/integration-9a/`.
 
@@ -37,9 +37,12 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
    Jeffrey, Watt, Bradford, Davenport); the engine's local-branch practice states the region where it is 0 (x > 0) as
    a condition. No π symbol.
 7. **Reduced towers** (Cherry 1985, Appendix, Theorem A.1): the builder rewrites fractional powers of logarithms as
-   radicals, e^{½·log x + x} → √x·eˣ. This does not bring special functions in: answers in Ei, erf or elliptic
-   integrals stay outside New Integration (owner, 2026-10-12, a separate future workspace). Reduced towers give
-   readable answers, one canonical tower per integrand, and keep that future work possible without rebuilding towers.
+   radicals, e^{½·log x + x} → √x·eˣ. This does not bring special functions into 9A. Reduced towers give
+   readable answers, one canonical tower per integrand, and keep special functions possible later without rebuilding
+   towers.
+   **Revised (owner, 2026-12-27):** special functions and definite integrals will be supported, as capabilities and
+   never as a workspace. This replaces the rule of 2026-10-12 (a separate future workspace). Definite integration will be
+   part of Integration, which is indefinite only for now (owner, 2026-12-29). 9A's scope is unchanged.
    Side effect, stated: an integrand like e^{½·log x + x} becomes mixed (√x below eˣ), so its decision waits for 9B;
    nothing users see changes, since the app does not adopt logarithmic towers yet and 9B–9D come before wiring.
 8. **12 gates, three pull requests:** G1–G5 (the towers), G6–G10 (the layers over symbolic constants), G11 (the
@@ -237,7 +240,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 | G1 (built 2026-12-24, §10) | Symbolic constants, the exact part: Q(c₁, …, c_k)(α) as one exact field type (the Q-coordinate map: a common denominator in Z[c], then monomial coefficients); each symbol's source (e^α, log β) and provenance (proved independent, or assumed), carried through every later result; the nonzero conditions of decision 13 collected; exact relations: rationals, exponentials, roots of one polynomial (e⁶ = (e³)², log 4 = 2·log 2, e^{3/2}); Baker's and Lindemann–Weierstrass's exact zero tests on a known basis. | Field laws, relation normal forms, certificates replayed. |
 | G2a (built 2026-12-24, §11) | First, decision 22's typed obligations in G1's conditions record and certifier (not in Z or Q, Q-linear independence, algebraic independence; proofs from the coprime base, Zheng, Baker, Lindemann–Weierstrass and Nesterenko), with the review's fixtures F1, F3 and F4 as tests. Then the three faults in the existing multivariate factoring and proof code (owner, 2026-12-24: fixed here), with rank witnesses as new encodings, old forms still decoded, and no frozen record affected; the flat factorization's square-free step proved by one image; the sparse modular GCD over Q(c₁, …)(α) (Javadi–Monagan 2007 with Javadi's 2011 fixes), certified by cofactors and coprimality witnesses (decision 20). | The faults' regression tests; every factoring certificate over two or more inner variables replayed with producers refused and decoded; GCDs of degree 5 and more over Q(c)(α); factor-g1's certificates unchanged. |
 | G2b (built 2026-12-25, §12) | Integration's own relative van Hoeij factoring over number fields (Belabas 2004; decision 18) on its Hensel lifting and LLL, with replayable certificates. | Exact divisions and irreducibility certificates replayed; Φ_n(X+Y) and Swinnerton-Dyer families against Trager. |
-| G2c (planned, §11) | efactor over Q(c₁, …)(α) (Javadi–Monagan 2009; decision 19): a good integer point, G2b on the image, Hensel lifting back, recombination; irreducibility by degree patterns, a good point, or Trager's norm; Trager as fallback; wired into `SymbolicConstants` and `AlgebraicField<'_, SymbolicConstants>`. | The measured blow-ups passing (x^n − c beyond n = 5, norms of degree 16 and more, two constants), with times; certificates replayed; frozen vectors unchanged. |
+| G2c (built 2026-12-25, §13) | efactor over Q(c₁, …)(α) (Javadi–Monagan 2009; decision 19): a good integer point, G2b on the image, Hensel lifting back, recombination; irreducibility by degree patterns, a good point, or Trager's norm; Trager as fallback; wired into `SymbolicConstants` and `AlgebraicField<'_, SymbolicConstants>`. | The measured blow-ups passing (x^n − c beyond n = 5, norms of degree 16 and more, two constants), with times; certificates replayed; frozen vectors unchanged. |
 | G3 | The mixed field: levels of any kind in any order over Q(x), coefficients in G1's field; arithmetic, the derivation (implicit for algebraic levels) checked by dual numbers; embeddings; an algebraic level can be inserted below existing transcendental levels; algebraic levels proved irreducible over the algebraic closure of the constants (Capelli) and separable. | Laws, derivation checks, irreducibility certificates. |
 | G4 | Constants of a mixed tower and each algebraic level's regular extension, by Gao's method level by level (§3), with the residue-degree test as a shortcut. | G0a's seven curves (2, 2, 1, 3, 1, 1, 4); P4 finds √2; y² = x over Q(x)(eˣ) moves below eˣ; certificates replayed. |
 | G5 | Exponential and logarithmic admission by the structure theorem: the differentiated system solved first, its constant offset found in the constant field; W kept along the tower; number-field and symbolic constants; a dependent level's invariant (replacement, refined generator θ = θ′ᵈ, or a new constant symbol); results over assumed constants marked; branch constants fixed by region. | Every admission replayed with producers refused. |
@@ -277,7 +280,7 @@ decisions (PORT4). Neither may sit on the other, and every constant is rational 
 
 ## 6. Delivery and verification
 
-- Pull requests (decision 32): part 1, G1–G2, is #182, opened on the owner's word after G2. Then G3–G7 (it waits for the certified-numerics crate, G7), G8–G12, and G13. Each gate committed once verified and reported.
+- Pull requests (decision 32): part 1, G1–G2, is #182, merged on 2026-12-25. Then G3–G7 (it waits for the certified-numerics crate, G7), G8–G12, and G13. Each gate committed once verified and reported.
 - Rust only: the touched modules' tests and their dependents; new vectors from exact computations; every certificate
   replayed with producers refused; the frozen vectors and canonical records unchanged; clippy, fmt, file sizes,
   license headers, the memory check; planted faults and the full check list once on the final code; WebAssembly

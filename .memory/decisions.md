@@ -5579,3 +5579,18 @@
   - No light strip at the horizon in any space. A thin dim line is a setting for who needs one, off at first (owner: "option b, but make a setting to include option 1 for those who need a line").
   - In 3D the view stays while a formula is typed; a complex map opens Complex when its row is finished. In 2D the view follows after half a second's rest.
   - A notch of the wheel is spread over about 0.1 s.
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Special functions and definite integrals (owner, in a discussion with the Integration session on 2026-12-27 and 2026-12-29):
+  - **They will be supported.** Owner: "special functions and definite integrals will be supported". This replaces the rule of 2026-10-12, which left them to a separate future workspace. 9A's scope does not change.
+  - **They are capabilities, never a workspace.** Owner: "THEY will never be a workspace because they are capabilities".
+  - **They are built on frameworks,** not function by function. The owner's list: A-hypergeometric (GKZ), holonomic and non-holonomic, Meijer G, pFq, Fox H and Heun.
+  - **They are inputs as well as answers.**
+  - **Equation's list of 300 functions is not the basis.** Owner: "ignore equation list because that was before even i searched to frameworks". Equation's documents are not changed.
+  - **Definite integration is part of Integration,** which is indefinite only for now. Owner: "make sure that definite itegration is part of our integration that is indefinte for the meantime".
+  - **They get one shared crate, with a session of its own.** Owner: "yes create the crate". Working name `rezanova-special`. The owner's terms:
+    - it uses what bigint, numerics and primes have or plan, and never duplicates them;
+    - its size is no obstacle, as long as it is powerful, accurate, efficient and honest ("undecided" for impossible cases);
+    - it does not take Integration's code. What workspaces have in common is shared later, because they change quickly now, and sharing now is risky and would hinder them;
+    - each workspace takes what it needs and tunes it for itself.
+  - `AGENTS.md`'s sharing rule now names five shared things. The crate's session starts with a study, and the owner approves its roadmap before any code.
+  - **The agent's proposals and estimates, not decisions:** the crate's contents, size and order, and the gate counts after 9A.
+  - Recorded in: `docs/architecture/special-functions/special-functions-handoff.md`, `.memory/research/architecture/special-functions-findings-2026-12.md`, `AGENTS.md`, the Integration roadmap, the 9A specification (decision 7) and the open questions.
