@@ -123,7 +123,7 @@ This roadmap rebuilds Equation and retires the old engine. Certified numerics ke
 | --- | --- |
 | **Phase 1** | This roadmap: stages 1–17, ending with `EQUATION-RECONSTRUCTION-CLOSEOUT1`. |
 | **Phase 2** | The follow-up ledger below; ordinary differential equations (last in Phase 2, with core pFq: user decisions 2026-11-17 and 2026-11-19); recurrences, with the same operator algebra; |z|, Re, Im, arg and conj on unknowns (C1); ⌊x⌋, ⌈x⌉ and mod as kernels (E5: tier T1 and the single-floor rewrite, user decision 2026-11-30); wider ℂ coverage (C2–C7); the certified-numerics expansion above; the quantifier-elimination stack (decided 2026-11-30, below); the benchmark stage (E1); triangular chains, UNSAT, the largest and smallest value, and whole-number equations (user decision, 2026-12-29, [roadmap](equation-phase2-roadmap.md)); other enhancements. |
-| **Phase 3** | Special functions (S1–S9, [priority list](special-functions-priority.md)); partial differential equations (E3); after them, stochastic, delay, fractional and integral equations (user decision, 2026-11-30); floor tiers T2–T4 (E5); matrix and vector equations (E6, user decision 2026-11-30, kept there 2026-12-26); equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit (E8–E10, user decision 2026-12-26). |
+| **Phase 3** | Special functions (S1–S9, [priority list](special-functions-priority.md)); partial differential equations (E3); after them, stochastic, delay, fractional and integral equations (user decision, 2026-11-30); floor tiers T2–T4 (E5); matrix and vector equations (E6, user decision 2026-11-30, kept there 2026-12-26); equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit (E8–E10, user decision 2026-12-26); five transformations, functions people define, and maps with several outputs (T4–T8, F1, F3, user decision 2026-12-29). |
 | **Place to be decided** | Items that need another workspace or a decision on where they live: sums of floors (E5 tier T5, which belongs to a future Number Theory workspace; user decision 2026-11-30), screen-reader support for rows, answers and messages (user decision, 2026-12-01), global History, step-by-step explanations through MCP, the shared-editor MathLive bug. Not scheduled until the place is chosen. |
 
 Rules for the ledger:
@@ -449,6 +449,25 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | T1 | Scaling letters away: ax² + bx + c = 0 with x = (b/a)y is y² + y + ac/b² = 0, with b = 0 apart. Found by a Hermite normal form of the exponents (Hubert and Labahn) | Phase 2, a trial in W3c (user decision, 2026-12-29) |
 | T2 | Half-angle, t = tan(θ/2), for systems with several angles (robot arms), as it is used for one unknown today | Phase 2, W5 (user decision, 2026-12-29) |
 | T3 | Changes of variable for ODEs: t = ln x (Euler–Cauchy), v = y¹⁻ⁿ (Bernoulli), the Riccati substitution, the Laplace transform, Lie symmetries (a search; its failure proves nothing) | Phase 2, W6; Phase 3 uses the Laplace transform again where it applies (user decision, 2026-12-29) |
+| T4 | Matrix conditions P ≻ 0 and P ⪰ 0 as ordinary inequalities on determinants: the leading principal minors for ≻, all principal minors for ⪰. For Lyapunov, Riccati and Stein conditions, with E6 | Phase 3 (user decision, 2026-12-29) |
+| T5 | Stability tests: "every root has Re(s) < 0" as inequalities (Routh–Hurwitz); the bilinear substitution for discrete systems (every root inside the unit circle); the Rekasius substitution for delays, exact where a root crosses the imaginary axis | Phase 3 (user decision, 2026-12-29) |
+| T6 | Euler–Lagrange: "make this integral smallest" as an ODE with its conditions. A solution of the ODE is only a candidate; that it is smallest needs its own proof | Phase 3 (user decision, 2026-12-29) |
+| T7 | Removing an integral of the unknown: a memory (Volterra) equation whose kernel satisfies a linear ODE, such as e^{−(x−t)}, becomes an ODE by differentiating, with the initial values it gives | Phase 3 (user decision, 2026-12-29) |
+| T8 | Infinite sums recognized as functions, such as Σ xⁿ/n! = eˣ, with where they converge. Sums that need special functions wait for the owner's plan for those | Phase 3 (user decision, 2026-12-29) |
+| F1 | Functions people define, used in other ways: f(x + 1), f(f(x)), f⁻¹(x), f′(x), domain and range. Today a `let` is expanded into every use. Beside E9 | Phase 3 (user decision, 2026-12-29) |
+| F2 | Known functions rewritten in equal forms: one table (exponentials, half-angle, series, ODE, inverse functions), each form with the conditions under which it holds, usable by every part of the solver | Phase 2, W5 (user decision, 2026-12-29) |
+| F3 | Maps with several inputs and outputs, such as T: ℝ³ → ℝ⁴, T(x, y, z) = (x + y, y − z, x + z, 2x), linear or not: typed as one definition; T(v) = b, the kernel, one-to-one, and which outputs are reached, all as equations. Needs vectors (E6); the border with the Linear Algebra workspace is being revised by the owner | Phase 3 (user decision, 2026-12-29) |
+
+### The rule for mixing additions (user decision, 2026-12-29)
+
+Owner: "we dont expect what might a user types so we need to be careful about this". Every addition to Equation, in either phase:
+1. is one exact step that keeps its own conditions, such as b ≠ 0;
+2. accepts any problem of its kind, not a fixed list of forms;
+3. has its answer checked against what the person typed, not against the transformed problem;
+4. ends a mix it cannot handle in a clear refusal, never in a partial answer;
+5. is tested in pairs with the other additions, and on random mixed problems.
+
+The crusher cases the owner made with Gemini show what is needed; they are not run without the owner's word. Some have no complete exact method known to us (Schrödinger–Poisson and its versions, the brachistochrone with an obstacle, Hung's version C): proven numerical answers or a refusal. Hung's version A over all of ℝ⁴ is false as written: at a = b = c = d = −1 it says −2 ≥ −1.
 
 ## Attribution
 

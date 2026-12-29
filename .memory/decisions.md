@@ -5601,3 +5601,8 @@
   - The first three stand after W5 and before SLOWRUNS1, because SLOWRUNS1 follows every change to the solving machinery.
 
 - 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Three transformations join Equation's plan (owner: "yes", and "i am also talking for pahse 3 where relevant"): scaling letters away (a trial in W3c), half-angle for systems of angles (W5), and changes of variable for ODEs with the Laplace transform and Lie symmetries (W6). Ledger T1 to T3. Phase 3 uses them where they apply; more for Phase 3 are under discussion.
+
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation's plan, functions and transformations (owner: "Record all of it"). Ledger rows in the Equation roadmap.
+  - **Phase 3:** matrix conditions, stability tests, Euler–Lagrange, removing an integral, infinite sums (T4 to T8); functions people define, used in other ways (F1); maps with several outputs, such as T: ℝ³ → ℝ⁴ (F3).
+  - **Phase 2, W5:** known functions rewritten in equal forms, from one table (F2).
+  - **A rule for mixing additions,** for both phases: one exact step with its conditions, any problem of its kind, checked against what was typed, a refusal instead of a partial answer, tested in pairs and on random mixes.
