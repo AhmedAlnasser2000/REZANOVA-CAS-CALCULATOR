@@ -23,8 +23,7 @@ Design: `docs/architecture/app-shell/release4-updater-spec.md`. The owner's step
 
 ## Open
 
-- The owner's public key is not in `src-tauri/tauri.conf.json` yet. The release workflow refuses to build without it.
-- The date of v0.4.0 in the changelog.
+- Closed 2026-12-29: the owner's public key is in `src-tauri/tauri.conf.json`, and v0.4.0 has its date in the changelog.
 - The blank graph the owner reported on 2026-12-20 is still not reproduced. Graphing draws in the real desktop app and in the browser tests.
 - The first real update is the version after 0.4.0.
 - `CITATION.cff` follows after the release, with the new DOI.
