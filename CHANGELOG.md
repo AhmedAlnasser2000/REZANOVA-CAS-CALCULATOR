@@ -6,7 +6,7 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 
 ## Unreleased
 
-## v0.4.0 - DATE
+## v0.4.0 - 2026-12-29
 
 A rebuilt REZANOVA CAS. Equation and Integration run on new engines in Rust that check their own answers, and the app works in the browser and on phones as well as on the Linux desktop.
 

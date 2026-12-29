@@ -57,7 +57,7 @@
       "endpoints": [
         "https://rezanova-cas.com/desktop/latest.json"
       ],
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUzMTUzRjEyMTNFRThDMDMKUldRRGpPNFRFajhWVTY2bHRoRzJmSUV5TDE1cGNWSERQMjVtVE9va1FTemttZ3cyOHBIWjU0QkEK",
       "requireSignedVersion": true
     }
   }
