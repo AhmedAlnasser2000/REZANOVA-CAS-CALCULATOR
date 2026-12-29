@@ -136,7 +136,7 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
     if (!workspaceInstances.workspaceInstances.some((instance) => instance.id === instanceId)) {
       return;
     }
-    handOverPendingWork();
+    void handOverPendingWork();
     cancelTabJobs(instanceId, 'Workspace tab closed.');
     workspaceInstances.closeInstance(instanceId);
   }, [cancelTabJobs, workspaceInstances]);
@@ -145,7 +145,7 @@ export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabs
     if (!workspaceInstances.workspaceInstances.some((instance) => instance.id === instanceId)) {
       return;
     }
-    handOverPendingWork();
+    void handOverPendingWork();
     for (const instance of workspaceInstances.workspaceInstances) {
       if (instance.id !== instanceId) {
         cancelTabJobs(instance.id, 'Other workspace tabs closed.');

@@ -15,8 +15,6 @@
 
 **[Open REZANOVA CAS](https://rezanova-cas.com/) · [Try an equation](#equation) · [Explore integration](#integration) · [See the benchmarks](docs/validation/rust-migration-benchmarks.md) · [Build from source](#getting-started)**
 
-NOTE: i will stop for a long time until AI comes stable or worthy because the latest limitations in quality and increasing costs of AI are becoming too much obtrusive, but i will still watch the repo from time to time
-
 REZANOVA CAS is an open-source computer algebra system for solving equations, exploring graphs, finding symbolic integrals and writing mathematics. It runs in your browser and as a Linux desktop app. The interface is in English.
 
 **When does a parabola stay entirely above the horizontal axis?** You can move a slider in Graphing to watch it approach the axis, ask Equation for the exact range of values, then explain the result in Notebook.
@@ -34,7 +32,7 @@ Open the [browser app](https://rezanova-cas.com/) to start in Equation. Use **+*
 | [Guide](#guide-and-app-controls) | Look up syntax, follow a worked example or dig into the mathematics. |
 | Settings and History | Adjust the display or inspect existing records. Current workspaces do not add new History entries. |
 
-The browser app works offline after the first successful load. Use **Install as app** where supported. Browser data stays in that browser. **The [v0.3.0 Linux packages](#preview-release) predate the current engines.** Build from source to try them on desktop.
+The browser app works offline after the first successful load. Use **Install as app** where supported. Browser data stays in that browser. The [Linux packages](#preview-release) run the same app on the desktop and work offline from the start.
 
 [Calculate, Table, Matrix, Vector, Trigonometry, Geometry and Statistics](src/lib/workspaces/availability.ts) are unavailable while being rebuilt.
 
@@ -243,7 +241,11 @@ Build the web app with `npm run build` or desktop packages with `npm run tauri:b
 
 ## Preview release
 
-The latest packaged preview, [v0.3.0](https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/releases/tag/v0.3.0), uses earlier engines. The workspace descriptions above refer to the current source tree. See the [release process](docs/release/release-process.md) and [changelog](CHANGELOG.md).
+Download the Linux app from the [releases page](https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/releases): an AppImage, a deb and an rpm for 64-bit Intel and AMD computers. The [release notes](docs/release/v0.4.0-release-notes.md) of v0.4.0 say what is new and what v0.3.0 had that is still being rebuilt.
+
+From v0.4.0 on, the desktop app says when a newer version exists. Updating is your choice: nothing is downloaded until you choose **Update**, and the check at the start can be switched off in Settings. The AppImage replaces itself; the deb and rpm open the releases page. Every update is signed.
+
+See the [release process](docs/release/release-process.md) and the [changelog](CHANGELOG.md).
 
 ## Validation and testing
 

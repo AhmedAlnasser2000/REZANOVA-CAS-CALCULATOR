@@ -4,7 +4,7 @@
 // SPONSOR1: the Menu's Support REZANOVA item. The web app opens the page in a separate tab with no opener and no
 // referrer, so the page cannot reach back into the app. The desktop app hands the address to the system browser
 // through Tauri's opener plugin, whose permission in src-tauri/capabilities/default.json allows this address and the
-// GitHub Sponsors one only.
+// GitHub Sponsors one, and the releases page for updates (RELEASE4), only.
 
 export const SUPPORT_URL = 'https://www.patreon.com/REZANOVACAS';
 

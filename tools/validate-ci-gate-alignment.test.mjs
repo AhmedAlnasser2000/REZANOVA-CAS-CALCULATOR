@@ -51,7 +51,7 @@ function fixture(overrides = {}) {
   const staticSteps = STATIC_GATE_COMMANDS.map((command) => `      - run: ${command}`).join('\n');
   const packageManifest = {
     name: 'calcwiz-desktop',
-    version: '0.3.0',
+    version: '0.4.0',
     engines: { node: NODE_VERSION_POLICY },
     devEngines: {
       runtime: { name: 'node', version: NODE_VERSION_POLICY, onFail: 'error' },
@@ -499,10 +499,10 @@ describe('CI gate alignment validation', () => {
     );
 
     const staleLock = fixture();
-    staleLock.packageLock = staleLock.packageLock.replaceAll('0.3.0', '0.2.0');
+    staleLock.packageLock = staleLock.packageLock.replaceAll('0.4.0', '0.3.0');
     assert.throws(
       () => validateCiGateAlignment(staleLock),
-      /versions must both equal 0.3.0/u,
+      /versions must both equal 0.4.0/u,
     );
   });
 
@@ -644,7 +644,7 @@ describe('CI gate alignment validation', () => {
     );
     assert.throws(
       () => validateCiGateAlignment(staleTag),
-      /tag input must include default: v0\.3\.0/u,
+      /tag input must include default: v0\.4\.0/u,
     );
 
     const staleName = fixture();
@@ -654,7 +654,7 @@ describe('CI gate alignment validation', () => {
     );
     assert.throws(
       () => validateCiGateAlignment(staleName),
-      /name input must include default: REZANOVA CAS v0\.3\.0/u,
+      /name input must include default: REZANOVA CAS v0\.4\.0/u,
     );
 
     const missingGuard = fixture();

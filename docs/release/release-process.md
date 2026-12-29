@@ -1,12 +1,12 @@
 # Release Process
 
-This process is for early Linux-first Calcwiz preview releases. The current release target is `v0.3.0`.
+This process is for early Linux-first REZANOVA CAS preview releases. The current release target is `v0.4.0`.
 
-Calcwiz preview releases are draft/prerelease by default. They are not production-stable and do not claim full CAS parity.
+REZANOVA CAS preview releases are draft/prerelease by default. They are not production-stable and do not claim full CAS parity.
 
 ## Required Gates
 
-Before creating the release tag, confirm the exact commit intended for release is on `main` and both `ci-linux` and `e2e-linux` are green. Do not create or push `v0.3.0` while either job is pending or failing.
+Before creating the release tag, confirm the exact commit intended for release is on `main` and both `ci-linux` and `e2e-linux` are green. Do not create or push `v0.4.0` while either job is pending or failing.
 
 For local release preparation, confirm:
 
@@ -34,7 +34,7 @@ Use this when testing the release workflow without creating a GitHub Release.
 1. Open GitHub Actions.
 2. Select `Release Linux`.
 3. Run workflow.
-4. Keep `release_tag` at `v0.3.0`.
+4. Keep `release_tag` at `v0.4.0`.
 5. Leave `create_github_release` unchecked.
 6. Download artifacts from the completed workflow run.
 
@@ -43,8 +43,8 @@ Use this when testing the release workflow without creating a GitHub Release.
 Use this only after the release commit is on `main` and its required CI is green.
 
 ```bash
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 Then:
@@ -52,7 +52,9 @@ Then:
 1. Wait for the tag-triggered `Release Linux` workflow.
 2. Confirm it created an unpublished draft prerelease.
 3. Download and smoke-test the AppImage, Debian, and RPM artifacts.
-4. Publish only after the separate manual publication decision.
+4. The owner signs the AppImage for updates ([update-signing.md](update-signing.md)), unless the workflow's `sign-update` job did.
+5. Publish only after the separate manual publication decision.
+6. Offer the version to installed copies with a small pull request that changes `public/desktop/latest.json` ([how](update-signing.md#offer-the-update)). Until it is merged, no installed copy hears of the release.
 
 Manual `workflow_dispatch` with `create_github_release` checked may also create a draft prerelease from the selected commit.
 
@@ -77,8 +79,8 @@ If a broken release was published:
 3. If the tag is wrong:
 
    ```bash
-   git tag -d v0.3.0
-   git push origin :refs/tags/v0.3.0
+   git tag -d v0.4.0
+   git push origin :refs/tags/v0.4.0
    ```
 
 4. Fix in a new PR or commit.

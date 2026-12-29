@@ -238,13 +238,25 @@ let current: TabSession | null = null;
 export const currentTabSession = () => (current ??= inMemory());
 export const setCurrentTabSession = (session: TabSession | null) => { current = session; };
 
+// What a page still holds back reaches the tabs, and through them this session, before anything is written.
+const collect = () => flushSync(handOverPendingWork);
+/** WebKitGTK puts what a page stores on the disk up to half a second later, and not at all when the app ends first. */
+const STORED_AFTER_MS = 750;
+/** A save that hangs does not keep the app open. */
+const SAVED_AT_LATEST_MS = 2_500;
+const after = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/** The desktop app is about to close or to restart: ends when everything typed so far is on the disk. */
+export async function saveBeforeExit(): Promise<void> {
+  const saving = collect(); currentTabSession().leave();
+  await Promise.all([Promise.race([saving, after(SAVED_AT_LATEST_MS)]), after(STORED_AFTER_MS)]);
+}
+
 /** Finds this window's tabs before the app is drawn, so it opens with them. Never fails: without them it starts empty. */
 export async function startTabSession() {
   const session = await openTabSession().catch(inMemory); setCurrentTabSession(session);
-  // What a page still holds back reaches the tabs, and through them this session, before anything is written.
-  const collect = () => { flushSync(handOverPendingWork); };
-  window.addEventListener('pagehide', () => { collect(); session.leave(); });
+  window.addEventListener('pagehide', () => { void collect(); session.leave(); });
   window.addEventListener('pageshow', (event) => { if (event.persisted) void session.comeBack(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { collect(); session.hide(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { void collect(); session.hide(); } });
   if (document.visibilityState === 'hidden') session.hide();
 }

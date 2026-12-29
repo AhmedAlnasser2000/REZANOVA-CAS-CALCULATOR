@@ -21,6 +21,7 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:security-policy-source',
   // OFFLINE1: the service worker's file rules and template.
   'npm run test:offline-app',
+  'npm run test:desktop-version-file',
   'npm run test:surface-protocol',
   'npm run test:ooe-boundaries',
   'npm run test:compartments-boundaries',
@@ -79,8 +80,8 @@ export const UNIT_CI_COMMAND = 'npm run test:unit:ci';
 export const GUARDED_UNIT_CI_COMMAND =
   'timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci';
 export const NODE_VERSION_POLICY = '26.x';
-export const RELEASE_TAG_POLICY = 'v0.3.0';
-export const RELEASE_NAME_POLICY = 'REZANOVA CAS v0.3.0';
+export const RELEASE_TAG_POLICY = 'v0.4.0';
+export const RELEASE_NAME_POLICY = 'REZANOVA CAS v0.4.0';
 export const CHECKOUT_ACTION_REF =
   'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
 export const SETUP_NODE_ACTION_REF =
@@ -288,8 +289,8 @@ function assertPackageToolchain(packageJson, packageLock) {
   const manifest = parseJson(packageJson, 'package.json');
   const lock = parseJson(packageLock, 'package-lock.json');
   const lockRoot = lock?.packages?.[''];
-  if (manifest.version !== '0.3.0' || lock.version !== manifest.version) {
-    throw new Error('package.json and package-lock.json versions must both equal 0.3.0');
+  if (manifest.version !== '0.4.0' || lock.version !== manifest.version) {
+    throw new Error('package.json and package-lock.json versions must both equal 0.4.0');
   }
   if (lockRoot?.version !== manifest.version) {
     throw new Error('package-lock.json root version must match package.json');

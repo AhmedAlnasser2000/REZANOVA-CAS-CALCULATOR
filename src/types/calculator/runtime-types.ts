@@ -255,6 +255,8 @@ export type Settings = {
   historyEnabled: boolean;
   /** Whether the open tabs and the last closed ones are kept on this device for the next start (APP-FRAME1). */
   rememberTabs: boolean;
+  /** Whether the desktop app asks for a newer version when it starts, and the version the user skipped (RELEASE4). */
+  checkForUpdates: boolean; skippedUpdate: string;
   calculatorMemoryEnabled: boolean;
   calculatorMemoryAutosaveMode: 'settled' | 'interval';
   calculatorMemoryAutosaveIntervalSeconds: number;
@@ -324,6 +326,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mathNotationDisplay: 'rendered', historyPageNotationMode: 'rendered',
   historyEnabled: true,
   rememberTabs: true,
+  checkForUpdates: true, skippedUpdate: '',
   calculatorMemoryEnabled: true,
   calculatorMemoryAutosaveMode: 'settled',
   calculatorMemoryAutosaveIntervalSeconds: 20,

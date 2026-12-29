@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+mod closing;
 #[cfg(test)]
 mod command_threads;
 pub mod notebook_storage;
 pub mod ooe;
+mod updates;
 
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf, sync::Mutex};
@@ -47,6 +49,9 @@ struct Settings {
     history_enabled: bool,
     /// Whether the open tabs are kept for the next start (APP-FRAME1). The web side keeps them.
     remember_tabs: bool,
+    /// Whether the app asks for a newer version when it starts (RELEASE4), and the version the user skipped.
+    check_for_updates: bool,
+    skipped_update: String,
     calculator_memory_enabled: bool,
     calculator_memory_autosave_mode: String,
     calculator_memory_autosave_interval_seconds: i32,
@@ -69,6 +74,12 @@ struct Settings {
     graph_axes: serde_json::Value,
     /// The 3D space a new graph opens in (APP-FRAME1), a name the web side knows.
     graph_space: String,
+    /// The line at the horizon of 3D graphs (GRAPH3D-FIX1).
+    graph_horizon_line: bool,
+    /// How the History page writes mathematics.
+    history_page_notation_mode: MathNotationDisplay,
+    /// Notebook's preferences. The web side reads what is in it.
+    notebook: serde_json::Value,
 }
 
 impl Default for Settings {
@@ -79,6 +90,8 @@ impl Default for Settings {
             math_notation_display: MathNotationDisplay::Rendered,
             history_enabled: true,
             remember_tabs: true,
+            check_for_updates: true,
+            skipped_update: String::new(),
             calculator_memory_enabled: true,
             calculator_memory_autosave_mode: "settled".into(),
             calculator_memory_autosave_interval_seconds: 20,
@@ -94,9 +107,12 @@ impl Default for Settings {
             detailed_facts_enabled: false,
             graph_gpu_rendering: "auto".into(),
             equation_hidden_rules: Vec::new(),
-            graph3d_controls: no_graph_choice(),
-            graph_axes: no_graph_choice(),
+            graph3d_controls: no_web_choice(),
+            graph_axes: no_web_choice(),
             graph_space: String::new(),
+            graph_horizon_line: false,
+            history_page_notation_mode: MathNotationDisplay::Rendered,
+            notebook: no_web_choice(),
         }
     }
 }
@@ -109,6 +125,8 @@ struct SettingsPatch {
     math_notation_display: Option<MathNotationDisplay>,
     history_enabled: Option<bool>,
     remember_tabs: Option<bool>,
+    check_for_updates: Option<bool>,
+    skipped_update: Option<String>,
     calculator_memory_enabled: Option<bool>,
     calculator_memory_autosave_mode: Option<String>,
     calculator_memory_autosave_interval_seconds: Option<i32>,
@@ -127,6 +145,9 @@ struct SettingsPatch {
     graph3d_controls: Option<serde_json::Value>,
     graph_axes: Option<serde_json::Value>,
     graph_space: Option<String>,
+    graph_horizon_line: Option<bool>,
+    history_page_notation_mode: Option<MathNotationDisplay>,
+    notebook: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -326,17 +347,17 @@ fn sanitize_hidden_rules(ids: Vec<String>) -> Vec<String> {
 }
 
 /// No choice of one's own: the web side then takes what the app starts with.
-fn no_graph_choice() -> serde_json::Value {
+fn no_web_choice() -> serde_json::Value {
     serde_json::Value::Object(serde_json::Map::new())
 }
 
-/// A graph setting as the app stores it: an object of a sensible size, as it came. The web side knows what may stand in
+/// A setting that only the web side understands, as the app stores it: an object of a sensible size, as it came. The web side knows what may stand in
 /// it and leaves out what is damaged; this side only keeps the state file from being filled with something else.
-fn sanitize_graph_choice(choice: serde_json::Value) -> serde_json::Value {
+fn sanitize_web_choice(choice: serde_json::Value) -> serde_json::Value {
     if choice.is_object() && choice.to_string().len() <= 64 * 1024 {
         choice
     } else {
-        no_graph_choice()
+        no_web_choice()
     }
 }
 
@@ -352,9 +373,9 @@ fn sanitize_settings(settings: &mut Settings) {
     }
     settings.equation_hidden_rules =
         sanitize_hidden_rules(std::mem::take(&mut settings.equation_hidden_rules));
-    settings.graph3d_controls =
-        sanitize_graph_choice(std::mem::take(&mut settings.graph3d_controls));
-    settings.graph_axes = sanitize_graph_choice(std::mem::take(&mut settings.graph_axes));
+    settings.graph3d_controls = sanitize_web_choice(std::mem::take(&mut settings.graph3d_controls));
+    settings.graph_axes = sanitize_web_choice(std::mem::take(&mut settings.graph_axes));
+    settings.notebook = sanitize_web_choice(std::mem::take(&mut settings.notebook));
     // The web side reads a name it does not know as its first space.
     if settings.graph_space.len() > 32 {
         settings.graph_space = String::new();
@@ -576,7 +597,7 @@ mod tests {
             serde_json::json!(["x"]),
             serde_json::json!({ "set": "x".repeat(70_000) }),
         ] {
-            assert_eq!(sanitize_graph_choice(broken), serde_json::json!({}));
+            assert_eq!(sanitize_web_choice(broken), serde_json::json!({}));
         }
     }
 
@@ -605,6 +626,7 @@ mod tests {
         let legacy: Settings =
             serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
         assert!(legacy.remember_tabs && legacy.graph_space.is_empty());
+        assert!(legacy.check_for_updates && legacy.skipped_update.is_empty());
         // The names the web side sends and reads.
         let patch: SettingsPatch = serde_json::from_value(
             serde_json::json!({ "graphSpace": "evening", "rememberTabs": false }),
@@ -1002,6 +1024,12 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
     if let Some(remember_tabs) = patch.remember_tabs {
         snapshot.settings.remember_tabs = remember_tabs;
     }
+    if let Some(check_for_updates) = patch.check_for_updates {
+        snapshot.settings.check_for_updates = check_for_updates;
+    }
+    if let Some(skipped_update) = patch.skipped_update {
+        snapshot.settings.skipped_update = updates::well_formed_version(skipped_update);
+    }
     if let Some(calculator_memory_enabled) = patch.calculator_memory_enabled {
         snapshot.settings.calculator_memory_enabled = calculator_memory_enabled;
     }
@@ -1009,13 +1037,22 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
         snapshot.settings.equation_hidden_rules = sanitize_hidden_rules(equation_hidden_rules);
     }
     if let Some(graph3d_controls) = patch.graph3d_controls {
-        snapshot.settings.graph3d_controls = sanitize_graph_choice(graph3d_controls);
+        snapshot.settings.graph3d_controls = sanitize_web_choice(graph3d_controls);
     }
     if let Some(graph_axes) = patch.graph_axes {
-        snapshot.settings.graph_axes = sanitize_graph_choice(graph_axes);
+        snapshot.settings.graph_axes = sanitize_web_choice(graph_axes);
     }
     if let Some(graph_space) = patch.graph_space {
         snapshot.settings.graph_space = graph_space;
+    }
+    if let Some(graph_horizon_line) = patch.graph_horizon_line {
+        snapshot.settings.graph_horizon_line = graph_horizon_line;
+    }
+    if let Some(history_page_notation_mode) = patch.history_page_notation_mode {
+        snapshot.settings.history_page_notation_mode = history_page_notation_mode;
+    }
+    if let Some(notebook) = patch.notebook {
+        snapshot.settings.notebook = sanitize_web_choice(notebook);
     }
     if let Some(graph_gpu_rendering) = patch.graph_gpu_rendering {
         snapshot.settings.graph_gpu_rendering = if graph_gpu_rendering == "off" {
@@ -1171,8 +1208,10 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         // SPONSOR1: opens the support pages in the system browser.
-        // capabilities/default.json allows only those two addresses.
+        // capabilities/default.json allows only those two addresses and the releases page.
         .plugin(tauri_plugin_opener::init())
+        // RELEASE4: optional updates. The page has no permission for the plugin's own commands; it uses `updates` only.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_log::Builder::default()
                 .level(log::LevelFilter::Info)
@@ -1197,6 +1236,8 @@ pub fn run() {
                 notebook_storage::NotebookStorage::load(notebook_storage_dir)
                     .map_err(|error| tauri::Error::Io(std::io::Error::other(error)))?,
             );
+            app.manage(updates::Updates::default());
+            app.manage(closing::Closing::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1240,8 +1281,14 @@ pub fn run() {
             ooe::commands::ooe_list_builtin_hosts,
             ooe::commands::ooe_get_builtin_plan,
             ooe::commands::ooe_get_builtin_host,
-            ooe::commands::ooe_validate_plan
+            ooe::commands::ooe_validate_plan,
+            updates::check_for_update,
+            updates::install_update,
+            updates::cancel_update,
+            updates::restart_after_update,
+            closing::saved_before_close
         ])
+        .on_window_event(closing::on_window_event)
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -5575,10 +5575,38 @@
     - Phone typing and the drawing of mathematics are prototyped first, being the hardest parts.
     - Each workspace says early what it needs of the editor.
     - Publishing a format needs a specification, a version promise, examples, a test set, and converters from LaTeX and MathJSON.
+
+- 2026-12-26 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] RELEASE4, optional updates in the desktop app (owner). Design: `docs/architecture/app-shell/release4-updater-spec.md`.
+    - The updater is part of RELEASE4 (v0.4.0). An update is optional: nothing is downloaded or installed without a click.
+    - The app checks for a new version at start, with a switch in Settings that turns it off.
+    - The AppImage updates itself. deb and rpm open the download page.
+    - The key that signs updates is made and kept by the owner; no agent sees it. It can also be put in GitHub's secrets and removed again. While it is there, whoever takes over the GitHub account could sign an update.
+    - The design is approved, and the owner gave the go to build the same day, with the README note of 2026-12-21 removed. Tagging and releasing v0.4.0 wait for their own go, as before.
+
 - 2026-12-27 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The 3D graph on a phone, its horizon, and zooming while moving (owner, from mock sheets; GRAPH3D-FIX1, `docs/architecture/graphing/graphing-look.md` §5).
   - No light strip at the horizon in any space. A thin dim line is a setting for who needs one, off at first (owner: "option b, but make a setting to include option 1 for those who need a line").
   - In 3D the view stays while a formula is typed; a complex map opens Complex when its row is finished. In 2D the view follows after half a second's rest.
   - A notch of the wheel is spread over about 0.1 s.
+
+- 2026-12-26 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation's Phase 3 (owner, in a discussion with the Equation session):
+  - **Matrix and vector equations stay in Phase 3.** Owner: "leave both matrixies and vectors to phase 3". What belongs to Equation and what to the Linear Algebra workspace is not decided; the owner is revising it.
+  - **Three kinds join Phase 3** (roadmap ledger E8 to E10): equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit. Owner: "yes include the 3 points you said they aren't in plan at all in phase 3".
+
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Five additions to Equation's Phase 2 (owner: "Yes to all in order", to the agent's list and order; the reason is Integration's length: "integration rebuild is going to take long because it is too deep"):
+  - **Triangular chains,** with a small trial before W3d. This reopens the decision of 2026-11-30 (no regular-chains framework).
+  - **UNSAT:** which rows clash, and a short reason.
+  - **Largest and smallest value** of an expression under rows.
+  - **Whole-number equations** (E4) come from Phase 3 to after History.
+  - **Recurrences** come in a first half of W6, which does not wait for Integration.
+  - The first three stand after W5 and before SLOWRUNS1, because SLOWRUNS1 follows every change to the solving machinery.
+
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Three transformations join Equation's plan (owner: "yes", and "i am also talking for pahse 3 where relevant"): scaling letters away (a trial in W3c), half-angle for systems of angles (W5), and changes of variable for ODEs with the Laplace transform and Lie symmetries (W6). Ledger T1 to T3. Phase 3 uses them where they apply; more for Phase 3 are under discussion.
+
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation's plan, functions and transformations (owner: "Record all of it"). Ledger rows in the Equation roadmap.
+  - **Phase 3:** matrix conditions, stability tests, Euler–Lagrange, removing an integral, infinite sums (T4 to T8); functions people define, used in other ways (F1); maps with several outputs, such as T: ℝ³ → ℝ⁴ (F3).
+  - **Phase 2, W5:** known functions rewritten in equal forms, from one table (F2).
+  - **A rule for mixing additions,** for both phases: one exact step with its conditions, any problem of its kind, checked against what was typed, a refusal instead of a partial answer, tested in pairs and on random mixes.
+
 - 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Special functions and definite integrals (owner, in a discussion with the Integration session on 2026-12-27 and 2026-12-29):
   - **They will be supported.** Owner: "special functions and definite integrals will be supported". This replaces the rule of 2026-10-12, which left them to a separate future workspace. 9A's scope does not change.
   - **They are capabilities, never a workspace.** Owner: "THEY will never be a workspace because they are capabilities".
@@ -5594,3 +5622,8 @@
   - `AGENTS.md`'s sharing rule now names five shared things. The crate's session starts with a study, and the owner approves its roadmap before any code.
   - **The agent's proposals and estimates, not decisions:** the crate's contents, size and order, and the gate counts after 9A.
   - Recorded in: `docs/architecture/special-functions/special-functions-handoff.md`, `.memory/research/architecture/special-functions-findings-2026-12.md`, `AGENTS.md`, the Integration roadmap, the 9A specification (decision 7) and the open questions.
+
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation and the special functions crate (owner: "yes move them and dont worry, we will build and finish them (refering to the primes, numerics, bigint, and special functions) before we even come to W6"):
+  - **Equation's plans for holonomic functions, pFq, Meijer G and proven function values move to the crate** (ledger S1 to S5 and S7). Its older list of functions sets no scope.
+  - **Equation keeps** solving, inverting functions, starting values and cases, and showing the answer (S8, S9, today's Lambert W).
+  - **The four shared crates are finished before W6 begins.**

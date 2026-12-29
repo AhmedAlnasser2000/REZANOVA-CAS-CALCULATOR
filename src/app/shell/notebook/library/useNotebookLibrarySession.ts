@@ -677,8 +677,8 @@ export function useNotebookLibrarySession({
 
   // A page that is left does not wait for the timer, and gets no answers from the library any more.
   useEffect(() => onHandOver(() => {
-    if (!dirtyRef.current || !recordRef.current || !documentRef.current) return;
-    service.keepUnsaved(recordWithDocument(recordRef.current, documentRef.current)); void saveNow();
+    if (!dirtyRef.current || !recordRef.current || !documentRef.current) return undefined;
+    service.keepUnsaved(recordWithDocument(recordRef.current, documentRef.current)); return saveNow();
   }), [saveNow, service]);
 
   useEffect(() => {

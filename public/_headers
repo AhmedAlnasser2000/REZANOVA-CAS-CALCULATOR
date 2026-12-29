@@ -11,3 +11,6 @@
 
 /sw.js
   Cache-Control: no-cache
+
+/desktop/latest.json
+  Cache-Control: no-cache

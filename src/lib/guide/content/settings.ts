@@ -49,6 +49,7 @@ export const settingsArticles: GuideArticle[] = [
       section('general', 'General: output, offline and status',
         'Output Style chooses EXACT, DECIMAL or BOTH. It sets how a new Equation tab starts. An Equation answer keeps its own Exact, Decimal and Both control.',
         'The Offline card reports whether this version is saved on this device, and whether the browser protects your data when disk space runs low. Install and work offline explains each state. The desktop app always works offline.',
+        'In the desktop app the Updates card holds Check for updates when REZANOVA starts and Check for updates now. Install and work offline explains both.',
         'Three items in General have no effect in this version. History Enabled is saved, but no current workspace writes History. Detailed Facts is saved, but no result view reads it. Runtime Status always reads All engines operational.'),
       why('roots', 'Power and root style', String.raw`\left(\sqrt{x}\right)^{\frac{1}{3}}=\sqrt[6]{x}=x^{\frac{1}{6}}\quad(x\ge 0)`,
         'Power / Root Style chooses how an exact result is written. Prefer Powers and Auto write the sample as x to the power one sixth, and leave a plain square or cube root as a root. Prefer Roots writes it as a root.',

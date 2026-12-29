@@ -6,6 +6,34 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 
 ## Unreleased
 
+## v0.4.0 - DATE
+
+A rebuilt REZANOVA CAS. Equation and Integration run on new engines in Rust that check their own answers, and the app works in the browser and on phones as well as on the Linux desktop.
+
+### Not in this version
+
+- **Calculate, Table, Matrix, Vector, Trigonometry, Geometry and Statistics are being rebuilt and are not available.** Integration replaces Calculus and finds indefinite integrals; derivatives, limits, series, definite integrals and differential equations are not available yet. Keep v0.3.0 if you need them.
+- History from v0.3.0 is cleared at the first start, because its entries belong to the old engines. New work is not written to History yet.
+
+### Added
+
+- **Equation, rebuilt:** systems, inequalities, parameters with every case listed, quantifiers (∀ and ∃) and regions, over the real or complex numbers. Every answer says whether it was verified exactly.
+- **Integration, rebuilt:** verified antiderivatives, or a checked proof that no elementary one exists, for rational functions and one exponential family. Derivations can be saved and checked again.
+- **Graphing:** 3D surfaces to turn and walk around in four spaces, controls you can change, and sharper pictures of complex functions.
+- **Browser and phone:** the app runs at rezanova-cas.com, can be installed, works offline and has its own maths keyboard on phones.
+- **Guide:** a searchable manual with worked examples that open in the workspaces.
+- **Open tabs come back** after the app was closed, with their formulas and views.
+- **Optional updates in the desktop app:** a bar says when a newer version is available. Nothing is downloaded or installed until you choose Update, and the check at the start can be switched off in Settings. The AppImage updates itself; the deb and rpm packages open the download page. Updates are signed.
+
+### Fixed
+
+- Desktop: the last words typed before the window was closed are saved.
+- Desktop: the History page's notation, the Notebook preferences and the horizon line of 3D graphs are remembered also when calculator memory is off.
+
+### Changed
+
+- The product is named **REZANOVA CAS**. The new deb and rpm packages replace the ones with the old name.
+
 ### Changed — License
 
 - REZANOVA is now licensed under the **Apache License 2.0** instead of the MIT License. `LICENSE` holds the official text, and the new `NOTICE` file lists the notices every redistribution must carry, including ITF1788's for its test cases.
