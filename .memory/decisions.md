@@ -5591,3 +5591,11 @@
 - 2026-12-26 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation's Phase 3 (owner, in a discussion with the Equation session):
   - **Matrix and vector equations stay in Phase 3.** Owner: "leave both matrixies and vectors to phase 3". What belongs to Equation and what to the Linear Algebra workspace is not decided; the owner is revising it.
   - **Three kinds join Phase 3** (roadmap ledger E8 to E10): equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit. Owner: "yes include the 3 points you said they aren't in plan at all in phase 3".
+
+- 2026-12-29 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Five additions to Equation's Phase 2 (owner: "Yes to all in order", to the agent's list and order; the reason is Integration's length: "integration rebuild is going to take long because it is too deep"):
+  - **Triangular chains,** with a small trial before W3d. This reopens the decision of 2026-11-30 (no regular-chains framework).
+  - **UNSAT:** which rows clash, and a short reason.
+  - **Largest and smallest value** of an expression under rows.
+  - **Whole-number equations** (E4) come from Phase 3 to after History.
+  - **Recurrences** come in a first half of W6, which does not wait for Integration.
+  - The first three stand after W5 and before SLOWRUNS1, because SLOWRUNS1 follows every change to the solving machinery.
