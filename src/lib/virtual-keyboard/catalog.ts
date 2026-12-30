@@ -541,21 +541,21 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
     modeVisibility: ['calculate', 'equation', 'table'],
     rows: [
       [
-        insertTemplateKey('fn-sin', 'sin', '\\sin\\left(#@\\right)', CALCULUS, 'functions', 'symbolic', {
+        insertTemplateKey('fn-sin', 'sin', '\\sin\\left(#0\\right)', CALCULUS, 'functions', 'symbolic', {
           duplicateGroup: 'fn-sin',
           lessonRef: 'milestone-03-calculus-core',
         }),
-        insertTemplateKey('fn-cos', 'cos', '\\cos\\left(#@\\right)', CALCULUS, 'functions', 'symbolic', {
+        insertTemplateKey('fn-cos', 'cos', '\\cos\\left(#0\\right)', CALCULUS, 'functions', 'symbolic', {
           duplicateGroup: 'fn-cos',
           lessonRef: 'milestone-03-calculus-core',
         }),
-        insertTemplateKey('fn-tan', 'tan', '\\tan\\left(#@\\right)', CALCULUS, 'functions', 'symbolic', {
+        insertTemplateKey('fn-tan', 'tan', '\\tan\\left(#0\\right)', CALCULUS, 'functions', 'symbolic', {
           duplicateGroup: 'fn-tan',
           lessonRef: 'milestone-03-calculus-core',
         }),
       ],
       [
-        insertTemplateKey('fn-log', 'log', '\\log\\left(#@\\right)', CALCULUS, 'functions', 'symbolic', {
+        insertTemplateKey('fn-log', 'log', '\\log\\left(#0\\right)', CALCULUS, 'functions', 'symbolic', {
           duplicateGroup: 'fn-log',
           lessonRef: 'milestone-03-calculus-core',
         }),
@@ -563,7 +563,7 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
           duplicateGroup: 'fn-log-base',
           lessonRef: 'power-root-log-numeric',
         }),
-        insertTemplateKey('fn-ln', 'ln', '\\ln\\left(#@\\right)', CALCULUS, 'functions', 'symbolic', {
+        insertTemplateKey('fn-ln', 'ln', '\\ln\\left(#0\\right)', CALCULUS, 'functions', 'symbolic', {
           duplicateGroup: 'fn-ln',
           lessonRef: 'milestone-03-calculus-core',
         }),
@@ -577,29 +577,29 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
     modeVisibility: ['trigonometry'],
     rows: [
       [
-        insertTemplateKey('trig-sin', 'sin', '\\sin\\left(#@\\right)', TRIG, 'trig', 'symbolic', {
+        insertTemplateKey('trig-sin', 'sin', '\\sin\\left(#0\\right)', TRIG, 'trig', 'symbolic', {
           duplicateGroup: 'trig-fn-sin',
           lessonRef: 'milestone-07-trigonometry-core',
         }),
-        insertTemplateKey('trig-cos', 'cos', '\\cos\\left(#@\\right)', TRIG, 'trig', 'symbolic', {
+        insertTemplateKey('trig-cos', 'cos', '\\cos\\left(#0\\right)', TRIG, 'trig', 'symbolic', {
           duplicateGroup: 'trig-fn-cos',
           lessonRef: 'milestone-07-trigonometry-core',
         }),
-        insertTemplateKey('trig-tan', 'tan', '\\tan\\left(#@\\right)', TRIG, 'trig', 'symbolic', {
+        insertTemplateKey('trig-tan', 'tan', '\\tan\\left(#0\\right)', TRIG, 'trig', 'symbolic', {
           duplicateGroup: 'trig-fn-tan',
           lessonRef: 'milestone-07-trigonometry-core',
         }),
       ],
       [
-        insertTemplateKey('trig-asin', 'asin', '\\arcsin\\left(#@\\right)', TRIG, 'trig', 'numeric', {
+        insertTemplateKey('trig-asin', 'asin', '\\arcsin\\left(#0\\right)', TRIG, 'trig', 'numeric', {
           duplicateGroup: 'trig-asin',
           lessonRef: 'milestone-07-trigonometry-core',
         }),
-        insertTemplateKey('trig-acos', 'acos', '\\arccos\\left(#@\\right)', TRIG, 'trig', 'numeric', {
+        insertTemplateKey('trig-acos', 'acos', '\\arccos\\left(#0\\right)', TRIG, 'trig', 'numeric', {
           duplicateGroup: 'trig-acos',
           lessonRef: 'milestone-07-trigonometry-core',
         }),
-        insertTemplateKey('trig-atan', 'atan', '\\arctan\\left(#@\\right)', TRIG, 'trig', 'numeric', {
+        insertTemplateKey('trig-atan', 'atan', '\\arctan\\left(#0\\right)', TRIG, 'trig', 'numeric', {
           duplicateGroup: 'trig-atan',
           lessonRef: 'milestone-07-trigonometry-core',
         }),

@@ -4,6 +4,7 @@
 mod closing;
 #[cfg(test)]
 mod command_threads;
+mod freezing;
 pub mod notebook_storage;
 pub mod ooe;
 mod updates;
@@ -1238,6 +1239,7 @@ pub fn run() {
             );
             app.manage(updates::Updates::default());
             app.manage(closing::Closing::default());
+            app.manage(freezing::PageWatch::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1286,7 +1288,9 @@ pub fn run() {
             updates::install_update,
             updates::cancel_update,
             updates::restart_after_update,
-            closing::saved_before_close
+            closing::saved_before_close,
+            freezing::page_answers,
+            freezing::page_rests
         ])
         .on_window_event(closing::on_window_event)
         .run(tauri::generate_context!())

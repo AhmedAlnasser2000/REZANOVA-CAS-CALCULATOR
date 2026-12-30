@@ -33,3 +33,12 @@
 - Web: 628 unit and 185 interface tests, and the checks of the repository. Browser: offline app, security policy, open tabs, Guide, control list and notebook library, 36 tests.
 - `main` was red on one browser test since #192: a new switch was missing from the Guide's control list. Added here.
 - Not tried: the release workflow on GitHub with its signing job, and an update from rezanova-cas.com.
+
+## Before the tag (2026-12-31)
+
+- Seen failing on the old code first: the four tests of the owner's report on the phone keyboard, 13 cases of the SVG check, and both tests of Notebook's new formula in the text.
+- Random typing and deleting for 40 seconds each: Graphing twice, Equation and Integration with the phone keys, Notebook twice with a real keyboard. No freeze and no error.
+- The freeze notice was seen in Chromium on a phone's size, and its test freezes the page for real. On the real desktop app, with a page made to hang: the window came, Wait asked again after eight seconds, and Reload ended the frozen app and started a new one.
+- WebKit 27.2 shows nothing during a freeze; measured, as are Chromium 159 and Firefox 159.
+- On the final code: 118 browser tests in Chromium (phone and real keyboard, freeze, Equation, Integration, Notebook, open tabs, Guide's control list, offline app, security policy), 392 unit and 188 interface tests of the touched parts, 98 desktop Rust tests, the type check, lint and 20 of the repository's own checks. The full suites run in the pull request's CI.
+- Failing on `main` already and not part of CI: `test:bundle-size` (2,647 kB of start-up code against a limit of 2,148; this work adds 6), and clippy on `src-tauri` (14 remarks, none in the new file).

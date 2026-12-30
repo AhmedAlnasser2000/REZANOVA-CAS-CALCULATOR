@@ -5,6 +5,7 @@ import { ComputeEngine } from '@cortex-js/compute-engine';
 import {
   validateSerializableMathJson,
 } from '../../display/printer/math-json';
+import { parseLatexBounded, UnfinishedFormulaError } from '../../input/bounded-latex-parse';
 import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
 import type { GraphExpressionIR } from '../contracts';
 import { exactCanonicalForm } from './exact-form';
@@ -231,10 +232,11 @@ export function parseGraphLatexToStructuralMathJson(sourceLatex: string) {
   try {
     return {
       ok: true as const,
-      mathJson: readGraphModCalls(graphParserEngine.parse(sourceLatex, { form: 'structural' }).json),
+      mathJson: readGraphModCalls(parseLatexBounded(graphParserEngine, sourceLatex, { form: 'structural' }).json),
     };
-  } catch {
-    return graphParserFailure('unsupported-relation', 'latex-parse-failed');
+  } catch (error) {
+    // The page reads a row on every key, so a half-typed formula must never hold it (the freeze of 2026-12-30).
+    return graphParserFailure('unsupported-relation', error instanceof UnfinishedFormulaError ? 'incomplete-or-invalid-source' : 'latex-parse-failed');
   }
 }
 

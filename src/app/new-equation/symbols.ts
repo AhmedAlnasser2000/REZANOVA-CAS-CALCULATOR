@@ -35,8 +35,8 @@ export function symbolTooltip(latex: string | undefined): string | undefined {
 }
 
 /** The plain log key as the shared catalogue builds it, and Equation's base-10 key in its place. */
-const PLAIN_LOG = '\\log\\left(#@\\right)';
-export const LOG10_KEY = { label: 'log₁₀', insert: '\\log_{10}\\left(#@\\right)', tooltip: 'Base-10 logarithm (a plain log is the natural logarithm)' };
+const PLAIN_LOG = '\\log\\left(#0\\right)';
+export const LOG10_KEY = { label: 'log₁₀', insert: '\\log_{10}\\left(#0\\right)', tooltip: 'Base-10 logarithm (a plain log is the natural logarithm)' };
 
 /**
  * Equation's keypad has log₁₀ in place of log, because a plain log means the natural logarithm in the input language

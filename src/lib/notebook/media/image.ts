@@ -2,15 +2,12 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import type { NotebookSupportedAssetMimeType } from '../persistence/contracts';
+import { checkSvg } from './svg-check';
 
 const NOTEBOOK_IMAGE_RASTER_WARNING_BYTES = 25 * 1024 * 1024;
 const NOTEBOOK_IMAGE_RASTER_WARNING_PIXELS = 50_000_000;
 const NOTEBOOK_IMAGE_RASTER_MAX_PIXELS = 100_000_000;
 const NOTEBOOK_IMAGE_SVG_WARNING_BYTES = 5 * 1024 * 1024;
-const NOTEBOOK_IMAGE_SVG_MAX_BYTES = 10 * 1024 * 1024;
-const NOTEBOOK_IMAGE_SVG_MAX_ELEMENTS = 100_000;
-const NOTEBOOK_IMAGE_SVG_MAX_ATTRIBUTES = 500_000;
-const NOTEBOOK_IMAGE_SVG_MAX_DEPTH = 256;
 
 type NotebookImageMimeType = Extract<
   NotebookSupportedAssetMimeType,
@@ -170,90 +167,6 @@ function inspectWebp(bytes: Uint8Array) {
   return dimensions;
 }
 
-const FORBIDDEN_SVG_ELEMENTS = new Set([
-  'script', 'foreignobject', 'animate', 'animatemotion', 'animatetransform', 'set',
-  'iframe', 'object', 'embed', 'audio', 'video', 'image',
-]);
-
-function containsUnsafeCssUrl(text: string) {
-  for (const match of text.matchAll(/url\s*\(\s*([^)]+?)\s*\)/gi)) {
-    const target = match[1]?.trim().replace(/^['"]|['"]$/g, '') ?? '';
-    if (!/^#[A-Za-z_][\w:.-]*$/.test(target)) return true;
-  }
-  return false;
-}
-
-function inspectSvg(bytes: Uint8Array) {
-  if (bytes.byteLength > NOTEBOOK_IMAGE_SVG_MAX_BYTES) {
-    throw new Error('Notebook SVG exceeds the 10 MiB safety limit.');
-  }
-  let source: string;
-  try {
-    source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    throw new Error('Notebook SVG must be valid UTF-8.');
-  }
-  const lower = source.toLowerCase();
-  if (
-    /<!doctype|<!entity|<\?/.test(lower)
-    || /javascript\s*:|data\s*:\s*text\/html|@import|expression\s*\(|behavior\s*:|-moz-binding/.test(lower)
-    || containsUnsafeCssUrl(source)
-  ) {
-    throw new Error('Notebook SVG contains executable or external content.');
-  }
-  const tagPattern = /<\s*(\/?)\s*([A-Za-z_][\w:.-]*)([^<>]*?)\s*(\/?)>/g;
-  let firstElement: string | null = null;
-  let elementCount = 0;
-  let attributeCount = 0;
-  let depth = 0;
-  let match: RegExpExecArray | null;
-  while ((match = tagPattern.exec(source)) !== null) {
-    const closing = Boolean(match[1]);
-    const name = (match[2] ?? '').split(':').at(-1)!.toLowerCase();
-    if (closing) {
-      depth = Math.max(0, depth - 1);
-      continue;
-    }
-    firstElement ??= name;
-    elementCount += 1;
-    if (elementCount > NOTEBOOK_IMAGE_SVG_MAX_ELEMENTS) {
-      throw new Error('Notebook SVG exceeds the element complexity budget.');
-    }
-    if (FORBIDDEN_SVG_ELEMENTS.has(name)) {
-      throw new Error(`Notebook SVG contains forbidden element ${name}.`);
-    }
-    const attributes = match[3] ?? '';
-    const attributePattern = /([A-Za-z_][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
-    let attribute: RegExpExecArray | null;
-    while ((attribute = attributePattern.exec(attributes)) !== null) {
-      attributeCount += 1;
-      if (attributeCount > NOTEBOOK_IMAGE_SVG_MAX_ATTRIBUTES) {
-        throw new Error('Notebook SVG exceeds the attribute complexity budget.');
-      }
-      const key = (attribute[1] ?? '').toLowerCase();
-      const value = (attribute[2] ?? attribute[3] ?? attribute[4] ?? '').trim();
-      if (
-        key.startsWith('on')
-        || key === 'src'
-        || ((key === 'href' || key.endsWith(':href')) && !/^#[A-Za-z_][\w:.-]*$/.test(value))
-        || containsUnsafeCssUrl(value)
-      ) {
-        throw new Error(`Notebook SVG contains unsafe attribute ${key}.`);
-      }
-    }
-    if (!match[4]) {
-      depth += 1;
-      if (depth > NOTEBOOK_IMAGE_SVG_MAX_DEPTH) {
-        throw new Error('Notebook SVG exceeds the nesting safety limit.');
-      }
-    }
-  }
-  if (firstElement !== 'svg' || elementCount === 0 || depth !== 0) {
-    throw new Error('Notebook SVG root or nesting is invalid.');
-  }
-  return { width: null, height: null };
-}
-
 function sniffImageMimeType(bytes: Uint8Array): NotebookImageMimeType {
   if (bytesEqual(bytes, 0, [137, 80, 78, 71, 13, 10, 26, 10])) return 'image/png';
   if (bytesEqual(bytes, 0, [0xff, 0xd8])) return 'image/jpeg';
@@ -285,7 +198,8 @@ export function inspectNotebookImage(
       ? inspectJpeg(bytes)
       : mimeType === 'image/webp'
         ? inspectWebp(bytes)
-        : inspectSvg(bytes);
+        : { width: null, height: null };
+  if (mimeType === 'image/svg+xml') checkSvg(bytes);
   const pixels = dimensions.width !== null && dimensions.height !== null
     ? dimensions.width * dimensions.height
     : 0;

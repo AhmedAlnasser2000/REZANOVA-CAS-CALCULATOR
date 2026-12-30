@@ -16,6 +16,7 @@ import {
   useNotebookMathFieldController,
   type NotebookMathFieldRole,
 } from './notebookMathFieldContext';
+import { keepBracketsWhole } from '../../../../lib/mathlive-ext/adapter';
 import { mathFieldTextPlaceholder } from '../../../../components/math-field-placeholder';
 
 type NotebookMathFieldProps = {
@@ -99,6 +100,7 @@ export const NotebookMathField = forwardRef<MathfieldElement, NotebookMathFieldP
         }
       };
 
+      const letBracketsBreak = keepBracketsWhole(field);
       field.addEventListener('input', handleInput);
       field.addEventListener('focus', handleFocus);
       field.addEventListener('selection-change', handleSelectionChange);
@@ -107,6 +109,7 @@ export const NotebookMathField = forwardRef<MathfieldElement, NotebookMathFieldP
       field.addEventListener('mount', suppressNativeMenu);
       suppressNativeMenu();
       return () => {
+        letBracketsBreak();
         field.removeEventListener('input', handleInput);
         field.removeEventListener('focus', handleFocus);
         field.removeEventListener('selection-change', handleSelectionChange);

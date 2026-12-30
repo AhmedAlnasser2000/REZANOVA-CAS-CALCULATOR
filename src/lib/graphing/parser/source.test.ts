@@ -350,3 +350,18 @@ describe('Graph MathLive source classifier', () => {
     expect(kinds(String.raw`y=x^2\{y>0\}`)).toBe('fail:piecewise-condition-coordinate-conflict');
   });
 });
+
+describe('Half-typed graph rows', () => {
+  // The page reads a row on every key. Before the limit in `parseLatexBounded`, the first of these froze the browser
+  // for good: it is what the phone keyboard left after ∫ ln tan logₐ 2 |x| 2 cos and Backspaces (2026-12-30).
+  it.each([
+    String.raw`\int\ln\left(\tan\left(\log_2\left(\left|2\right.\right.\right.\right.`,
+    String.raw`y=\sin\left(\cos\left(\tan\left(\ln\left(x\right.\right.\right.\right.`,
+    String.raw`y=\sin\left(\cos\left(\tan\left(\ln\left(x+\right)+\right)+\right)+\right)`,
+    String.raw`y=\sin(\cos(\tan(\ln(\sin(x`,
+  ])('are unfinished, and never hold the page: %s', (latex) => {
+    const start = performance.now();
+    expect(classifySource(latex)).toMatchObject({ ok: false, stopReason: { detailCode: 'incomplete-or-invalid-source' } });
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+});
