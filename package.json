@@ -155,7 +155,7 @@
     "mathlive": "0.111.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "three": "0.185.1",
+    "three": "0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -168,7 +168,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.3",
-    "@types/three": "0.185.1",
+    "@types/three": "0.188.0",
     "@typescript-eslint/parser": "^8.77.0",
     "@typescript/native": "npm:typescript@7.1.2",
     "@vitejs/plugin-react": "^6.4.0",
