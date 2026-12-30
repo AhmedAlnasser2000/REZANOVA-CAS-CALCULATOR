@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
+import { downloadUrl } from './desktop-version-file.mjs';
 import { bundleFiles, checksumText, writeChecksums } from './release-checksums.mjs';
 import { lockChecksums, rustSbom, shippedPackages } from './rust-sbom.mjs';
 
@@ -119,6 +120,18 @@ test('the written file passes `sha256sum -c` beside the files, and a changed fil
   assert.equal(spawnSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: flat }).status, 0);
   writeFileSync(join(flat, 'app.deb'), 'tampered');
   assert.notEqual(spawnSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: flat }).status, 0);
+});
+
+test('a name with a space is listed as GitHub publishes it, so a download passes the check', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'release-checksums-'));
+  writeFileSync(join(dir, 'REZANOVA CAS_0.4.0_amd64.AppImage'), 'one');
+  const downloads = join(dir, 'downloads');
+  mkdirSync(downloads);
+  writeChecksums(join(downloads, 'SHA256SUMS'), [join(dir, 'REZANOVA CAS_0.4.0_amd64.AppImage')]);
+  // The name in the address of the published file (tools/desktop-version-file.mjs).
+  const published = downloadUrl('0.4.0').split('/').at(-1);
+  writeFileSync(join(downloads, published), 'one');
+  assert.equal(spawnSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: downloads, encoding: 'utf8' }).stdout, `${published}: OK\n`);
 });
 
 test('no files, or two files with the same name, is an error', () => {

@@ -32,9 +32,15 @@ export function bundleFiles(folder) {
     .sort();
 }
 
+/**
+ * The name a person's download has: GitHub writes the spaces of a file's name as dots, and the bundler names the
+ * AppImage and the deb after the app, "REZANOVA CAS".
+ */
+export const downloadName = (file) => path.basename(file).replaceAll(' ', '.');
+
 /** Reads the files and writes their checksums to `target`. */
 export function writeChecksums(target, filePaths) {
-  writeFileSync(target, checksumText(filePaths.map((file) => ({ name: path.basename(file), bytes: readFileSync(file) }))));
+  writeFileSync(target, checksumText(filePaths.map((file) => ({ name: downloadName(file), bytes: readFileSync(file) }))));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

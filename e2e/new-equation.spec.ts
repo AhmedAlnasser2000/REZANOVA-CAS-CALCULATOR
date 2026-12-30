@@ -275,7 +275,7 @@ test('New Equation: declaration rows, constants, slots, units, typed brackets an
   // Equation's keypad has log₁₀ in place of a plain log (which is the natural logarithm).
   const layouts = await page.evaluate(() => JSON.stringify((window as unknown as { mathVirtualKeyboard: { layouts: unknown } }).mathVirtualKeyboard.layouts));
   expect(layouts).toContain('log₁₀');
-  expect(layouts).not.toContain('"\\\\log\\\\left(#@\\\\right)"');
+  expect(layouts).not.toContain('"\\\\log\\\\left(#0\\\\right)"');
 });
 
 // MathLive moves the focus into a field only after a timer; until the app took the focus at once (W0B-1 WIRING1), keys

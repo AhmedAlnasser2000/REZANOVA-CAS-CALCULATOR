@@ -64,6 +64,6 @@ it('shows the tooltip of the symbol under the pointer in a row, and hides it off
 it('has log₁₀ in place of a plain log, which means the natural logarithm', () => {
   const keys = newEquationKeyboardLayouts().flatMap(l => (typeof l === 'object' && 'rows' in l ? l.rows.flat() : [])) as { insert?: string; label?: string }[];
   expect(keys.some(k => k.insert === LOG10_KEY.insert && k.label === 'log₁₀')).toBe(true);
-  expect(keys.some(k => k.insert === '\\log\\left(#@\\right)')).toBe(false);
-  expect(keys.some(k => k.insert === '\\ln\\left(#@\\right)')).toBe(true);
+  expect(keys.some(k => k.insert === '\\log\\left(#0\\right)')).toBe(false);
+  expect(keys.some(k => k.insert === '\\ln\\left(#0\\right)')).toBe(true);
 });

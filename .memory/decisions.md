@@ -5627,3 +5627,10 @@
   - **Equation's plans for holonomic functions, pFq, Meijer G and proven function values move to the crate** (ledger S1 to S5 and S7). Its older list of functions sets no scope.
   - **Equation keeps** solving, inverting functions, starting values and cases, and showing the answer (S8, S9, today's Lambert W).
   - **The four shared crates are finished before W6 begins.**
+
+- 2026-12-30 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Before v0.4.0 is tagged (owner's answers in the release dialog):
+  - **Fixed first:** the checksum names, the SVG check, the test tools where it is a plain update, and the phone keyboard's faults. Owner: "the moment i type another function it somehow encompas everything between brackets and when i try to delete the website completely crashes, so fix it".
+  - **A frozen app says so after eight seconds.** Owner: "after like 8 seconds of freeze show the error reload page". What each platform can show follows from measurements of 2026-12-31: a window of the system's own on the desktop, a notice in Chrome, Edge and Firefox, nothing in Safari and on iPhones.
+  - **A rehearsal before the tag:** once the fixes are merged, the agent starts the release workflow on that commit without a tag or a release, and tests the files. The owner tags only when it is green.
+  - **One pull request** for the documents and all fixes. The owner merges and makes the tag.
+  - **The changelog's date is the day of the tag;** it changes if the tag slips.

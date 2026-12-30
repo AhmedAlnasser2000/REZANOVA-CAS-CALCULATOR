@@ -6,6 +6,7 @@
 // tree; Rust reads, solves and checks it and returns the page's schema-7 document, its early answer first, Rust's
 // usage and checks, and the saved file. No TypeScript kernel module is imported here.
 import { ComputeEngine } from '@cortex-js/compute-engine';
+import { parseLatexBounded } from '../../input/bounded-latex-parse';
 import type { PoolOutcome } from '../../wasm-engine/pool';
 import { crashMessage } from '../../wasm-engine/pool';
 import { integrationError } from './error';
@@ -18,7 +19,7 @@ export type IntegrationEngine = (input: string, signal: AbortSignal, onPreview: 
 /** The Compute Engine's parse of the typed source, as the TypeScript lowering read it: the tree Rust reads. */
 function parseIntegralTree(source: string): unknown {
   const ce = new ComputeEngine();
-  return ce.parse(source, {form: 'raw', parseNumbers: 'decimal'}).toMathJson({shorthands: [], fractionalDigits: 'max', prettify: false});
+  return parseLatexBounded(ce, source, {form: 'raw', parseNumbers: 'decimal'}).toMathJson({shorthands: [], fractionalDigits: 'max', prettify: false});
 }
 
 /** The source a saved file names, or '' when the file cannot be read (Rust then says why). */

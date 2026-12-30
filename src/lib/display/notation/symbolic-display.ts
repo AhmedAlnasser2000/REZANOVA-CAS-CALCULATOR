@@ -3,6 +3,7 @@
 
 import { ComputeEngine } from '@cortex-js/compute-engine';
 import type { Settings } from '../../../types/calculator';
+import { parseLatexBounded } from '../../input/bounded-latex-parse';
 import {
   boxLatex,
   compactRepeatedProductFactors,
@@ -666,7 +667,7 @@ export function normalizeSymbolicDisplayLatex(
   }
 
   try {
-    const parsed = ce.parse(latex);
+    const parsed = parseLatexBounded(ce, latex);
     const rendered = renderNode(parsed.json, prefs);
     return rendered.changed ? rendered.latex : latex;
   } catch {
