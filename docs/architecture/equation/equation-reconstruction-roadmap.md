@@ -491,8 +491,9 @@ Owner: "we will reserve phase 3 for them in which we will tremendously increase 
 - **Search, then proof.** For a linear ODE of order n, n independent checked solutions are the complete answer, however they were found. For a nonlinear one, the uniqueness theorem shows where solutions may be missing, and those places are examined apart. So a search can be wide, and the answer is still complete or refused. Each search method is approved by the owner with its gate, under the [rule on heuristics](#heuristics-need-the-users-approval-user-decision-2026-11-16).
 - **What nobody can do.** Whether a system of nonlinear ODEs has a convergent solution is undecidable, and so is the existence of power-series solutions for PDEs (Denef and Lipshitz, 1984).
 - **First needed:** Integration, the four shared crates, and matrices (E6).
+- **Every ODE waits for this phase,** the simplest ones too; W6 builds none (owner: "leave to the full ode and pde roadmap").
 - **After the five parts:** delay, fractional, integral and stochastic equations.
-- **Open:** where the proven solver of DE3 lives, Equation or a crate of its own (owner: decided once the four crates and W3 are done); whether W6 keeps the simplest ODEs; where E6 and E11–E17 stand beside the five parts.
+- **Open:** where the proven solver of DE3 lives, Equation or a crate of its own (owner: decided once the four crates and W3 are done); where E6 and E11–E17 stand beside the five parts.
 
 ### The benchmark against Mathematica and Maple (owner, 2026-12-30)
 

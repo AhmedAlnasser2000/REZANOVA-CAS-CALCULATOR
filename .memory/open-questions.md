@@ -322,6 +322,6 @@ Only currently actionable unresolved decisions or verified live risks belong her
 
 - 2026-12-30 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation's Phase 3 and the benchmark (`docs/architecture/equation/equation-reconstruction-roadmap.md`):
   - **Where the proven ODE solver (DE3) lives:** in Equation or in a crate of its own. The owner decides once the four crates and W3 are done.
-  - **Whether W6 keeps the simplest ODEs** (constant coefficients, rational and series solutions) as a first version, or every ODE waits for Phase 3.
+  - **Whether W6 keeps the simplest ODEs** (constant coefficients, rational and series solutions) as a first version, or every ODE waits for Phase 3. **Answered 2026-12-30 (owner):** every ODE waits for Phase 3.
   - **Where the rest of Phase 3 stands beside the five parts:** matrices (E6) are needed by systems of ODEs, so the agent suggests them first; E11 to E17 and the older items have no place yet.
   - **The licences of Mathematica and Maple:** whether a published comparison is allowed, under which licence, and whether an agent may run them. The owner asks both companies before buying.
