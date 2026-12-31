@@ -1,6 +1,6 @@
 # Graphing Roadmap
 
-Date: 2026-12-04, updated 2026-12-25. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined); E0's rest settled the look on 2026-12-25 ([the look](graphing-look.md); GRAPH-TRUTH1 builds its first group, and its first three steps, points and labels, 3D numbers and controls, and axis numbers, are built; its last three, T4 to T6, start later). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks, the exact rationals, exact directed rounding, intervals with decorations, the tape with its evaluator, lists and shortening, the WebAssembly boundary, the comparison with today's evaluator on a corpus of the repository's formulas, exact typed numbers inside operations, exact values on a cell, and the fast paths for both with a first short run of its speed). The exact tier's first part, X1, is built and merged (pull request #120, 2026-12-16; [X1 specification](x1-exact-spec.md)), in three gates: X1a (the prime fields: primes, arithmetic modulo 31-bit and 62-bit primes, transforms, the per-point subresultant chain and its tiles), X1b (one variable over Z: the resultant and the subresultant chain, the certified gcd and square-free split, with the fast algorithms per prime above their measured crossovers) and X1c (two variables over Z: the resultants in y and in x, the subresultant chains with those of the truncations in y, the certified gcd and square-free split of curves). X2's methods were chosen by a benchmark (2026-12-16 to 2026-12-24; §1), with Dsc's hand-over by equal turns; X2 is built on the shared certified-numerics crate and pauses for its parts if needed. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
+Date: 2026-12-04, updated 2026-12-31. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined); E0's rest settled the look on 2026-12-25 ([the look](graphing-look.md); GRAPH-TRUTH1 builds its first group, and its first three steps, points and labels, 3D numbers and controls, and axis numbers, are built; its last three, T4 to T6, start later). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks, the exact rationals, exact directed rounding, intervals with decorations, the tape with its evaluator, lists and shortening, the WebAssembly boundary, the comparison with today's evaluator on a corpus of the repository's formulas, exact typed numbers inside operations, exact values on a cell, and the fast paths for both with a first short run of its speed). The exact tier's first part, X1, is built and merged (pull request #120, 2026-12-16; [X1 specification](x1-exact-spec.md)), in three gates: X1a (the prime fields: primes, arithmetic modulo 31-bit and 62-bit primes, transforms, the per-point subresultant chain and its tiles), X1b (one variable over Z: the resultant and the subresultant chain, the certified gcd and square-free split, with the fast algorithms per prime above their measured crossovers) and X1c (two variables over Z: the resultants in y and in x, the subresultant chains with those of the truncations in y, the certified gcd and square-free split of curves). X2's methods were chosen by a benchmark (2026-12-16 to 2026-12-24; §1), with Dsc's hand-over by equal turns; X2 is built on the shared certified-numerics crate and pauses for its parts if needed. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
 
 Companion documents:
 
@@ -9,6 +9,7 @@ Companion documents:
 - [Research record](graphing-exact-tier-research.md): the papers behind this roadmap, what each is used for, and the corrections made along the way.
 - [Research handoff](graphing-research-handoff.md): the state of today's TypeScript engine and the first survey (2026-12-02).
 - [Motion rules](graphing-motion-rules.md): how a moving value or view reaches the picture and when a picture is finished (GRAPH-MOTION1, 2026-12-09).
+- [Expansions after K6](graphing-expansions.md): the new kinds in 3D and 2D, simulations, geometry and data plots, and their order (2026-12-31).
 - [The look](graphing-look.md): how the graph, its answer states and its frame look in 2D and 3D, and the order of that work (GRAPH-E0, 2026-12-25).
 
 ## 1. Decisions
@@ -43,6 +44,7 @@ All by the user. Earlier Graphing decisions (2026-12-02) are in `AGENTS.md` (Nat
 | 2026-12-24 | **The turns go by the step rule** that the numerics plan proposed (`docs/architecture/numerics/numerics-roadmap.md` §3; "Accept, cover counts first"). At each step, the method whose total work would be smaller after its next step runs. The faster method's total stays within its own full cost until it finishes, so the slower one never passes it, and the total stays within twice the faster method's. No step is cut in half, because the numerics crate charges each step's cost before it runs. The filter's first step is its whole cheapest cover (its δ = 1/d² Graeffe steps at 64 bits), so Dsc runs alone until its total would pass that, as decided. |
 | 2026-12-25 | **The look is settled** ([the look](graphing-look.md)), from a mock sheet: proof is quiet; an undecided place gets four corner brackets; labels show six digits and more on a click; one slim bar; three backgrounds, a plain or glowing line and eight colours; a medium grid with a setting for Light, Medium and Strong; satin 3D surfaces. **3D is part of E0** (owner, 2026-12-24). |
 | 2026-12-25 | **What is untrue or broken comes first** in the interface work, before the new look ([the look](graphing-look.md) §6). |
+| 2026-12-31 | **Graphing is expanded after K6, in 3D and in 2D** ([expansions](graphing-expansions.md)): a shared base of rows that use each other, then 3D (all kinds, an endless world, light), simulation, the rest of 2D, draggable geometry, and data plots last. Live sensors come later; bar and pie charts are left out. Simulations get Graphing's own numerical solver in Rust. The exact steps X4 to X6b come after the 3D part. |
 
 ## 2. The three tracks
 
@@ -129,7 +131,9 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 | 4 | K4 | K1–K3, X3a |
 | 5 | K5 | K1–K4, X2, X3a |
 | 6 | **K6: the app switches to Rust**, with the experience parts that need the kernel | K1–K5; the WebAssembly loader decision (W0C-1) |
-| 7 | X4 → X5 → X7 → X3b → X6a → X6b | each the one before |
+| 7 | [Expansions](graphing-expansions.md) A and B: the shared base, then 3D (owner, 2026-12-31) | K6; K7 for the way rows are typed |
+| 8 | X4 → X5 → X7 → X3b → X6a → X6b | step 7 (the owner's order); each the one before |
+| 9 | Expansions C to F: simulation → the rest of 2D → draggable geometry → data plots | step 7; each the one before. Whether C waits for step 8 or runs beside it is open |
 | when ready | K7 | the shared input layer (W0A/W0B, contract v2) |
 
 ## 4. Evidence
@@ -191,3 +195,4 @@ Not requested from `rezanova-bigint`: word-size prime fields and polynomial type
 4. The WebAssembly loader (W0C-1).
 5. The kernel roadmap's own open choices (§6 there).
 6. When the parameter analysis of §2.3 starts, and which of it. The compact slider row is settled: with the new rows (2026-12-25).
+7. The open points of the expansions ([expansions](graphing-expansions.md) §6).

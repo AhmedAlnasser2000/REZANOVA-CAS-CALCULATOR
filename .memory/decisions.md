@@ -5638,3 +5638,9 @@
 - 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] After the first rehearsal of v0.4.0 (owner: "yes, add LICENSE and NOTICE, open the pr and start the rehearsal"):
   - **The deb, the rpm and the AppImage carry `LICENSE` and `NOTICE`.**
   - **GitHub's checks and the rehearsal are followed once, on `main` after the merge.** Owner: "check CI only adter merge not now so we dont wait twice for same thing". The tag still waits for both.
+
+- 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Graphing after K6 (owner; `docs/architecture/graphing/graphing-expansions.md`):
+  - **3D and 2D are expanded after K6, and all 3D kinds matter.** Owner: "yes add 3D expansion after K6, all kinds matter"; "i treat them as engines infrastrucures … not just a simple graphers".
+  - **Order:** shared base, 3D (kinds, endless world, light), simulation, the rest of 2D, draggable geometry, data plots. Owner: "make plots after geometry". The exact steps X4 to X6b come after the 3D part.
+  - **Data plots are a new capability** (a measured quantity against another); live sensors later. Bar and pie charts are left out.
+  - **Simulations get Graphing's own numerical solver, in Rust.**
