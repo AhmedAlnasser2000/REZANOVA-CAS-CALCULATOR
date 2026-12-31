@@ -69,7 +69,7 @@ The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and
 - **Graphing's complex sampling no longer holds Equation back** (user decision, 2026-12-02, replacing the earlier condition):
   - when the TypeScript engine is retired, the link between Graphing and the complex-sampling module under Equation is dropped;
   - if Graphing's complex features stop working, that is accepted: Equation is the priority, and the user handles Graphing later.
-- **How Equation reaches Integration for ODE integrals** is decided before W6. The user is still developing Integration before then.
+- **How Equation reaches Integration for ODE integrals** is decided before the first ODE gate (Phase 3 since 2026-12-30). The user is still developing Integration before then.
 - **Wave 0 details (user decisions, 2026-12-01, after an outside review):**
   - **The speed spike** times three kernels in TypeScript, WebAssembly and native:
     - univariate factorization over ℚ at degrees 20, 50 and 100;
@@ -122,8 +122,8 @@ This roadmap rebuilds Equation and retires the old engine. Certified numerics ke
 | Phase | Contents |
 | --- | --- |
 | **Phase 1** | This roadmap: stages 1–17, ending with `EQUATION-RECONSTRUCTION-CLOSEOUT1`. |
-| **Phase 2** | The follow-up ledger below; ordinary differential equations (last in Phase 2, with core pFq: user decisions 2026-11-17 and 2026-11-19); recurrences, with the same operator algebra; |z|, Re, Im, arg and conj on unknowns (C1); ⌊x⌋, ⌈x⌉ and mod as kernels (E5: tier T1 and the single-floor rewrite, user decision 2026-11-30); wider ℂ coverage (C2–C7); the certified-numerics expansion above; the quantifier-elimination stack (decided 2026-11-30, below); the benchmark stage (E1); triangular chains, UNSAT, the largest and smallest value, and whole-number equations (user decision, 2026-12-29, [roadmap](equation-phase2-roadmap.md)); other enhancements. |
-| **Phase 3** | Special functions (S1–S9, [priority list](special-functions-priority.md)); partial differential equations (E3); after them, stochastic, delay, fractional and integral equations (user decision, 2026-11-30); floor tiers T2–T4 (E5); matrix and vector equations (E6, user decision 2026-11-30, kept there 2026-12-26); equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit (E8–E10, user decision 2026-12-26); five transformations, functions people define, and maps with several outputs (T4–T8, F1, F3, user decision 2026-12-29). |
+| **Phase 2** | The follow-up ledger below; recurrences, with the ODEs' operator algebra (the ODEs themselves were last in Phase 2 until 2026-12-30, when the owner gave Phase 3 to them); |z|, Re, Im, arg and conj on unknowns (C1); ⌊x⌋, ⌈x⌉ and mod as kernels (E5: tier T1 and the single-floor rewrite, user decision 2026-11-30); wider ℂ coverage (C2–C7); the certified-numerics expansion above; the quantifier-elimination stack (decided 2026-11-30, below); the benchmark stage (E1); triangular chains, UNSAT, the largest and smallest value, and whole-number equations (user decision, 2026-12-29, [roadmap](equation-phase2-roadmap.md)); other enhancements. |
+| **Phase 3** | **Ordinary and partial differential equations, in five parts** (DE1–DE5, [below](#phase-3-odes-and-pdes-owner-2026-12-30); owner, 2026-12-30); after them, delay, fractional, integral and stochastic equations (user decisions, 2026-11-30 and 2026-12-30); new kinds of equations (E11–E17, owner, 2026-12-30); solving with special functions (S8, S9); floor tiers T2–T4 (E5); matrix and vector equations (E6, user decision 2026-11-30, kept there 2026-12-26); equations whose unknown is a function, piecewise definitions, and sums and products with an unknown limit (E8–E10, user decision 2026-12-26); five transformations, functions people define, and maps with several outputs (T4–T8, F1, F3, user decision 2026-12-29). |
 | **Place to be decided** | Items that need another workspace or a decision on where they live: sums of floors (E5 tier T5, which belongs to a future Number Theory workspace; user decision 2026-11-30), screen-reader support for rows, answers and messages (user decision, 2026-12-01), global History, step-by-step explanations through MCP, the shared-editor MathLive bug. Not scheduled until the place is chosen. |
 
 Rules for the ledger:
@@ -134,7 +134,7 @@ Rules for the ledger:
 
 **No shared logic between workspaces (user decision, 2026-10-16).** Every workspace keeps its own private math logic, even where two would do the same thing. Parallel agents each work on one workspace; logic shared between workspaces would be edited by several of them at once and drift apart. Code that should be shared is extracted later, in a deliberate rewrite, once the private versions are stable. This supersedes the earlier plans for a shared Matrix/Equation core ("option 3") and a Meijer G layer shared with Integration. App infrastructure (result contract, display, OOE runtime, app state) is not workspace logic. **No copying either (user decision, 2026-11-30):** the logic is rebuilt natively in the workspace that needs it; copy-pasting another workspace's code is allowed only where needed, after a discussion with the user and their approval. Sharing that predates the policy is rewritten natively in each workspace: Graphing's use of Equation's temporary complex-sampling module first (see C5).
 
-**Exception for ODEs (user decision, 2026-11-17).** ODE answers contain indefinite integrals (y′ + p(x)y = q(x) gives y = e^{−∫p}(∫q·e^{∫p} + C); reduction of order nests them). Equation will not rebuild indefinite integration: its ODE work calls the Integration workspace's public service as a read-only consumer. Integration (Codex) remains the only owner; Equation never edits, copies or forks that code, and requests changes from its owner. ODEs (and recurrences with them) therefore come **last in Phase 2**, after Integration has covered more integrands; integrals Integration cannot yet decide stay as typed refusals or unevaluated, checked integrals in ODE answers.
+**Exception for ODEs (user decision, 2026-11-17).** ODE answers contain indefinite integrals (y′ + p(x)y = q(x) gives y = e^{−∫p}(∫q·e^{∫p} + C); reduction of order nests them). Equation will not rebuild indefinite integration: its ODE work calls the Integration workspace's public service as a read-only consumer. Integration (Codex) remains the only owner; Equation never edits, copies or forks that code, and requests changes from its owner. ODEs therefore come after Integration has covered more integrands (last in Phase 2 until 2026-12-30; in Phase 3 since, by the owner); integrals Integration cannot yet decide stay as typed refusals or unevaluated, checked integrals in ODE answers.
 
 **Matrix equations (direction only, not scheduled):**
 - Equation solves matrix rows with its own private linear algebra; the Matrix workspace keeps its own;
@@ -436,9 +436,9 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | C5 | Certified roots of non-polynomial functions over ℂ: Krawczyk on complex boxes, with the argument principle to prove completeness. Replaces Graphing's seed-grid Newton, which stage 17 moved temporarily to `src/lib/symbolic-engine/equation/numeric/complex-sampling/` (temporary, must be replaced later). Under the no-copying policy (2026-11-30) Graphing rewrites its five importers natively (evaluator, sampling, locus, trace, roots); Equation's C5 then replaces the temporary module | Phase 2 |
 | C6 | Multivalued functions over ℂ: the principal value (decided). Extend it consistently to z^w with symbolic w, inverse trig over ℂ and Lambert W branches; explicit branch functions such as W_k may come later | Phase 2 |
 | C7 | Display a + bi by default, with an optional polar form re^{iθ} | Phase 2 |
-| E1 | Benchmark stage: the Kamke ODE collection (about 1,900), the `Solve`/`Reduce`/`DSolve` documentation examples of Mathematica, SageMath's `solve` doctests. Count solved, refused with a typed reason, wrong (target 0), and time per case. Claim parity with other systems only from these numbers. Times are measured and published for comparison with other systems; target figures (for example under 0.5 s for typical queries and under 5 s for the heaviest cross-domain cases) are performance goals for that comparison, never limits in code (user decision, 2026-11-16). Every case is graded on the outcome ladder (user decision, 2026-11-30, in "Phase 2 decisions"). | Phase 2 |
+| E1 | Benchmark stage (its comparison with Mathematica and Maple has [rules](#the-benchmark-against-mathematica-and-maple-owner-2026-12-30); owner, 2026-12-30): the Kamke ODE collection (about 1,900), the `Solve`/`Reduce`/`DSolve` documentation examples of Mathematica, SageMath's `solve` doctests. Count solved, refused with a typed reason, wrong (target 0), and time per case. Claim parity with other systems only from these numbers. Times are measured and published for comparison with other systems; target figures (for example under 0.5 s for typical queries and under 5 s for the heaviest cross-domain cases) are performance goals for that comparison, never limits in code (user decision, 2026-11-16). Every case is graded on the outcome ladder (user decision, 2026-11-30, in "Phase 2 decisions"). | Phase 2, W6; its ODE part after DE1 and DE2, in Phase 3 |
 | E2 | Recurrences (the analogue of Mathematica's `RSolve`), with the ODE operator algebra | Phase 2 |
-| E3 | Partial differential equations, classical linear ones first | Phase 3 |
+| E3 | Partial differential equations, classical linear ones first | Phase 3, now part DE5 of the [five parts](#phase-3-odes-and-pdes-owner-2026-12-30) (owner, 2026-12-30) |
 | E4 | Integer domain: linear Diophantine and Pell equations, modular equations, finite fields | Phase 2, after History (user decision, 2026-12-29; Phase 3 before) |
 | E5 | ⌊x⌋, ⌈x⌉ and mod as kernels the user can type | Phase 2: T1 and the single-floor rewrite; Phase 3: T2–T4; place to be decided: T5 (tiers in "Phase 2 decisions", 2026-11-30) |
 | E6 | Matrix equations (AX = B, Sylvester, det(A − λI) = 0, X² = A): Equation's own private linear algebra, Matrix keeping its own (no shared logic, user decision 2026-10-16) | Phase 3 (user decision, 2026-11-30): M1 linear (AX = B, Sylvester, Lyapunov, Stein by exact Kronecker vectorization), M2 quadratic (Riccati, X² = A), M3 matrix functions; matrix input is built then. Numeric methods (Bartels–Stewart) only with certified enclosures |
@@ -446,9 +446,16 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | E8 | Equations whose unknown is a function, such as f(x + y) = f(x) + f(y). No general method exists, and the answer depends on what f may be (continuous, a polynomial, any function), so the row must say it. Only kinds with a complete method are answered; the rest is a typed refusal | Phase 3 (user decision, 2026-12-26) |
 | E9 | Piecewise definitions typed in a row, such as f(x) = {x < 0: −x, x}. The typed form is planned for Graphing ([input language](../input/math-input-language-spec.md) §16.3); solving with it is Equation's | Phase 3 (user decision, 2026-12-26) |
 | E10 | Sums and products with an unknown limit, such as 1 + 2 + … + n = 55. Needs W6's recurrences for closed forms and whole-number unknowns (E4). Sums of floors stay with E5's T5 | Phase 3 (user decision, 2026-12-26) |
+| E11 | Sets. Sets of numbers, such as "for which a is [a, a + 1] inside {x : x² < 4}"; a set as the unknown, such as A ∪ X = B (A inside B, and X between B∖A and B), with true/false logic the same way; sizes of sets, such as \|A\| = 20, \|B\| = 15, \|A ∪ B\| = 28 giving \|A ∩ B\| = 7, which needs E4 | Phase 3 (owner, 2026-12-30) |
+| E12 | Whole numbers with inequalities, on E4. Linear ones have a complete method; not every nonlinear one can be decided | Phase 3 (owner, 2026-12-30) |
+| E13 | Matrices as letters, such as AX = B giving X = A⁻¹B when A can be inverted, with its conditions. Linear ones; no general method exists. With E6 | Phase 3 (owner, 2026-12-30) |
+| E14 | Unknown polynomials, such as p(x + 1) − p(x) = x². Complete when the degree is known; otherwise case by case | Phase 3 (owner, 2026-12-30) |
+| E15 | Equations with a very small letter, such as x³ + εx = 1 for ε near 0, answered as x ≈ 1 − ε/3 with the order of what is left out | Phase 3 (owner, 2026-12-30) |
+| E16 | Fitting: the a and b that best match measured data. On the largest and smallest value (Phase 2) and measurement uncertainty (U3) | Phase 3 (owner, 2026-12-30) |
+| E17 | Probability equations, such as k with P(X > k) = 0.05. On the special functions crate | Phase 3 (owner, 2026-12-30) |
 | T1 | Scaling letters away: ax² + bx + c = 0 with x = (b/a)y is y² + y + ac/b² = 0, with b = 0 apart. Found by a Hermite normal form of the exponents (Hubert and Labahn) | Phase 2, a trial in W3c (user decision, 2026-12-29) |
 | T2 | Half-angle, t = tan(θ/2), for systems with several angles (robot arms), as it is used for one unknown today | Phase 2, W5 (user decision, 2026-12-29) |
-| T3 | Changes of variable for ODEs: t = ln x (Euler–Cauchy), v = y¹⁻ⁿ (Bernoulli), the Riccati substitution, the Laplace transform, Lie symmetries (a search; its failure proves nothing) | Phase 2, W6; Phase 3 uses the Laplace transform again where it applies (user decision, 2026-12-29) |
+| T3 | Changes of variable for ODEs: t = ln x (Euler–Cauchy), v = y¹⁻ⁿ (Bernoulli), the Riccati substitution, the Laplace transform, Lie symmetries (a search; its failure proves nothing) | With the ODEs: Phase 3, DE1 and DE2 (owner, 2026-12-30; W6 before) |
 | T4 | Matrix conditions P ≻ 0 and P ⪰ 0 as ordinary inequalities on determinants: the leading principal minors for ≻, all principal minors for ⪰. For Lyapunov, Riccati and Stein conditions, with E6 | Phase 3 (user decision, 2026-12-29) |
 | T5 | Stability tests: "every root has Re(s) < 0" as inequalities (Routh–Hurwitz); the bilinear substitution for discrete systems (every root inside the unit circle); the Rekasius substitution for delays, exact where a root crosses the imaginary axis | Phase 3 (user decision, 2026-12-29) |
 | T6 | Euler–Lagrange: "make this integral smallest" as an ODE with its conditions. A solution of the ODE is only a candidate; that it is smallest needs its own proof | Phase 3 (user decision, 2026-12-29) |
@@ -468,6 +475,39 @@ Owner: "we dont expect what might a user types so we need to be careful about th
 5. is tested in pairs with the other additions, and on random mixed problems.
 
 The crusher cases the owner made with Gemini show what is needed; they are not run without the owner's word. Some have no complete exact method known to us (Schrödinger–Poisson and its versions, the brachistochrone with an obstacle, Hung's version C): proven numerical answers or a refusal. Hung's version A over all of ℝ⁴ is false as written: at a = b = c = d = −1 it says −2 ≥ −1.
+
+### Phase 3: ODEs and PDEs (owner, 2026-12-30)
+
+Owner: "we will reserve phase 3 for them in which we will tremendously increase phase 3 scope and delay others such as fractional derivatives or delay functions later in phase 3 where relevant". Each part is large and is a release of its own. The sources are in the [findings](../../../.memory/research/architecture/ode-pde-findings-2026-12.md).
+
+| Part | What it adds | What it promises |
+| --- | --- | --- |
+| **DE1: linear ODEs** | Any order; systems, with matrices (E6); solutions in named special functions; factoring, Kovacic, rational and exponential solutions, solutions around singular points | Complete for the kinds a method decides. Otherwise a refusal |
+| **DE2: nonlinear ODEs** | A problem split into separate cases, so that no special solution is lost (y = 0 for y′ = y^(2/3)); first-order methods (rational and algebraic solutions, first integrals, Abel, Riccati); the test for an equation that is linear after a change of variables; Lie symmetries and integrating factors | Complete for some families. For the others, a wide search whose answer is then proven complete; otherwise a refusal |
+| **DE3: proven numbers** | Starting-value, boundary and eigenvalue problems (y″ + λy = 0 with y(0) = y(π) = 0), and ODEs tied to ordinary equations | A value with a proven error, or a refusal. For nonlinear boundary problems, finding every solution is not promised |
+| **DE4: facts without solving** | "Does it stay below 5 forever?", "can it ever reach zero?", on the quantifier-elimination stack | Whether a given region is never left is decidable for polynomial ODEs. Finding the region that proves a claim is a search, and reachability has no general method: proven, disproven or refused |
+| **DE5: PDEs** | Linear systems with constant coefficients (heat, wave, Laplace); boundary problems; first-order PDEs; symmetries; travelling waves; proven numbers on simple shapes | Complete for homogeneous linear systems with constant coefficients. The rest family by family |
+
+- **Search, then proof.** For a linear ODE of order n, n independent checked solutions are the complete answer, however they were found. For a nonlinear one, the uniqueness theorem shows where solutions may be missing, and those places are examined apart. So a search can be wide, and the answer is still complete or refused. Each search method is approved by the owner with its gate, under the [rule on heuristics](#heuristics-need-the-users-approval-user-decision-2026-11-16).
+- **What nobody can do.** Whether a system of nonlinear ODEs has a convergent solution is undecidable, and so is the existence of power-series solutions for PDEs (Denef and Lipshitz, 1984).
+- **First needed:** Integration, the four shared crates, and matrices (E6).
+- **Every ODE waits for this phase,** the simplest ones too; W6 builds none (owner: "leave to the full ode and pde roadmap").
+- **After the five parts:** delay, fractional, integral and stochastic equations.
+- **Open:** where the proven solver of DE3 lives, Equation or a crate of its own (owner: decided once the four crates and W3 are done); where E6 and E11–E17 stand beside the five parts.
+
+### The benchmark against Mathematica and Maple (owner, 2026-12-30)
+
+The owner buys the licences, and the comparison uses the latest releases only. It replaces W1b's "Mathematica is not used" for this stage. Its rules:
+1. The latest release of every system, on the same computer, with the same time limit.
+2. Most problems come from published books and test sets, not from us.
+3. Some problems stay hidden from the solver's development.
+4. Every answer is checked by something other than our own checker.
+5. Solved, refused, wrong and out of time are counted apart.
+6. Everything is published, including where we lose.
+
+- **Before buying,** the owner asks both companies in writing whether a published comparison is allowed and under which licence. Neither licence could be read in full from here. Maple's student and personal licences bar commercial use; Wolfram's terms of use restrict use with AI tools. If that covers Mathematica, the owner runs it, not an agent.
+- **When:** close to W6's benchmark, so that the versions are current. The ODE and PDE problems are compared after DE1, DE2 and DE5.
+- **Claims:** "superior" is said only for an area where these numbers show it.
 
 ## Attribution
 

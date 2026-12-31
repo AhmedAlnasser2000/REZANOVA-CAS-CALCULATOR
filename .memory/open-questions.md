@@ -180,7 +180,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **When to fix the benchmark's one fail** (`adv-system-002`): x² + y² = −1 with targets x and y ends in "verification-failed: a finite answer for an infinite system" instead of "No solution". A Phase 1 system bug, caught by the verifier; W3 (systems) or a fix of its own.
   - **The points' order in parameter answers:** three cases are on review until the presentation writes points in alphabetical order (user, 2026-12-10). Which wave owns it (W3 or the U waves).
   - **Two recorded parked answers look wrong:** L605 has a branch under 0 < (c + a)^(1/8) ≤ 0, and L57 has a = 0 branches that divide by 3ab². Recorded from the old TypeScript engine; SLOWRUNS1 checks them when the runs come back.
-  - **The roadmap's benchmark stage E1 (W6)** names Mathematica's documentation examples and times compared with other systems; W1b decided that Mathematica is not used (its licence). E1's sources and comparisons are to be settled with the user at W6.
+  - **The roadmap's benchmark stage E1 (W6)** names Mathematica's documentation examples and times compared with other systems; W1b decided that Mathematica is not used (its licence). E1's sources and comparisons are to be settled with the user at W6. **Answered 2026-12-30 (owner):** the benchmark compares with the latest Mathematica and Maple, under licences the owner buys (`.memory/decisions.md`).
 - 2026-12-11 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Left open by W2a (the factoring base, `docs/architecture/equation/w2-spec.md` §4):
   - **The canonical result's 10,000-node limit** (benchmark `w2-fact-012`, user 2026-12-11): S₆(x) = 0 is factored and proved irreducible in 3.3 s, then its 64 real roots, each carrying the degree-64 polynomial, exceed the limit ("Canonical result rejected", rung 6). A result that writes the shared polynomial once would answer it. Owner: the result contract (W0B-2's), or the U waves; not W2a.
   - **L430 over ℂ stays parked:** after W2a its factorizations finish (31% of the run) and it stops in real-root isolation (47%), W4's ANewDsc or W5's trig dispatch.
@@ -319,3 +319,16 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **For stage 10:** whether integer parameters, as in ∫ xⁿeˣ dx, are in scope (the owner's decision).
   - **For the plans that bring in erf or |sin x|:** 9A's decision 6 ("no π for branch constants") is looked at again, since both bring π in by themselves.
   - **Still open:** a live search of the newest work on holonomic integration, creative telescoping and integration in terms of special functions.
+
+- 2026-12-30 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Equation's Phase 3 and the benchmark (`docs/architecture/equation/equation-reconstruction-roadmap.md`):
+  - **Where the proven ODE solver (DE3) lives:** in Equation or in a crate of its own. The owner decides once the four crates and W3 are done.
+  - **Whether W6 keeps the simplest ODEs** (constant coefficients, rational and series solutions) as a first version, or every ODE waits for Phase 3. **Answered 2026-12-30 (owner):** every ODE waits for Phase 3.
+  - **Where the rest of Phase 3 stands beside the five parts:** matrices (E6) are needed by systems of ODEs, so the agent suggests them first; E11 to E17 and the older items have no place yet.
+  - **The licences of Mathematica and Maple:** whether a published comparison is allowed, under which licence, and whether an agent may run them. The owner asks both companies before buying.
+
+- 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] TEST-RECORD1 and the move to Rust:
+  - **Whether the test record replaces RUST-CI-PERFORMANCE1's decisions 2 and 3** (every Rust check on every pull request, at most four workers). Asked with the design.
+  - **Whether a smaller step comes earlier:** more workers, and no Rust checks when no Rust or shared file changed.
+  - **Where the shared record lives,** and how agents read it.
+  - **The order of the move to Rust** after TEST-RECORD1, beside the four crates.
+  - **Units before REZ:** the Equation roadmap puts U1 after REZ's E3, and REZ has no start date.
