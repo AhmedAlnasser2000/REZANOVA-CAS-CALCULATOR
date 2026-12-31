@@ -50,3 +50,12 @@
 - The AppImage built here, on a hidden screen with an empty data folder: Equation solves x²−5x+6=0 (verified exactly), Integration answers ∫ 1/(x²+1) dx (verified), Graphing draws sin x, and a new Notebook formula keeps x+cos(y).
 - The deb names `rezanova-cas` 0.4.0 and replaces v0.3.0's package. `sha256sum -c SHA256SUMS` passes for the three packages and both bills of materials.
 - Not tried: the attestation and the upload, which only GitHub can do. The rpm was built, not opened.
+
+## The release (2026-12-31, on `42122f34b`)
+
+- All checks on `main` passed, and so did the second rehearsal (run 52920140288) and the tag's run (52926844649).
+- The tag is signed, and GitHub shows it as verified.
+- The published files, downloaded signed out: `sha256sum -c SHA256SUMS` passes; `gh attestation verify` names `refs/tags/v0.4.0`; `LICENSE` and `NOTICE` are in all three packages; a search found no key of the owner's, no private address and no path of the owner's computer.
+- The AppImage, on a hidden screen: Equation, Integration, Graphing and Notebook work.
+- Zenodo's MD5 sums of the source zip, AppImage, deb and rpm equal those of GitHub's files.
+- Not tried: installing the published deb and rpm; they were opened and read.

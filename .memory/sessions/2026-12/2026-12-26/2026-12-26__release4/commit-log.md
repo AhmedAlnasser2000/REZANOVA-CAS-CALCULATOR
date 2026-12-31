@@ -24,3 +24,4 @@ Branch `claude/release4`, from `main` `f2516431e`, authored in the owner's name 
 - Merged as #195, with the owner's public key after it (#196).
 - The faults fixed before the tag, and the release documents: the commit on `claude/release4-docs` that adds this line.
 - Merged as #198. The two faults its rehearsal found: the commit that adds this line.
+- Merged as #200, tagged `v0.4.0` on `42122f34b`. The citation, the website and these records: the commit on `claude/release4-citation` that adds this line.

@@ -24,8 +24,7 @@ export const content = {
     otherLanguage: 'العربية',
     eyebrow: 'Open-source mathematics',
     headline: ['A little curiosity.', 'A world of mathematics.'],
-    introduction:
-      'Solve equations, explore graphs and check integrals with REZANOVA CAS.',
+    introduction: 'Solve equations, explore graphs and check integrals with REZANOVA CAS.',
     open: 'Open in browser',
     preview: 'Preview software',
     issues: 'Known limits',
@@ -55,8 +54,8 @@ export const content = {
         'REZANOVA works on phones from 360 px wide (on iPhone, from the iPhone X), with pinch and drag in Graphing. Notebook still works best on a larger screen, and some workspaces show more at a time on a desktop.',
       ],
       [
-        'Browser first, for now',
-        'The browser version runs the current engines. The last downloadable Linux packages (v0.3.0) still contain the old engines, so this site points to the browser until the next release.',
+        'Browser and Linux',
+        'The browser version always has the newest changes. The Linux app (v0.4.0, an early preview) runs the same rebuilt engines and gets changes with each release.',
       ],
       [
         'Browser storage',
@@ -98,7 +97,8 @@ export const content = {
     launchTitle: 'افتح REZANOVA في متصفحك',
     launchBody:
       'بعد الزيارة الأولى يمكنك العمل دون اتصال وتثبيت التطبيق من القائمة إذا كان المتصفح يدعم ذلك. تُحفظ أعمالك في هذا المتصفح ولا تتزامن مع تطبيق الحاسوب.',
-    launchPending: 'لم يُضبط عنوان المتصفح في هذه النسخة من الموقع. يمكنك في هذه الأثناء متابعة المشروع على GitHub.',
+    launchPending:
+      'لم يُضبط عنوان المتصفح في هذه النسخة من الموقع. يمكنك في هذه الأثناء متابعة المشروع على GitHub.',
     launchContinue: 'متابعة إلى REZANOVA',
     back: 'العودة إلى الساحل',
     detailsLink: 'الإمكانات والحدود المعروفة',
@@ -115,8 +115,8 @@ export const content = {
         'يمكنك التكبير والسحب بإصبعك في الرسم البياني. تتسع الشاشة الكبيرة لمزيد من التفاصيل، خصوصًا في الدفتر.',
       ],
       [
-        'المتصفح أولًا في الوقت الحالي',
-        'تعمل نسخة المتصفح بالمحركات الحالية. أما آخر حزم لينكس القابلة للتنزيل (v0.3.0) فما زالت تحتوي المحركات القديمة، لذلك يشير هذا الموقع إلى المتصفح حتى الإصدار القادم.',
+        'المتصفح ولينكس',
+        'تحصل نسخة المتصفح على أحدث التغييرات دائمًا. أما تطبيق لينكس (v0.4.0، نسخة تجريبية مبكرة) فيعمل بالمحركات المعاد بناؤها نفسها، وتصله التغييرات مع كل إصدار.',
       ],
       [
         'الحفظ في المتصفح',
@@ -130,7 +130,8 @@ export const content = {
     roadmapTitle: 'تابع التطوير',
     roadmapBody:
       'يوثّق المستودع التغييرات في المحركات والتطبيق والدليل. راجع ملاحظات الإصدارات لمعرفة ما تتضمنه كل حزمة.',
-    sourceNote: 'تستند أوصاف الإمكانات إلى مستودع المشروع. راجع التوثيق وسجل المشكلات للاطلاع على التفاصيل التقنية.',
+    sourceNote:
+      'تستند أوصاف الإمكانات إلى مستودع المشروع. راجع التوثيق وسجل المشكلات للاطلاع على التفاصيل التقنية.',
     report: 'عرض مشكلة أو الإبلاغ عنها',
     releases: 'ملاحظات الإصدارات',
   },
