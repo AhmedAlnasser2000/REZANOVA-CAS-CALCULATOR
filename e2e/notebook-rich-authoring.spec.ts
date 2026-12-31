@@ -125,6 +125,21 @@ test('Notebook unifies compact tools, symbols, and matrix dimensions in one floa
   });
 });
 
+for (const kind of ['In text', 'Separate equation']) {
+  test(`a new formula keeps every key typed into it, not only the first: ${kind}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openBlankNotebook(page);
+    await page.getByRole('tab', { name: 'Insert' }).click();
+    await page.getByRole('button', { name: kind, exact: true }).click();
+    const field = page.getByTestId(kind === 'In text' ? 'notebook-inline-math-field' : 'notebook-display-math-field');
+    await expect(field).toBeFocused();
+    await page.keyboard.type('x+cos(y', { delay: 40 });
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((element) => (element as HTMLElement & { getValue(format: string): string }).getValue('latex')))
+      .toBe(String.raw`x+\cos\left(y\right)`);
+  });
+}
+
 test('Notebook inline math stays visually seamless and template insertion leaves an editable slot', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openBlankNotebook(page);
@@ -162,7 +177,8 @@ test('Notebook inline math stays visually seamless and template insertion leaves
     value: mathField.getValue('latex'),
     };
   });
-  expect(insertionState.collapsed).toBe(false);
+  // A thin caret in the empty slot, not a selected box (NOTEBOOK-WORKBENCH-RESIZE-POLISH1).
+  expect(insertionState.collapsed).toBe(true);
   expect(insertionState.value).toContain('\\frac');
 
   await field.press('x');

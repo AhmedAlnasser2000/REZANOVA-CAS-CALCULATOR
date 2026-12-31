@@ -97,6 +97,8 @@ These are place to be decided:
 
 ## Next step
 
+**Paused before W3b (owner, 2026-12-31).** The owner returns to Equation in 2027. First [TEST-RECORD1](../engine/test-record1-roadmap.md) is finished, then the four shared crates are built in parallel. W3b begins with a handoff for an outside review, which is not written yet. The agent's estimate from December's pace, not a promise: W3 to W5 in about a month of Equation work, all of Phase 2 in two to three. W4 needs the numerics crate's complex balls (N7), and W6 needs all four crates.
+
 **Wave 0 is complete** (2026-12-10). Its path is recorded in the rows above, the gate specifications and `.memory/decisions.md`.
 - **W1 is complete** ([specification](w1-spec.md)): W1a housekeeping (#98) and W1b the new benchmark (#100, 344 cases, approved by the user 2026-12-10). W1c was not built: the olympiad set was lost (user, 2026-12-11).
 - **W2 is complete** ([specification](w2-spec.md) §9, closed 2026-12-13): W2a the factoring base (#104), W2b number fields (#107), W2c several variables (#108), W2d CAD speed (#110) and W2e polynomial systems (#112), about 21,000 lines of engine code and 109 decisions. Its close-out pull request removes the spike's output checks and the vectors' TypeScript wording (decisions 105–107). F4 with the Gröbner walk is closed by measurement; W2e's three stopped systems go to SLOWRUNS1 (decision 109); L430 over ℂ stays parked for W4 and W5 (decision 108).

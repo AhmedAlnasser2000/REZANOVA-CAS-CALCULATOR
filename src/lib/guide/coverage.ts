@@ -30,7 +30,7 @@ export const GUIDE_COVERAGE = {
   },
   history:{ ledger:'history/ledger', drafts:'history/drafts', filters:'history/filters', selection:'history/select', notices:'history/notices' },
   settings:{
-    display:'settings/display', math:'settings/math', runtime:'settings/runtime', general:'settings/general',
+    display:'settings/display', math:'settings/math', runtime:'settings/runtime', frozen:'settings/frozen', general:'settings/general',
     roots:'settings/roots', memory:'settings/memory', privacy:'settings/privacy', language:'settings/language',
     graphing:'graph-3d-controls/sets', notebook:'notebook-settings/view', notebookPending:'notebook-settings/pending',
   },
@@ -70,6 +70,7 @@ export const EXPLAINED_MESSAGES = [
   ['incompatible History records were removed.', GUIDE_COVERAGE.history.notices],
   ['incompatible History record was removed.', GUIDE_COVERAGE.history.notices],
   ['Editor crashed.', GUIDE_COVERAGE.settings.runtime],
+  ['REZANOVA has stopped answering', GUIDE_COVERAGE.settings.frozen],
 ] as const satisfies readonly (readonly [message: string, path: string])[];
 
 // The audit is for maintainers. Each row pairs a user action with its instructions,

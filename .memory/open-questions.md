@@ -325,3 +325,10 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Whether W6 keeps the simplest ODEs** (constant coefficients, rational and series solutions) as a first version, or every ODE waits for Phase 3. **Answered 2026-12-30 (owner):** every ODE waits for Phase 3.
   - **Where the rest of Phase 3 stands beside the five parts:** matrices (E6) are needed by systems of ODEs, so the agent suggests them first; E11 to E17 and the older items have no place yet.
   - **The licences of Mathematica and Maple:** whether a published comparison is allowed, under which licence, and whether an agent may run them. The owner asks both companies before buying.
+
+- 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] TEST-RECORD1 and the move to Rust:
+  - **Whether the test record replaces RUST-CI-PERFORMANCE1's decisions 2 and 3** (every Rust check on every pull request, at most four workers). Asked with the design.
+  - **Whether a smaller step comes earlier:** more workers, and no Rust checks when no Rust or shared file changed.
+  - **Where the shared record lives,** and how agents read it.
+  - **The order of the move to Rust** after TEST-RECORD1, beside the four crates.
+  - **Units before REZ:** the Equation roadmap puts U1 after REZ's E3, and REZ has no start date.

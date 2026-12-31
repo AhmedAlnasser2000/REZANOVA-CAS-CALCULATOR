@@ -7,7 +7,7 @@
 // downloaded the files into.
 //
 // Usage: node tools/release-checksums.mjs <SHA256SUMS to write> [--bundles <folder>] <file>...
-//   --bundles <folder>  also lists every .AppImage, .deb and .rpm under that folder (the bundler's output)
+//   --bundles <folder>  also lists the .AppImage, .deb and .rpm the bundler made in that folder
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -24,17 +24,27 @@ export function checksumText(files) {
   return `${[...lines.keys()].sort().map((name) => lines.get(name)).join('\n')}\n`;
 }
 
-/** Every installer under the bundler's output folder, sorted; a missing folder is an error. */
+/**
+ * The installers in the bundler's output folder, sorted; a missing folder is an error. Each stands in the folder of its
+ * kind and never deeper: `appimage/tools` holds AppImages too, the tools the bundler downloads for its own work.
+ */
 export function bundleFiles(folder) {
-  return readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(AppImage|deb|rpm)$/u.test(entry.name))
-    .map((entry) => path.join(entry.parentPath, entry.name))
+  return [['appimage', '.AppImage'], ['deb', '.deb'], ['rpm', '.rpm']]
+    .flatMap(([kind, ending]) => readdirSync(path.join(folder, kind), { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(ending))
+      .map((entry) => path.join(folder, kind, entry.name)))
     .sort();
 }
 
+/**
+ * The name a person's download has: GitHub writes the spaces of a file's name as dots, and the bundler names the
+ * AppImage and the deb after the app, "REZANOVA CAS".
+ */
+export const downloadName = (file) => path.basename(file).replaceAll(' ', '.');
+
 /** Reads the files and writes their checksums to `target`. */
 export function writeChecksums(target, filePaths) {
-  writeFileSync(target, checksumText(filePaths.map((file) => ({ name: path.basename(file), bytes: readFileSync(file) }))));
+  writeFileSync(target, checksumText(filePaths.map((file) => ({ name: downloadName(file), bytes: readFileSync(file) }))));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

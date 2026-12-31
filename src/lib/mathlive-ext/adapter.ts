@@ -86,3 +86,81 @@ export function numberKeyboardKeys(board = globalThis.window?.mathVirtualKeyboar
     return id;
   };
 }
+
+// Half brackets (owner's report, 2026-12-30): Backspace at a finished bracket made `\left(x\right)` into
+// `\left(x\right.`, or `\left.x\right)` from the inside, and on the second kind it did nothing more however often it was
+// pressed. A bracket's `)` on the on-screen keyboard was typed inside the bracket the caret was in, because only a real
+// key goes through MathLive's `smartFence`. Brackets are now one thing with two sides: Backspace steps into them from
+// outside, and from the inside takes both sides away and keeps what they held. Checked on the real pages by
+// `e2e/phone-brackets.spec.ts` and `e2e/brackets.spec.ts`, which fail if MathLive renames what this reads.
+interface WithBrackets { _mathfield?: { model?: { at(offset: number): BracketAtom | undefined; offsetOf(atom: BracketAtom): number } } }
+interface BracketAtom {
+  type: string; parent?: BracketAtom; parentBranch?: unknown; leftDelim?: string; rightDelim?: string;
+  isFirstSibling: boolean; isLastSibling: boolean; leftSibling?: BracketAtom; rightSibling?: BracketAtom; value?: string;
+  hasEmptyBranch(name: 'body'): boolean;
+}
+const isBracket = (atom: BracketAtom | undefined): atom is BracketAtom => atom?.type === 'leftright';
+/** MathLive's sign for a side that is missing: `?` while it waits to be typed, `.` once it is given up. */
+const isOpenSide = (side: string | undefined) => side === undefined || side === '?' || side === '.';
+
+/** Whether a `(` typed before the caret in the same row still waits for its `)`. */
+function waitsForClosing(atom: BracketAtom | undefined): boolean {
+  let open = 0;
+  for (let at = atom; at; at = at.leftSibling) {
+    if (at.type === 'mopen' && at.value === '(') open += 1;
+    if (at.type === 'mclose' && at.value === ')') open -= 1;
+    if (open > 0) return true;
+  }
+  return false;
+}
+
+/** The nearest bracket ending in `)` that the caret stands at the end of, past any other bracket it also ends. */
+function endedBracket(caret: BracketAtom): BracketAtom | undefined {
+  for (let at = caret; at.isLastSibling && isBracket(at.parent); at = at.parent) {
+    if (waitsForClosing(at)) return undefined;
+    if (at.parent.rightDelim === ')') return at.parent;
+  }
+  return undefined;
+}
+
+/**
+ * Keeps the two sides of a bracket together while a field is edited, whatever keyboard is used. Returns the function
+ * that undoes it.
+ */
+export function keepBracketsWhole(field: MathfieldElement): () => void {
+  const guard = (event: Event) => {
+    const { inputType, data } = event as InputEvent;
+    const model = (field as unknown as WithBrackets)._mathfield?.model;
+    if (!model || !field.selectionIsCollapsed) return;
+    const caret = model.at(field.position);
+    if (!caret) return;
+    // MathLive announces an edit while it is making it, so the caret is moved once it has let go.
+    const goTo = (position: number) => { event.preventDefault(); queueMicrotask(() => { field.position = position; }); };
+
+    if (inputType === 'insertText' && data === ')') {
+      const bracket = endedBracket(caret);
+      if (bracket) goTo(model.offsetOf(bracket));
+      return;
+    }
+    const backward = inputType === 'deleteContentBackward';
+    if (!backward && inputType !== 'deleteContentForward') return;
+
+    // From outside: into the bracket, or, when it holds nothing, the bracket goes (MathLive takes one with a missing
+    // far side away and keeps what it held).
+    const ahead = backward ? caret : caret.rightSibling;
+    if (isBracket(ahead)) {
+      if (isOpenSide(ahead.leftDelim) || isOpenSide(ahead.rightDelim)) return;
+      if (!ahead.hasEmptyBranch('body')) goTo(field.position + (backward ? -1 : 1));
+      else if (backward) ahead.leftDelim = '.';
+      else ahead.rightDelim = '.';
+      return;
+    }
+    // From the inside, at the side the key points to: both sides go.
+    const around = caret.parent;
+    if (!isBracket(around) || caret.parentBranch !== 'body') return;
+    if (backward && caret.isFirstSibling) around.rightDelim = '.';
+    if (!backward && caret.isLastSibling) around.leftDelim = '.';
+  };
+  field.addEventListener('beforeinput', guard);
+  return () => field.removeEventListener('beforeinput', guard);
+}

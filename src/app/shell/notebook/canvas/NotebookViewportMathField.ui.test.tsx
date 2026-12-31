@@ -47,4 +47,26 @@ describe('NotebookViewportMathField', () => {
     act(() => reveal());
     expect(screen.getByTestId('deferred-notebook-math')).toBeInTheDocument();
   });
+
+  // A new formula is drawn because it is selected, and its first key takes the selection away.
+  it('keeps the field it has drawn when the formula is no longer selected', () => {
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+    const formula = (selected: boolean, value: string) => (
+      <NotebookMathFieldProvider>
+        <NotebookViewportMathField
+          dataTestId="new-notebook-math"
+          nodeId="math.new"
+          onChange={vi.fn()}
+          role="inline"
+          selected={selected}
+          value={value}
+          workspaceTarget="calculate"
+        />
+      </NotebookMathFieldProvider>
+    );
+    const { rerender } = render(formula(true, ''));
+    const field = screen.getByTestId('new-notebook-math');
+    rerender(formula(false, 'x'));
+    expect(screen.queryByTestId('new-notebook-math')).toBe(field);
+  });
 });

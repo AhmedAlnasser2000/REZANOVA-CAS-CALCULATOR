@@ -50,6 +50,13 @@ export const englishShell = {
     tryAgain: 'Try again',
     details: 'What happened',
   },
+  freeze: {
+    title: 'REZANOVA has stopped answering',
+    browserBody: 'Reload this page. If it does not reload, close it and open REZANOVA again. Your saved work is still on this device.',
+    desktopBody: 'You can reload it, or wait a little longer. Your saved work is still on this computer.',
+    reload: 'Reload',
+    wait: 'Wait',
+  },
   offline: {
     updateReady: 'A new version of REZANOVA is ready.',
     reload: 'Reload',

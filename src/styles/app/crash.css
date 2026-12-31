@@ -73,3 +73,19 @@
   overflow-wrap: anywhere;
   font-size: 0.85rem;
 }
+
+/* What a worker draws when the page has frozen (src/lib/freeze-watch). Empty and out of the way until then. */
+.app-freeze-notice {
+  position: fixed;
+  z-index: 2147483647;
+  inset: 0;
+  width: 304px;
+  margin: auto;
+  pointer-events: none;
+}
+
+@media print {
+  .app-freeze-notice {
+    display: none;
+  }
+}

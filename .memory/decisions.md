@@ -5634,3 +5634,28 @@
   - **New kinds join Phase 3** (E11 to E17): sets, whole numbers with inequalities, matrices as letters, unknown polynomials, equations with a very small letter, fitting, probability equations.
   - **The benchmark against Mathematica and Maple:** the owner buys the licences and only the latest releases are used, with six rules of fairness. This replaces W1b's "Mathematica is not used" for this stage. The owner asks both companies in writing first.
   - **Left open by the owner:** where the proven ODE solver lives, until the four crates and W3 are done.
+
+- 2026-12-30 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] Before v0.4.0 is tagged (owner's answers in the release dialog):
+  - **Fixed first:** the checksum names, the SVG check, the test tools where it is a plain update, and the phone keyboard's faults. Owner: "the moment i type another function it somehow encompas everything between brackets and when i try to delete the website completely crashes, so fix it".
+  - **A frozen app says so after eight seconds.** Owner: "after like 8 seconds of freeze show the error reload page". What each platform can show follows from measurements of 2026-12-31: a window of the system's own on the desktop, a notice in Chrome, Edge and Firefox, nothing in Safari and on iPhones.
+  - **A rehearsal before the tag:** once the fixes are merged, the agent starts the release workflow on that commit without a tag or a release, and tests the files. The owner tags only when it is green.
+  - **One pull request** for the documents and all fixes. The owner merges and makes the tag.
+  - **The changelog's date is the day of the tag;** it changes if the tag slips.
+
+- 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] After the first rehearsal of v0.4.0 (owner: "yes, add LICENSE and NOTICE, open the pr and start the rehearsal"):
+  - **The deb, the rpm and the AppImage carry `LICENSE` and `NOTICE`.**
+  - **GitHub's checks and the rehearsal are followed once, on `main` after the merge.** Owner: "check CI only adter merge not now so we dont wait twice for same thing". The tag still waits for both.
+
+- 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The tag of v0.4.0, an exception for this release (owner: "Once the checks are green can you tag and push the tag with the packages and src code?"): the agent made the signed tag and pushed it. The rule stays that the owner tags; publishing and archiving were the owner's own steps.
+
+- 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] The order of work, and TEST-RECORD1 (owner). Roadmap: `docs/architecture/engine/test-record1-roadmap.md`.
+  - **TEST-RECORD1 comes first.** Owner: "this one will start first and it must finish before anything else". A shared record of what already passed, so that no agent and no GitHub run tests the same thing twice.
+  - **Study, design, Gemini's review, the owner's approval, then code.** Bazel is cloned and studied in depth. It is run only where that is needed for an accurate result.
+  - **The four shared crates follow, in parallel** (owner: "All 4 crates will start in parallel").
+  - **Equation pauses before W3b** until the owner returns to it in 2027. W3b's handoff is not written.
+  - **Not decided:** the design itself; whether it replaces decisions 2 and 3 of RUST-CI-PERFORMANCE1 (every Rust check on every pull request, at most four workers), which stand until then.
+
+- 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] From TypeScript to Rust, a direction (owner). `docs/architecture/engine/typescript-to-rust-direction.md`.
+  - **The owner's points:** the app is desktop first with web support; the screens may stay in TypeScript; Notebook should be in Rust.
+  - **The agent's proposals, not decisions:** which parts move, their order, the native engines on the desktop, and Rust as the only language.
+  - It comes after TEST-RECORD1.

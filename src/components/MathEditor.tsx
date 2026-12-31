@@ -28,7 +28,7 @@ import { buildInlineShortcutOverrides } from './math-editor-shortcuts';
 import { useEditorAnalysisControl } from '../lib/editor/editor-analysis-control';
 import { readMathClipboard, readMathClipboardEvent } from '../lib/clipboard';
 import { mathFieldPlaceholder } from './math-field-placeholder';
-import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
+import { keepBracketsWhole, takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
 import { isPhone, mathKeyboardPolicy } from '../lib/device/phone';
 import { phoneKeyboardLayouts, type PhoneExtra } from '../lib/virtual-keyboard/phone-layout';
 import { installPhoneKeyboardTip } from '../lib/virtual-keyboard/phone-keyboard-tip';
@@ -338,6 +338,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
 
       // Keys typed right after a click, Shift+Enter or a slot opening reach this field, not the page or the field before.
       const giveBackFocus = takeFocusAtOnce(field);
+      const letBracketsBreak = keepBracketsWhole(field);
       // On a phone, touching the field opens the keyboard and the keys stay with it (PHONE-KEYBOARD-FIX).
       // A sweep across the field only scrolls it; a long press selects. Wired before the keyboard's own listeners.
       const detachPhoneSwipe = attachPhoneSwipe(field, { paste: pasteFromClipboard });
@@ -351,6 +352,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
 
       return () => {
         giveBackFocus();
+        letBracketsBreak();
         detachPhoneKeyboard();
         detachPhoneSwipe();
         field.removeEventListener('input', handleInput);

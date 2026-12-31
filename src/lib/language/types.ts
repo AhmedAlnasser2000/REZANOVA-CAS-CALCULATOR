@@ -73,6 +73,14 @@ type ShellLanguageCatalog = {
     tryAgain: string;
     details: string;
   };
+  /** What the user is told when the page has frozen (src/lib/freeze-watch): drawn over it, or asked in a window. */
+  freeze: {
+    title: string;
+    browserBody: string;
+    desktopBody: string;
+    reload: string;
+    wait: string;
+  };
   /** OFFLINE1: the offline web app's notice, Safari's install steps and Settings' status rows. */
   offline: {
     updateReady: string;

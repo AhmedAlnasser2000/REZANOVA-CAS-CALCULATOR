@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
+import { downloadUrl } from './desktop-version-file.mjs';
 import { bundleFiles, checksumText, writeChecksums } from './release-checksums.mjs';
 import { lockChecksums, rustSbom, shippedPackages } from './rust-sbom.mjs';
 
@@ -121,6 +122,18 @@ test('the written file passes `sha256sum -c` beside the files, and a changed fil
   assert.notEqual(spawnSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: flat }).status, 0);
 });
 
+test('a name with a space is listed as GitHub publishes it, so a download passes the check', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'release-checksums-'));
+  writeFileSync(join(dir, 'REZANOVA CAS_0.4.0_amd64.AppImage'), 'one');
+  const downloads = join(dir, 'downloads');
+  mkdirSync(downloads);
+  writeChecksums(join(downloads, 'SHA256SUMS'), [join(dir, 'REZANOVA CAS_0.4.0_amd64.AppImage')]);
+  // The name in the address of the published file (tools/desktop-version-file.mjs).
+  const published = downloadUrl('0.4.0').split('/').at(-1);
+  writeFileSync(join(downloads, published), 'one');
+  assert.equal(spawnSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: downloads, encoding: 'utf8' }).stdout, `${published}: OK\n`);
+});
+
 test('no files, or two files with the same name, is an error', () => {
   assert.throws(() => checksumText([]), /no release files/u);
   assert.throws(() => checksumText([{ name: 'a.deb', bytes: Buffer.from('1') }, { name: 'a.deb', bytes: Buffer.from('2') }]), /two release files are named a\.deb/u);
@@ -128,10 +141,19 @@ test('no files, or two files with the same name, is an error', () => {
 
 test('the release files are found wherever the bundler put them, and nothing else is', () => {
   const dir = mkdtempSync(join(tmpdir(), 'release-bundles-'));
-  for (const [folder, name] of [['appimage', 'app.AppImage'], ['deb', 'app.deb'], ['rpm', 'app.rpm'], ['deb', 'control.tar.gz'], ['appimage/app.AppDir', 'app.desktop']]) {
+  for (const [folder, name] of [['appimage', 'app.AppImage'], ['deb', 'app.deb'], ['rpm', 'app.rpm'], ['deb', 'control.tar.gz'], ['appimage/app.AppDir', 'app.desktop'],
+    // Tauri's packager keeps the tools it downloads here, two of them AppImages.
+    ['appimage/tools', 'linuxdeploy-x86_64.AppImage'], ['appimage/tools', 'linuxdeploy-plugin-appimage.AppImage']]) {
     mkdirSync(join(dir, folder), { recursive: true });
     writeFileSync(join(dir, folder, name), name);
   }
   assert.deepEqual(bundleFiles(dir).map((file) => file.slice(dir.length + 1)), ['appimage/app.AppImage', 'deb/app.deb', 'rpm/app.rpm']);
   assert.throws(() => bundleFiles(join(dir, 'rpm', 'nothing-here')), /ENOENT/u);
+});
+
+test('the release workflow takes the packages alone, not the tools the packager keeps beside them', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/release-linux.yml', import.meta.url), 'utf8');
+  const taken = [...workflow.matchAll(/^ +(src-tauri\/target\/release\/bundle\/.*)$/gmu)].map(([, pattern]) => pattern);
+  const packages = ['appimage/*.AppImage', 'deb/*.deb', 'rpm/*.rpm'].map((pattern) => `src-tauri/target/release/bundle/${pattern}`);
+  assert.deepEqual(taken, [...packages, ...packages], 'the artifact and the draft release');
 });

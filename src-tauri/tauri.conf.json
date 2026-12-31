@@ -43,12 +43,26 @@
         ],
         "replaces": [
           "rezanova-classwiz-calculator"
-        ]
+        ],
+        "files": {
+          "/usr/share/doc/rezanova-cas/LICENSE": "../LICENSE",
+          "/usr/share/doc/rezanova-cas/NOTICE": "../NOTICE"
+        }
       },
       "rpm": {
         "obsoletes": [
           "rezanova-classwiz-calculator"
-        ]
+        ],
+        "files": {
+          "/usr/share/licenses/rezanova-cas/LICENSE": "../LICENSE",
+          "/usr/share/licenses/rezanova-cas/NOTICE": "../NOTICE"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/share/doc/rezanova-cas/LICENSE": "../LICENSE",
+          "/usr/share/doc/rezanova-cas/NOTICE": "../NOTICE"
+        }
       }
     }
   },

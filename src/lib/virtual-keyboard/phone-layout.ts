@@ -96,7 +96,9 @@ export function withCornerMark(key: PhoneKeycap): PhoneKeycap {
   return { ...key, label: `${key.label}<span class="rz-more" aria-hidden="true">${plainLabel(first)}</span>` };
 }
 
-const fn = (label: string, name: string): PhoneKeycap => insert(label, `${name}\\left(#@\\right)`);
+// `#0` is the selection, or an empty place. Not `#@`, which also takes what stands before the caret: a second function
+// key put everything already in the brackets inside itself (owner's report, 2026-12-30).
+const fn = (label: string, name: string): PhoneKeycap => insert(label, `${name}\\left(#0\\right)`);
 
 /** What sits behind a key, by the key's label, for the extras a workspace reads. */
 function hidden(label: string, extras: ReadonlySet<PhoneExtra>): Key[] {

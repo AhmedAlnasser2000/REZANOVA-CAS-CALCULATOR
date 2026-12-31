@@ -7,7 +7,7 @@ export const editorial = {
     history: 'Our story',
     scope: 'A closer look at the workspaces',
     scopeBody:
-      'These capabilities describe the current source tree. The last Linux package (v0.3.0) predates the rebuilt engines.',
+      'These capabilities describe the current source tree. The Linux app has had the rebuilt engines since v0.4.0 (31 December 2026).',
     jump: 'On this page',
     boundary: 'Current boundary',
     sources: 'Source records',
@@ -47,7 +47,7 @@ export const editorial = {
     history: 'رحلة التطور',
     scope: 'نظرة أعمق إلى مساحات العمل',
     scopeBody:
-      'تصف هذه الإمكانات الشيفرة الحالية للمشروع. صدرت آخر حزمة لينكس (v0.3.0) قبل إعادة بناء المحركات.',
+      'تصف هذه الإمكانات الشيفرة الحالية للمشروع. ويحتوي تطبيق لينكس على المحركات المعاد بناؤها منذ الإصدار v0.4.0 (31 ديسمبر 2026).',
     jump: 'في هذه الصفحة',
     boundary: 'الحدود الحالية',
     sources: 'السجلات المصدرية',

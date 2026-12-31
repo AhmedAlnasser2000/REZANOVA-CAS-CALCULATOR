@@ -6,7 +6,7 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 
 ## Unreleased
 
-## v0.4.0 - 2026-12-29
+## v0.4.0 - 2026-12-31
 
 A rebuilt REZANOVA CAS. Equation and Integration run on new engines in Rust that check their own answers, and the app works in the browser and on phones as well as on the Linux desktop.
 
@@ -24,15 +24,24 @@ A rebuilt REZANOVA CAS. Equation and Integration run on new engines in Rust that
 - **Guide:** a searchable manual with worked examples that open in the workspaces.
 - **Open tabs come back** after the app was closed, with their formulas and views.
 - **Optional updates in the desktop app:** a bar says when a newer version is available. Nothing is downloaded or installed until you choose Update, and the check at the start can be switched off in Settings. The AppImage updates itself; the deb and rpm packages open the download page. Updates are signed.
+- **When REZANOVA stops answering for about eight seconds, it says so.** The desktop app asks whether to reload or wait. Chrome, Edge and Firefox show a notice over the page that says what to do. Safari and iPhones cannot show anything while a page is frozen.
 
 ### Fixed
 
 - Desktop: the last words typed before the window was closed are saved.
 - Desktop: the History page's notation, the Notebook preferences and the horizon line of 3D graphs are remembered also when calculator memory is off.
+- On-screen keyboard: a function key, such as sin, no longer takes in what stands before the caret. It starts with empty brackets, and a selection still goes inside them.
+- On-screen keyboard: the `)` key moves out of the bracket you are in, instead of typing a second one inside it.
+- Backspace and Delete no longer leave half a bracket that cannot be deleted.
+- Unfinished formulas with several open brackets no longer freeze the app. Graphing asks you to finish the expression instead.
+- Notebook: a new formula in the text keeps everything you type. Before, it lost the caret after the first key.
+- Notebook in the browser checks SVG pictures more strictly, and a damaged picture can no longer freeze the page.
+- The checksum file lists the release's files by the names they are downloaded with.
 
 ### Changed
 
 - The product is named **REZANOVA CAS**. The new deb and rpm packages replace the ones with the old name.
+- The desktop packages contain the licence and the notices.
 
 ### Changed — License
 

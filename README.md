@@ -282,7 +282,7 @@ No supporters yet. The first name will appear here.
 
 The code is AI-written. The engineering is mine. I chose the algorithms, the verification rules, the architecture and the way the workspaces fit together. Those decisions include the Order of Execution system, the Supercarrier architecture and the reconstruction of Equation and Integration.
 
-The source is archived on [Zenodo](https://doi.org/10.5281/zenodo.24771132) and [Software Heritage](https://archive.softwareheritage.org/swh:1:snp:963e7daee53f917adc42f898bb667d30a50d6e62/). See [CITATION.cff](CITATION.cff) for citation metadata.
+The source is archived on [Zenodo](https://doi.org/10.5281/zenodo.24771132) and [Software Heritage](https://archive.softwareheritage.org/swh:1:rel:3327ea316ecbb973c3cf91135c42334504e7b4bc). See [CITATION.cff](CITATION.cff) for citation metadata.
 
 ## License and trademarks
 

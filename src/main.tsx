@@ -20,6 +20,7 @@ import { AppCrashBoundary } from './app/shell/AppCrashBoundary.tsx'
 import { configureMathLiveRuntime, warmMathLiveTypesetting } from './mathlive-runtime.ts'
 import { browserOfflineAppHost, isTauriHost, startOfflineApp } from './lib/pwa/offline-app.ts'
 import { keepIosFromZoomingIntoFields } from './lib/device/apple.ts'
+import { watchForFreezes } from './lib/freeze-watch/watch-page.ts'
 
 if (isTauriHost(window)) {
   document.title = 'REZANOVA CAS'
@@ -33,10 +34,14 @@ warmMathLiveTypesetting()
 if (import.meta.env.PROD) startOfflineApp(browserOfflineAppHost())
 
 // The tabs open before are found first, so the app is drawn with them (APP-FRAME1).
-void startTabSession().then(() => createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <AppCrashBoundary onStopped={() => currentTabSession().markStopped()}>
-      <App />
-    </AppCrashBoundary>
-  </StrictMode>,
-))
+void startTabSession().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <AppCrashBoundary onStopped={() => currentTabSession().markStopped()}>
+        <App />
+      </AppCrashBoundary>
+    </StrictMode>,
+  )
+  // Built apps only: a breakpoint in development looks like a frozen page.
+  if (import.meta.env.PROD) void watchForFreezes(isTauriHost(window))
+})
