@@ -36,7 +36,7 @@ The owner's list of 2026-12-30, with one fault found on the way.
 
 ## Open
 
-- The rehearsal of the release workflow has to pass before the tag. The first one, on `53c71329f`, found two faults (verification summary). That workflow last succeeded for v0.2.0.
+- Closed 2026-12-31: the second rehearsal passed, and v0.4.0 is tagged, published and archived.
 - The three packages carry `LICENSE` and `NOTICE` (owner, 2026-12-31). A list of the notices of the libraries the app uses is not made yet.
 - Safari and iPhones show nothing while a page is frozen.
 - minimatch 11.0.25 (a tool, not in the app) can be taken once it is seven days old.
@@ -44,4 +44,4 @@ The owner's list of 2026-12-30, with one fault found on the way.
 - Closed 2026-12-29: the owner's public key is in `src-tauri/tauri.conf.json`, and v0.4.0 has its date in the changelog.
 - The blank graph the owner reported on 2026-12-20 is still not reproduced. Graphing draws in the real desktop app and in the browser tests.
 - The first real update is the version after 0.4.0.
-- `CITATION.cff` follows after the release, with the new DOI.
+- Closed 2026-12-31: `CITATION.cff` names v0.4.0 and its DOI.
