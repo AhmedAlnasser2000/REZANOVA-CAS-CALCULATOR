@@ -42,3 +42,11 @@
 - WebKit 27.2 shows nothing during a freeze; measured, as are Chromium 159 and Firefox 159.
 - On the final code: 118 browser tests in Chromium (phone and real keyboard, freeze, Equation, Integration, Notebook, open tabs, Guide's control list, offline app, security policy), 392 unit and 188 interface tests of the touched parts, 98 desktop Rust tests, the type check, lint and 20 of the repository's own checks. The full suites run in the pull request's CI.
 - Failing on `main` already and not part of CI: `test:bundle-size` (2,647 kB of start-up code against a limit of 2,148; this work adds 6), and clippy on `src-tauri` (14 remarks, none in the new file).
+
+## The first rehearsal (2026-12-31, on `53c71329f`)
+
+- On GitHub it stopped at Graphing's list of formulas, so nothing after that step ran, there or in `ci-linux`. After the correction those steps were run here: 1,930 unit tests, 573 interface tests with GitHub's settings, the canaries, `cargo check`, and the packages.
+- One interface test of Graphing's 3D view failed once while three heavy jobs ran beside it. It passed six times alone and in the full run without them: it waits one second for a turn of the picture.
+- The AppImage built here, on a hidden screen with an empty data folder: Equation solves x²−5x+6=0 (verified exactly), Integration answers ∫ 1/(x²+1) dx (verified), Graphing draws sin x, and a new Notebook formula keeps x+cos(y).
+- The deb names `rezanova-cas` 0.4.0 and replaces v0.3.0's package. `sha256sum -c SHA256SUMS` passes for the three packages and both bills of materials.
+- Not tried: the attestation and the upload, which only GitHub can do. The rpm was built, not opened.

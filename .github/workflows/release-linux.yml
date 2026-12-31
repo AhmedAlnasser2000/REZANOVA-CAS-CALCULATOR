@@ -217,9 +217,9 @@ jobs:
           name: calcwiz-linux-preview-${{ env.RELEASE_TAG }}
           if-no-files-found: error
           path: |
-            src-tauri/target/release/bundle/**/*.AppImage
-            src-tauri/target/release/bundle/**/*.deb
-            src-tauri/target/release/bundle/**/*.rpm
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
             release-evidence/*
 
       - name: Create draft GitHub prerelease
@@ -238,9 +238,9 @@ jobs:
             This is not full computer algebra system parity. Verify important mathematical results independently.
             Playground and external-compute experiments are not part of this public release.
           files: |
-            src-tauri/target/release/bundle/**/*.AppImage
-            src-tauri/target/release/bundle/**/*.deb
-            src-tauri/target/release/bundle/**/*.rpm
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
             release-evidence/*
 
   # RELEASE4: signs the AppImage so that installed copies accept it as an update. It runs only while the owner keeps the

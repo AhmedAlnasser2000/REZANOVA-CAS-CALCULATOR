@@ -27,6 +27,15 @@ test('Tauri identifier remains stable for existing desktop storage', () => {
   assert.equal(tauriConfig.identifier, TAURI_IDENTIFIER);
 });
 
+test('every desktop package carries the licence and the notices', () => {
+  const { linux } = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8')).bundle;
+  for (const kind of ['deb', 'rpm', 'appimage']) {
+    const sources = Object.values(linux[kind].files).sort();
+    assert.deepEqual(sources, ['../LICENSE', '../NOTICE'], kind);
+    for (const source of sources) assert.ok(existsSync(`src-tauri/${source}`), source);
+  }
+});
+
 test('the web app manifest names REZANOVA, is linked from the page, and its icons exist (OFFLINE1)', () => {
   const html = readFileSync('index.html', 'utf8');
   const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
