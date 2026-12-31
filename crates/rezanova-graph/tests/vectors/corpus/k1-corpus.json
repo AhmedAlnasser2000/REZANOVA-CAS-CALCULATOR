@@ -12,7 +12,7 @@
    "MathJSON literal that is not plain data": 28,
    "MathJSON literal with a capitalised name as a symbol": 4,
    "TypeScript does not compile it (unsupported-operator)": 3,
-   "test string that the classifier does not accept": 177
+   "test string that the classifier does not accept": 181
   }
  },
  "parameters": [

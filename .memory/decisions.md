@@ -5634,3 +5634,7 @@
   - **A rehearsal before the tag:** once the fixes are merged, the agent starts the release workflow on that commit without a tag or a release, and tests the files. The owner tags only when it is green.
   - **One pull request** for the documents and all fixes. The owner merges and makes the tag.
   - **The changelog's date is the day of the tag;** it changes if the tag slips.
+
+- 2026-12-31 [agent: claude | model: claude-opus-5-6 | agent_family: opus-5.6 | primary_agent: claude | primary_agent_model: claude-opus-5-6 | primary_agent_family: opus-5.6 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-6 | recorded_by_agent_family: opus-5.6 | attribution_basis: live] After the first rehearsal of v0.4.0 (owner: "yes, add LICENSE and NOTICE, open the pr and start the rehearsal"):
+  - **The deb, the rpm and the AppImage carry `LICENSE` and `NOTICE`.**
+  - **GitHub's checks and the rehearsal are followed once, on `main` after the merge.** Owner: "check CI only adter merge not now so we dont wait twice for same thing". The tag still waits for both.

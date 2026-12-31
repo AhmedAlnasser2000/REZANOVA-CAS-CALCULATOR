@@ -141,10 +141,19 @@ test('no files, or two files with the same name, is an error', () => {
 
 test('the release files are found wherever the bundler put them, and nothing else is', () => {
   const dir = mkdtempSync(join(tmpdir(), 'release-bundles-'));
-  for (const [folder, name] of [['appimage', 'app.AppImage'], ['deb', 'app.deb'], ['rpm', 'app.rpm'], ['deb', 'control.tar.gz'], ['appimage/app.AppDir', 'app.desktop']]) {
+  for (const [folder, name] of [['appimage', 'app.AppImage'], ['deb', 'app.deb'], ['rpm', 'app.rpm'], ['deb', 'control.tar.gz'], ['appimage/app.AppDir', 'app.desktop'],
+    // Tauri's packager keeps the tools it downloads here, two of them AppImages.
+    ['appimage/tools', 'linuxdeploy-x86_64.AppImage'], ['appimage/tools', 'linuxdeploy-plugin-appimage.AppImage']]) {
     mkdirSync(join(dir, folder), { recursive: true });
     writeFileSync(join(dir, folder, name), name);
   }
   assert.deepEqual(bundleFiles(dir).map((file) => file.slice(dir.length + 1)), ['appimage/app.AppImage', 'deb/app.deb', 'rpm/app.rpm']);
   assert.throws(() => bundleFiles(join(dir, 'rpm', 'nothing-here')), /ENOENT/u);
+});
+
+test('the release workflow takes the packages alone, not the tools the packager keeps beside them', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/release-linux.yml', import.meta.url), 'utf8');
+  const taken = [...workflow.matchAll(/^ +(src-tauri\/target\/release\/bundle\/.*)$/gmu)].map(([, pattern]) => pattern);
+  const packages = ['appimage/*.AppImage', 'deb/*.deb', 'rpm/*.rpm'].map((pattern) => `src-tauri/target/release/bundle/${pattern}`);
+  assert.deepEqual(taken, [...packages, ...packages], 'the artifact and the draft release');
 });

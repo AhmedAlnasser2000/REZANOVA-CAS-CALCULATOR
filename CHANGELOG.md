@@ -41,6 +41,7 @@ A rebuilt REZANOVA CAS. Equation and Integration run on new engines in Rust that
 ### Changed
 
 - The product is named **REZANOVA CAS**. The new deb and rpm packages replace the ones with the old name.
+- The desktop packages contain the licence and the notices.
 
 ### Changed — License
 

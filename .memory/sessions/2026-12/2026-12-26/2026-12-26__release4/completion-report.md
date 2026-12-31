@@ -36,7 +36,8 @@ The owner's list of 2026-12-30, with one fault found on the way.
 
 ## Open
 
-- After the merge: a rehearsal of the release workflow on that commit, without a tag. That workflow last succeeded for v0.2.0.
+- The rehearsal of the release workflow has to pass before the tag. The first one, on `53c71329f`, found two faults (verification summary). That workflow last succeeded for v0.2.0.
+- The three packages carry `LICENSE` and `NOTICE` (owner, 2026-12-31). A list of the notices of the libraries the app uses is not made yet.
 - Safari and iPhones show nothing while a page is frozen.
 - minimatch 11.0.25 (a tool, not in the app) can be taken once it is seven days old.
 
